@@ -1272,6 +1272,64 @@ button.lineupWho:focus-visible {
     }
 }
 
+/* A phone: one side of the arena at a time, switched by the SideSwitch above it (whose radio
+   these `:has()` rules read), with the fight's keys under it. Your pets show with your squad,
+   which they fill. Each lineup row keeps the pet and its tactic; its stats and its place in
+   the order are on the pet's sheet and the turn rail. The side's own label goes, since the
+   switch names it. */
+@media (max-width: 600px) {
+    .teamSetup .teamShowdown {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            'fighter'
+            'rival'
+            'keys';
+        gap: 8px;
+    }
+
+    .teamVsMark,
+    .turnRail,
+    .teamOrderLabel,
+    .squadSide > :first-child,
+    .rivalSide > :first-child {
+        display: none;
+    }
+
+    .teamSetup:has(input[value='squad']:checked) .rivalSide,
+    .teamSetup:has(input[value='rival']:checked) .squadSide,
+    .teamSetup:has(input[value='rival']:checked) .squadOnly {
+        display: none;
+    }
+
+    .bay .zone {
+        flex-basis: 8.5rem;
+        width: 8.5rem;
+    }
+
+    .bay .lineup {
+        flex: 1 1 0;
+    }
+
+    .lineupRow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'who tactic';
+    }
+
+    .lineupStats,
+    .lineupOrder {
+        display: none;
+    }
+
+    .petArt {
+        width: 48px;
+        font-size: 1.7rem;
+    }
+
+    .petGrid {
+        grid-auto-columns: 66px;
+    }
+}
+
 /* ── The team battle scene ───────────────────────────────────────────────────
    The duel scene's frame, banner, log and result card, with the battle map in the middle
    and one HP gauge per side where the duel has its fighter plates. */

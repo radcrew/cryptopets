@@ -43,3 +43,19 @@
     background: linear-gradient(180deg, #ff9ad8, #d6409c);
     box-shadow: 0 0 16px rgb(255 123 203 / 50%);
 }
+
+/* A phone: the mode switch shrinks with the page's tabs beside it, so they share a row. */
+@media (max-width: 600px) {
+    .row {
+        gap: 6px;
+    }
+
+    .modes {
+        margin-bottom: 4px;
+    }
+
+    .mode {
+        padding: 6px 8px;
+        font-size: 0.62rem;
+    }
+}

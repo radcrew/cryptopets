@@ -100,3 +100,15 @@
         transition: none;
     }
 }
+
+/* A phone: smaller pills, so a page's tabs and the arena's mode switch share one row. */
+@media (max-width: 600px) {
+    .track {
+        margin-block-end: 8px;
+    }
+
+    .tab {
+        padding: 6px 8px;
+        font-size: 0.62rem;
+    }
+}

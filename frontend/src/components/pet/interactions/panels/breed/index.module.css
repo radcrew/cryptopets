@@ -183,3 +183,30 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* The roster switch exists for a phone only. */
+.rosterSwitch {
+    display: none;
+}
+
+/* A phone: the two parent rosters take turns in one place, and the hint goes (the switch
+   says which parent the roster picks). */
+@media (max-width: 600px) {
+    .tabHint {
+        display: none;
+    }
+
+    .rosterSwitch {
+        display: flex;
+        justify-content: center;
+    }
+
+    .parentRosters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .parentRosters[data-phone-roster='first'] > .parentRoster:last-child,
+    .parentRosters[data-phone-roster='second'] > .parentRoster:first-child {
+        display: none;
+    }
+}

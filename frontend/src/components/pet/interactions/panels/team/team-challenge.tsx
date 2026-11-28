@@ -21,6 +21,7 @@ import TeamBattleScene, { type ScenePhase } from './team-battle-scene';
 import { type BoardFighter, ZoneGrid } from './team-board';
 import TeamLineup, { type LineupPet, ORDINALS } from './team-lineup';
 import TeamPetGrid from './team-pet-grid';
+import SideSwitch from '@components/ui/side-switch';
 import styles from './index.module.css';
 import NeonButton from '@components/ui/neon-button';
 
@@ -33,6 +34,11 @@ const STATE_LABELS: Record<string, string> = {
 };
 
 const teamLabel = (o: TeamOpponent) => `${shortAddress(o.defenderOwner)}'s team`;
+
+const PHONE_SIDES = [
+    { id: 'squad', label: 'Your squad' },
+    { id: 'rival', label: 'Rival team' },
+] as const;
 
 /**
  * The team challenge screen, a view over `useTeamBattlePanel`, laid out like the duel's: your
@@ -156,9 +162,11 @@ const TeamChallenge: React.FC = () => {
             )}
 
             <div className={clsx('interface', duel.battleSetup, styles.teamSetup)}>
+                {/* A phone shows one side of the arena at a time. */}
+                <SideSwitch name="team-arena-side" label="Arena side" options={PHONE_SIDES} />
                 <div className={clsx(duel.showdown, styles.teamShowdown)}>
                     {/* Your squad */}
-                    <div className={clsx(duel.combatantCol, duel.combatantColFighter)}>
+                    <div className={clsx(duel.combatantCol, duel.combatantColFighter, styles.squadSide)}>
                         <div className={duel.combatantColLabel}>Your Squad</div>
                         <div className={styles.squadBar}>
                             <span>
@@ -205,7 +213,7 @@ const TeamChallenge: React.FC = () => {
 
                     {/* The spine: the order your squad acts in among itself. */}
                     <div className={clsx(duel.vs, styles.teamVs)}>
-                        <div className={duel.vsMark}>VS</div>
+                        <div className={clsx(duel.vsMark, styles.teamVsMark)}>VS</div>
                         <ol className={styles.turnRail} aria-label="Your squad's turn order">
                             {railEntries.map((e, i) => (
                                 <li key={e.slot} className={styles.turnPip} title={`${ORDINALS[i]}: ${e.pet?.name ?? ''}`}>
@@ -217,7 +225,9 @@ const TeamChallenge: React.FC = () => {
                                 </li>
                             ))}
                         </ol>
-                        {railEntries.length > 0 && <div className={duel.vsWinrateLabel}>Your order</div>}
+                        {railEntries.length > 0 && (
+                            <div className={clsx(duel.vsWinrateLabel, styles.teamOrderLabel)}>Your order</div>
+                        )}
                         {/* The fight's keys, in the middle of the arena as on the duel page. */}
                         <div className={duel.vsActions}>
                             <AuthActionButton tone="magenta" onClick={() => void panel.start()} disabled={!panel.canStart}>
@@ -233,7 +243,7 @@ const TeamChallenge: React.FC = () => {
                     </div>
 
                     {/* The rival team: who and which levels, never which pets. */}
-                    <div className={clsx(duel.combatantCol, duel.combatantColRival)}>
+                    <div className={clsx(duel.combatantCol, duel.combatantColRival, styles.rivalSide)}>
                         <div className={duel.combatantColLabel}>Rival Team</div>
                         {/* Every open team as a card to pick: whose it is and the levels it takes. With
                             none, the empty bay below says why. */}
@@ -306,18 +316,20 @@ const TeamChallenge: React.FC = () => {
                 </div>
 
                 {/* The pets that fill the board, under it and above the key that starts the fight. */}
-                <TeamPetGrid
-                    label="Your pets"
-                    pets={panel.pets}
-                    loading={panel.petsLoading}
-                    selected={panel.squad.map((m) => m.petId)}
-                    max={SQUAD_SIZE}
-                    blockResting
-                    disabled={inFlight}
-                    onToggle={(petId) =>
-                        panel.squad.some((m) => m.petId === petId) ? panel.removePet(petId) : panel.addPet(petId)
-                    }
-                />
+                <div className={styles.squadOnly}>
+                    <TeamPetGrid
+                        label="Your pets"
+                        pets={panel.pets}
+                        loading={panel.petsLoading}
+                        selected={panel.squad.map((m) => m.petId)}
+                        max={SQUAD_SIZE}
+                        blockResting
+                        disabled={inFlight}
+                        onToggle={(petId) =>
+                            panel.squad.some((m) => m.petId === petId) ? panel.removePet(petId) : panel.addPet(petId)
+                        }
+                    />
+                </div>
 
                 {panel.error && !panel.inBattle && <p className={styles.error}>{panel.error.message}</p>}
 

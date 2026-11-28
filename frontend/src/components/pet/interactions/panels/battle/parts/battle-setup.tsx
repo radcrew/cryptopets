@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import {
     getLifePercent,
@@ -17,6 +17,7 @@ import {
     useChainCapabilities,
     usePetEquipmentForPets,
 } from '@shared/core';
+import TabSwitch from '@components/ui/tab-switch';
 import { Tones } from '@constants/tones';
 import { AuthActionButton } from '@components/common';
 import Icon, { BattleIcon } from '@components/ui/icon';
@@ -60,6 +61,13 @@ const STAT_KEYS = [
     { label: 'DEF', key: 'defense' },
     { label: 'VIT', key: 'life' },
 ] as const;
+
+type PhoneRoster = 'fighters' | 'rivals';
+
+const PHONE_ROSTERS = [
+    { id: 'fighters', label: 'Your fighters' },
+    { id: 'rivals', label: 'Rivals' },
+] as const satisfies readonly { id: PhoneRoster; label: string }[];
 
 /**
  * One combatant on the arena floor: standing on its pedestal under a spotlight in its
@@ -151,6 +159,14 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
     onCancel,
     winEstimate,
 }) => {
+    // Which roster a phone shows. Choosing a fighter moves on to the rivals when none is
+    // chosen yet, which is the next thing to do; on a wider screen both show and this is moot.
+    const [phoneRoster, setPhoneRoster] = useState<PhoneRoster>('fighters');
+    const pickFighter = (petId: string) => {
+        onSelectFighter(petId);
+        if (!opponent) setPhoneRoster('rivals');
+    };
+
     /**
      * Gear for both combatants in one request.
      *
@@ -265,8 +281,20 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                 </div>
             </div>
 
+            {/* On a phone the two rosters share one place, switched here; elsewhere this is
+                hidden and both stand side by side. */}
+            <div className={styles.rosterSwitch}>
+                <TabSwitch
+                    options={PHONE_ROSTERS}
+                    value={phoneRoster}
+                    onChange={setPhoneRoster}
+                    label="Roster"
+                    tone="magenta"
+                />
+            </div>
+
             {/* The rosters: your ready pets, and the rivals open to a challenge. */}
-            <div className={styles.rosters}>
+            <div className={styles.rosters} data-phone-roster={phoneRoster}>
                 <section className={styles.roster} aria-label="Your fighters">
                     <div className={styles.rosterHead}>
                         <span>Pick your fighter</span>
@@ -276,7 +304,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         label="Choose your fighter"
                         pets={readyPets}
                         value={selectedPet1}
-                        onChange={onSelectFighter}
+                        onChange={pickFighter}
                         emptyHint={petsLoading ? 'Loading your pets…' : 'No ready fighters'}
                     />
                 </section>

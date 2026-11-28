@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Pet } from '@shared/core';
 import PetPicker from '@components/ui/pet-picker';
+import TabSwitch from '@components/ui/tab-switch';
 import PendingBreedNotice from './pending-breed-notice';
 import Nest from './nest';
 import ParentSpot from './parent-spot';
@@ -23,6 +24,11 @@ export type OwnPetsTabProps = {
     breedAction?: React.ReactNode;
 };
 
+const PHONE_ROSTERS = [
+    { id: 'first', label: 'First parent' },
+    { id: 'second', label: 'Second parent' },
+] as const;
+
 /** Breed two of the user's own pets together. */
 const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
     petCount,
@@ -37,6 +43,9 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
     showPendingNotices,
     breedAction,
 }) => {
+    // Which parent's roster a phone shows; on a wider screen both show and this is moot.
+    const [phoneRoster, setPhoneRoster] = useState<'first' | 'second'>('first');
+
     // Show a matchup immediately: default to the first two pets when nothing is
     // chosen (mirrors the mock, where two parents are always on the table).
     useEffect(() => {
@@ -111,8 +120,18 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                     onNext={() => cycle(pet2, pet1, 1, onPet2Change)}
                 />
             </div>
+            {/* On a phone the two rosters share one place, switched here. */}
+            <div className={styles.rosterSwitch}>
+                <TabSwitch
+                    options={PHONE_ROSTERS}
+                    value={phoneRoster}
+                    onChange={setPhoneRoster}
+                    label="Parent roster"
+                    tone="amber"
+                />
+            </div>
             {/* The nest's rosters: each parent picked from the pets the other is not. */}
-            <div className={styles.parentRosters}>
+            <div className={styles.parentRosters} data-phone-roster={phoneRoster}>
                 <section className={styles.parentRoster} aria-label="First parent">
                     <div className={styles.parentRosterHead}>First parent</div>
                     <PetPicker

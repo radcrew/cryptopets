@@ -317,3 +317,84 @@
         transition: none;
     }
 }
+
+/* A phone: the parents (or a pet and its spouse) side by side over the nest, smaller and
+   without their stats, and the nest down to its generation, the egg's name and the key. The
+   egg itself is the one thing left out: it is the picture, not a control. */
+@media (max-width: 600px) {
+    .scene {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+            'left right'
+            'nest nest';
+        align-items: start;
+        gap: 10px 6px;
+    }
+
+    .scene > :first-child {
+        grid-area: left;
+    }
+
+    .scene > .nest {
+        grid-area: nest;
+    }
+
+    .scene > :last-child {
+        grid-area: right;
+    }
+
+    .parent {
+        --stage-figure: 76px;
+
+        gap: 4px;
+    }
+
+    .carousel {
+        gap: 2px;
+    }
+
+    .cycleKey {
+        width: 30px;
+        height: 30px;
+        font-size: 11px;
+    }
+
+    .facts {
+        display: none;
+    }
+
+    .nest {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px 8px;
+        max-width: none;
+    }
+
+    .eggSpot,
+    .note {
+        display: none;
+    }
+
+    .gen {
+        margin-top: 0;
+    }
+
+    .nameField {
+        flex: 1 1 150px;
+        width: auto;
+    }
+
+    .action {
+        flex: 0 0 auto;
+        width: auto;
+    }
+
+    .action :global(.neon-btn) {
+        width: auto;
+    }
+
+    .ring {
+        width: 76px;
+    }
+}

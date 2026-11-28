@@ -59,8 +59,9 @@
     display: grid;
     place-items: center;
     /* Scales with the screen's height as well as its width: on a laptop the stage would
-       otherwise push the roster and the page's main key below the fold. */
-    width: min(52vw, clamp(104px, 16vh, 190px));
+       otherwise push the roster and the page's main key below the fold. A page that stands
+       two pets side by side on a phone sets `--stage-figure` to fit them. */
+    width: var(--stage-figure, min(52vw, clamp(104px, 16vh, 190px)));
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: 50%;

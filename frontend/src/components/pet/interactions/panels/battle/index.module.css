@@ -110,6 +110,11 @@
     }
 }
 
+/* The roster switch exists for a phone only. */
+.rosterSwitch {
+    display: none;
+}
+
 /* ── A combatant on the floor ────────────────────────────────────────────────
    The pet on its pedestal under a spotlight in its side's colour (PetStage), then its
    rarity, owner, stats and health beneath, all centred under the figure. */
@@ -1409,5 +1414,84 @@
             opacity: 0.6;
             cursor: default;
         }
+    }
+}
+
+/* Last in the file on purpose: the max-width 760px rules above also apply on a phone, and this
+   has to win over them. */
+/* A phone: the two fighters stand side by side with the VS and the odds between them, the
+   fight's keys run under all three (the VS column dissolves into the grid so its pieces can
+   be placed), and the two rosters take turns in one place. The stats stay on each pet's
+   sheet; here they would cost the screen its roster. */
+@media (max-width: 600px) {
+    .showdown {
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        grid-template-areas:
+            'fighter mark rival'
+            'fighter rate rival'
+            'keys keys keys';
+        align-items: center;
+        gap: 6px;
+    }
+
+    .combatantColFighter {
+        grid-area: fighter;
+    }
+
+    .combatantColRival {
+        grid-area: rival;
+    }
+
+    .combatant {
+        --stage-figure: 84px;
+    }
+
+    .combatantStats,
+    .combatantHp,
+    .combatantRarity,
+    .combatantOwner {
+        display: none;
+    }
+
+    .vs {
+        display: contents;
+    }
+
+    .vsMark {
+        grid-area: mark;
+        align-self: end;
+        width: 44px;
+        height: 44px;
+        font-size: 15px;
+    }
+
+    .vsRail {
+        display: none;
+    }
+
+    .vsWinrate {
+        grid-area: rate;
+        align-self: start;
+    }
+
+    .vsActions {
+        grid-area: keys;
+        flex-direction: row;
+        justify-content: center;
+        margin-top: 0;
+    }
+
+    .vsActions > :first-child {
+        flex: 1 1 auto;
+    }
+
+    .rosterSwitch {
+        display: flex;
+        justify-content: center;
+    }
+
+    .rosters[data-phone-roster='fighters'] > .rosterRival,
+    .rosters[data-phone-roster='rivals'] > .roster:not(.rosterRival) {
+        display: none;
     }
 }

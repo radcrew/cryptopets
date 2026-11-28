@@ -1,0 +1,52 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   Pill tabs like TabSwitch's, in magenta, shown on a phone only. */
+.switch {
+    display: none;
+    gap: 4px;
+    width: max-content;
+    margin: 0 auto 8px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgb(8 10 28 / 82%);
+    box-shadow: var(--cp-soft-rim), 0 6px 16px rgb(0 0 0 / 35%);
+
+    @media (max-width: 600px) {
+        display: flex;
+    }
+}
+
+.option {
+    position: relative;
+    cursor: pointer;
+}
+
+/* The radio itself stays in the page for the keyboard and screen readers, drawn as its pill. */
+.input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.pill {
+    display: block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: var(--cp-text-muted-dark);
+    font: 400 0.62rem var(--cp-display-font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.input:checked + .pill {
+    color: #fff;
+    background: linear-gradient(180deg, #ff9ad8, #d6409c);
+    box-shadow: 0 3px 0 #6e1650;
+}
+
+.input:focus-visible + .pill {
+    outline: 3px solid var(--cp-focus-ring);
+    outline-offset: 2px;
+}

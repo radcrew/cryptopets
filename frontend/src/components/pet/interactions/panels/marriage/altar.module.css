@@ -12,9 +12,17 @@
         margin: 0 0 8px;
     }
 
+    /* A phone: your pet, the heart and the partner on one row, then the search that finds the
+       partner, then the key, each piece placed straight into this grid (the arch and the
+       partner's side give up their own boxes for it). */
     @media (max-width: 600px) {
-        grid-template-columns: minmax(0, 1fr);
-        justify-items: center;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        grid-template-areas:
+            'mine heart partner'
+            'search search search'
+            'key key key';
+        align-items: center;
+        gap: 8px 6px;
     }
 }
 
@@ -120,5 +128,43 @@
 @media (prefers-reduced-motion: reduce) {
     .heart {
         animation: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .scene > :first-child {
+        --stage-figure: 72px;
+
+        grid-area: mine;
+    }
+
+    .arch,
+    .side {
+        display: contents;
+    }
+
+    .arch::before {
+        display: none;
+    }
+
+    .heart {
+        grid-area: heart;
+        font-size: 30px;
+    }
+
+    .arch > :not(.heart) {
+        grid-area: key;
+        justify-self: center;
+    }
+
+    .side > :first-child {
+        --stage-figure: 72px;
+
+        grid-area: partner;
+    }
+
+    .search {
+        grid-area: search;
+        justify-self: center;
     }
 }
