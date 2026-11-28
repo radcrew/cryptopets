@@ -1,0 +1,145 @@
+# Moonlit Isle
+
+The gamified UI (`docs/plan-gamified-ui.md`) gave every page a game screen. This plan gives
+them one world: a small island at night, where each feature is a place with its own look,
+pets behave like characters, and the player's progress is something to collect. Every
+feature, chain flow and receipt check keeps working. Work happens on `feat/moonlit-isle`.
+
+## Decisions
+
+Made on 2026-11-28, before any work started.
+
+- **Art direction: Moonlit Isle.** Chosen over a neon arcade and a daylight storybook,
+  because the Quiet Shore, the cove, the Night Market, the Ledger Stones and the torches
+  already belong to it.
+- **Illustrated images: yes.** Scenes become illustrations rather than shapes drawn in CSS.
+- **Animation libraries: yes.** This replaces the earlier plan's "no new runtime
+  dependencies" principle, under the rules in "Animation libraries" below.
+- **Progression features: yes.** A trainer card, a bestiary and achievements.
+
+## Art direction
+
+A cozy island under a large moon. Light comes from the moon, lanterns, braziers and things
+that glow (runes, the sea, fireflies). Neon stops being interface chrome and becomes magic:
+a glow belongs to an object that would plausibly give off light.
+
+**Palette.** Night indigo for the sky and shadows, moonlight for text and highlights,
+lantern amber for warmth and rewards, sea teal for magic, rose for affection, and arcane
+violet for the protocol (drand, receipts, the Ledger). Each place keeps the accent its pages
+use today, retuned to these. Colours stay tokens in `frontend/src/styles/variables.css`.
+
+**Materials.** Each place has one, and its panels, keys and frames take it on:
+
+| Place | Pages | Material |
+|---|---|---|
+| The Shore | Home, pet sheets | Driftwood and sand |
+| The Arena | Battle, team battle | Old stone and iron |
+| The Nest | Breed, marriage | Woven straw and warm cloth |
+| The Hall | Ranks, Ledger | Marble and gold |
+| The Market | Bag, market | Lantern cloth and stitched leather |
+| The Lodge | Trainer card, bestiary, achievements | Timber and brass |
+
+**Type.** Fredoka stays for body text. The display face is replaced in phase 2 by one with
+a carved or painted feel, chosen on the style tile. Numbers use one style with tabular
+figures, so columns of digits line up.
+
+**Icons.** The existing `Icon` component (`frontend/src/components/ui/icon`) over Game Icons
+(`react-icons/gi`) is the set: one consistent, game-styled family, already used in 22 files.
+Every emoji used as an icon (109 uses in 30 components today) becomes one of those. Emoji can
+stay inside text a player wrote, such as chat. Game Icons is licensed CC BY 3.0, which
+requires credit, and the app does not credit it yet; phase 2 adds that.
+
+**A text budget.** At most one sentence of explanation per screen; everything else is shown
+as state.
+
+## Illustration pipeline
+
+- **Layered SVG, in the repository.** Each place is a folder under
+  `frontend/src/assets/isle/<place>/` with up to four layers: `sky`, `far`, `mid` and
+  `near`. Layers let parallax, lighting and weather move independently. Vector art stays
+  sharp at every size, is small, and can be recoloured.
+- **Motion stays in code.** Flames, twinkling, lantern sway and fog are elements drawn over
+  the layers, so the layers stay static images and can be swapped without touching code.
+- **Painted art can replace a layer later.** A commissioned or generated raster layer
+  (WebP) takes the same file slot and composition. The image generator service could
+  produce them, which is a separate decision about its credentials and a style prompt.
+- **Composition rules.** Layers are 1600 by 900 and cover the screen from the bottom
+  centre, so a phone in portrait sees the middle third. Anything that must be seen on a
+  phone (the moon, a building's door) sits in that middle third.
+- **Budget.** At most 150 KB per place, compressed.
+
+## Animation libraries
+
+- **Motion** (`motion`, formerly Framer Motion, MIT). Springs, layout and presence
+  animation, gestures and drag for React. Used for interface and character motion: page
+  entrances, flip cards, the tactics board, numbers that count up, pets' reactions.
+- **PixiJS** (`pixi.js`, MIT). A WebGL 2D renderer for the battle show and dense particle
+  effects, where the DOM is too slow. Added in the battle phase and loaded only on battle
+  pages, so no other page pays for it.
+- **Not adopted.** Rive and Lottie need animations authored in their own editors, which this
+  repository has no pipeline for. GSAP overlaps Motion, and its licence is not open source.
+- **Rules.** Both libraries respect `prefers-reduced-motion` (Motion through
+  `MotionConfig reducedMotion="user"`). They live in `frontend` only, never `@shared/core`,
+  which React Native also consumes. Each phase records the bundle size it adds.
+
+## Progression
+
+Built only from data the app already reads, under the existing rule that no figure is
+invented.
+
+- **Trainer card.** Real rank, wins and losses (backend progression merged with chain
+  state, as everywhere else), pets owned, battles verified on the Ledger, and bestiary
+  progress.
+- **Bestiary.** 48 entries: six kinds (from a pet's DNA: Fire Fox, Water Dragon, Electric
+  Cat, Nature Beast, Shadow Hound, Cosmic Owl) by eight skills (from `speciesId`: Tank,
+  Shell, Swift, Cunning, Fury, Sage, Rebirth, Bloodlust). An entry the player owns shows
+  their best pet of it; the rest are silhouettes that say how a pet like it is made. Pets
+  without a `speciesId` (older and Solana pets) count towards their kind only.
+- **Achievements.** Each rule is computed in the browser from data already read, and names
+  its source. A first set: a first victory, ten victories, a first hatch (a pet of generation
+  2 or more), a wedding, a pet at level 10, ten battles verified on the Ledger, and five
+  bestiary entries. The browser cannot know when something was earned, so no dates are
+  shown. A "new" ribbon is remembered per browser.
+- **Later, optional.** Storing unlock times on the backend would allow dates and rewards.
+  That needs a Prisma migration, which must enable row level security on its tables
+  (CLAUDE.md).
+- **Where it lives.** A new place on the island, the Lodge, at `/trainer`, with Card,
+  Bestiary and Achievements tabs. The HUD's trainer chip opens the card.
+
+## Guardrails
+
+- A fee is always shown as its exact amount, and a signature's prompt always says what is
+  signed. Defence consent stays explicit, with its terms visible.
+- No pressure tricks: no fake countdowns, no near-miss animations on drops, no streak guilt.
+- Reduced motion, keyboard use and the no-scroll rule stay in force at every size (390 by
+  740 up to 1920 by 945).
+
+## Phases
+
+Each phase ships on its own and keeps every feature working. Every phase is verified with
+`pnpm --filter frontend lint:check`, `test` and `build`, plus a visual check in a browser at
+390 by 740, 768 by 1024, 1024 by 768, 1366 by 657, 1536 by 730 and 1920 by 945.
+
+| Phase | Scope | Also verified by |
+|---|---|---|
+| 1. Style tile | The Battle Arena in Moonlit Isle: palette tokens, an illustrated arena, stone and iron on the battle screen, its first icons, and Motion for the arena's entrance | Sign-off on the look before phase 2 |
+| 2. Design system | Palette, materials and the display font; every emoji used as an icon replaced, and Game Icons credited; the shared components restyled (keys, tabs, HUD, dock), so every page changes at once | A script finding no emoji used as an icon |
+| 3. The island | Illustrated places for every scene; the Shore as the island's map; zoom transitions between places (View Transitions); the lighthouse that blinks with each drand round; time of day | Navigation and back key checks on every route |
+| 4. Progression | The Lodge: trainer card, bestiary and achievements | Unit tests for every achievement rule and bestiary entry |
+| 5. Living pets | Idle and reaction animation, rarity materials, pet sheets as flip cards | Reduced motion check |
+| 6. Actions as objects | Signing as sealing a scroll, fees as coins on a scale, the XP potion, the sparring dummy, the gate lever, a tactics table with drag | Every action's existing tests |
+| 7. Battle show | A PixiJS stage, choreography from the combat log, impact freezes, camera moves, replays | Battle hook tests; frame rate on a mid-range phone |
+| 8. Sound and polish | Ambient sound per place, vibration on phones that support it, a performance pass | Bundle size against the start of the plan |
+
+## Status
+
+- Phase 1, style tile: in progress. Done: the illustrated arena (`frontend/src/assets/isle/arena`,
+  four layers, 11 KB gzipped), drawn by `components/layout/scene-backdrop/arena.tsx` with
+  brazier flames, embers, stars, lanterns and sea glints moving over it; the Moonlit Isle
+  colour tokens (`--isle-*` in `variables.css`); stone and iron on the duel and team screens
+  (carved plaques, an iron VS medallion, stone stat tiles and roster ledges, an ember key and
+  an iron Cancel); the arena's accent moved from neon pink to lantern and flame, with the sea's
+  glow for your side; and the arena's emoji replaced by Game Icons. Measured to fit at all six
+  sizes. Waiting: Motion for the arena's entrance. `pnpm add` fails with `EBUSY` renaming
+  `pnpm-lock.yaml` on this machine while another dev stack is running, so the package is not
+  installed yet.

@@ -21,6 +21,21 @@
     min-height: 0;
 }
 
+/* The arena's keys: the main one lit like a brazier, Cancel in plain iron. */
+.battleSetup :global(.neon-btn.tone-magenta) {
+    --btn-top: #ffb27a;
+    --btn-bottom: #d2552f;
+    --btn-depth: #5c1f10;
+    --btn-glow: rgb(255 138 92 / 30%);
+}
+
+.battleSetup :global(.neon-btn.tone-ghost) {
+    --btn-top: #3c3a54;
+    --btn-bottom: #1f1d2c;
+    --btn-depth: #0c0b12;
+    --btn-text: var(--isle-moon);
+}
+
 /* ── Battle setup: the arena floor before a fight ────────────────────────────
    Two combatants on pedestals facing each other across a VS and the win-chance spine,
    the rosters as trays beneath, then the fight key. An empty side keeps its pedestal,
@@ -42,31 +57,60 @@
     min-width: 0;
 }
 
-/* Side identity. Cyan is yours, magenta is theirs, and every accent inside a column
-   reads this one variable, so a bay cannot end up half cyan and half magenta. */
-.combatantColFighter {
-    --bay: var(--cp-cyan);
-    --bay-soft: rgb(125 214 255 / 26%);
-    --bay-wash: rgb(125 214 255 / 8%);
+/* Side identity. The sea's glow is yours and a brazier's flame is theirs, and every accent
+   inside a column reads this one variable, so a bay cannot end up half one and half the
+   other. The rosters below carry the same two. */
+.combatantColFighter,
+.roster {
+    --bay: var(--isle-sea);
+    --bay-soft: rgb(63 214 200 / 26%);
+    --bay-wash: rgb(63 214 200 / 8%);
 }
 
-.combatantColRival {
-    --bay: var(--cp-magenta);
-    --bay-soft: rgb(255 123 203 / 26%);
-    --bay-wash: rgb(255 123 203 / 8%);
+.combatantColRival,
+.rosterRival {
+    --bay: var(--isle-flame);
+    --bay-soft: rgb(255 138 92 / 26%);
+    --bay-wash: rgb(255 138 92 / 8%);
 }
 
-/* Each side's name on a pennant in its colour. */
+/* Each side's name carved on a stone plaque, an inlay of its colour along the foot and an
+   iron rivet at either end. */
 .combatantColLabel {
+    position: relative;
     align-self: center;
-    padding: 5px 16px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--bay) 22%, rgb(8 10 28 / 85%));
-    box-shadow: inset 0 0 0 1px var(--bay-soft), 0 0 16px -4px var(--bay);
+    padding: 5px 20px 4px;
+    border-radius: 6px;
+    border-bottom: 2px solid var(--bay);
+    background: linear-gradient(180deg, var(--isle-stone-hi), var(--isle-stone) 55%, var(--isle-stone-lo));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 0 0 1px rgb(0 0 0 / 40%), 0 3px 0 rgb(0 0 0 / 35%),
+        0 0 18px -6px var(--bay);
     font: 400 11px var(--cp-display-font);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #fff;
+    color: var(--isle-moon);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 60%);
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 5px;
+        height: 5px;
+        margin-top: -2.5px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, var(--isle-iron-edge), var(--isle-iron) 70%);
+        box-shadow: 0 1px 0 rgb(255 255 255 / 12%);
+    }
+
+    &::before {
+        left: 7px;
+    }
+
+    &::after {
+        right: 7px;
+    }
 }
 
 /* A rule running to the edge of the column, so the label sits on something rather
@@ -221,8 +265,9 @@
     min-width: 46px;
     padding: 5px 8px;
     border-radius: var(--cp-r-box);
-    background: var(--cp-soft-fill);
-    box-shadow: var(--cp-soft-rim), 0 0 18px -8px var(--bay);
+    background: linear-gradient(180deg, rgb(92 84 154 / 55%), rgb(34 29 66 / 82%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 -2px 0 rgb(0 0 0 / 30%), 0 2px 0 rgb(0 0 0 / 30%),
+        0 0 18px -10px var(--bay);
 }
 
 .combatantStats small {
@@ -268,8 +313,8 @@
     height: 12px;
     border-radius: 999px;
     overflow: hidden;
-    background: rgb(0 0 0 / 45%);
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 60%);
+    background: var(--isle-iron);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 60%), 0 0 0 1px rgb(106 106 132 / 55%);
 }
 
 .combatantHpFill {
@@ -362,13 +407,14 @@
     width: 64px;
     height: 64px;
     border-radius: 50%;
-    background: radial-gradient(circle, #ff7bcb 0 34%, #8a62ff 70%);
-    box-shadow: 0 0 0 3px #fff, 0 0 28px rgb(255 123 203 / 70%), 0 8px 18px rgb(0 0 0 / 45%);
+    background: radial-gradient(circle at 50% 36%, #3c3a54, var(--isle-iron) 72%);
+    box-shadow: 0 0 0 3px var(--isle-stone-hi), 0 0 0 6px var(--isle-iron), inset 0 2px 0 rgb(255 255 255 / 16%),
+        inset 0 -4px 8px rgb(0 0 0 / 55%), 0 8px 18px rgb(0 0 0 / 45%);
     font: 400 22px var(--cp-display-font);
     line-height: 1;
-    color: #fff;
-    text-shadow: 0 2px 0 #43278f;
-    animation: cp-vs-pulse 2.6s ease-in-out infinite;
+    color: var(--isle-lantern);
+    text-shadow: 0 0 12px rgb(255 180 90 / 75%), 0 2px 0 #3a1d08;
+    animation: isle-vs-glow 2.6s ease-in-out infinite;
 }
 
 .vsRail {
@@ -378,16 +424,16 @@
     min-height: 20px;
     border-radius: 5px;
     overflow: hidden;
-    background: linear-gradient(180deg, rgb(255 123 203 / 34%), rgb(255 123 203 / 12%));
-    border: 1px solid rgb(101 131 255 / 18%);
+    background: linear-gradient(90deg, #2c2a3e, var(--isle-iron));
+    border: 1px solid rgb(106 106 132 / 55%);
 }
 
 .vsRailFill {
     position: absolute;
     inset-inline: 0;
     bottom: 0;
-    background: linear-gradient(180deg, var(--cp-cyan), #29a8ff);
-    box-shadow: 0 0 14px rgb(125 214 255 / 55%);
+    background: linear-gradient(180deg, #9ff6ec, var(--isle-sea));
+    box-shadow: 0 0 14px rgb(63 214 200 / 55%);
     transition: height 0.4s ease;
 }
 
@@ -405,7 +451,7 @@
 .vsRailUnknown {
     background: repeating-linear-gradient(
         135deg,
-        rgb(101 131 255 / 16%) 0 5px,
+        rgb(138 130 207 / 18%) 0 5px,
         transparent 5px 10px
     );
 }
@@ -437,9 +483,9 @@
     font-size: 20px;
     font-weight: 900;
     line-height: 1;
-    color: var(--cp-cyan);
+    color: var(--isle-sea);
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 14px rgb(125 214 255 / 55%);
+    text-shadow: 0 0 14px rgb(63 214 200 / 55%);
 }
 
 /* The rosters under the arena: your ready pets and the rivals, as portrait strips. */
@@ -458,13 +504,10 @@
         padding: 6px 12px 2px;
     }
     border-radius: var(--cp-r-tray);
-    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(125 214 255 / 9%), transparent 70%), var(--cp-soft-fill);
-    box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(125 214 255 / 45%), var(--cp-soft-drop);
-}
-
-.rosterRival {
-    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(255 123 203 / 9%), transparent 70%), var(--cp-soft-fill);
-    box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(255 123 203 / 45%), var(--cp-soft-drop);
+    background: radial-gradient(ellipse 60% 70% at 50% 0%, var(--bay-wash), transparent 70%),
+        linear-gradient(180deg, rgb(58 52 104 / 72%), rgb(30 26 58 / 86%));
+    box-shadow: inset 0 2px 0 rgb(138 130 207 / 35%), inset 0 -3px 0 rgb(0 0 0 / 28%), 0 0 40px -18px var(--bay),
+        var(--cp-soft-drop);
 }
 
 .rosterHead {
@@ -475,24 +518,24 @@
     font-size: 12px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--cp-cyan);
+    color: var(--bay);
 }
 
 .rosterHead > span {
     flex: 1;
 }
 
-.rosterRival .rosterHead {
-    color: var(--cp-magenta);
-}
-
 /* Round pill keys beside the rival headline. */
 .rosterKey {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     padding: 5px 12px;
     border-radius: 999px;
-    border: 1px solid rgb(255 123 203 / 45%);
-    background: rgb(8 10 28 / 85%);
-    color: #fff;
+    border: 1px solid rgb(106 106 132 / 70%);
+    background: linear-gradient(180deg, #36344c, var(--isle-iron));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
+    color: var(--isle-moon);
     font-family: var(--cp-content-font);
     font-size: 12px;
     font-weight: 600;
@@ -501,9 +544,9 @@
     transition: transform 0.2s var(--cp-ease-spring), border-color 0.2s ease;
 
     &:hover:not(:disabled) {
-        transform: translateY(-2px);
-        border-color: var(--cp-magenta);
-        box-shadow: 0 0 12px rgb(255 123 203 / 30%);
+        transform: translateY(var(--cp-lift));
+        border-color: var(--isle-lantern);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 12px rgb(255 180 90 / 30%);
     }
 
     &:disabled {
@@ -1300,6 +1343,19 @@
         transform: none;
     }
 }
+@keyframes isle-vs-glow {
+    0%,
+    100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 14px rgb(255 180 90 / 45%));
+    }
+
+    50% {
+        transform: scale(1.08);
+        filter: drop-shadow(0 0 30px rgb(255 180 90 / 70%));
+    }
+}
+
 @keyframes cp-vs-pulse {
     0%,
     100% {
@@ -1477,6 +1533,12 @@
         font-size: 9px;
         letter-spacing: 0.04em;
         white-space: nowrap;
+    }
+
+    /* No room for the rivets beside the name at this size. */
+    .combatantColLabel::before,
+    .combatantColLabel::after {
+        display: none;
     }
 
     .combatantStats,

@@ -1,0 +1,138 @@
+/* CSS Module — class names are local; reference via `import styles from './arena.module.css'`.
+   The arena's still layers, and what moves over them. Both cover the screen from the bottom
+   centre (`center bottom / cover` and `xMidYMax slice` are the same framing), which is what
+   keeps the two lined up. */
+.layer {
+    position: absolute;
+    inset: 0;
+    background-position: center bottom;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+.life {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.twinkle {
+    animation: twinkle 4s ease-in-out infinite;
+}
+
+.glint {
+    animation: glint 3.6s ease-in-out infinite;
+}
+
+.lantern {
+    opacity: 0.22;
+    animation: lantern 2.2s ease-in-out infinite;
+}
+
+.glow {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: glow 1.8s ease-in-out infinite alternate;
+}
+
+.tongue {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: tongue 0.9s ease-in-out infinite alternate;
+}
+
+.ember {
+    opacity: 0;
+    animation: ember 2.1s ease-out infinite;
+}
+
+@keyframes twinkle {
+    0%,
+    100% {
+        opacity: 0.15;
+    }
+
+    50% {
+        opacity: 0.95;
+    }
+}
+
+@keyframes glint {
+    0%,
+    100% {
+        opacity: 0;
+    }
+
+    50% {
+        opacity: 0.55;
+    }
+}
+
+@keyframes lantern {
+    0%,
+    100% {
+        opacity: 0.16;
+    }
+
+    40% {
+        opacity: 0.3;
+    }
+
+    70% {
+        opacity: 0.2;
+    }
+}
+
+@keyframes glow {
+    from {
+        opacity: 0.75;
+        transform: scale(0.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1.04);
+    }
+}
+
+@keyframes tongue {
+    0% {
+        transform: scale(1, 1) skewX(0deg);
+    }
+
+    50% {
+        transform: scale(0.94, 1.08) skewX(2deg);
+    }
+
+    100% {
+        transform: scale(1.04, 0.92) skewX(-2deg);
+    }
+}
+
+@keyframes ember {
+    0% {
+        opacity: 0;
+        transform: translate(0, 0);
+    }
+
+    15% {
+        opacity: 0.9;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(6px, -70px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .twinkle,
+    .glint,
+    .lantern,
+    .glow,
+    .tongue,
+    .ember {
+        animation: none;
+    }
+}

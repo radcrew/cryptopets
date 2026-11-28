@@ -22,6 +22,7 @@ import { type BoardFighter, ZoneGrid } from './team-board';
 import TeamLineup, { type LineupPet, ORDINALS } from './team-lineup';
 import TeamPetGrid from './team-pet-grid';
 import SideSwitch from '@components/ui/side-switch';
+import Icon, { BattleIcon, DiceIcon, ShieldIcon } from '@components/ui/icon';
 import styles from './index.module.css';
 import NeonButton from '@components/ui/neon-button';
 
@@ -231,7 +232,7 @@ const TeamChallenge: React.FC = () => {
                         {/* The fight's keys, in the middle of the arena as on the duel page. */}
                         <div className={duel.vsActions}>
                             <AuthActionButton tone="magenta" onClick={() => void panel.start()} disabled={!panel.canStart}>
-                                ⚔ Start Team Battle
+                                <Icon as={BattleIcon} /> Start Team Battle
                             </AuthActionButton>
                             <NeonButton tone="ghost" size="sm" onClick={panel.cancel} disabled={inFlight}>
                                 Cancel
@@ -266,7 +267,7 @@ const TeamChallenge: React.FC = () => {
                                             onClick={() => panel.chooseOpponent(o)}
                                         >
                                             <span className={styles.teamCardCrest} aria-hidden>
-                                                🛡️
+                                                <Icon as={ShieldIcon} glow="none" noGap />
                                             </span>
                                             <span className={styles.teamCardName}>{teamLabel(o)}</span>
                                             <span className={styles.teamCardLevels}>
@@ -286,7 +287,8 @@ const TeamChallenge: React.FC = () => {
                                 disabled={inFlight || panel.opponents.length === 0}
                                 title="Pick a random ready team your squad's level qualifies for"
                             >
-                                🎲 Random
+                                <Icon as={DiceIcon} glow="none" />
+                                Random
                             </button>
                             <button
                                 type="button"

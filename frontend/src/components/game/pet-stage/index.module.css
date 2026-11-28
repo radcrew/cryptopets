@@ -28,6 +28,15 @@
     --tone: 255 123 203;
 }
 
+/* The Moonlit Isle's two sides in the arena: the sea's glow and a brazier's flame. */
+.sea {
+    --tone: 63 214 200;
+}
+
+.flame {
+    --tone: 255 138 92;
+}
+
 .spot {
     position: relative;
     display: flex;

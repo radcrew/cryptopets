@@ -72,7 +72,7 @@
     --cp-glass: rgb(12 14 40 / 52%);
 
     /* Per-view radial background washes (content area accents by feature) */
-    --cp-wash-battle: radial-gradient(circle at 50% 110%, rgb(255 123 203 / 14%), transparent 55%),
+    --cp-wash-battle: radial-gradient(circle at 50% 110%, rgb(255 138 92 / 14%), transparent 55%),
         var(--cp-glass);
     --cp-wash-breed: radial-gradient(circle at 50% 0%, rgb(255 207 112 / 13%), transparent 50%),
         radial-gradient(circle at 20% 100%, rgb(181 140 255 / 8%), transparent 40%),
@@ -95,6 +95,31 @@
 :root {
     /* Overshoots and settles: the "boing" that makes a press or a pop-in feel physical. */
     --cp-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* =============================================================================
+   The Moonlit Isle (docs/plan-moonlit-isle.md). Light comes from the moon, lanterns,
+   braziers and things that glow, so each colour names a source: night for sky and shadow,
+   moon for text and highlights, lantern for warmth and rewards, sea for magic, rose for
+   affection, arcane for the protocol. Stone and iron are the arena's materials.
+   ============================================================================= */
+:root {
+    --isle-night: #0b0f2e;
+    --isle-dusk: #21225d;
+    --isle-moon: #eef0ff;
+    --isle-lantern: #ffb45a;
+    --isle-ember: #e0532e;
+    --isle-flame: #ff8a5c;
+    --isle-sea: #3fd6c8;
+    --isle-rose: #c2477f;
+    --isle-arcane: #6d4fc4;
+
+    --isle-stone-hi: #5c549a;
+    --isle-stone: #3a3468;
+    --isle-stone-lo: #221d42;
+    --isle-stone-edge: #8a82cf;
+    --isle-iron: #1b1a26;
+    --isle-iron-edge: #6a6a84;
 }
 
 /* =============================================================================

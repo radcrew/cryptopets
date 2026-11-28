@@ -231,10 +231,11 @@
     box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(var(--view-accent, 125 214 255) / 45%), var(--cp-soft-drop);
 }
 
+/* The arena burns with braziers on the Moonlit Isle, so its accent is their flame. */
 .interaction-standalone--battle,
 .interaction-standalone--teambattle {
     --view-wash: var(--cp-wash-battle);
-    --view-accent: 255 123 203;
+    --view-accent: 255 138 92;
 }
 .interaction-standalone--breed {
     --view-wash: var(--cp-wash-breed);

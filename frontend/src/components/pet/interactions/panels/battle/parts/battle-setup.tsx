@@ -20,7 +20,7 @@ import {
 import TabSwitch from '@components/ui/tab-switch';
 import { Tones } from '@constants/tones';
 import { AuthActionButton } from '@components/common';
-import Icon, { BattleIcon } from '@components/ui/icon';
+import Icon, { BattleIcon, DiceIcon } from '@components/ui/icon';
 import styles from '../index.module.css';
 import EquippedBadges from '@components/pet/equipped-badges';
 import PetPicker from '@components/ui/pet-picker';
@@ -94,7 +94,7 @@ const CombatantCard: React.FC<{
         <div className={clsx(styles.combatant, rival && styles.combatantRival)}>
             <div className={styles.combatantColLabel}>{label}</div>
             <div className={styles.combatantStage}>
-                <PetStage pet={pet} tone={rival ? 'magenta' : 'cyan'} emptyHint={emptyLabel} paired />
+                <PetStage pet={pet} tone={rival ? 'flame' : 'sea'} emptyHint={emptyLabel} paired />
                 {pet && (
                     <EquippedBadges equipped={equipped} rarity={pet.rarity} size="md" corner="top-right" />
                 )}
@@ -260,7 +260,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         on a row of their own below everything, where a laptop had to scroll. */}
                     <div className={styles.vsActions}>
                         <AuthActionButton tone="magenta" onClick={onBattle} disabled={battleDisabled}>
-                            ⚔ {battleButtonLabel}
+                            <Icon as={BattleIcon} /> {battleButtonLabel}
                         </AuthActionButton>
                         <NeonButton tone="ghost" size="sm" onClick={onCancel}>
                             Cancel
@@ -289,7 +289,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                     value={phoneRoster}
                     onChange={setPhoneRoster}
                     label="Roster"
-                    tone="magenta"
+                    tone="amber"
                 />
             </div>
 
@@ -322,7 +322,8 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                                     : 'Select your fighter first'
                             }
                         >
-                            🎲 Random
+                            <Icon as={DiceIcon} glow="none" />
+                            Random
                         </button>
                         <button
                             type="button"
