@@ -1,6 +1,7 @@
 import React, { type ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
+import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { WagmiProvider } from 'wagmi';
 
 import { ApiClientProvider, AuthProvider, PetsConfigProvider, queryClient } from '@shared/core';
@@ -41,6 +42,14 @@ const providers: Wrapper[] = [
     (c) => <AuthProvider>{c}</AuthProvider>,
     (c) => <PetsConfigProvider evm={petsContractParams}>{c}</PetsConfigProvider>,
     (c) => <SoundProvider>{c}</SoundProvider>,
+    // Motion loads only the animation features the app uses, and `strict` refuses the full
+    // `motion` component, so every page uses the light `m` one. Every animation follows the
+    // player's reduced-motion setting: movement stops, fades stay.
+    (c) => (
+        <LazyMotion features={domAnimation} strict>
+            <MotionConfig reducedMotion="user">{c}</MotionConfig>
+        </LazyMotion>
+    ),
     (c) => <ToastProvider>{c}</ToastProvider>,
     (c) => <BrowserRouter>{c}</BrowserRouter>,
 ];

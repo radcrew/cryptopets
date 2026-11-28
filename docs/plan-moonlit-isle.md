@@ -81,6 +81,11 @@ as state.
 - **Rules.** Both libraries respect `prefers-reduced-motion` (Motion through
   `MotionConfig reducedMotion="user"`). They live in `frontend` only, never `@shared/core`,
   which React Native also consumes. Each phase records the bundle size it adds.
+- **Motion's light path.** `AppProviders` loads Motion through `LazyMotion` with the
+  `domAnimation` features in `strict` mode, so components use `m.div` and friends, and the
+  full `motion.div` throws. Measured: the full component adds 47.6 kB of gzipped JavaScript,
+  the light path 2.8 kB. Drag and layout animation (the tactics board in phase 6) need the
+  larger `domMax` features, loaded only where they are used.
 
 ## Progression
 
@@ -133,13 +138,13 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
 
 ## Status
 
-- Phase 1, style tile: in progress. Done: the illustrated arena (`frontend/src/assets/isle/arena`,
+- Phase 1, style tile: done. It has the illustrated arena (`frontend/src/assets/isle/arena`,
   four layers, 11 KB gzipped), drawn by `components/layout/scene-backdrop/arena.tsx` with
   brazier flames, embers, stars, lanterns and sea glints moving over it; the Moonlit Isle
   colour tokens (`--isle-*` in `variables.css`); stone and iron on the duel and team screens
   (carved plaques, an iron VS medallion, stone stat tiles and roster ledges, an ember key and
   an iron Cancel); the arena's accent moved from neon pink to lantern and flame, with the sea's
   glow for your side; and the arena's emoji replaced by Game Icons. Measured to fit at all six
-  sizes. Waiting: Motion for the arena's entrance. `pnpm add` fails with `EBUSY` renaming
-  `pnpm-lock.yaml` on this machine while another dev stack is running, so the package is not
-  installed yet.
+  sizes. Motion 14 is installed and drives the arena's entrance: each side steps in from its
+  own edge on a spring and the rosters rise after them, 2.8 kB gzipped.
+- Next: your sign-off on the arena's look, then phase 2.

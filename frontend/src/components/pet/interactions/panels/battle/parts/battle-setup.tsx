@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import clsx from 'clsx';
+import { m } from 'motion/react';
 import {
     getLifePercent,
     getPetProperties,
@@ -61,6 +62,21 @@ const STAT_KEYS = [
     { label: 'DEF', key: 'defense' },
     { label: 'VIT', key: 'life' },
 ] as const;
+
+// The arena's entrance: each side steps in from its own edge on a spring, and the rosters rise
+// just after. Reduced motion keeps the fade and drops the movement (MotionConfig and the
+// light `m` components through LazyMotion, both in AppProviders).
+const ENTER_SPRING = { type: 'spring', stiffness: 260, damping: 24 } as const;
+const enterFrom = (x: number) => ({
+    initial: { opacity: 0, x },
+    animate: { opacity: 1, x: 0 },
+    transition: ENTER_SPRING,
+});
+const RISE = {
+    initial: { opacity: 0, y: 24 },
+    animate: { opacity: 1, y: 0 },
+    transition: { ...ENTER_SPRING, delay: 0.12 },
+};
 
 type PhoneRoster = 'fighters' | 'rivals';
 
@@ -224,7 +240,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
 
             <div className={styles.showdown}>
                 {/* Your fighter */}
-                <div className={clsx(styles.combatantCol, styles.combatantColFighter)}>
+                <m.div {...enterFrom(-48)} className={clsx(styles.combatantCol, styles.combatantColFighter)}>
                     <CombatantCard
                         label="Your Fighter"
                         pet={selectedFighter}
@@ -238,7 +254,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         }
                         equipped={selectedFighter ? equippedByPet.get(String(selectedFighter.id)) : undefined}
                     />
-                </div>
+                </m.div>
 
                 {/* The spine. One rail spanning both bays, rather than a VS floating between
                     two hairlines that joined nothing and a win-rate box off to itself. */}
@@ -269,7 +285,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                 </div>
 
                 {/* On-chain rival */}
-                <div className={clsx(styles.combatantCol, styles.combatantColRival)}>
+                <m.div {...enterFrom(48)} className={clsx(styles.combatantCol, styles.combatantColRival)}>
                     <CombatantCard
                         label="On-Chain Rival"
                         pet={opponent ?? null}
@@ -278,7 +294,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         owner={opponent ? shortAddress(opponent.owner) : undefined}
                         equipped={opponent ? equippedByPet.get(String(opponent.id)) : undefined}
                     />
-                </div>
+                </m.div>
             </div>
 
             {/* On a phone the two rosters share one place, switched here; elsewhere this is
@@ -295,7 +311,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
 
             {/* The rosters: your ready pets, and the rivals open to a challenge. */}
             <div className={styles.rosters} data-phone-roster={phoneRoster}>
-                <section className={styles.roster} aria-label="Your fighters">
+                <m.section {...RISE} className={styles.roster} aria-label="Your fighters">
                     <div className={styles.rosterHead}>
                         <span>Pick your fighter</span>
                     </div>
@@ -307,8 +323,8 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         onChange={pickFighter}
                         emptyHint={petsLoading ? 'Loading your pets…' : 'No ready fighters'}
                     />
-                </section>
-                <section className={clsx(styles.roster, styles.rosterRival)} aria-label="Rivals">
+                </m.section>
+                <m.section {...RISE} className={clsx(styles.roster, styles.rosterRival)} aria-label="Rivals">
                     <div className={styles.rosterHead}>
                         <span>Pick a rival</span>
                         <button
@@ -342,7 +358,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         onChange={onSelectOpponent}
                         emptyHint={opponentEmpty}
                     />
-                </section>
+                </m.section>
             </div>
 
         </div>
