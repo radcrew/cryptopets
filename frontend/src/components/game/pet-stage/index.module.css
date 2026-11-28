@@ -122,10 +122,7 @@
     color: var(--cp-text-muted-dark);
 }
 
-/* A span rather than a paragraph: the action pages style every paragraph in their panel, and
-   that rule would outrank this one. */
 .hint {
-    display: block;
     margin: 12px 0 0;
     padding: 6px 14px;
     border-radius: 999px;

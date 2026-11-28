@@ -178,19 +178,23 @@
                 font-size: 18px;
             }
         }
-
-        p {
-            margin: 0 0 20px 0;
-            color: var(--zi-text-muted);
-            text-align: center;
-            font-size: 14px;
-        }
     }
 
     .error-message,
     .success-message {
         text-align: center;
     }
+}
+
+/* A panel's paragraphs default to muted, centred body text. Zero specificity on purpose: a
+   paragraph with a class of its own (a hint, a note, the terms) keeps its own margin, size
+   and colour. Nested under the panel's selectors, as it used to be, this rule outranked every
+   such class, and pages had to work around it. */
+:where(.dashboard-panel.pet-interactions .interface p) {
+    margin: 0 0 20px 0;
+    color: var(--zi-text-muted);
+    text-align: center;
+    font-size: 14px;
 }
 
 /* =============================================================================

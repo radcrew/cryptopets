@@ -114,14 +114,13 @@
     color: #fff;
 }
 
-/* The pets standing guard: tap one in or out. */
+/* The pets standing guard: tap one in or out. One sliding row, like every roster, so choosing
+   pets never pushes the keys off the screen. */
 .guards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
-    gap: 12px 8px;
+    display: flex;
+    gap: 8px;
     width: 100%;
-    max-height: 280px;
-    overflow-y: auto;
+    overflow: auto hidden;
     margin: 0;
     padding: 12px;
     box-sizing: border-box;
@@ -202,8 +201,12 @@
     color: #fff;
 }
 
+.guards > li:not(.empty) {
+    flex: 0 0 86px;
+}
+
 .empty {
-    grid-column: 1 / -1;
+    flex: 1 1 auto;
     text-align: center;
     color: #d6d8ea;
 }
@@ -265,29 +268,68 @@
     color: #fff;
 }
 
-/* A phone: the Defence tab already names the post, so its heading goes; the two keys share a
-   row; the pets to tap are one sliding row; and the session card's key stands beside its
-   words. The `:global` prefix outranks the heading and paragraph rules every action page
-   shares, which a plain class here would lose to. */
+/* A short window or a phone: the Defence tab already names the post, so its heading goes, the
+   gaps close up and the pets to tap get smaller faces, so choosing pets keeps the keys on
+   screen. */
+@media (max-height: 820px), (max-width: 600px) {
+    .post {
+        gap: 10px;
+    }
+
+    .post > h4 {
+        display: none;
+    }
+
+    .post > p {
+        margin: 0;
+    }
+
+    /* Once the gate's sign shows, it says what the post is for, so the line above it goes. */
+    .post:has(> .gate) > p:first-of-type:not(.terms) {
+        display: none;
+    }
+
+    .choiceKey {
+        padding: 8px 10px;
+    }
+
+    /* With the pets to tap right below, the keys' second lines say nothing they do not. */
+    .post:has(> .guards) .choiceKey small {
+        display: none;
+    }
+
+    .guards {
+        padding: 8px 12px;
+    }
+
+    /* The level is on the pet's sheet; here the face and name are enough to pick it. */
+    .guard small {
+        display: none;
+    }
+
+    .guards > li:not(.empty) {
+        flex-basis: 72px;
+    }
+
+    .guardFace {
+        width: 50px;
+        height: 50px;
+        font-size: 28px;
+    }
+
+    .session {
+        padding: 8px 16px;
+    }
+}
+
+/* A phone, tighter still: the two keys share a row and the session card's key stands beside
+   its words. */
 @media (max-width: 600px) {
     .post {
         gap: 6px;
     }
 
-    :global(.dashboard-panel.pet-interactions .interface).post > h4 {
-        display: none;
-    }
-
-    :global(.dashboard-panel.pet-interactions .interface).post > p {
-        margin: 0;
-    }
-
-    /* Once the gate's sign shows, it says what the post is for, so the line above it goes. */
-    :global(.dashboard-panel.pet-interactions .interface).post:has(> .gate) > p:first-of-type:not(.terms) {
-        display: none;
-    }
-
-    :global(.dashboard-panel.pet-interactions .interface).post > .terms {
+    .terms {
         padding: 4px 12px;
         border-radius: 16px;
         font-size: 12px;
@@ -306,19 +348,11 @@
         font-size: 11px;
     }
 
-    /* With the pets to tap right below, the keys' second lines say nothing they do not. */
-    .post:has(> .guards) .choiceKey small {
-        display: none;
-    }
-
     .guards {
-        display: flex;
-        max-height: none;
-        overflow: auto hidden;
         padding: 10px;
     }
 
-    .guards > li {
+    .guards > li:not(.empty) {
         flex: 0 0 64px;
     }
 
@@ -326,11 +360,6 @@
         width: 48px;
         height: 48px;
         font-size: 26px;
-    }
-
-    /* The level is on the pet's sheet; here the face and name are enough to pick it. */
-    .guard small {
-        display: none;
     }
 
     .post :global(.action-controls) {

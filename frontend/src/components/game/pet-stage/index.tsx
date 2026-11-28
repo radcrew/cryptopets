@@ -46,7 +46,7 @@ const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, pai
                     </small>
                 </div>
             ) : (
-                <span className={styles.hint}>{emptyHint}</span>
+                <p className={styles.hint}>{emptyHint}</p>
             )}
         </div>
         {children && <div className={styles.effect}>{children}</div>}

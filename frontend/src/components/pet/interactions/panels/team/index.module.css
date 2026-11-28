@@ -1297,10 +1297,7 @@ button.lineupWho:focus-visible {
 }
 
 /* Why the battle cannot start yet, under the button it explains. */
-/* A span rather than a paragraph: the action pages style every paragraph in their panel, and
-   that rule would outrank this one's size and colour. */
 .startHint {
-    display: block;
     margin: 0;
     font-size: 12px;
     line-height: 1.35;
