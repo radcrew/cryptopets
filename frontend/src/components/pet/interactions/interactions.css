@@ -37,14 +37,15 @@
     }
 
     /* The page's one-line subtitle, under the banner. Like the banner's own caption it goes
-       on a very short window, where its row decides whether the page fits. */
+       on a very short window, where its row decides whether the page fits, and on a short
+       one narrower than a desktop, whose title takes a row of its own. */
     &.interaction-standalone .panel-body > .sub {
         margin: 0 0 10px;
         font-size: 13px;
         color: var(--zi-text-muted);
         text-align: center;
 
-        @media (max-height: 700px), (max-width: 560px) {
+        @media (max-height: 700px), (max-width: 560px), (max-height: 820px) and (max-width: 1199px) {
             display: none;
         }
     }

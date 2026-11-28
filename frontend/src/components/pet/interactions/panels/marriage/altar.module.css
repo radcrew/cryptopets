@@ -22,7 +22,8 @@
             'search search search'
             'key key key';
         align-items: center;
-        gap: 8px 6px;
+        gap: 6px;
+        margin-bottom: 4px;
     }
 }
 
@@ -133,8 +134,6 @@
 
 @media (max-width: 600px) {
     .scene > :first-child {
-        --stage-figure: 72px;
-
         grid-area: mine;
     }
 
@@ -158,13 +157,38 @@
     }
 
     .side > :first-child {
-        --stage-figure: 72px;
-
         grid-area: partner;
     }
 
     .search {
         grid-area: search;
         justify-self: center;
+    }
+
+    /* The field's own placeholder says what it finds; its name stays for screen readers. */
+    .search > span:first-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* A short window narrower than a desktop (a landscape tablet, a small laptop): as on a phone,
+   the field's placeholder says what it finds, and the scene sits closer to the tray. */
+@media (max-height: 820px) and (min-width: 601px) and (max-width: 1199px) {
+    .search > span:first-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .scene {
+        margin-bottom: 4px;
     }
 }

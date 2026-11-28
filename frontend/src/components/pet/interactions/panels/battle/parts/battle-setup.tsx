@@ -94,7 +94,7 @@ const CombatantCard: React.FC<{
         <div className={clsx(styles.combatant, rival && styles.combatantRival)}>
             <div className={styles.combatantColLabel}>{label}</div>
             <div className={styles.combatantStage}>
-                <PetStage pet={pet} tone={rival ? 'magenta' : 'cyan'} emptyHint={emptyLabel} />
+                <PetStage pet={pet} tone={rival ? 'magenta' : 'cyan'} emptyHint={emptyLabel} paired />
                 {pet && (
                     <EquippedBadges equipped={equipped} rarity={pet.rarity} size="md" corner="top-right" />
                 )}

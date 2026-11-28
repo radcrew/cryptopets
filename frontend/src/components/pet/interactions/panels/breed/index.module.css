@@ -196,13 +196,32 @@
         display: none;
     }
 
+    .tabPanel {
+        gap: 6px;
+        padding-top: 4px;
+    }
+
+    .tab {
+        padding: 7px 12px;
+        font-size: 10.5px;
+    }
+
     .rosterSwitch {
         display: flex;
         justify-content: center;
     }
 
+    .rosterSwitch > * {
+        margin-block-end: 0;
+    }
+
     .parentRosters {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The switch above already says which parent the roster picks. */
+    .parentRosterHead {
+        display: none;
     }
 
     .parentRosters[data-phone-roster='first'] > .parentRoster:last-child,

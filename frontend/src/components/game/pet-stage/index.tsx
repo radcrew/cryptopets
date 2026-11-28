@@ -15,6 +15,9 @@ type PetStageProps = {
     emptyHint: string;
     /** What the action will do, drawn beside the pet: an XP bar, a level jump, a name plaque. */
     children?: React.ReactNode;
+    /** Stands beside another stage (two fighters, two parents, a pet and its partner), so on a
+     *  phone it gets half the width and shrinks to fit it. */
+    paired?: boolean;
     className?: string;
 };
 
@@ -24,8 +27,8 @@ type PetStageProps = {
  * Before a pet is chosen the pedestal holds a ghostly "?" and says what to do, so choosing
  * one swaps a figure onto a stage that is already there and nothing below it moves.
  */
-const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, className }) => (
-    <div className={clsx(styles.stage, styles[tone], className)}>
+const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, paired, className }) => (
+    <div className={clsx(styles.stage, styles[tone], paired && styles.paired, className)}>
         <div className={styles.spot}>
             <span className={styles.beam} aria-hidden />
             <div
@@ -43,7 +46,7 @@ const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, cla
                     </small>
                 </div>
             ) : (
-                <p className={styles.hint}>{emptyHint}</p>
+                <span className={styles.hint}>{emptyHint}</span>
             )}
         </div>
         {children && <div className={styles.effect}>{children}</div>}

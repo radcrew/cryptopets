@@ -236,9 +236,9 @@ const TeamChallenge: React.FC = () => {
                             <NeonButton tone="ghost" size="sm" onClick={panel.cancel} disabled={inFlight}>
                                 Cancel
                             </NeonButton>
-                            <p className={clsx(styles.startHint, blocked && styles.startHintBlocked)} role="status">
+                            <span className={clsx(styles.startHint, blocked && styles.startHintBlocked)} role="status">
                                 {hint}
-                            </p>
+                            </span>
                         </div>
                     </div>
 

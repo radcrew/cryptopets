@@ -328,7 +328,8 @@
             'left right'
             'nest nest';
         align-items: start;
-        gap: 10px 6px;
+        justify-items: stretch;
+        gap: 4px 6px;
     }
 
     .scene > :first-child {
@@ -344,19 +345,37 @@
     }
 
     .parent {
-        --stage-figure: 76px;
-
         gap: 4px;
     }
 
+    /* The arrow keys stand over the stage's lower corners rather than beside it, so the
+       stage keeps the column's whole width and its plate's line does not wrap. */
     .carousel {
-        gap: 2px;
+        position: relative;
+        align-self: stretch;
     }
 
+    .carouselStage {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    /* Level with the middle of the 68px pet. */
     .cycleKey {
+        position: absolute;
+        top: 19px;
+        z-index: 2;
         width: 30px;
         height: 30px;
         font-size: 11px;
+    }
+
+    .cycleKey:first-child {
+        left: 0;
+    }
+
+    .cycleKey:last-child {
+        right: 0;
     }
 
     .facts {

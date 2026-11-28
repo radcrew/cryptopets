@@ -371,6 +371,7 @@ button.tile:focus-visible {
    one height and the formation card fills what the rules card leaves, so their bottoms line
    up. The cards wrap below the team when there is no room left for them. */
 .planLayout {
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
@@ -384,7 +385,7 @@ button.tile:focus-visible {
 }
 
 .planLayout > .arena {
-    flex: 1 1 47rem;
+    flex: 1 1 36rem;
     min-width: 0;
 }
 
@@ -421,6 +422,75 @@ button.tile:focus-visible {
 
 .sideSection:last-child .sideCard {
     flex: 1 1 auto;
+}
+
+/* The side cards wrap under the team below 54rem (the team's 36rem, the cards' 17rem and the
+   gap). There they stand side by side, so the screen grows by one card's height, not two.
+   Before the short-window rules below, which shrink the board further. */
+@container (37rem <= width < 54rem) {
+    .planSide {
+        flex-direction: row;
+        max-width: none;
+    }
+
+    .planSide > .sideSection {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    /* The cards' row costs height, which the board and your pets give back. */
+    .planLayout .panel {
+        gap: 0.75rem;
+    }
+
+    .zoneColumn {
+        flex-basis: 12rem;
+    }
+
+    .zoneColumn .zone {
+        width: min(100%, 12rem);
+    }
+
+    .planLayout .petGrid {
+        grid-auto-columns: 76px;
+        padding-block: 8px;
+    }
+
+    .planLayout .petArt {
+        width: 58px;
+        font-size: 2rem;
+    }
+}
+
+/* A laptop's height: the zone and the gaps between the team's rows shrink, so your pets stay
+   on screen under the board, and the side cards tighten to match. A phone narrows the zone
+   further below. */
+@media (max-height: 820px) {
+    .planLayout .panel {
+        gap: 0.5rem;
+    }
+
+    .zoneColumn {
+        flex-basis: 11.5rem;
+        min-width: 0;
+    }
+
+    .zoneColumn .zone {
+        width: min(100%, 11.5rem);
+    }
+
+    .planSide {
+        gap: 0.5rem;
+    }
+
+    .sideCard {
+        padding: 0.6rem 1rem;
+    }
+
+    /* The Valid for field above it already says how long the team stays open. */
+    .ruleFields + .fieldHint {
+        display: none;
+    }
 }
 
 /* Exactly one board column heading tall (its 0.95rem text at line height 1.5) with the same
@@ -546,8 +616,9 @@ button.tile:focus-visible {
     background: var(--cp-cyan, #7dd6ff);
 }
 
-/* Too narrow for side by side: the details go below, at their natural height. */
-@container (max-width: 46rem) {
+/* Too narrow for side by side: the details go below, at their natural height. A tablet's
+   screen still has room for both. */
+@container (max-width: 36rem) {
     .boardRow {
         flex-wrap: wrap;
     }
@@ -905,8 +976,12 @@ button.tile:focus-visible {
     width: 11rem;
 }
 
+/* A small basis, so the lineup stays beside its zone on a narrow squad column rather than
+   wrapping above it and doubling the board's height; it grows into whatever room there is,
+   and its container queries below drop what no longer fits. */
 .bay .lineup {
-    flex: 1 1 14rem;
+    container: lineup / inline-size;
+    flex: 1 1 8rem;
     min-width: 0;
 }
 
@@ -1125,6 +1200,37 @@ button.lineupWho:focus-visible {
     color: rgb(195 210 255 / 55%);
 }
 
+/* A lineup too narrow for the stats beside the name, order and tactic (a laptop's squad column
+   beside its zone): the stats go rather than stack one to a line, which made each row as tall
+   as three. They are on the pet's sheet. The phone rules below narrow the row further. */
+@container lineup (max-width: 30rem) {
+    .lineupRow {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: 'who order tactic';
+    }
+
+    .lineupStats {
+        display: none;
+    }
+}
+
+/* Narrower still (a phone's squad beside its zone): a portrait and its tactic. The name is on
+   the zone's tile beside it, and in both controls' labels for screen readers. */
+@container lineup (max-width: 13rem) {
+    .lineupRow {
+        grid-template-columns: auto auto minmax(0, 1fr);
+    }
+
+    .lineupText {
+        display: none;
+    }
+
+    .lineupTactic {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
 /* The spine: your squad in the order it acts among itself, where the duel's win-rate rail
    stands. The defenders are unknown until the battle, so the order across both teams is too. */
 /* As wide as the duel page's spine, for the same reason: the fight's keys stand in it. */
@@ -1191,7 +1297,10 @@ button.lineupWho:focus-visible {
 }
 
 /* Why the battle cannot start yet, under the button it explains. */
+/* A span rather than a paragraph: the action pages style every paragraph in their panel, and
+   that rule would outrank this one's size and colour. */
 .startHint {
+    display: block;
     margin: 0;
     font-size: 12px;
     line-height: 1.35;
@@ -1229,8 +1338,13 @@ button.lineupWho:focus-visible {
 }
 
 /* A short window (a laptop): the squad board's rows, the zone's cells and the pet tiles all
-   tighten, so the board, the pets that fill it and the fight's keys fit without scrolling. */
+   tighten, and the turn order runs across the VS column rather than down it, so the board,
+   the pets that fill it and the fight's keys fit without scrolling. */
 @media (max-height: 820px) {
+    .turnRail {
+        flex-direction: row;
+    }
+
     .lineupRow {
         min-height: 3rem;
         padding-block: 3px;
@@ -1295,24 +1409,44 @@ button.lineupWho:focus-visible {
         display: none;
     }
 
+    /* The two keys share a row, and what is still missing takes the line under them. */
+    .teamSetup :has(> .startHint) {
+        flex-wrap: wrap;
+    }
+
+    .teamSetup .startHint {
+        flex: 1 0 100%;
+    }
+
     .teamSetup:has(input[value='squad']:checked) .rivalSide,
     .teamSetup:has(input[value='rival']:checked) .squadSide,
     .teamSetup:has(input[value='rival']:checked) .squadOnly {
         display: none;
     }
 
+    .bay {
+        padding: 6px;
+    }
+
     .bay .zone {
-        flex-basis: 8.5rem;
-        width: 8.5rem;
+        flex-basis: 7rem;
+        width: 7rem;
     }
 
     .bay .lineup {
         flex: 1 1 0;
+        gap: 4px;
     }
 
     .lineupRow {
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: auto minmax(0, 1fr);
         grid-template-areas: 'who tactic';
+        min-height: 2.25rem;
+    }
+
+    .lineupArt {
+        width: 1.9rem;
+        height: 1.9rem;
     }
 
     .lineupStats,
@@ -1321,12 +1455,42 @@ button.lineupWho:focus-visible {
     }
 
     .petArt {
-        width: 48px;
-        font-size: 1.7rem;
+        width: 42px;
+        font-size: 1.5rem;
     }
 
     .petGrid {
-        grid-auto-columns: 66px;
+        grid-auto-columns: 62px;
+        padding-block: 6px;
+    }
+}
+
+/* A phone, on the defence team: one view at a time, switched by the SideSwitch at the top. The
+   team is the zone, the keys and your pets; the tactic is the chosen pet's details; the rules
+   and the formation check are the two side cards, the formation card being the last. The
+   column headings go, since the switch names each view, and the zone shrinks to leave your
+   pets their row. */
+@media (max-width: 600px) {
+    .planLayout {
+        gap: 8px;
+    }
+
+    .planLayout .panel {
+        gap: 8px;
+    }
+
+    .planLayout:has(input[value='team']:checked) :is(.detailsColumn, .planSide),
+    .planLayout:has(input[value='tactic']:checked) :is(.zoneColumn, .sectionHead, .arena > .petGrid, .planSide),
+    .planLayout:has(input[value='rules']:checked) :is(.arena, .planSide > .sideSection:last-child),
+    .planLayout:has(input[value='formation']:checked) :is(.arena, .planSide > .sideSection:first-child),
+    .zoneColumn > .columnHeading,
+    .detailsColumn > .columnHeading {
+        display: none;
+    }
+
+    .zoneColumn .zone {
+        width: 11rem;
+        margin-inline: auto;
     }
 }
 

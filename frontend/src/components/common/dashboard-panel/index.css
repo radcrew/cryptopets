@@ -154,6 +154,18 @@
             }
         }
 
+        /* A phone: the bar is the banner's height and no more, since every row it gives back
+           is one the page below needs. */
+        @media (max-width: 600px) {
+            margin-block-end: 6px;
+            padding-block-start: 4px;
+            min-height: 44px;
+
+            .panel-back {
+                inset-block-start: 0;
+            }
+        }
+
         /* Wide screens, where the banner hangs in the HUD's empty middle (app-shell): the
            page's corners belong to the HUD there, so the back key stands beside the banner and
            any action key on its other side, with the banner itself exactly centred. */

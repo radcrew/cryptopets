@@ -35,7 +35,7 @@ const ParentSpot: React.FC<ParentSpotProps> = ({ pet, emptyHint, cycleName, onPr
                         ◀
                     </button>
                 )}
-                <PetStage pet={pet} tone="amber" emptyHint={emptyHint} />
+                <PetStage pet={pet} tone="amber" emptyHint={emptyHint} paired className={styles.carouselStage} />
                 {onNext && (
                     <button type="button" className={styles.cycleKey} onClick={onNext} aria-label={`Next ${cycleName}`}>
                         ▶

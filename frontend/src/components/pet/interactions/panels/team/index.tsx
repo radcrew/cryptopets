@@ -7,7 +7,7 @@ import TeamChallenge from './team-challenge';
 import TeamPlan from './team-plan';
 
 const TABS = [
-    { id: 'challenge', label: 'Challenge a team' },
+    { id: 'challenge', label: 'Challenge' },
     { id: 'plan', label: 'Your team' },
 ] as const;
 

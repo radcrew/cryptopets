@@ -416,3 +416,33 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
 }
+
+/* A phone: the three tabs on one line, each with its icon beside its name rather than over it,
+   and the tab's body a little closer to them. */
+@media (max-width: 600px) {
+    .tab {
+        padding: 7px 10px;
+        font-size: 10.5px;
+        white-space: nowrap;
+    }
+
+    .tabPanel {
+        padding-top: 4px;
+    }
+
+    .tray {
+        margin-bottom: 0;
+    }
+}
+
+/* A short window narrower than a desktop: the tab's body closer to the tabs and the tray to the
+   page's foot, as on a phone. */
+@media (max-height: 820px) and (min-width: 601px) and (max-width: 1199px) {
+    .tabPanel {
+        padding-top: 4px;
+    }
+
+    .tray {
+        margin-bottom: 0;
+    }
+}
