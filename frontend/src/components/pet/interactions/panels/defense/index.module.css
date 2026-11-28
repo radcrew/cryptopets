@@ -166,10 +166,23 @@
     transition: opacity 0.2s ease, filter 0.2s ease, transform 0.25s var(--cp-ease-spring);
 }
 
-.guardOn .guardFace {
+/* Hover lifts a face and brings its colour up, as on every roster; a press drops it back. */
+.guard:hover .guardFace {
+    opacity: 0.85;
+    filter: none;
+    transform: translateY(var(--cp-lift));
+    box-shadow: 0 0 0 3px var(--rc), 0 0 18px var(--rc);
+}
+
+.guard:active .guardFace {
+    transform: none;
+}
+
+.guardOn .guardFace,
+.guardOn:hover .guardFace {
     opacity: 1;
     filter: none;
-    transform: translateY(-3px);
+    transform: translateY(var(--cp-lift));
     box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--rc), 0 0 20px var(--rc);
 }
 
@@ -298,8 +311,9 @@
         display: none;
     }
 
+    /* Room for a chosen face's lift and ring inside the row's clipping edge. */
     .guards {
-        padding: 8px 12px;
+        padding: 10px 12px;
     }
 
     /* The level is on the pet's sheet; here the face and name are enough to pick it. */

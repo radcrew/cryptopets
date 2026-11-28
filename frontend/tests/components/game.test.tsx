@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 // jsdom has no Web Audio, so the synth is a spy: these tests are about which cue plays when.
@@ -88,12 +88,22 @@ describe('ResultStamp', () => {
 });
 
 describe('Celebration', () => {
+    afterEach(() => vi.useRealTimers());
+
     it('plays its sound on the reveal, not while the chest is still shut', async () => {
+        // Fake timers, so the chest's opening beat (650ms) passes on cue. With real ones it raced
+        // the query's one-second timeout, and lost on a loaded machine.
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
         render(withSound(<Celebration intro="chest" title="Loot!" sub="Lesser Tonic ×2" sound="chest" onClose={() => {}} />));
         expect(play).not.toHaveBeenCalledWith('chest');
 
-        await userEvent.click(screen.getByRole('button', { name: 'Open the chest' }));
-        expect(await screen.findByText('Lesser Tonic ×2')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Open the chest' }));
+        expect(play).not.toHaveBeenCalledWith('chest');
+        act(() => {
+            vi.advanceTimersByTime(650);
+        });
+        expect(screen.getByText('Lesser Tonic ×2')).toBeInTheDocument();
         expect(play).toHaveBeenCalledWith('chest');
     });
 
