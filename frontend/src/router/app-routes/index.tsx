@@ -7,6 +7,7 @@ import RouteLayout from '@components/layout/route-layout';
 // so route-level splitting keeps a page's panel code (SVG art, DNA helix, …) out
 // of everyone else's first-load bundle.
 const HomePage = lazy(() => import('@pages/home'));
+const TowerPage = lazy(() => import('@pages/tower'));
 const BreedPage = lazy(() => import('@pages/breed'));
 const BattlePage = lazy(() => import('@pages/battle'));
 const TeamBattlePage = lazy(() => import('@pages/team-battle'));
@@ -17,10 +18,10 @@ const RenamePage = lazy(() => import('@pages/rename'));
 const LeaderboardPage = lazy(() => import('@pages/leaderboard'));
 const ChatPage = lazy(() => import('@pages/chat'));
 const InventoryPage = lazy(() => import('@pages/inventory'));
-// SCRATCH — remove after visual verification.
-const BattleOverlayPreview = lazy(() => import('@pages/__preview/battle-overlay-preview'));
+const LedgerPage = lazy(() => import('@pages/ledger'));
+const MarketPage = lazy(() => import('@pages/market'));
 
-/** Matches the loading state used elsewhere (pet-gallery, interaction standalone). */
+/** Matches the loading state used elsewhere (interaction standalone). */
 const RouteFallback: React.FC = () => (
     <div className="loading-container">
         <div className="loading-spinner" />
@@ -34,6 +35,9 @@ const AppRoutes: React.FC = () => {
             <Routes>
                 <Route element={<RouteLayout />}>
                     <Route path="/main" element={<HomePage />} />
+                    {/* The collection page became the party, opened from the dock's Pets key. */}
+                    <Route path="/pets" element={<Navigate to="/main" replace />} />
+                    <Route path="/tower" element={<TowerPage />} />
                     <Route path="/breed" element={<BreedPage />} />
                     {/* :roomId is optional — set once Start Battle mints a room id
                         (see useBattlePanel's handleBattle), same page either way. */}
@@ -46,8 +50,9 @@ const AppRoutes: React.FC = () => {
                     <Route path="/leaderboard" element={<LeaderboardPage />} />
                     <Route path="/messages" element={<ChatPage />} />
                     <Route path="/inventory" element={<InventoryPage />} />
+                    <Route path="/ledger" element={<LedgerPage />} />
+                    <Route path="/market" element={<MarketPage />} />
                 </Route>
-                <Route path="/__preview/battle-overlay" element={<BattleOverlayPreview />} />
                 <Route path="*" element={<Navigate to="/main" replace />} />
             </Routes>
         </Suspense>

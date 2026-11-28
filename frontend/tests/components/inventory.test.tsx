@@ -127,8 +127,8 @@ describe('the bag', () => {
     });
 
     // The grouping is the design: the categories are what a player can *do* with a thing,
-    // so they have to survive as headings rather than flattening into one grid.
-    it('groups items under their category', () => {
+    // so each is its own pouch, opened from a tab, rather than one flattened grid.
+    it('keeps each category in its own pouch, one open at a time', async () => {
         useInventory.mockReturnValue({
             entries: [
                 { item: POTION, quantity: '3' },
@@ -142,11 +142,20 @@ describe('the bag', () => {
 
         renderBag();
 
+        const pouches = screen.getByRole('tablist', { name: 'Pouches' });
+        expect(within(pouches).getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+            'Consumables',
+            'Gear',
+            'Materials',
+        ]);
+        // Nothing in the collectible bucket, so it has no pouch at all.
+        expect(within(pouches).queryByRole('tab', { name: 'Collectibles' })).toBeNull();
+
         expect(screen.getByRole('heading', { name: 'Consumables' })).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'Equipment' })).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'Materials' })).toBeInTheDocument();
-        // Nothing in the collectible bucket, so it is not drawn at all.
-        expect(screen.queryByRole('heading', { name: 'Collectibles' })).not.toBeInTheDocument();
+        expect(screen.queryByText('Iron Fang')).toBeNull();
+        await userEvent.click(within(pouches).getByRole('tab', { name: 'Gear' }));
+        expect(screen.getByRole('heading', { name: 'Gear' })).toBeInTheDocument();
+        expect(screen.getByText('Iron Fang')).toBeInTheDocument();
     });
 
     // The tile carries the picture, the name and the count and nothing else. The count stays
@@ -330,7 +339,8 @@ describe('the bag', () => {
 
         renderBag();
 
-        const heading = screen.getByRole('heading', { name: 'Equipped' });
+        // What pets are wearing is the first pouch, open from the start.
+        const heading = screen.getByRole('heading', { name: 'Worn' });
         // Scoped: the pet picker names Rex too, so an unscoped query proves nothing about
         // the chip on the tile.
         const section = within(heading.closest('section')!);
@@ -394,13 +404,27 @@ describe('items waiting to be claimed', () => {
     });
 
     it('claims the entitlement it was asked about', async () => {
-        const claim = vi.fn();
+        // A promise, as the real claim returns: the screen waits on it to open the drop.
+        const claim = vi.fn().mockResolvedValue(undefined);
         usePendingItems.mockReturnValue({ pending: [pending], claim, claimingId: null, claimError: null });
 
         renderBag();
         await userEvent.click(screen.getByRole('button', { name: 'Claim' }));
 
         expect(claim).toHaveBeenCalledWith('e1');
+    });
+
+    it('opens the drop like a chest once the claim lands, and not when it fails', async () => {
+        const claim = vi.fn().mockRejectedValueOnce(new Error('no gas')).mockResolvedValue(undefined);
+        usePendingItems.mockReturnValue({ pending: [pending], claim, claimingId: null, claimError: null });
+
+        renderBag();
+        await userEvent.click(screen.getByRole('button', { name: 'Claim' }));
+        expect(screen.queryByRole('dialog', { name: 'Loot!' })).toBeNull();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Claim' }));
+        await userEvent.click(await screen.findByRole('button', { name: 'Open the chest' }));
+        expect(await screen.findByText(/Lesser Tonic ×2/, { selector: 'p' })).toBeInTheDocument();
     });
 
     // One claim at a time: each sends a transaction from the backend's wallet, and a player

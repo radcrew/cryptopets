@@ -1,6 +1,7 @@
 import type { IncomingProposal } from '@shared/core';
 
-export type MarriageTab = 'propose' | 'accept';
+/** Proposing at the altar, proposals received and sent, and the pets already married. */
+export type MarriageTab = 'propose' | 'accept' | 'married';
 
 export type MarriagePanelProps = {
     isStandaloneView?: boolean;

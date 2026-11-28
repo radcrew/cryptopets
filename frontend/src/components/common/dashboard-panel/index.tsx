@@ -1,5 +1,6 @@
 import React from 'react';
 import './index.css';
+import RoundKey from '@components/ui/round-key';
 
 export type DashboardPanelProps = {
     title: React.ReactNode;
@@ -20,8 +21,9 @@ export type DashboardPanelProps = {
 };
 
 /**
- * Generic dashboard panel surface — title bar, caption, action slot, and panel body.
- * Panel-specific styles compose by passing `className` (e.g. `pet-collection`, `pet-interactions`).
+ * The game screen a page stands in: its title on a hanging banner, a round back key, an
+ * action slot and the page body, with no box around it so the page sits on its scene.
+ * Page-specific styles compose by passing `className` (e.g. `pet-interactions`).
  */
 const DashboardPanel: React.FC<DashboardPanelProps> = ({
     title,
@@ -40,14 +42,7 @@ const DashboardPanel: React.FC<DashboardPanelProps> = ({
             <div className="surface">
                 <header className="title-bar">
                     {back != null ? (
-                        <button
-                            type="button"
-                            className="panel-back"
-                            onClick={back}
-                            aria-label="Back"
-                        >
-                            ← Back
-                        </button>
+                        <RoundKey icon="back" className="panel-back" onClick={back} aria-label="Back" />
                     ) : null}
                     <div className="intro">
                         <h2 id={headingId} className="heading">

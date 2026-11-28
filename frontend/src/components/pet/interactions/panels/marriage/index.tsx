@@ -6,6 +6,7 @@ import MarriageTabBar from './parts/marriage-tab-bar';
 import ProposeTab from './parts/propose-tab';
 import AcceptTab from './parts/accept-tab';
 import ActiveMarriages from './parts/active-marriages';
+import SentProposals from './parts/sent-proposals';
 import AcceptConfirmDialog from './parts/accept-confirm-dialog';
 import { useMarriagePanel } from '@hooks/marriage/useMarriagePanel';
 import type { MarriagePanelProps } from './types';
@@ -45,29 +46,24 @@ const MarriagePanel: React.FC<MarriagePanelProps> = ({ isStandaloneView = true }
 
                 <MarriageTabBar tab={tab} onChange={onTabChange} proposalCount={proposalCount} />
 
-                {tab === 'propose' && (
-                    <>
-                        <div className={styles.benefits}>
-                            <span className={styles.benefitsHeart} aria-hidden>
-                                💝
-                            </span>
-                            <div>
-                                <div className={styles.benefitsTitle}>
-                                    Marriage unlocks cross-owner breeding
-                                </div>
-                                <div className={styles.benefitsSub}>
-                                    Bond two pets to breed across wallets — propose, accept, or
-                                    divorce anytime.
-                                </div>
-                            </div>
-                        </div>
-                        <ProposeTab {...proposeTab} />
-                    </>
+                {/* One tab at a time, each sized to the window: the altar alone, the proposals
+                    either way, or the marriages. Stacked on one page they needed a scroll. */}
+                {tab === 'propose' && <ProposeTab {...proposeTab} />}
+
+                {tab === 'accept' && (
+                    <div className={styles.proposalsTab}>
+                        <AcceptTab {...acceptTab} />
+                        <SentProposals
+                            chainPets={proposeTab.chainPets}
+                            walletAddress={proposeTab.walletAddress}
+                            busy={proposeTab.busy}
+                            petById={proposeTab.petById}
+                            onCancel={proposeTab.onCancelProposal}
+                        />
+                    </div>
                 )}
 
-                {tab === 'accept' && <AcceptTab {...acceptTab} />}
-
-                {activeMarriages.chainPets.length > 0 && <ActiveMarriages {...activeMarriages} />}
+                {tab === 'married' && <ActiveMarriages {...activeMarriages} />}
             </div>
 
             {pendingAccept && (

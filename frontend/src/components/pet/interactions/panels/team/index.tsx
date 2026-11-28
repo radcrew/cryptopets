@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 
+import ArenaModes from '@components/game/arena-modes';
 import { TabSwitch } from '@components/ui';
 
 import TeamChallenge from './team-challenge';
 import TeamPlan from './team-plan';
 
 const TABS = [
-    { id: 'challenge', label: 'Challenge a team' },
+    { id: 'challenge', label: 'Challenge' },
     { id: 'plan', label: 'Your team' },
 ] as const;
 
@@ -21,7 +22,10 @@ const TeamPanel: React.FC = () => {
     const [tab, setTab] = useState<TabId>('challenge');
     return (
         <>
-            <TabSwitch options={TABS} value={tab} onChange={setTab} label="Team battles" tone="magenta" />
+            {/* On the arena's mode row, beside the duel and team switch, so the two cost one row. */}
+            <ArenaModes>
+                <TabSwitch options={TABS} value={tab} onChange={setTab} label="Team battles" tone="magenta" />
+            </ArenaModes>
             {tab === 'challenge' ? <TeamChallenge /> : <TeamPlan />}
         </>
     );

@@ -24,26 +24,39 @@
     height: 100%;
 }
 
-/* The one part that scrolls. Everything else in the panel keeps its natural height, so
-   the pager stays pinned below the rows instead of being pushed off the bottom. */
-/* Podium and ledger scroll together: with a podium on screen the rows below are a
-   remainder, and scrolling only the remainder would strand it in a sliver. */
+/* The space under the search, there from the first render, which the board's page size is
+   measured against (useRowsThatFit) before any page is fetched. */
+.boardArea {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+/* The board fills the space under the tabs and never scrolls: the page asks the server for
+   exactly as many rows as fit it (useRowsThatFit), and the pager turns the rest. The first page
+   holds the podium of three over its rows. It reaches into the page body's padding so your own
+   row's glow is not cut at the edge. */
 .board {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    flex: 1;
+    flex: 1 1 0;
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden;
+    margin: 0 calc(-1 * var(--cp-bleed));
+    padding: 12px var(--cp-bleed) var(--cp-bleed);
 }
 
+/* The plaques hang down the middle of the Hall rather than across the whole wall. */
 .list {
     list-style: none;
-    margin: 0;
+    width: min(860px, 100%);
+    margin: 0 auto;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 /* ── Podium ────────────────────────────────────────────────────────────────────
@@ -56,6 +69,8 @@
     align-items: end;
     gap: 12px;
     flex-shrink: 0;
+    /* Room above the cards for the medals, and the crown over first place. */
+    padding-top: 48px;
 }
 
 .podiumCard {
@@ -121,13 +136,36 @@
     order: 3;
 }
 
+/* A round medal straddling the top edge of the card, in the place's own metal. */
 .podiumRank {
-    font-family: var(--cp-title-font);
-    font-size: 0.85rem;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    color: var(--medal);
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-family: var(--cp-display-font);
+    font-size: 1rem;
+    color: #1a1030;
+    background: radial-gradient(circle at 35% 30%, #fff, var(--medal) 55%, rgb(from var(--medal) r g b / 70%));
+    box-shadow: 0 3px 0 rgb(0 0 0 / 35%), 0 0 14px rgb(from var(--medal) r g b / 50%);
     font-variant-numeric: tabular-nums;
+}
+
+.isLeader .podiumRank::after {
+    content: '';
+    position: absolute;
+    bottom: calc(100% - 2px);
+    left: 50%;
+    width: 42px;
+    height: 28px;
+    margin-left: -21px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 32'%3E%3Cpath d='M4 28 L2 8 L14 18 L24 2 L34 18 L46 8 L44 28 Z' fill='%23ffd25a' stroke='%23a86a10' stroke-width='1.5'/%3E%3Ccircle cx='24' cy='19' r='3' fill='%23ff7bcb'/%3E%3Ccircle cx='12' cy='23' r='2' fill='%237dd6ff'/%3E%3Ccircle cx='36' cy='23' r='2' fill='%237dd6ff'/%3E%3C/svg%3E") no-repeat center / contain;
+    filter: drop-shadow(0 0 8px rgb(255 210 90 / 70%));
+    animation: crown-float 2.4s ease-in-out infinite;
 }
 
 /* PetArt draws at 1em, so font-size is the lever; see PetArt. */
@@ -151,10 +189,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--cp-title-font);
-    font-size: 1rem;
-    font-weight: 700;
-    letter-spacing: 0.3px;
+    font-family: var(--cp-display-font);
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.03em;
 }
 
 .podiumSub,
@@ -177,6 +215,101 @@
     opacity: 0.35;
 }
 
+/* Game dressing: the cards stand like plinths with a solid step under them, and rise in on
+   load, second and third either side of the leader. */
+.podiumCard {
+    /* Visible, so the medal straddling the top edge and the crown above it are not cut off. */
+    overflow: visible;
+    border-radius: 18px 18px 8px 8px;
+    box-shadow: 0 8px 0 rgb(from var(--medal) r g b / 26%), 0 18px 30px rgb(0 0 0 / 45%);
+    transform-origin: bottom;
+    animation: plinth-rise 0.7s var(--cp-ease-spring) both;
+}
+
+.podiumCard.silver {
+    animation-delay: 0.1s;
+}
+
+.podiumCard.gold {
+    animation-delay: 0.25s;
+}
+
+.podiumCard.bronze {
+    animation-delay: 0.4s;
+}
+
+.podiumCard.isLeader {
+    box-shadow: 0 10px 0 rgb(from var(--medal) r g b / 34%), 0 0 40px rgb(from var(--medal) r g b / 22%),
+        0 18px 30px rgb(0 0 0 / 45%);
+}
+
+/* Slow light behind the leader's pet. */
+.isLeader .podiumArt {
+    position: relative;
+    isolation: isolate;
+}
+
+.isLeader .podiumArt::before {
+    content: '';
+    position: absolute;
+    inset: -45%;
+    z-index: -1;
+    border-radius: 50%;
+    background: repeating-conic-gradient(rgb(from var(--medal) r g b / 24%) 0 10deg, transparent 10deg 20deg);
+    -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 66%);
+    mask-image: radial-gradient(circle, #000 20%, transparent 66%);
+    animation: rays-spin 18s linear infinite;
+}
+
+@keyframes plinth-rise {
+    from {
+        transform: scaleY(0.2) translateY(30px);
+        opacity: 0;
+    }
+}
+
+@keyframes crown-float {
+    50% {
+        transform: translateY(-4px) rotate(-4deg);
+    }
+}
+
+@keyframes rays-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* A short window (a laptop): a compact podium, so the first page holds rows under it rather
+   than three tall plinths and a single row. The win rate goes; the record beside it stays. */
+@media (max-height: 820px) {
+    .podium {
+        gap: 10px;
+        padding-top: 30px;
+    }
+
+    .podiumCard {
+        --art: 44px;
+
+        gap: 2px;
+        padding: 12px 10px 8px;
+    }
+
+    .podiumCard.isLeader {
+        --art: 56px;
+
+        padding-block: 14px 10px;
+    }
+
+    .podiumRate {
+        display: none;
+    }
+
+    .row {
+        padding-block: 6px 9px;
+    }
+}
+
 @media (max-width: 620px) {
     /* Three cards side by side stop being a podium and start being three slivers. */
     .podium {
@@ -193,35 +326,39 @@
 /* ── Ledger ────────────────────────────────────────────────────────────────────
    Fixed track widths so ranks, records and rates line up down the column; only the name
    track flexes. The meter spans the full width on its own row beneath. */
+/* A champion's plaque: a polished bar, the rank on a shield at its left end. */
 .row {
     position: relative;
     display: grid;
-    grid-template-columns: 2.6rem 2.2rem minmax(0, 1fr) 6.5rem 3.2rem;
+    grid-template-columns: 2.8rem 2.6rem minmax(0, 1fr) 6.5rem 3.2rem;
     align-items: center;
     gap: 10px;
-    padding: 9px 12px 11px;
-    border-radius: 10px;
-    border: 1px solid rgb(148 163 184 / 14%);
-    background: var(--cp-surface);
+    padding: 9px 14px 12px 8px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgb(40 46 104 / 82%), rgb(16 19 52 / 88%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 0 1px rgb(255 207 112 / 18%), 0 6px 14px rgb(0 0 0 / 35%);
 }
 
 /* The connected wallet's own rows, so a player finds themselves without reading
    every address. */
 .row.isYou {
-    border-color: rgb(251 191 36 / 55%);
-    background: rgb(251 191 36 / 8%);
+    background: linear-gradient(180deg, rgb(120 86 30 / 70%), rgb(60 40 16 / 80%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 0 0 2px rgb(255 207 112 / 70%), 0 0 22px -6px rgb(255 207 112 / 60%);
 }
 
-/* The rank at display size: it is what the reader came for, so the row text is quieter
+/* The rank on a gold shield: it is what the reader came for, so the row text is quieter
    than it rather than the other way round. */
 .rank {
-    font-family: var(--cp-title-font);
-    font-size: 1.35rem;
-    font-weight: 700;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.8rem;
+    font: 400 1.05rem var(--cp-display-font);
     line-height: 1;
-    color: rgb(255 207 112 / 55%);
+    color: #2a1600;
     font-variant-numeric: tabular-nums;
-    text-align: center;
+    background: linear-gradient(180deg, #ffe08a, #c98a2e);
+    clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
 }
 
 /* Win rate as a hairline under the row. A column of percentages has to be read one at a
@@ -244,9 +381,16 @@
 }
 
 .avatar {
-    font-size: 1.4rem;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    box-shadow: 0 0 0 2px rgb(255 207 112 / 55%);
+    font-size: 1.5rem;
     line-height: 1;
-    text-align: center;
 }
 
 .name {
@@ -274,11 +418,17 @@
 }
 
 .wins {
-    color: rgb(52 211 153);
+    border-radius: 8px;
+    padding: 1px 7px;
+    background: rgb(18 212 154 / 16%);
+    color: #74f7c8;
 }
 
 .losses {
-    color: rgb(251 113 133);
+    border-radius: 8px;
+    padding: 1px 7px;
+    background: rgb(255 92 122 / 14%);
+    color: #ff9ab0;
 }
 
 .rate {
@@ -304,18 +454,18 @@
     gap: 4px;
 }
 
-/* Square-ish, so a run of page numbers reads as a strip rather than as a row of
-   differently-sized buttons: "1" and "10" would otherwise be different widths. */
+/* Round keys, so a run of page numbers reads as a strip: "1" and "10" are the same size. */
 .pager button {
     box-sizing: border-box;
-    min-width: 32px;
-    padding: 5px 8px;
-    border-radius: 8px;
-    border: 1px solid rgb(148 163 184 / 25%);
-    background: transparent;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(8 10 28 / 78%);
+    box-shadow: inset 0 0 0 1px rgb(255 207 112 / 30%);
     color: inherit;
-    font: inherit;
-    font-size: 0.85rem;
+    font: 400 0.85rem var(--cp-display-font);
     cursor: pointer;
 }
 
@@ -325,13 +475,14 @@
 }
 
 .pager button:hover:not(:disabled):not(.isCurrent) {
-    border-color: rgb(255 207 112 / 45%);
+    box-shadow: inset 0 0 0 2px rgb(255 207 112 / 55%);
 }
 
-/* Amber, matching the board's own accent. */
+/* Gold, matching the Hall's own accent. */
 .pager button.isCurrent {
-    border-color: rgb(255 207 112 / 55%);
-    background: rgb(255 207 112 / 14%);
+    background: linear-gradient(180deg, #ffe08a, #ffad3b);
+    box-shadow: 0 3px 0 #8a4a12;
+    color: #2a1600;
     cursor: default;
 }
 
@@ -375,19 +526,33 @@
 
 /* Search. One box for whichever board is showing — the two search different things, so
    the placeholder says which, and switching boards clears it. */
-.search {
-    margin-bottom: 12px;
+/* The tabs on the left and the search on the right, on one row; they wrap onto two on a
+   narrow screen. */
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
     flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.search {
+    flex: 1 1 280px;
+    max-width: 520px;
+    margin: 0;
 }
 
 .search input {
     box-sizing: border-box;
     width: 100%;
-    min-height: 40px;
-    padding: 8px 14px;
-    border: 1px solid rgb(148 163 184 / 25%);
-    border-radius: 8px;
-    background: rgb(4 10 26 / 96%);
+    min-height: 44px;
+    padding: 8px 18px 8px 42px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(8 10 28 / 78%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffcf70' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 16px center / 18px;
+    box-shadow: inset 0 0 0 2px rgb(255 207 112 / 30%);
     color: inherit;
     font: inherit;
     font-size: 0.9rem;
@@ -400,11 +565,10 @@
 }
 
 .search input:hover {
-    border-color: rgb(255 207 112 / 40%);
+    box-shadow: inset 0 0 0 2px rgb(255 207 112 / 50%);
 }
 
 .search input:focus {
     outline: none;
-    border-color: var(--cp-amber);
-    box-shadow: 0 0 0 2px rgb(255 207 112 / 30%);
+    box-shadow: inset 0 0 0 2px var(--cp-amber), 0 0 16px rgb(255 207 112 / 30%);
 }

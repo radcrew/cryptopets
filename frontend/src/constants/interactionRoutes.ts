@@ -44,7 +44,7 @@ export const STANDALONE_INTERACTION_HEADERS: Record<
     marriage: {
         Icon: MarriageIcon,
         label: 'Marriage',
-        sub: 'Marry two pets to unlock cross-owner breeding',
+        sub: 'Marry two pets to breed across wallets. Propose, accept, or divorce any time.',
     },
     changename: { Icon: QuillIcon, label: 'Rename Pet', sub: "Change your pet's name" },
     defense: {
@@ -60,8 +60,17 @@ export const STANDALONE_INTERACTION_HEADERS: Record<
     teambattle: { Icon: BattleIcon, label: 'Team Battle' },
 };
 
-/** Dashboard home (idle gallery). */
+/** Home: the Shore, the scene every feature is a door from. */
 export const DASHBOARD_HOME = '/main';
+
+/** A preview of the planned Tower mode. */
+export const TOWER_PATH = '/tower';
+
+/** A preview of the planned marketplace (roadmap §7). */
+export const MARKET_PATH = '/market';
+
+/** The player's recent battles as Ledger Stones, each checked in the browser. Read-only. */
+export const LEDGER_PATH = '/ledger';
 
 /** Top-level interaction routes (e.g. /breed) — interaction UI only. */
 export const BREED_PATH = '/breed';

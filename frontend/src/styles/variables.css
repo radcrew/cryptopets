@@ -37,7 +37,6 @@
     --cp-magenta: #ff7bcb;
     --cp-magenta-strong: #ff6ec4;
 
-    --cp-grid-line: rgb(255 255 255 / 3%);
     --cp-base-bg: #050812;
     --cp-band-bg: #070a14;
     --cp-border-soft: rgb(101 131 255 / 22%);
@@ -69,33 +68,77 @@
     --cp-surface-flat: rgb(10 16 32 / 88%);
     --cp-inset: rgb(5 13 30 / 80%);
 
+    /* Glass: what a page panel is made of, so the scene behind it still shows. */
+    --cp-glass: rgb(12 14 40 / 52%);
+
     /* Per-view radial background washes (content area accents by feature) */
     --cp-wash-battle: radial-gradient(circle at 50% 110%, rgb(255 123 203 / 14%), transparent 55%),
-        var(--cp-base-bg);
+        var(--cp-glass);
     --cp-wash-breed: radial-gradient(circle at 50% 0%, rgb(255 207 112 / 13%), transparent 50%),
         radial-gradient(circle at 20% 100%, rgb(181 140 255 / 8%), transparent 40%),
-        var(--cp-base-bg);
+        var(--cp-glass);
     --cp-wash-levelup: radial-gradient(circle at 50% 0%, rgb(181 140 255 / 16%), transparent 50%),
         radial-gradient(circle at 50% 100%, rgb(255 215 0 / 10%), transparent 50%),
-        var(--cp-base-bg);
+        var(--cp-glass);
     --cp-wash-train: radial-gradient(circle at 20% 0%, rgb(125 214 255 / 12%), transparent 45%),
         radial-gradient(circle at 80% 100%, rgb(15 255 174 / 8%), transparent 45%),
-        var(--cp-base-bg);
+        var(--cp-glass);
     --cp-wash-marriage: radial-gradient(circle at 50% 0%, rgb(255 123 203 / 15%), transparent 50%),
-        var(--cp-base-bg);
+        var(--cp-glass);
     --cp-wash-rename: radial-gradient(circle at 50% 0%, rgb(125 214 255 / 12%), transparent 45%),
-        var(--cp-base-bg);
+        var(--cp-glass);
 }
 
 /* =============================================================================
-   App shell dimensions (sidebar + header)
+   Motion
    ============================================================================= */
 :root {
-    --cp-shell-sidebar-collapsed: 72px;
-    --cp-shell-sidebar-expanded: 236px;
-    --cp-shell-header-height: 64px;
-    --cp-shell-nav-item-height: 50px;
-    --cp-shell-transition: 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+    /* Overshoots and settles: the "boing" that makes a press or a pop-in feel physical. */
+    --cp-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* =============================================================================
+   Interaction states: one look for hover, press, focus and selection everywhere.
+   Hover lifts a thing by --cp-lift and brightens its ring. Press pushes it back
+   down. Keyboard focus draws a --cp-focus-ring outline. A chosen thing gets a white
+   ring inside its own colour and a stronger glow; it does not grow, because growing
+   inside a scrolling list pushes past the list's edge and gets cut off.
+   A list that scrolls keeps --cp-bleed of padding on every side, room for the lift
+   and the glow, so neither is clipped.
+   ============================================================================= */
+:root {
+    --cp-focus-ring: #7dd6ff;
+    --cp-lift: -3px;
+    --cp-bleed: 14px;
+
+    /* A text field or select: a rounded dark well with a cyan ring that brightens on hover
+       and lights up when typing. The ring is an inset shadow, so it never shifts layout. */
+    --cp-field-radius: 14px;
+    --cp-field-bg: rgb(8 10 28 / 85%);
+    --cp-field-ring: inset 0 0 0 2px rgb(125 214 255 / 28%);
+    --cp-field-ring-hover: inset 0 0 0 2px rgb(125 214 255 / 50%);
+    --cp-field-ring-focus: inset 0 0 0 2px var(--cp-cyan), 0 0 16px rgb(125 214 255 / 30%);
+}
+
+/* =============================================================================
+   Soft surfaces. Nothing in the game is drawn with a hard outline: a card is a deep
+   gradient whose top edge catches the light, with a faint rim and a soft shadow under
+   it, and a glow in its page's colour where it needs one. Corners come from one scale.
+   ============================================================================= */
+:root {
+    --cp-r-chip: 10px;
+    --cp-r-box: 16px;
+    --cp-r-card: 22px;
+    --cp-r-tray: 28px;
+
+    --cp-soft-fill: linear-gradient(170deg, rgb(28 34 84 / 70%), rgb(10 13 36 / 78%) 70%);
+    --cp-soft-rim: inset 0 1px 0 rgb(255 255 255 / 9%), inset 0 0 0 1px rgb(255 255 255 / 4%);
+    --cp-soft-drop: 0 22px 44px -18px rgb(0 0 0 / 65%);
+
+    /* Where a page scrolls, its content fades out over this distance rather than being
+       cut off by a hard line above the dock. */
+    --cp-fade: 28px;
+    --cp-fade-mask: linear-gradient(180deg, transparent 0, #000 10px, #000 calc(100% - var(--cp-fade)), transparent 100%);
 }
 
 /* =============================================================================
@@ -118,11 +161,17 @@
 }
 
 /* =============================================================================
-   Typography — matches `website/` (Orbitron titles + Inter body)
+   Typography: a game voice on top of the website's.
+   Display (Bungee): headings, buttons and big moments.
+   Title (Orbitron): HUD numbers and small technical labels, shared with `website/`.
+   Content (Fredoka): body text, rounded and friendly. Inter stays as the fallback.
+   Lore (Cinzel): carved lettering for the world's own words, such as the Pulse.
    ============================================================================= */
 :root {
+    --cp-display-font: 'Bungee', 'Arial Black', Impact, system-ui, sans-serif;
     --cp-title-font: 'Orbitron', 'Eurostile', 'Bank Gothic', system-ui, sans-serif;
-    --cp-content-font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --cp-content-font: 'Fredoka', 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --cp-lore-font: 'Cinzel', 'Trajan Pro', Georgia, serif;
 }
 
 /* =============================================================================

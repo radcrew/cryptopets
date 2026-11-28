@@ -1,8 +1,12 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Pet } from '@shared/core';
+import PetPicker from '@components/ui/pet-picker';
+import TabSwitch from '@components/ui/tab-switch';
 import PendingBreedNotice from './pending-breed-notice';
-import BreedParentsPreview from './breed-parents-preview';
+import Nest from './nest';
+import ParentSpot from './parent-spot';
 import styles from '../index.module.css';
+import nest from '../nest.module.css';
 
 export type OwnPetsTabProps = {
     petCount: number;
@@ -16,9 +20,14 @@ export type OwnPetsTabProps = {
     areRelated: boolean;
     /** Hide the pending-breed recovery notices while a breed is settling. */
     showPendingNotices: boolean;
-    /** Breed action button, rendered in the DNA centre between the two pets. */
+    /** Breed action button, rendered in the nest between the two pets. */
     breedAction?: React.ReactNode;
 };
+
+const PHONE_ROSTERS = [
+    { id: 'first', label: 'First parent' },
+    { id: 'second', label: 'Second parent' },
+] as const;
 
 /** Breed two of the user's own pets together. */
 const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
@@ -34,6 +43,9 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
     showPendingNotices,
     breedAction,
 }) => {
+    // Which parent's roster a phone shows; on a wider screen both show and this is moot.
+    const [phoneRoster, setPhoneRoster] = useState<'first' | 'second'>('first');
+
     // Show a matchup immediately: default to the first two pets when nothing is
     // chosen (mirrors the mock, where two parents are always on the table).
     useEffect(() => {
@@ -76,16 +88,72 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
 
     return (
         <div className={styles.tabPanel}>
-            <p className={styles.tabHint}>Cycle each side to choose two of your pets to breed.</p>
-            <BreedParentsPreview
-                petA={parentA}
-                petB={parentB}
-                action={breedAction}
-                onPrevA={() => cycle(pet1, pet2, -1, onPet1Change)}
-                onNextA={() => cycle(pet1, pet2, 1, onPet1Change)}
-                onPrevB={() => cycle(pet2, pet1, -1, onPet2Change)}
-                onNextB={() => cycle(pet2, pet1, 1, onPet2Change)}
-            />
+            <p className={styles.tabHint}>Pick two parents from your pets, or cycle each side.</p>
+            {/* The two parents on their pedestals, facing each other across the nest. */}
+            <div className={nest.scene}>
+                <ParentSpot
+                    pet={parentA}
+                    emptyHint="Choose the first parent below."
+                    cycleName="first parent"
+                    onPrev={() => cycle(pet1, pet2, -1, onPet1Change)}
+                    onNext={() => cycle(pet1, pet2, 1, onPet1Change)}
+                />
+                <Nest petA={parentA} petB={parentB}>
+                    <label className={nest.nameField}>
+                        <span>Name the egg</span>
+                        <input
+                            id="breed-offspring-name"
+                            type="text"
+                            value={childName}
+                            onChange={(e) => onChildNameChange(e.target.value)}
+                            placeholder="Name for the new pet…"
+                            maxLength={20}
+                        />
+                    </label>
+                    {breedAction && <div className={nest.action}>{breedAction}</div>}
+                </Nest>
+                <ParentSpot
+                    pet={parentB}
+                    emptyHint="Choose the second parent below."
+                    cycleName="second parent"
+                    onPrev={() => cycle(pet2, pet1, -1, onPet2Change)}
+                    onNext={() => cycle(pet2, pet1, 1, onPet2Change)}
+                />
+            </div>
+            {/* On a phone the two rosters share one place, switched here. */}
+            <div className={styles.rosterSwitch}>
+                <TabSwitch
+                    options={PHONE_ROSTERS}
+                    value={phoneRoster}
+                    onChange={setPhoneRoster}
+                    label="Parent roster"
+                    tone="amber"
+                />
+            </div>
+            {/* The nest's rosters: each parent picked from the pets the other is not. */}
+            <div className={styles.parentRosters} data-phone-roster={phoneRoster}>
+                <section className={styles.parentRoster} aria-label="First parent">
+                    <div className={styles.parentRosterHead}>First parent</div>
+                    <PetPicker
+                        layout="strip"
+                        label="Choose the first parent"
+                        pets={allPets.filter(({ id }) => id !== pet2)}
+                        value={pet1}
+                        onChange={onPet1Change}
+                    />
+                </section>
+                <section className={styles.parentRoster} aria-label="Second parent">
+                    <div className={styles.parentRosterHead}>Second parent</div>
+                    <PetPicker
+                        layout="strip"
+                        label="Choose the second parent"
+                        pets={allPets.filter(({ id }) => id !== pet1)}
+                        value={pet2}
+                        onChange={onPet2Change}
+                    />
+                </section>
+            </div>
+
             {areRelated && (
                 <p className={styles.relativeWarning}>
                     These pets are relatives and cannot breed together.
@@ -97,17 +165,6 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                     <PendingBreedNotice petId={pet2 || undefined} label={`#${pet2}`} />
                 </>
             )}
-            <div className="name-input">
-                <label htmlFor="breed-offspring-name">Offspring Name</label>
-                <input
-                    id="breed-offspring-name"
-                    type="text"
-                    value={childName}
-                    onChange={(e) => onChildNameChange(e.target.value)}
-                    placeholder="Name for the new pet…"
-                    maxLength={20}
-                />
-            </div>
         </div>
     );
 };

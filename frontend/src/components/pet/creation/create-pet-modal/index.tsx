@@ -36,7 +36,7 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
     // they minted. This is the one place worth waiting.
     const handleCreateComplete = () => {
         setSuccess(`Pet "${petName.trim()}" created successfully!`);
-        // Bust the entire contract-read cache so the gallery picks up the new pet
+        // Bust the entire contract-read cache so the Shore and the party pick up the new pet
         // immediately — avoids stale reads when the wallet's chain differs from
         // the contract's chain (useReadContracts overwrites chainId with the wallet's).
         void queryClient.invalidateQueries({ queryKey: ['readContract'] });
@@ -114,14 +114,14 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
             title={
                 <>
                     <Icon as={PawIcon} tone={Tones.Cyan} />
-                    Create Your First Pet
+                    Summon a Pet
                 </>
             }
             contentClassName={styles.createPetBody}
         >
             <p>
-                Give your pet a unique name and bring it to life! You can only create one pet
-                initially — breed to grow your collection!
+                Name your new pet and summon it. Each pet you summon costs a little more than the
+                last; breeding is the other way to grow your party.
             </p>
 
             <div className={styles.form}>

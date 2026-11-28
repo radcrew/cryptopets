@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     explainItem,
@@ -13,20 +13,25 @@ import {
     usePetList,
     type InventoryEntry,
     type ItemDefinition,
+    type PendingItem,
 } from '@shared/core';
 
 import DashboardPanel from '@components/common/dashboard-panel';
 import SessionGate from '@components/common/session-gate';
-import ItemArt from '@components/item/item-art';
+import ItemArt, { hasItemArt } from '@components/item/item-art';
+import Celebration from '@components/game/celebration';
 import EquipPanel from '@components/pet/interactions/panels/equip';
-import PetSelect from '@components/ui/pet-select';
-import Icon, { MuscleIcon, RefreshIcon } from '@components/ui/icon';
+import PetPicker from '@components/ui/pet-picker';
+import Icon, { MuscleIcon } from '@components/ui/icon';
+import RoundKey from '@components/ui/round-key';
 import InfoTooltip from '@components/ui/info-tooltip';
 import NeonButton from '@components/ui/neon-button';
+import Pager from '@components/ui/pager';
 import TabSwitch from '@components/ui/tab-switch';
 import ItemDetailModal from './item-detail-modal';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
+import { usePageFit } from '@hooks/usePageFit';
 import styles from './index.module.css';
 
 /**
@@ -70,9 +75,10 @@ const CATEGORY_ORDER = [...ITEM_CATEGORIES].sort(
     (a, b) => (CATEGORY_RANK[a] ?? Number.MAX_SAFE_INTEGER) - (CATEGORY_RANK[b] ?? Number.MAX_SAFE_INTEGER),
 );
 
+/** Pouch names. Gear rather than "Equipment", which is the tab that fits it on a pet. */
 const CATEGORY_LABELS: Record<string, string> = {
     consumable: 'Consumables',
-    equipment: 'Equipment',
+    equipment: 'Gear',
     collectible: 'Collectibles',
     material: 'Materials',
 };
@@ -136,6 +142,8 @@ const Inventory: React.FC = () => {
 
     const { entries, isLoading, error, refetch } = useInventory({ chain });
     const { pending, claim, claimingId, claimError } = usePendingItems(chain);
+    /** The drop just claimed, opened like a chest. */
+    const [loot, setLoot] = useState<PendingItem | null>(null);
     const { pets } = usePetList();
     const { spend, isPending: isSpending, error: spendError } = useSpendItem();
 
@@ -155,7 +163,7 @@ const Inventory: React.FC = () => {
      * Equipment lives here rather than on its own route. Escrow takes an equipped item out of
      * the wallet, so it leaves the bag, and with `/equip` reachable only from an item in the
      * bag a player who equipped everything had no way back to the screen that takes it off.
-     * Hanging it off Inventory, which is always in the sidebar, removes that trap.
+     * Hanging it off Inventory, which always has a key on the dock, removes that trap.
      *
      * One state rather than a tab plus a separate pet id: the pet only means anything while
      * the equipment half is showing, and as its own value it was never cleared — so a later
@@ -209,6 +217,32 @@ const Inventory: React.FC = () => {
             items: byCategory.get(category) ?? [],
         })).filter((group) => group.items.length > 0);
     }, [entries]);
+
+    /**
+     * One pouch open at a time, each a tab: what pets are wearing first, then a pouch per
+     * category. Laid out together they ran past the bottom of the window; one at a time, a page
+     * of slots fits it (usePageFit), and the pager turns the rest.
+     */
+    type BagCell =
+        | { kind: 'worn'; key: string; entry: (typeof equippedEntries)[number] }
+        | { kind: 'item'; key: string; entry: InventoryEntry };
+    const pouches = useMemo(
+        () => [
+            ...(equippedEntries.length > 0
+                ? [{ id: 'worn', label: 'Worn', cells: equippedEntries.map((entry): BagCell => ({ kind: 'worn', key: entry.key, entry })) }]
+                : []),
+            ...grouped.map((group) => ({
+                id: group.category,
+                label: group.label,
+                cells: group.items.map((entry): BagCell => ({ kind: 'item', key: entry.item.itemType, entry })),
+            })),
+        ],
+        [equippedEntries, grouped],
+    );
+    const [pouchId, setPouchId] = useState<string | null>(null);
+    const pouch = pouches.find((candidate) => candidate.id === pouchId) ?? pouches[0];
+    const slotsRef = useRef<HTMLDivElement>(null);
+    const paged = usePageFit(slotsRef, pouch?.cells ?? []);
 
     const failure = (error ?? spendError ?? claimError) as Error | null;
 
@@ -321,20 +355,15 @@ const Inventory: React.FC = () => {
                 back={back}
                 className={styles.page}
                 actions={
-                    // The panel's own `.refresh` class, the same one the gallery uses, rather
-                    // than a local copy: it is a global rule on `.dashboard-panel` and it
-                    // already spins the icon while the button is disabled, so wiring
-                    // `isLoading` gets the loading state for free.
-                    <button
-                        type="button"
-                        className="refresh"
+                    // The round key every screen uses, its arrow turning while a refresh runs.
+                    <RoundKey
+                        icon="refresh"
                         onClick={refetch}
                         disabled={isLoading}
+                        aria-busy={isLoading}
                         aria-label={isLoading ? 'Refreshing items' : 'Refresh items'}
                         title="Refresh"
-                    >
-                        <Icon as={RefreshIcon} size="1em" noGap />
-                    </button>
+                    />
                 }
             >
                 {/* One scrolling region for the whole body. `.panel-body` clips, so without
@@ -409,7 +438,14 @@ const Inventory: React.FC = () => {
                                         <button
                                             type="button"
                                             className={styles.claim}
-                                            onClick={() => void claim(entry.entitlementId)}
+                                            // A failed claim is already reported through claimError,
+                                            // so the rejection only has to be caught, not shown again.
+                                            onClick={() =>
+                                                claim(entry.entitlementId).then(
+                                                    () => setLoot(entry),
+                                                    () => undefined,
+                                                )
+                                            }
                                             disabled={claimingId != null}
                                         >
                                             {claimingId === entry.entitlementId ? 'Claiming…' : 'Claim'}
@@ -420,22 +456,62 @@ const Inventory: React.FC = () => {
                         </section>
                     ) : null}
 
+                    {/* The bag itself: stitched leather, one pouch open at a time. */}
+                    <div className={styles.backpack}>
                     {isLoading ? (
                         <p className={styles.muted}>Loading your items…</p>
-                    ) : grouped.length === 0 && equippedEntries.length === 0 ? (
+                    ) : pouches.length === 0 ? (
                         <p className={styles.muted}>
                             Nothing yet. Items drop from battles, so fight something.
                         </p>
                     ) : (
                         <>
-                            {equippedEntries.length > 0 ? (
-                                <section aria-labelledby="group-equipped">
-                                    <h2 id="group-equipped" className={styles.sectionTitle}>
-                                        Equipped
-                                    </h2>
-                                    <div className={styles.grid}>
-                                        {equippedEntries.map((entry) => (
-                                            <div key={entry.key} className={styles.tile}>
+                            {/* Only with the consumables open: they are the items used on a pet,
+                                and on any other pouch the row is height the slots need. */}
+                            {pets.length > 0 && pouch.id === 'consumable' ? (
+                                <div className={styles.petPicker}>
+                                    <span className={styles.petPickerLabel}>Use items on</span>
+                                    <PetPicker
+                                        layout="strip"
+                                        compact
+                                        label="Use items on"
+                                        pets={pets.map((pet) => ({ id: String(pet.id), pet }))}
+                                        value={selectedPet ?? ''}
+                                        onChange={setPetId}
+                                    />
+                                </div>
+                            ) : null}
+
+                            {pouches.length > 1 ? (
+                                <TabSwitch
+                                    options={pouches}
+                                    value={pouch.id}
+                                    onChange={setPouchId}
+                                    label="Pouches"
+                                    tone="amber"
+                                />
+                            ) : null}
+
+                            <section aria-label={pouch.label} className={styles.pouch}>
+                                {/* Named for screen readers; on screen its tab already says it. */}
+                                <h2 className={styles.srOnly}>{pouch.label}</h2>
+                                <div ref={slotsRef} className={styles.grid}>
+                                    {paged.visible.map((cell) => {
+                                        if (cell.kind === 'item') {
+                                            const entry = cell.entry;
+                                            return (
+                                                <ItemTile
+                                                    key={cell.key}
+                                                    item={entry.item}
+                                                    quantity={entry.quantity}
+                                                    action={slotActionFor(entry)}
+                                                    onOpen={() => setSelected(entry)}
+                                                />
+                                            );
+                                        }
+                                        const entry = cell.entry;
+                                        return (
+                                            <div key={cell.key} className={styles.tile}>
                                                 <div
                                                     className={styles.slot}
                                                     style={{ '--rarity': getRarityColor(entry.item.rarity) } as React.CSSProperties}
@@ -459,49 +535,14 @@ const Inventory: React.FC = () => {
                                                 </div>
                                                 <span className={styles.tileTitle}>{entry.item.name}</span>
                                             </div>
-                                        ))}
-                                    </div>
-                                </section>
-                            ) : null}
-
-                            {pets.length > 0 ? (
-                                <div className={styles.petPicker}>
-                                    {/* A label element, not a wrapping <label>: PetSelect is a
-                                        portalled listbox rather than a native <select>, so
-                                        there is no form control for a wrapper to label. */}
-                                    <label className={styles.petPickerLabel} htmlFor="inventory-pet">
-                                        Use items on
-                                    </label>
-                                    <PetSelect
-                                        id="inventory-pet"
-                                        pets={pets.map((pet) => ({ id: String(pet.id), pet }))}
-                                        value={selectedPet ?? ''}
-                                        onChange={setPetId}
-                                        placeholder="Select pet..."
-                                    />
+                                        );
+                                    })}
                                 </div>
-                            ) : null}
-
-                            {grouped.map((group) => (
-                                <section key={group.category} aria-labelledby={`group-${group.category}`}>
-                                    <h2 id={`group-${group.category}`} className={styles.sectionTitle}>
-                                        {group.label}
-                                    </h2>
-                                    <div className={styles.grid}>
-                                        {group.items.map((entry) => (
-                                            <ItemTile
-                                                key={entry.item.itemType}
-                                                item={entry.item}
-                                                quantity={entry.quantity}
-                                                action={slotActionFor(entry)}
-                                                onOpen={() => setSelected(entry)}
-                                            />
-                                        ))}
-                                    </div>
-                                </section>
-                            ))}
+                            </section>
+                            <Pager page={paged.page} pages={paged.pages} onChange={paged.setPage} label={pouch.label} />
                         </>
                     )}
+                    </div>
                     </>
                     )}
                 </div>
@@ -517,6 +558,18 @@ const Inventory: React.FC = () => {
                     error={spendError as Error | null}
                 />
             ) : null}
+
+            {loot && (
+                <Celebration
+                    intro="chest"
+                    title="Loot!"
+                    sub={`${loot.item.name} ×${loot.quantity} · ${getRarityName(loot.item.rarity)}`}
+                    art={hasItemArt(loot.item.itemType) ? <ItemArt item={loot.item} size="feature" /> : undefined}
+                    tone={getRarityColor(loot.item.rarity)}
+                    sound="chest"
+                    onClose={() => setLoot(null)}
+                />
+            )}
         </SessionGate>
     );
 };

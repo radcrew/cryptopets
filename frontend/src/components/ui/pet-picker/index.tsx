@@ -21,6 +21,11 @@ export type PetPickerProps = {
     label: string;
     /** Shown when the player has no eligible pets. */
     emptyHint?: string;
+    /** A wrapping grid of portraits, or one scrolling strip, the roster along a game screen. */
+    layout?: 'grid' | 'strip';
+    /** Small portraits with the names left to screen readers, where the row is a side control
+     *  rather than the screen's subject (the pet a bag's items are used on). */
+    compact?: boolean;
 };
 
 /**
@@ -43,6 +48,8 @@ const PetPicker: React.FC<PetPickerProps> = ({
     disabled = false,
     label,
     emptyHint = 'No pets available',
+    layout = 'grid',
+    compact = false,
 }) => {
     const groupRef = useRef<HTMLDivElement>(null);
 
@@ -76,7 +83,12 @@ const PetPicker: React.FC<PetPickerProps> = ({
     return (
         <div
             ref={groupRef}
-            className={clsx(styles.grid, disabled && styles.disabled)}
+            className={clsx(
+                styles.grid,
+                layout === 'strip' && styles.strip,
+                compact && styles.compact,
+                disabled && styles.disabled,
+            )}
             role="radiogroup"
             aria-label={label}
         >
@@ -92,6 +104,9 @@ const PetPicker: React.FC<PetPickerProps> = ({
                         // arrows move within it.
                         tabIndex={isSelected || (!value && option === pets[0]) ? 0 : -1}
                         className={clsx(styles.tile, isSelected && styles.isSelected)}
+                        // The ring takes the pet's rarity colour, keyed in CSS so the picker needs
+                        // nothing from @shared/core beyond the pet itself.
+                        data-rarity={option.pet.rarity}
                         disabled={disabled}
                         onClick={() => onChange(option.id)}
                         onKeyDown={onKeyDown}

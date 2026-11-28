@@ -1,0 +1,419 @@
+/* CSS Module — class names are local; reference via `import styles from './nest.module.css'`.
+   The nest scene: two parents on amber pedestals facing each other, and between them a straw
+   nest with a glowing egg, its generation, its name and the key that lays it. */
+.scene {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    margin: 6px 0 18px;
+
+    @media (max-height: 820px) {
+        margin: 0;
+    }
+
+    @media (max-width: 600px) {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+    }
+}
+
+.parent {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.stats {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.stats li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 46px;
+    padding: 5px 8px;
+    border-radius: var(--cp-r-box);
+    background: var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), 0 0 18px -8px rgb(255 207 112 / 45%);
+}
+
+.stats small {
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    color: var(--cp-text-muted-dark);
+}
+
+.stats b {
+    font: 400 14px var(--cp-display-font);
+    color: #fff;
+}
+
+.bred {
+    border-radius: 999px;
+    padding: 2px 10px;
+    background: rgb(255 207 112 / 14%);
+    color: var(--cp-gold);
+    font-size: 11.5px;
+}
+
+/* The parent between its two cycle keys, a carousel of the player's pets. */
+.carousel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* Its stats and how often it has bred, on one row. */
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 8px;
+}
+
+.cycleKey {
+    width: 40px;
+    height: 36px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #ffe08a, #ffad3b);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 4px 0 #8a4a12;
+    color: #2a1600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: transform 0.12s var(--cp-ease-spring), box-shadow 0.12s ease;
+}
+
+.cycleKey:hover {
+    transform: translateY(-2px);
+}
+
+.cycleKey:active {
+    transform: translateY(3px);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 1px 0 #8a4a12;
+}
+
+/* ── The nest ─────────────────────────────────────────────────────────── */
+.nest {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    max-width: 300px;
+    text-align: center;
+}
+
+.eggSpot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 200px;
+    height: 170px;
+
+    /* A short window: a smaller nest, so the rosters under the scene fit without scrolling. */
+    @media (max-height: 820px) {
+        height: 132px;
+    }
+}
+
+.glow {
+    position: absolute;
+    inset: 10px 20px 30px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 207 112 / 45%), transparent 65%);
+    animation: pulse 2.4s ease-in-out infinite;
+}
+
+.egg,
+.eggDim {
+    position: relative;
+    z-index: 1;
+    width: 92px;
+    height: 118px;
+    margin-bottom: 26px;
+
+    @media (max-height: 820px) {
+        width: 74px;
+        height: 94px;
+        margin-bottom: 22px;
+    }
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: radial-gradient(circle at 36% 30%, #fff, #fff4d6 30%, #ffb347);
+    box-shadow: inset -8px -10px 0 rgb(255 159 58 / 35%), 0 0 30px rgb(255 207 112 / 55%);
+    animation: wobble 3s ease-in-out infinite;
+}
+
+/* Before both parents are chosen the egg is only a promise. */
+.eggDim {
+    opacity: 0.4;
+    filter: grayscale(0.6);
+    animation: none;
+}
+
+.twigs {
+    position: absolute;
+    left: 0;
+    bottom: 6px;
+    z-index: 2;
+    width: 200px;
+    height: 70px;
+}
+
+.gen {
+    border-radius: 999px;
+    padding: 4px 14px;
+    background: linear-gradient(180deg, #ffe08a, #ffad3b);
+    box-shadow: 0 3px 0 #8a4a12;
+    color: #2a1600;
+    font: 400 13px var(--cp-display-font);
+}
+
+.note {
+    margin: 0;
+    font-size: 12.5px;
+    color: #d6d8ea;
+}
+
+.nameField {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    font: 400 11px var(--cp-display-font);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cp-gold);
+}
+
+/* A short window: the nest column gives up its spare rows. The generation badge sits on the
+   nest itself, and the field's heading is left to screen readers (it still names the field)
+   with the placeholder saying the same on screen. The note about rarity goes only on a very
+   short window, since it is the one line that says the egg's rarity is not known yet. */
+@media (max-height: 820px) {
+    .nest {
+        gap: 6px;
+    }
+
+    .gen {
+        position: relative;
+        z-index: 3;
+        margin-top: -34px;
+    }
+
+    .nameField > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+@media (max-height: 700px) {
+    .note {
+        display: none;
+    }
+}
+
+.nameField input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 14px;
+    background: rgb(4 8 24 / 90%);
+    box-shadow: inset 0 0 0 2px rgb(255 207 112 / 40%);
+    color: #fff;
+    font: 500 15px var(--cp-content-font);
+    letter-spacing: 0;
+    text-align: center;
+    text-transform: none;
+}
+
+.nameField input:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--cp-gold), 0 0 16px rgb(255 207 112 / 35%);
+}
+
+.action {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+.action :global(.neon-btn) {
+    width: 100%;
+}
+
+/* ── The partner, on the spouse tab ───────────────────────────────────── */
+.partner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.ring {
+    display: grid;
+    place-items: center;
+    width: min(150px, 42vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 3px dashed rgb(255 123 203 / 55%);
+    background: radial-gradient(circle, rgb(255 123 203 / 16%), transparent 70%);
+    font-size: 56px;
+}
+
+.partnerLabel {
+    border-radius: 14px;
+    padding: 6px 16px;
+    background: rgb(8 10 28 / 78%);
+    box-shadow: inset 0 0 0 1px rgb(255 123 203 / 40%);
+    font: 400 15px var(--cp-display-font);
+    color: #fff;
+}
+
+.partner small {
+    font-size: 12px;
+    color: var(--cp-text-muted-dark);
+}
+
+@keyframes pulse {
+    50% {
+        transform: scale(1.12);
+        opacity: 0.7;
+    }
+}
+
+@keyframes wobble {
+    0%,
+    100% {
+        transform: rotate(-3deg);
+    }
+    50% {
+        transform: rotate(3deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glow,
+    .egg {
+        animation: none;
+    }
+
+    .cycleKey {
+        transition: none;
+    }
+}
+
+/* A phone: the parents (or a pet and its spouse) side by side over the nest, smaller and
+   without their stats, and the nest down to its generation, the egg's name and the key. The
+   egg itself is the one thing left out: it is the picture, not a control. */
+@media (max-width: 600px) {
+    .scene {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+            'left right'
+            'nest nest';
+        align-items: start;
+        justify-items: stretch;
+        gap: 4px 6px;
+    }
+
+    .scene > :first-child {
+        grid-area: left;
+    }
+
+    .scene > .nest {
+        grid-area: nest;
+    }
+
+    .scene > :last-child {
+        grid-area: right;
+    }
+
+    .parent {
+        gap: 4px;
+    }
+
+    /* The arrow keys stand over the stage's lower corners rather than beside it, so the
+       stage keeps the column's whole width and its plate's line does not wrap. */
+    .carousel {
+        position: relative;
+        align-self: stretch;
+    }
+
+    .carouselStage {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    /* Level with the middle of the 68px pet. */
+    .cycleKey {
+        position: absolute;
+        top: 19px;
+        z-index: 2;
+        width: 30px;
+        height: 30px;
+        font-size: 11px;
+    }
+
+    .cycleKey:first-child {
+        left: 0;
+    }
+
+    .cycleKey:last-child {
+        right: 0;
+    }
+
+    .facts {
+        display: none;
+    }
+
+    .nest {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px 8px;
+        max-width: none;
+    }
+
+    .eggSpot,
+    .note {
+        display: none;
+    }
+
+    .gen {
+        margin-top: 0;
+    }
+
+    .nameField {
+        flex: 1 1 150px;
+        width: auto;
+    }
+
+    .action {
+        flex: 0 0 auto;
+        width: auto;
+    }
+
+    .action :global(.neon-btn) {
+        width: auto;
+    }
+
+    .ring {
+        width: 76px;
+    }
+}

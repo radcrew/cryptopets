@@ -1,14 +1,18 @@
 /* CSS Module — class names are local; reference via `import styles from '.../index.module.css'`.
    Battle setup (fighter-vs-rival showdown) + full-scene battle overlay. Shared
-   chrome (.interface/.cancel-button) stays global in interactions.css; the
+   chrome (.interface) stays global in interactions.css; the
    Battle Log's dialogue comes from the global battle-dialogue.css. */
 
 /* Battle setup — scoped under the global .interface chrome + local .battleSetup. */
 :global(.dashboard-panel.pet-interactions .interface).battleSetup {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 16px;
+    gap: 12px;
+    padding: 4px 16px 8px;
+
+    @media (max-height: 700px) {
+        gap: 8px;
+    }
     min-width: 0;
     max-width: 100%;
     overflow-x: clip;
@@ -17,14 +21,10 @@
     min-height: 0;
 }
 
-/* ── Battle setup: a pre-fight tactical readout ───────────────────────────────
-   Two combatant bays flanking an odds spine. The design problem this solves is the
-   empty state, which is the state players land on: two tall dashed voids holding
-   12px of centred text, with a VS floating between them on hairlines that connected
-   nothing. Emptiness is now drawn as an empty *arena* — floor grid, lit plinth, and
-   the stat frame rendered as unfilled slots — so a waiting bay shows the shape of
-   what will fill it instead of reading as broken layout. Nothing here changes what
-   the panel reports; it is the same labels, controls and readouts, composed. */
+/* ── Battle setup: the arena floor before a fight ────────────────────────────
+   Two combatants on pedestals facing each other across a VS and the win-chance spine,
+   the rosters as trays beneath, then the fight key. An empty side keeps its pedestal,
+   holding a "?", so choosing a fighter fills a stage already drawn. */
 
 .showdown {
     display: grid;
@@ -56,34 +56,21 @@
     --bay-wash: rgb(255 123 203 / 8%);
 }
 
+/* Each side's name on a pennant in its colour. */
 .combatantColLabel {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 2px;
+    align-self: center;
+    padding: 5px 16px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bay) 22%, rgb(8 10 28 / 85%));
+    box-shadow: inset 0 0 0 1px var(--bay-soft), 0 0 16px -4px var(--bay);
+    font: 400 11px var(--cp-display-font);
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--bay);
-    opacity: 0.85;
+    color: #fff;
 }
 
 /* A rule running to the edge of the column, so the label sits on something rather
    than floating. Reads as a HUD channel header. */
-.combatantColLabel::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, var(--bay-soft), transparent);
-}
-
-.combatantColRival .combatantColLabel {
-    flex-direction: row-reverse;
-}
-
-.combatantColRival .combatantColLabel::after {
-    background: linear-gradient(270deg, var(--bay-soft), transparent);
-}
 
 /* Selection controls, sitting directly on the bay they fill so the control and its
    subject read as one unit rather than a form stacked above a picture. */
@@ -123,57 +110,182 @@
     }
 }
 
-/* ── The bay ──────────────────────────────────────────────────────────────────
-   Two layers on purpose: clip-path cuts the corner notch but also cuts any border
-   drawn on the same element, so the outer layer is the frame (1px of accent showing
-   past the inner one) and the inner layer is the surface. One extra node buys a
-   silhouette no other card in the app has. */
-.combatantCard {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    min-height: 340px;
-    padding: 1px;
-    /* Notched away from the centre line, so the pair opens toward the spine. */
-    clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px);
-    background: linear-gradient(160deg, var(--bay-soft), rgb(101 131 255 / 10%) 55%, var(--bay-soft));
-    transition: filter 0.25s ease;
+/* The roster switch exists for a phone only. */
+.rosterSwitch {
+    display: none;
 }
 
-.combatantCardRival {
-    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
-}
-
-/* An unfilled bay sits back so a filled one advances. Also the only rule that names
-   `.isEmpty` outright: a class appearing solely inside `:not()` is easy to lose in a
-   refactor, and losing it would light every empty bay instead of none. */
-.combatantCard.isEmpty {
-    opacity: 0.84;
-}
-
-/* Lit once a combatant is standing in it. */
-.combatantCard:not(.isEmpty) {
-    filter: drop-shadow(0 0 22px var(--bay-wash));
-}
-
-.combatantCardFrame {
-    position: relative;
-    height: 100%;
+/* ── A combatant on the floor ────────────────────────────────────────────────
+   The pet on its pedestal under a spotlight in its side's colour (PetStage), then its
+   rarity, owner, stats and health beneath, all centred under the figure. */
+.combatant {
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+/* Positioned so the gear badges pin to the stage's corner. */
+.combatantStage {
+    position: relative;
+}
+
+/* A wide screen has room beside each pet that a stacked card wasted, while its height is
+   what a laptop runs short of: the stats and HP stand beside the pet, facing the VS column,
+   instead of under it. */
+@media (min-width: 1200px) {
+    .combatant {
+        display: grid;
+        grid-template-columns: auto minmax(0, 200px);
+        grid-template-areas:
+            'stage label'
+            'stage rarity'
+            'stage owner'
+            'stage stats'
+            'stage hp';
+        align-content: center;
+        justify-content: center;
+        column-gap: 18px;
+        row-gap: 8px;
+    }
+
+    .combatantRival {
+        grid-template-columns: minmax(0, 200px) auto;
+        grid-template-areas:
+            'label stage'
+            'rarity stage'
+            'owner stage'
+            'stats stage'
+            'hp stage';
+    }
+
+    .combatantStage {
+        grid-area: stage;
+    }
+
+    .combatantColLabel {
+        grid-area: label;
+        justify-self: center;
+    }
+
+    .combatantRarity {
+        grid-area: rarity;
+        justify-self: center;
+    }
+
+    .combatantOwner {
+        grid-area: owner;
+        justify-self: center;
+    }
+
+    .combatantStats {
+        grid-area: stats;
+        justify-content: center;
+    }
+
+    .combatantHp {
+        grid-area: hp;
+        width: 100%;
+    }
+}
+
+.combatantRarity {
+    margin-top: -2px;
+    font: 400 11px var(--cp-display-font);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.combatantOwner {
+    border-radius: 999px;
+    padding: 2px 10px;
+    background: rgb(8 10 28 / 72%);
+    font-size: 12px;
+    color: var(--cp-text-muted-dark);
+    font-variant-numeric: tabular-nums;
+}
+
+.combatantStats {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.combatantStats li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 46px;
+    padding: 5px 8px;
+    border-radius: var(--cp-r-box);
+    background: var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), 0 0 18px -8px var(--bay);
+}
+
+.combatantStats small {
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    color: var(--cp-text-muted-dark);
+}
+
+.combatantStats b {
+    font: 400 14px var(--cp-display-font);
+    color: #fff;
+}
+
+/* An empty stat: a short line where the number will go. */
+.statVoid {
+    display: block;
+    width: 18px;
+    height: 3px;
+    margin: 8px 0;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 20%);
+}
+
+.combatantHp {
+    width: min(240px, 100%);
+}
+
+.combatantHpHead {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: #c9cbe0;
+}
+
+.combatantHpHead b {
+    font: 400 11px var(--cp-display-font);
+    color: #fff;
+}
+
+.combatantHpTrack {
+    display: block;
+    height: 12px;
+    border-radius: 999px;
     overflow: hidden;
-    clip-path: polygon(17px 0, 100% 0, 100% 100%, 0 100%, 0 17px);
-    background: linear-gradient(180deg, rgb(10 16 32 / 97%), rgb(5 9 20 / 99%));
+    background: rgb(0 0 0 / 45%);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 60%);
 }
 
-.combatantCardRival .combatantCardFrame {
-    clip-path: polygon(0 0, calc(100% - 17px) 0, 100% 17px, 100% 100%, 0 100%);
+.combatantHpFill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #12d49a, #74f7c8);
+    box-shadow: inset 0 3px 0 rgb(255 255 255 / 30%);
 }
 
-/* ── Empty bay: an arena nobody is standing in ────────────────────────────────
-   The floor recedes to a horizon, a plinth marks where the fighter will stand, and
-   a sweep passes over it. Three empty divs and no images. */
+.combatantHpFillRival {
+    background: linear-gradient(90deg, #d6409c, #ff9ad8);
+}
+
+/* An empty bay drawn as an empty arena: floor grid, plinth and a passing sweep. The team
+   challenge draws its empty rival bay with these. */
 .combatantCardArena {
     position: absolute;
     inset: 0;
@@ -232,190 +344,30 @@
     }
 }
 
-/* The art layer. Positioned so the filling image resolves against it, and a grid so
-   the emoji fallback centres in the same space the art would cover. */
-.combatantCardArt {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-}
-
-.combatantCardScrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        180deg,
-        transparent 30%,
-        rgb(5 9 20 / 62%) 62%,
-        rgb(5 9 20 / 94%) 100%
-    );
-}
-
-.combatantCardAvatar {
-    font-size: 92px;
-    filter: drop-shadow(0 0 24px var(--bay-wash));
-    animation: cp-vs-pulse 3.4s ease-in-out infinite;
-}
-
-/* ── Readout ──────────────────────────────────────────────────────────────────
-   Present whether or not a pet is, so choosing one fills the frame in place rather
-   than swapping one layout for another. */
-.combatantCardBody {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    padding: 14px;
-}
-
-.combatantCardName {
-    font-family: var(--cp-title-font);
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    color: #eef3ff;
-    text-wrap: balance;
-}
-
-.combatantCardMeta {
-    font-size: 11px;
-    color: rgb(195 210 255 / 62%);
-}
-
-.combatantCardOwner {
-    font-size: 10px;
-    letter-spacing: 0.6px;
-    color: rgb(195 210 255 / 38%);
-}
-
-/* The empty bay's one line of copy, sized to be read at a glance rather than the
-   12px it replaced. */
-.combatantCardPlaceholder {
-    font-family: var(--cp-title-font);
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 1.4px;
-    text-transform: uppercase;
-    color: var(--bay);
-    opacity: 0.72;
-    text-wrap: balance;
-}
-
-.combatantCardStats {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-}
-
-.combatantStat {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    align-items: center;
-    padding: 6px 2px;
-    border-radius: 6px;
-    background: rgb(5 13 30 / 58%);
-    border: 1px solid rgb(101 131 255 / 12%);
-}
-
-.combatantStatLabel {
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 1.1px;
-    color: rgb(195 210 255 / 45%);
-}
-
-.combatantStatVal {
-    font-family: var(--cp-title-font);
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1;
-    color: var(--bay);
-    font-variant-numeric: tabular-nums;
-}
-
-/* An unfilled slot, drawn rather than written: an em dash here would collide with
-   the one the odds spine shows for an unknown win rate. */
-.combatantStatVoid {
-    width: 14px;
-    height: 2px;
-    border-radius: 2px;
-    background: rgb(195 210 255 / 22%);
-}
-
-.combatantCardHp {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.combatantCardHpHead {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    color: rgb(195 210 255 / 45%);
-}
-
-.combatantCardHpVal {
-    font-variant-numeric: tabular-nums;
-    color: rgb(195 210 255 / 72%);
-}
-
-.combatantCardHpTrack {
-    height: 5px;
-    border-radius: 3px;
-    background: rgb(5 13 30 / 88%);
-    border: 1px solid rgb(101 131 255 / 14%);
-    overflow: hidden;
-}
-
-.combatantCardHpFill {
-    height: 100%;
-    border-radius: 3px;
-    transition: width 0.35s ease;
-}
-
-.combatantCardHpFillFighter {
-    background: linear-gradient(90deg, #29a8ff, var(--cp-cyan));
-    box-shadow: 0 0 10px rgb(125 214 255 / 55%);
-}
-
-.combatantCardHpFillRival {
-    background: linear-gradient(90deg, var(--cp-magenta), #ff6ec4);
-    box-shadow: 0 0 10px rgb(255 123 203 / 55%);
-}
-
-/* ── Odds spine ───────────────────────────────────────────────────────────────
-   Replaces a floating VS on two hairlines that joined nothing, plus a detached
-   win-rate box. One rail now spans the height of the bays and carries the number:
-   your share fills from the bottom in cyan, theirs sits above in magenta, and the
-   pin marks the split. */
 .vs {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    padding: 22px 4px 0;
+    padding: 0 4px;
     flex-shrink: 0;
-    width: 76px;
+    /* Wide enough for the fight's keys, which stand in this column. */
+    width: clamp(176px, 15vw, 220px);
 }
 
+/* VS on a burst, between the two spotlights. */
 .vsMark {
-    font-family: var(--cp-title-font);
-    font-size: 30px;
-    font-weight: 900;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ff7bcb 0 34%, #8a62ff 70%);
+    box-shadow: 0 0 0 3px #fff, 0 0 28px rgb(255 123 203 / 70%), 0 8px 18px rgb(0 0 0 / 45%);
+    font: 400 22px var(--cp-display-font);
     line-height: 1;
-    background: var(--cp-gradient-line);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter: drop-shadow(0 0 16px rgb(255 123 203 / 55%));
+    color: #fff;
+    text-shadow: 0 2px 0 #43278f;
     animation: cp-vs-pulse 2.6s ease-in-out infinite;
 }
 
@@ -423,7 +375,7 @@
     position: relative;
     flex: 1;
     width: 8px;
-    min-height: 120px;
+    min-height: 20px;
     border-radius: 5px;
     overflow: hidden;
     background: linear-gradient(180deg, rgb(255 123 203 / 34%), rgb(255 123 203 / 12%));
@@ -462,6 +414,15 @@
     text-align: center;
 }
 
+.vsActions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    margin-top: 4px;
+}
+
 .vsWinrateLabel {
     font-size: 8px;
     font-weight: 700;
@@ -481,6 +442,76 @@
     text-shadow: 0 0 14px rgb(125 214 255 / 55%);
 }
 
+/* The rosters under the arena: your ready pets and the rivals, as portrait strips. */
+.rosters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    min-width: 0;
+}
+
+.roster {
+    min-width: 0;
+    padding: 10px 12px 6px;
+
+    @media (max-height: 760px) {
+        padding: 6px 12px 2px;
+    }
+    border-radius: var(--cp-r-tray);
+    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(125 214 255 / 9%), transparent 70%), var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(125 214 255 / 45%), var(--cp-soft-drop);
+}
+
+.rosterRival {
+    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(255 123 203 / 9%), transparent 70%), var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(255 123 203 / 45%), var(--cp-soft-drop);
+}
+
+.rosterHead {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--cp-display-font);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cp-cyan);
+}
+
+.rosterHead > span {
+    flex: 1;
+}
+
+.rosterRival .rosterHead {
+    color: var(--cp-magenta);
+}
+
+/* Round pill keys beside the rival headline. */
+.rosterKey {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 123 203 / 45%);
+    background: rgb(8 10 28 / 85%);
+    color: #fff;
+    font-family: var(--cp-content-font);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    transition: transform 0.2s var(--cp-ease-spring), border-color 0.2s ease;
+
+    &:hover:not(:disabled) {
+        transform: translateY(-2px);
+        border-color: var(--cp-magenta);
+        box-shadow: 0 0 12px rgb(255 123 203 / 30%);
+    }
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+}
+
 /* Action row */
 .actions {
     display: flex;
@@ -491,21 +522,26 @@
 }
 
 @media (max-width: 760px) {
-    .showdown {
+    .showdown,
+    .rosters {
         grid-template-columns: 1fr;
-    }
-
-    .combatantCard {
-        min-height: 260px;
     }
 
     /* The spine turns on its side and the rail fills left to right, so your share
        still grows toward your own bay. */
     .vs {
         flex-direction: row;
+        flex-wrap: wrap;
         width: auto;
         padding: 6px 0;
         gap: 14px;
+    }
+
+    /* A line of its own under the sideways spine. */
+    .vsActions {
+        flex-basis: 100%;
+        flex-direction: row;
+        justify-content: center;
     }
 
     .vsRail {
@@ -532,7 +568,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .combatantCardAvatar,
     .combatantCardArenaSweep,
     .vsMark {
         animation: none !important;
@@ -564,22 +599,6 @@
     top: 18px;
     left: 20px;
     z-index: 3;
-    appearance: none;
-    background: transparent;
-    border: 1px solid rgb(125 214 255 / 28%);
-    border-radius: 2px;
-    padding: 7px 14px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    color: var(--cp-cyan);
-    cursor: pointer;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.sceneBack:hover {
-    border-color: var(--cp-cyan);
-    box-shadow: 0 0 10px rgb(125 214 255 / 22%);
 }
 
 /* Arena backdrop — scoped to just the actual battle panel (banner/HUD/arena in the
@@ -770,7 +789,7 @@
     font-weight: 700;
     letter-spacing: 0.5px;
     padding: 3px 9px;
-    border-radius: 2px;
+    border-radius: 999px;
     background: rgb(255 214 125 / 12%);
     border: 1px solid rgb(255 214 125 / 35%);
     color: var(--cp-amber);
@@ -807,7 +826,7 @@
         ),
         rgb(5 10 24 / 85%);
     border: 1px solid rgb(101 131 255 / 20%);
-    border-radius: 2px;
+    border-radius: 999px;
     overflow: hidden;
 }
 
@@ -843,7 +862,7 @@
     letter-spacing: 0.3px;
     white-space: nowrap;
     padding: 3px 9px;
-    border-radius: 2px;
+    border-radius: 999px;
     background: rgb(255 255 255 / 5%);
     border: 1px solid rgb(255 255 255 / 12%);
     color: rgb(195 210 255 / 75%);
@@ -1029,8 +1048,9 @@
     margin: 0 20px 20px;
     padding: 12px 16px;
     background: rgb(5 13 30 / 88%);
-    border: 1px solid rgb(101 131 255 / 18%);
-    border-radius: 8px;
+    border: 0;
+    border-radius: var(--cp-r-box);
+    box-shadow: var(--cp-soft-rim);
     max-height: 190px;
 }
 
@@ -1041,8 +1061,6 @@
     flex-direction: column;
     padding-top: 32px;
     overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgb(125 214 255 / 35%) transparent;
 
     /* The dialogue markup comes from the global battle-dialogue.css component. */
     :global(.battle-dialogue) {
@@ -1103,8 +1121,6 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgb(255 214 125 / 30%) transparent;
 }
 
 .mechLogEntry {
@@ -1210,27 +1226,38 @@
     flex-wrap: wrap;
 }
 
+/* Chunky game keys with a depth edge, like the game's other buttons. `--key` is the face,
+   `--key-edge` the darker side it stands on. */
 .resultDone,
-.resultReplay {
-    appearance: none;
-    border-radius: 2px;
-    padding: 11px 22px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
+.resultReplay,
+.resultStone {
+    --key: linear-gradient(180deg, #8fe3ff, #2a9fd6);
+    --key-edge: #0f4a6e;
 
-.resultDone {
-    background: transparent;
-    border: 1px solid rgb(125 214 255 / 28%);
-    color: var(--cp-cyan);
+    appearance: none;
+    border: 0;
+    border-radius: 14px;
+    padding: 12px 22px;
+    font-family: var(--cp-display-font);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 0 1px 0 rgb(0 0 0 / 35%);
+    background: var(--key);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 5px 0 var(--key-edge), 0 10px 18px rgb(0 0 0 / 35%);
+    cursor: pointer;
+    transition: transform 0.12s var(--cp-ease-spring), box-shadow 0.12s ease;
 
     &:hover:not(:disabled) {
-        border-color: var(--cp-cyan);
-        box-shadow: 0 0 10px rgb(125 214 255 / 22%);
+        transform: translateY(-2px);
+        box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 7px 0 var(--key-edge), 0 14px 22px rgb(0 0 0 / 40%);
+    }
+
+    &:active:not(:disabled) {
+        transform: translateY(4px);
+        box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 1px 0 var(--key-edge);
     }
 
     &:disabled {
@@ -1240,14 +1267,16 @@
 }
 
 .resultReplay {
-    background: transparent;
-    border: 1px solid rgb(255 207 112 / 28%);
-    color: var(--cp-amber, #ffcf70);
+    --key: linear-gradient(180deg, #ffe08a, #ffad3b);
+    --key-edge: #8a4a12;
 
-    &:hover {
-        border-color: var(--cp-amber, #ffcf70);
-        box-shadow: 0 0 10px rgb(255 207 112 / 22%);
-    }
+    color: #2a1600;
+    text-shadow: none;
+}
+
+.resultStone {
+    --key: linear-gradient(180deg, #cfb3ff, #8a62ff);
+    --key-edge: #43278f;
 }
 
 /* battle-only keyframe, kept with its sole consumer. */
@@ -1360,8 +1389,9 @@
 .pendingNotice {
     margin: 10px 0;
     padding: 10px 12px;
-    border: 1px solid rgb(255 207 112 / 35%);
-    border-radius: 8px;
+    border: 0;
+    border-radius: var(--cp-r-box);
+    box-shadow: inset 0 0 0 1px rgb(255 207 112 / 22%), 0 0 26px -10px rgb(255 207 112 / 45%);
     background: rgb(40 28 5 / 45%);
     color: var(--cp-amber, #ffcf70);
     font-size: var(--cp-font-size-sm);
@@ -1384,5 +1414,127 @@
             opacity: 0.6;
             cursor: default;
         }
+    }
+}
+
+/* A short window narrower than the side-by-side layout (a landscape tablet, a small laptop):
+   the stats stand under each pet, so each chip reads on one line and the gaps close up. */
+@media (max-height: 820px) and (min-width: 601px) and (max-width: 1199px) {
+    .combatant {
+        gap: 6px;
+    }
+
+    .combatantStats li {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 5px;
+        min-width: 0;
+        padding: 4px 8px;
+    }
+
+    .statVoid {
+        margin: 0;
+        align-self: center;
+    }
+
+    .combatantHpHead {
+        margin-bottom: 2px;
+    }
+}
+
+/* Last in the file on purpose: the max-width 760px rules above also apply on a phone, and this
+   has to win over them. */
+/* A phone: the two fighters stand side by side with the VS and the odds between them, the
+   fight's keys run under all three (the VS column dissolves into the grid so its pieces can
+   be placed), and the two rosters take turns in one place. The stats stay on each pet's
+   sheet; here they would cost the screen its roster. */
+@media (max-width: 600px) {
+    .showdown {
+        margin-bottom: 0;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        grid-template-areas:
+            'fighter mark rival'
+            'fighter rate rival'
+            'keys keys keys';
+        align-items: center;
+        gap: 6px;
+    }
+
+    .combatantColFighter {
+        grid-area: fighter;
+    }
+
+    .combatantColRival {
+        grid-area: rival;
+    }
+
+    .combatantCol {
+        gap: 4px;
+    }
+
+    .combatantColLabel {
+        padding: 3px 8px;
+        font-size: 9px;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .combatantStats,
+    .combatantHp,
+    .combatantRarity,
+    .combatantOwner {
+        display: none;
+    }
+
+    .vs {
+        display: contents;
+    }
+
+    .vsMark {
+        grid-area: mark;
+        align-self: end;
+        width: 44px;
+        height: 44px;
+        font-size: 15px;
+    }
+
+    .vsRail {
+        display: none;
+    }
+
+    .vsWinrate {
+        grid-area: rate;
+        align-self: start;
+    }
+
+    .vsActions {
+        grid-area: keys;
+        flex-direction: row;
+        justify-content: center;
+        margin-top: 0;
+    }
+
+    .vsActions > :first-child {
+        flex: 1 1 auto;
+    }
+
+    .rosterSwitch {
+        display: flex;
+        justify-content: center;
+    }
+
+    .rosterSwitch > * {
+        margin-block-end: 0;
+    }
+
+    /* The switch above already says whose pets these are; the rivals' head stays for its
+       Random and Refresh keys. */
+    .roster:not(.rosterRival) > .rosterHead {
+        display: none;
+    }
+
+    .rosters[data-phone-roster='fighters'] > .rosterRival,
+    .rosters[data-phone-roster='rivals'] > .roster:not(.rosterRival) {
+        display: none;
     }
 }

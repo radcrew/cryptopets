@@ -1,0 +1,194 @@
+/* CSS Module — class names are local; reference via `import styles from './altar.module.css'`.
+   The altar: two pets on magenta pedestals, and between them a flowered arch with a beating
+   heart and the key that sends the proposal. */
+.scene {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 220px) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    margin: 6px 0 16px;
+
+    @media (max-height: 820px) {
+        margin: 0 0 8px;
+    }
+
+    /* A phone: your pet, the heart and the partner on one row, then the search that finds the
+       partner, then the key, each piece placed straight into this grid (the arch and the
+       partner's side give up their own boxes for it). */
+    @media (max-width: 600px) {
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        grid-template-areas:
+            'mine heart partner'
+            'search search search'
+            'key key key';
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 4px;
+    }
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+
+    /* A wide screen has room beside the partner's pedestal for the search that finds it,
+       which stacked under it cost the row a laptop needs for the roster. */
+    @media (min-width: 1200px) {
+        flex-direction: row;
+        justify-content: center;
+        gap: 16px;
+    }
+}
+
+/* A rose-gold arch over the heart. */
+.arch {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+    width: 100%;
+    max-width: 220px;
+    /* Shorter on a short screen, so the roster under the altar is not pushed out of sight. */
+    min-height: clamp(150px, 24vh, 200px);
+    padding: 30px 14px 16px;
+}
+
+.arch::before {
+    content: '';
+    position: absolute;
+    inset: 0 10px 50px;
+    border: 8px solid #e88fbf;
+    border-bottom: 0;
+    border-radius: 110px 110px 0 0;
+    box-shadow: 0 0 18px rgb(255 123 203 / 45%), inset 0 0 18px rgb(255 123 203 / 25%);
+}
+
+.heart {
+    position: relative;
+    font-size: 56px;
+    line-height: 1;
+    filter: drop-shadow(0 0 16px rgb(255 123 203 / 70%));
+    animation: beat 1.4s ease-in-out infinite;
+}
+
+.search {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(260px, 100%);
+    font: 400 11px var(--cp-display-font);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ff9ad8;
+}
+
+.tray {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(760px, 100%);
+    margin: 0 auto 6px;
+    padding: 12px 16px 14px;
+    border-radius: var(--cp-r-tray);
+    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(255 123 203 / 9%), transparent 70%), var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(255 123 203 / 45%), var(--cp-soft-drop);
+
+    @media (max-height: 760px) {
+        padding: 8px 16px 6px;
+    }
+}
+
+.trayLabel {
+    font: 400 11px var(--cp-display-font);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ff9ad8;
+    text-align: center;
+}
+
+@keyframes beat {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    15% {
+        transform: scale(1.18);
+    }
+    30% {
+        transform: scale(1);
+    }
+    45% {
+        transform: scale(1.1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .heart {
+        animation: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .scene > :first-child {
+        grid-area: mine;
+    }
+
+    .arch,
+    .side {
+        display: contents;
+    }
+
+    .arch::before {
+        display: none;
+    }
+
+    .heart {
+        grid-area: heart;
+        font-size: 30px;
+    }
+
+    .arch > :not(.heart) {
+        grid-area: key;
+        justify-self: center;
+    }
+
+    .side > :first-child {
+        grid-area: partner;
+    }
+
+    .search {
+        grid-area: search;
+        justify-self: center;
+    }
+
+    /* The field's own placeholder says what it finds; its name stays for screen readers. */
+    .search > span:first-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+/* A short window narrower than a desktop (a landscape tablet, a small laptop): as on a phone,
+   the field's placeholder says what it finds, and the scene sits closer to the tray. */
+@media (max-height: 820px) and (min-width: 601px) and (max-width: 1199px) {
+    .search > span:first-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .scene {
+        margin-bottom: 4px;
+    }
+}

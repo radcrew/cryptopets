@@ -66,9 +66,9 @@
     margin: 0;
     overflow: hidden;
     container-type: inline-size;
-    border-radius: 8px;
-    border: 1px dashed rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.03);
+    border-radius: 14px;
+    border: 1px dashed rgba(255, 255, 255, 0.16);
+    background: rgb(8 10 28 / 45%);
     color: inherit;
     font: inherit;
     font-size: 0.75rem;
@@ -92,13 +92,15 @@ button.tile:focus-visible {
 
 .occupied {
     border-style: solid;
-    border-color: rgba(67, 211, 255, 0.5);
-    background: rgba(67, 211, 255, 0.08);
+    border-color: rgba(67, 211, 255, 0.6);
+    background: rgba(67, 211, 255, 0.1);
+    box-shadow: 0 0 14px rgba(67, 211, 255, 0.18);
 }
 
 .rival {
-    border-color: rgba(255, 92, 200, 0.5);
-    background: rgba(255, 92, 200, 0.08);
+    border-color: rgba(255, 92, 200, 0.6);
+    background: rgba(255, 92, 200, 0.1);
+    box-shadow: 0 0 14px rgba(255, 92, 200, 0.18);
 }
 
 .selected {
@@ -110,6 +112,10 @@ button.tile:focus-visible {
 }
 
 .victim {
+    position: relative;
+    z-index: 2;
+    /* Only the tile being hit lets its content out, so its damage pop can rise above it. */
+    overflow: visible;
     box-shadow: 0 0 0 2px #ff6b8a;
 }
 
@@ -153,7 +159,7 @@ button.tile:focus-visible {
 }
 
 /* Each screen is a size container, so its layout follows the room the panel actually has,
-   not the window: the dashboard's sidebar takes a different share at every width.
+   not the window: the frame around the page takes a different share at every width.
 
    It also has one width for everything on it, so the board, the details card, the actions and
    the pet row share their edges: the actions are right-aligned, and they line up with the card
@@ -186,12 +192,21 @@ button.tile:focus-visible {
     flex-direction: column;
 }
 
+/* A column's name on a pennant tag. */
 .columnHeading {
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    align-self: flex-start;
     gap: 0.4rem;
-    margin: 0 0 0.4rem;
-    font-size: 0.95rem;
+    margin: 0 0 0.5rem;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgb(181 140 255 / 20%);
+    box-shadow: inset 0 0 0 1px rgb(181 140 255 / 45%);
+    font: 400 11px var(--cp-display-font);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff;
 }
 
 /* A heading with its actions on the same line, which saves the page a row of buttons. */
@@ -214,10 +229,9 @@ button.tile:focus-visible {
     flex: 1 1 auto;
     min-height: 11rem;
     overflow: hidden;
-    border: 1px solid rgb(125 214 255 / 22%);
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgb(12 22 48 / 90%), rgb(4 10 26 / 90%));
-    box-shadow: inset 0 0 24px rgb(125 214 255 / 5%);
+    border-radius: 20px;
+    background: linear-gradient(170deg, rgb(23 29 72 / 90%), rgb(10 13 36 / 94%));
+    box-shadow: 0 0 0 1px color-mix(in srgb, rgb(125 214 255 / 30%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 12px 26px rgb(0 0 0 / 40%);
 }
 
 .detailsBody {
@@ -286,10 +300,10 @@ button.tile:focus-visible {
 }
 
 .chip {
-    padding: 1px 8px;
-    border: 1px solid rgb(125 214 255 / 25%);
+    padding: 2px 9px;
     border-radius: 999px;
-    background: rgb(5 13 30 / 70%);
+    background: rgb(181 140 255 / 16%);
+    box-shadow: inset 0 0 0 1px rgb(181 140 255 / 35%);
     font-size: 0.72rem;
 }
 
@@ -311,13 +325,31 @@ button.tile:focus-visible {
     font-size: 0.85rem;
 }
 
-.tacticRow .select {
-    flex: 1 1 auto;
+.tacticRow /* Glass pills for the plan's few inputs and the tactic pickers. */
+.select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 999px;
+    background-color: rgb(4 8 24 / 85%);
+    box-shadow: inset 0 0 0 2px rgb(125 214 255 / 28%);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+}
+
+.select:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--cp-cyan), 0 0 12px rgb(125 214 255 / 30%);
 }
 
 .fieldLabel {
-    opacity: 0.7;
-    font-size: 0.8rem;
+    font: 400 10.5px var(--cp-display-font);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cp-cyan);
 }
 
 /* Matches the equip panel's select, the app's other native dropdown. */
@@ -339,6 +371,7 @@ button.tile:focus-visible {
    one height and the formation card fills what the rules card leaves, so their bottoms line
    up. The cards wrap below the team when there is no room left for them. */
 .planLayout {
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
@@ -352,7 +385,7 @@ button.tile:focus-visible {
 }
 
 .planLayout > .arena {
-    flex: 1 1 47rem;
+    flex: 1 1 36rem;
     min-width: 0;
 }
 
@@ -369,11 +402,10 @@ button.tile:focus-visible {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
-    padding: 0.85rem 1rem;
-    border: 1px solid rgb(125 214 255 / 22%);
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgb(12 22 48 / 90%), rgb(4 10 26 / 90%));
-    box-shadow: inset 0 0 24px rgb(125 214 255 / 5%);
+    padding: 0.9rem 1.1rem;
+    border-radius: 20px;
+    background: linear-gradient(170deg, rgb(23 29 72 / 90%), rgb(10 13 36 / 94%));
+    box-shadow: 0 0 0 1px color-mix(in srgb, rgb(181 140 255 / 30%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 12px 26px rgb(0 0 0 / 40%);
     text-align: left;
 }
 
@@ -390,6 +422,75 @@ button.tile:focus-visible {
 
 .sideSection:last-child .sideCard {
     flex: 1 1 auto;
+}
+
+/* The side cards wrap under the team below 54rem (the team's 36rem, the cards' 17rem and the
+   gap). There they stand side by side, so the screen grows by one card's height, not two.
+   Before the short-window rules below, which shrink the board further. */
+@container (37rem <= width < 54rem) {
+    .planSide {
+        flex-direction: row;
+        max-width: none;
+    }
+
+    .planSide > .sideSection {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    /* The cards' row costs height, which the board and your pets give back. */
+    .planLayout .panel {
+        gap: 0.75rem;
+    }
+
+    .zoneColumn {
+        flex-basis: 12rem;
+    }
+
+    .zoneColumn .zone {
+        width: min(100%, 12rem);
+    }
+
+    .planLayout .petGrid {
+        grid-auto-columns: 76px;
+        padding-block: 8px;
+    }
+
+    .planLayout .petArt {
+        width: 58px;
+        font-size: 2rem;
+    }
+}
+
+/* A laptop's height: the zone and the gaps between the team's rows shrink, so your pets stay
+   on screen under the board, and the side cards tighten to match. A phone narrows the zone
+   further below. */
+@media (max-height: 820px) {
+    .planLayout .panel {
+        gap: 0.5rem;
+    }
+
+    .zoneColumn {
+        flex-basis: 11.5rem;
+        min-width: 0;
+    }
+
+    .zoneColumn .zone {
+        width: min(100%, 11.5rem);
+    }
+
+    .planSide {
+        gap: 0.5rem;
+    }
+
+    .sideCard {
+        padding: 0.6rem 1rem;
+    }
+
+    /* The Valid for field above it already says how long the team stays open. */
+    .ruleFields + .fieldHint {
+        display: none;
+    }
 }
 
 /* Exactly one board column heading tall (its 0.95rem text at line height 1.5) with the same
@@ -515,8 +616,9 @@ button.tile:focus-visible {
     background: var(--cp-cyan, #7dd6ff);
 }
 
-/* Too narrow for side by side: the details go below, at their natural height. */
-@container (max-width: 46rem) {
+/* Too narrow for side by side: the details go below, at their natural height. A tablet's
+   screen still has room for both. */
+@container (max-width: 36rem) {
     .boardRow {
         flex-wrap: wrap;
     }
@@ -549,8 +651,9 @@ button.tile:focus-visible {
 
 .stat {
     padding: 0.3rem 0;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.05);
+    border-radius: var(--cp-r-chip);
+    background: var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim);
     font-size: 0.7rem;
 }
 
@@ -582,40 +685,56 @@ button.tile:focus-visible {
     gap: 8px;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: 2px 2px 6px;
-    scrollbar-width: thin;
-    scrollbar-color: rgb(125 214 255 / 35%) transparent;
+    padding: var(--cp-bleed);
 }
 
 .petTile {
+    --rc: #8b4513;
+
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
+    gap: 5px;
     min-width: 0;
-    padding: 8px 6px 6px;
-    border: 1px solid rgb(125 214 255 / 22%);
-    border-radius: 10px;
-    background: rgb(4 10 26 / 92%);
-    box-shadow: inset 0 0 18px rgb(125 214 255 / 4%);
-    color: rgb(195 210 255 / 78%);
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: rgb(225 232 255 / 82%);
     font: inherit;
     cursor: pointer;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease,
-        transform 0.18s ease;
+    transition: color 0.18s ease, transform 0.25s var(--cp-ease-spring);
+}
+
+/* The rarity ladder, matching getRarityColor in @shared/core. */
+.petTile[data-rarity='2'] {
+    --rc: #c0c0c0;
+}
+
+.petTile[data-rarity='3'] {
+    --rc: #ffd700;
+}
+
+.petTile[data-rarity='4'] {
+    --rc: #ff69b4;
+}
+
+.petTile[data-rarity='5'] {
+    --rc: #8a2be2;
 }
 
 .petTile:hover:not(:disabled) {
-    border-color: rgb(125 214 255 / 55%);
     color: #f6f3ff;
-    transform: translateY(-2px);
+    transform: translateY(var(--cp-lift));
 }
 
-.petTile:focus-visible {
-    outline: none;
-    border-color: var(--cp-cyan);
-    box-shadow: 0 0 0 2px var(--cp-cyan);
+.petTile:active:not(:disabled) {
+    transform: none;
+}
+
+.petTile:hover:not(:disabled) .petArt {
+    box-shadow: 0 0 0 3px var(--rc), 0 0 22px var(--rc), 0 8px 14px rgb(0 0 0 / 45%);
 }
 
 .petTile:disabled {
@@ -624,10 +743,12 @@ button.tile:focus-visible {
 }
 
 .petTileChosen {
-    border-color: var(--cp-cyan);
-    background: rgb(125 214 255 / 10%);
-    box-shadow: 0 0 0 1px rgb(125 214 255 / 45%), 0 0 16px rgb(125 214 255 / 22%);
-    color: #f6f3ff;
+    color: #fff;
+    transform: translateY(var(--cp-lift));
+}
+
+.petTileChosen .petArt {
+    box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--rc), 0 0 26px var(--rc), 0 8px 14px rgb(0 0 0 / 45%);
 }
 
 /* A chosen pet's place in the order: its slot in the squad or the defence team. */
@@ -636,14 +757,15 @@ button.tile:focus-visible {
     top: 4px;
     left: 4px;
     z-index: 1;
-    min-width: 18px;
-    height: 18px;
+    min-width: 22px;
+    height: 22px;
     border-radius: 999px;
-    background: var(--cp-cyan, #7dd6ff);
-    color: #04101f;
+    background: linear-gradient(180deg, #ff9ad8, #d6409c);
+    box-shadow: 0 2px 0 #6e1650;
+    color: #fff;
+    font-family: var(--cp-display-font);
     font-size: 11px;
-    font-weight: 700;
-    line-height: 18px;
+    line-height: 22px;
     text-align: center;
 }
 
@@ -651,20 +773,23 @@ button.tile:focus-visible {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 100%;
+    width: 70px;
     aspect-ratio: 1;
     font-size: 2.4rem;
     line-height: 1;
-    border-radius: 8px;
+    border-radius: 50%;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 45%, rgb(125 214 255 / 14%), transparent 70%);
+    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    box-shadow: 0 0 0 3px var(--rc), 0 0 14px -2px var(--rc), 0 6px 12px rgb(0 0 0 / 45%);
+    transition: box-shadow 0.2s ease;
 }
 
 .petArt img {
-    border-radius: 8px;
+    border-radius: 50%;
 }
 
 .petName {
+    order: 2;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -673,17 +798,23 @@ button.tile:focus-visible {
     font-weight: 600;
 }
 
+/* The level on a gold badge tucked under the portrait, as in PetPicker. */
 .petLevel {
+    order: 1;
+    position: relative;
+    z-index: 1;
+    margin: -16px 0 0;
     padding: 1px 8px;
-    border: 1px solid rgb(125 214 255 / 30%);
     border-radius: 999px;
-    background: rgb(5 13 30 / 85%);
-    color: var(--cp-cyan);
-    font-size: 10px;
-    font-weight: 700;
+    background: linear-gradient(180deg, #ffe08a, #ffad3b);
+    box-shadow: 0 2px 0 #8a4a12;
+    color: #2a1600;
+    font-family: var(--cp-display-font);
+    font-size: 9.5px;
 }
 
 .petResting {
+    order: 3;
     color: var(--color-warning, #f5b14c);
     font-size: 10px;
 }
@@ -691,7 +822,7 @@ button.tile:focus-visible {
 .hpTrack {
     width: 100%;
     height: 4px;
-    border-radius: 2px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.12);
     overflow: hidden;
 }
@@ -746,8 +877,9 @@ button.tile:focus-visible {
     box-sizing: border-box;
     min-height: 32px;
     padding: 0 10px;
-    border: 1px solid var(--bay-soft);
-    border-radius: 7px;
+    border: 0;
+    border-radius: var(--cp-r-box);
+    box-shadow: var(--cp-soft-rim);
     background: rgb(5 13 30 / 70%);
     font-size: 12px;
     color: rgb(195 210 255 / 75%);
@@ -761,9 +893,67 @@ button.tile:focus-visible {
     margin-left: auto;
 }
 
-.teamSelect {
-    box-sizing: border-box;
-    min-height: 32px;
+/* The open teams, as crest cards to pick from. A resting team shows but cannot be chosen. */
+.teamCards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 2px;
+}
+
+.teamCard {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    align-items: center;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 16px;
+    background: linear-gradient(170deg, #2a1838, #150c24 70%);
+    box-shadow: inset 0 0 0 1px rgb(255 123 203 / 30%), 0 6px 14px rgb(0 0 0 / 35%);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease;
+}
+
+.teamCard:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: inset 0 0 0 2px rgb(255 123 203 / 60%), 0 8px 18px rgb(0 0 0 / 40%);
+}
+
+.teamCard:disabled {
+    cursor: not-allowed;
+}
+
+.teamCardChosen {
+    box-shadow: inset 0 0 0 2px var(--cp-magenta), 0 0 22px -4px rgb(255 123 203 / 70%), 0 8px 18px rgb(0 0 0 / 40%);
+}
+
+.teamCardResting {
+    opacity: 0.5;
+}
+
+.teamCardCrest {
+    grid-row: 1 / 3;
+    font-size: 26px;
+    line-height: 1;
+}
+
+.teamCardName {
+    overflow: hidden;
+    font-weight: 700;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.teamCardLevels {
+    font-size: 12px;
+    color: var(--cp-text-muted-dark);
 }
 
 .bay {
@@ -774,11 +964,11 @@ button.tile:focus-visible {
     flex: 1 1 auto;
     gap: 12px;
     box-sizing: border-box;
-    padding: 10px;
-    border: 1px solid var(--bay-soft);
-    border-radius: 10px;
-    background: linear-gradient(180deg, rgb(10 16 32 / 92%), rgb(5 9 20 / 96%));
-    box-shadow: inset 0 0 28px var(--bay-wash);
+    padding: 12px;
+    border: 0;
+    border-radius: var(--cp-r-tray);
+    background: radial-gradient(ellipse 60% 70% at 50% 0%, var(--bay-wash), transparent 70%), var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), 0 0 40px -16px var(--bay), var(--cp-soft-drop);
 }
 
 .bay .zone {
@@ -786,8 +976,12 @@ button.tile:focus-visible {
     width: 11rem;
 }
 
+/* A small basis, so the lineup stays beside its zone on a narrow squad column rather than
+   wrapping above it and doubling the board's height; it grows into whatever room there is,
+   and its container queries below drop what no longer fits. */
 .bay .lineup {
-    flex: 1 1 14rem;
+    container: lineup / inline-size;
+    flex: 1 1 8rem;
     min-width: 0;
 }
 
@@ -819,6 +1013,7 @@ button.tile:focus-visible {
     list-style: none;
 }
 
+/* A squad member's slot: a rounded game card in its side's colour. */
 .lineupRow {
     display: grid;
     grid-template-columns: minmax(7rem, auto) minmax(0, 1fr) auto auto;
@@ -826,35 +1021,58 @@ button.tile:focus-visible {
     align-items: center;
     gap: 2px 10px;
     box-sizing: border-box;
-    min-height: 3.3rem;
-    padding: 4px 8px;
-    border: 1px solid rgb(255 255 255 / 7%);
-    border-radius: 8px;
-    background: rgb(255 255 255 / 3%);
+    min-height: 3.5rem;
+    padding: 5px 10px 5px 6px;
+    border: 0;
+    border-radius: 16px;
+    background: linear-gradient(170deg, rgb(23 29 72 / 85%), rgb(10 13 36 / 90%));
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%);
     text-align: left;
 }
 
 .lineupSelected {
-    border-color: var(--bay);
-    box-shadow: inset 0 0 0 1px var(--bay);
+    box-shadow: inset 0 0 0 2px var(--bay), 0 0 18px -6px var(--bay);
 }
 
+/* An open place in the squad: a dashed slot with a plus, waiting for a pet. */
 .lineupEmpty {
     display: flex;
     align-items: center;
     justify-content: center;
-    border-style: dashed;
-    color: rgb(195 210 255 / 35%);
+    gap: 8px;
+    background: rgb(8 10 28 / 45%);
+    box-shadow: none;
+    outline: 2px dashed rgb(125 214 255 / 30%);
+    outline-offset: -2px;
+    color: rgb(195 210 255 / 55%);
     font-size: 12px;
+}
+
+.lineupEmpty::before {
+    content: '+';
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgb(125 214 255 / 14%);
+    color: var(--cp-cyan);
+    font: 400 16px var(--cp-display-font);
 }
 
 /* A defender the attacker may not see yet: a pet row, a zone tile, or the map's rival half. */
 .lineupConcealed {
     justify-content: flex-start;
     gap: 10px;
-    border-style: solid;
-    border-color: rgb(255 123 203 / 16%);
-    color: rgb(255 190 230 / 60%);
+    background: repeating-linear-gradient(135deg, rgb(255 123 203 / 8%) 0 6px, transparent 6px 12px),
+        rgb(10 13 36 / 90%);
+    box-shadow: inset 0 0 0 1px rgb(255 123 203 / 30%);
+    outline: 0;
+    color: rgb(255 190 230 / 70%);
+}
+
+.lineupConcealed::before {
+    content: none;
 }
 
 .lineupUnknown {
@@ -912,13 +1130,20 @@ button.lineupWho:focus-visible {
 
 .lineupArt {
     flex: 0 0 auto;
-    display: flex;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    box-shadow: 0 0 0 2px var(--bay, var(--cp-cyan));
     font-size: 2rem;
     line-height: 1;
 }
 
 .lineupArt img {
-    border-radius: 6px;
+    border-radius: 50%;
 }
 
 .lineupText {
@@ -975,11 +1200,42 @@ button.lineupWho:focus-visible {
     color: rgb(195 210 255 / 55%);
 }
 
+/* A lineup too narrow for the stats beside the name, order and tactic (a laptop's squad column
+   beside its zone): the stats go rather than stack one to a line, which made each row as tall
+   as three. They are on the pet's sheet. The phone rules below narrow the row further. */
+@container lineup (max-width: 30rem) {
+    .lineupRow {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: 'who order tactic';
+    }
+
+    .lineupStats {
+        display: none;
+    }
+}
+
+/* Narrower still (a phone's squad beside its zone): a portrait and its tactic. The name is on
+   the zone's tile beside it, and in both controls' labels for screen readers. */
+@container lineup (max-width: 13rem) {
+    .lineupRow {
+        grid-template-columns: auto auto minmax(0, 1fr);
+    }
+
+    .lineupText {
+        display: none;
+    }
+
+    .lineupTactic {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
 /* The spine: your squad in the order it acts among itself, where the duel's win-rate rail
    stands. The defenders are unknown until the battle, so the order across both teams is too. */
+/* As wide as the duel page's spine, for the same reason: the fight's keys stand in it. */
 .teamVs {
-    width: 64px;
-    padding-top: 10px;
+    padding-top: 0;
 }
 
 .turnRail {
@@ -1042,8 +1298,9 @@ button.lineupWho:focus-visible {
 
 /* Why the battle cannot start yet, under the button it explains. */
 .startHint {
-    margin: -6px 0 0;
+    margin: 0;
     font-size: 12px;
+    line-height: 1.35;
     text-align: center;
     color: var(--color-success, #4cd6a3);
 }
@@ -1074,6 +1331,163 @@ button.lineupWho:focus-visible {
 
     .turnRail {
         flex-direction: row;
+    }
+}
+
+/* A short window (a laptop): the squad board's rows, the zone's cells and the pet tiles all
+   tighten, and the turn order runs across the VS column rather than down it, so the board,
+   the pets that fill it and the fight's keys fit without scrolling. */
+@media (max-height: 820px) {
+    .turnRail {
+        flex-direction: row;
+    }
+
+    .lineupRow {
+        min-height: 3rem;
+        padding-block: 3px;
+    }
+
+    .lineupArt {
+        width: 2.2rem;
+        height: 2.2rem;
+    }
+
+    .petArt {
+        width: 58px;
+        font-size: 2rem;
+    }
+
+    .petGrid {
+        grid-auto-columns: 76px;
+        padding-block: 8px;
+    }
+
+    .bay {
+        padding: 8px;
+    }
+}
+
+@media (max-height: 700px) {
+    .lineupRow {
+        min-height: 2.6rem;
+    }
+
+    .lineup {
+        gap: 4px;
+    }
+
+    /* The placement grid sets the board's height, so its cells shrink with the window. */
+    .bay .zone {
+        flex-basis: 9.5rem;
+        width: 9.5rem;
+    }
+}
+
+/* A phone: one side of the arena at a time, switched by the SideSwitch above it (whose radio
+   these `:has()` rules read), with the fight's keys under it. Your pets show with your squad,
+   which they fill. Each lineup row keeps the pet and its tactic; its stats and its place in
+   the order are on the pet's sheet and the turn rail. The side's own label goes, since the
+   switch names it. */
+@media (max-width: 600px) {
+    .teamSetup .teamShowdown {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            'fighter'
+            'rival'
+            'keys';
+        gap: 8px;
+    }
+
+    .teamVsMark,
+    .turnRail,
+    .teamOrderLabel,
+    .squadSide > :first-child,
+    .rivalSide > :first-child {
+        display: none;
+    }
+
+    /* The two keys share a row, and what is still missing takes the line under them. */
+    .teamSetup :has(> .startHint) {
+        flex-wrap: wrap;
+    }
+
+    .teamSetup .startHint {
+        flex: 1 0 100%;
+    }
+
+    .teamSetup:has(input[value='squad']:checked) .rivalSide,
+    .teamSetup:has(input[value='rival']:checked) .squadSide,
+    .teamSetup:has(input[value='rival']:checked) .squadOnly {
+        display: none;
+    }
+
+    .bay {
+        padding: 6px;
+    }
+
+    .bay .zone {
+        flex-basis: 7rem;
+        width: 7rem;
+    }
+
+    .bay .lineup {
+        flex: 1 1 0;
+        gap: 4px;
+    }
+
+    .lineupRow {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: 'who tactic';
+        min-height: 2.25rem;
+    }
+
+    .lineupArt {
+        width: 1.9rem;
+        height: 1.9rem;
+    }
+
+    .lineupStats,
+    .lineupOrder {
+        display: none;
+    }
+
+    .petArt {
+        width: 42px;
+        font-size: 1.5rem;
+    }
+
+    .petGrid {
+        grid-auto-columns: 62px;
+        padding-block: 6px;
+    }
+}
+
+/* A phone, on the defence team: one view at a time, switched by the SideSwitch at the top. The
+   team is the zone, the keys and your pets; the tactic is the chosen pet's details; the rules
+   and the formation check are the two side cards, the formation card being the last. The
+   column headings go, since the switch names each view, and the zone shrinks to leave your
+   pets their row. */
+@media (max-width: 600px) {
+    .planLayout {
+        gap: 8px;
+    }
+
+    .planLayout .panel {
+        gap: 8px;
+    }
+
+    .planLayout:has(input[value='team']:checked) :is(.detailsColumn, .planSide),
+    .planLayout:has(input[value='tactic']:checked) :is(.zoneColumn, .sectionHead, .arena > .petGrid, .planSide),
+    .planLayout:has(input[value='rules']:checked) :is(.arena, .planSide > .sideSection:last-child),
+    .planLayout:has(input[value='formation']:checked) :is(.arena, .planSide > .sideSection:first-child),
+    .zoneColumn > .columnHeading,
+    .detailsColumn > .columnHeading {
+        display: none;
+    }
+
+    .zoneColumn .zone {
+        width: 11rem;
+        margin-inline: auto;
     }
 }
 
@@ -1125,7 +1539,7 @@ button.lineupWho:focus-visible {
     display: flex;
     height: 6px;
     overflow: hidden;
-    border-radius: 3px;
+    border-radius: 999px;
     background: rgb(255 255 255 / 10%);
 }
 

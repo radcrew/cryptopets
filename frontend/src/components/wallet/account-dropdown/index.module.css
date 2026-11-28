@@ -1,5 +1,5 @@
 /* CSS Module — child class names are local; reference via `import styles from './index.module.css'`.
-   NOTE: the ROOT `.account-dropdown` stays a GLOBAL class (top-bar positions it via
+   NOTE: the ROOT `.account-dropdown` stays a GLOBAL class (the HUD positions it via
    `.wallet :global(.account-dropdown)`), and the button compounds reach the global
    neon-button API via `:global(.neon-btn)`. Only the generic internal classes
    (.menu/.dropdown/.address/.balance/.tokens/.list/…) are localized. */
@@ -67,7 +67,7 @@
         word-break: break-all;
         cursor: pointer;
         padding: 4px 8px;
-        border-radius: 4px;
+        border-radius: 12px;
         transition: all 0.2s ease;
         user-select: none;
         display: flex;
@@ -144,24 +144,6 @@
             max-height: 200px;
             overflow-y: auto;
             padding-right: 4px;
-
-            &::-webkit-scrollbar {
-                width: 4px;
-            }
-
-            &::-webkit-scrollbar-track {
-                background: rgb(9 20 42 / 85%);
-                border-radius: 2px;
-            }
-
-            &::-webkit-scrollbar-thumb {
-                background: rgb(30 157 255 / 50%);
-                border-radius: 2px;
-            }
-
-            &::-webkit-scrollbar-thumb:hover {
-                background: rgb(30 157 255 / 66%);
-            }
         }
 
         .empty {
@@ -172,7 +154,7 @@
             padding: 12px;
             background: rgb(8 20 42 / 78%);
             border: 1px solid rgb(30 157 255 / 25%);
-            border-radius: 4px;
+            border-radius: 12px;
             margin: 4px 0;
         }
     }

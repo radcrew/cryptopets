@@ -9,7 +9,7 @@ export type MarriageTabBarProps = {
     proposalCount: number;
 };
 
-/** Propose / Accept switcher with a badge for pending incoming proposals. */
+/** Propose / Proposals / Married switcher, with a badge for proposals waiting on an answer. */
 const MarriageTabBar: React.FC<MarriageTabBarProps> = ({ tab, onChange, proposalCount }) => (
     <div className={styles.tabs}>
         <button
@@ -24,8 +24,15 @@ const MarriageTabBar: React.FC<MarriageTabBarProps> = ({ tab, onChange, proposal
             className={clsx(styles.tab, tab === 'accept' && styles.active)}
             onClick={() => onChange('accept')}
         >
-            💒 Accept
+            💒 Proposals
             {proposalCount > 0 && <span className={styles.tabBadge}>{proposalCount}</span>}
+        </button>
+        <button
+            type="button"
+            className={clsx(styles.tab, tab === 'married' && styles.active)}
+            onClick={() => onChange('married')}
+        >
+            ❤ Married
         </button>
     </div>
 );

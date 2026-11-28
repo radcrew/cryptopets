@@ -9,7 +9,9 @@ const mocks = vi.hoisted(() => ({
     navigate: vi.fn(),
 }));
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
+// The pet a page was opened for, as a pet's sheet on the Shore hands it over.
+const location = { state: null as { petId?: string } | null };
+vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate, useLocation: () => location }));
 vi.mock('@constants/interactionRoutes', () => ({ DASHBOARD_HOME: '/dashboard' }));
 vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => mocks.notifyError }));
 vi.mock('@hooks/useTxErrorToast', () => ({ useTxErrorToast: vi.fn() }));
@@ -38,6 +40,7 @@ vi.mock('@shared/core', () => ({
     // No art service in these tests: PetArt renders the emoji alone.
     petArtUrl: () => null,
     getPetClass: () => 'Warrior',
+    getRarityColor: () => '#7dd6ff',
     getXpNumbers: () => ({ xpCurrent: 10, xpMax: 100 }),
     getXpPercent: () => 10,
     getReadyPetsUnified: (pets: { id: string; level: number }[]) => pets.map((p) => ({ id: p.id, pet: p })),
@@ -61,6 +64,7 @@ beforeEach(() => {
     Object.assign(train, { isPending: false, error: null });
     petList.pets = [{ id: '1', name: 'Rex', level: 3 }];
     capturedOnSuccess = undefined;
+    location.state = null;
 });
 
 /**
@@ -77,6 +81,21 @@ describe('TrainPanel', () => {
         expect(screen.getByRole('radio', { name: /Rex/ })).toBeInTheDocument();
         expect(screen.getByRole('radio', { name: /Lv 3/ })).toBeInTheDocument();
         expect(screen.queryByRole('combobox')).toBeNull();
+    });
+
+    it('arrives with the pet it was opened for already chosen', () => {
+        location.state = { petId: '1' };
+        render(<TrainPanel />);
+        expect(screen.getByRole('radio', { name: /Rex/ })).toBeChecked();
+        expect(screen.getByRole('button', { name: /Train/ })).toBeEnabled();
+    });
+
+    it('arrives with nothing chosen when the pet it was opened for cannot train', () => {
+        // Not among the ready pets, say on cooldown: choosing it would only fail.
+        location.state = { petId: '9' };
+        render(<TrainPanel />);
+        expect(screen.getByRole('radio', { name: /Rex/ })).not.toBeChecked();
+        expect(screen.getByRole('button', { name: 'Train' })).toBeDisabled();
     });
 
     it('disables the Train button when no pet is selected', () => {
@@ -96,6 +115,16 @@ describe('TrainPanel', () => {
         act(() => { capturedOnSuccess?.(); });
         expect(screen.getByText('Pet trained successfully!')).toBeInTheDocument();
         expect(petList.refetch).toHaveBeenCalled();
+    });
+
+    it('celebrates the trained pet, and waits for the refreshed list before claiming any XP', async () => {
+        render(<TrainPanel />);
+        await choosePet('Rex');
+        act(() => { capturedOnSuccess?.(); });
+
+        const card = screen.getByRole('dialog', { name: 'Trained!' });
+        expect(card).toHaveTextContent('Rex worked hard and earned XP');
+        expect(card).toHaveTextContent('Counting the XP…');
     });
 
     it('shows Training... label while pending', () => {

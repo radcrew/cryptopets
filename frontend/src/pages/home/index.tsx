@@ -1,8 +1,16 @@
 import React from 'react';
-import PetGallery from '@components/pet/collection/pet-gallery';
+import TitleScreen from '@components/game/title-screen';
+import ShoreScene from '@components/shore';
 
-/** Top-level `/main` page — the idle gallery (stat strip + pet collection).
- *  Feature navigation lives in the shell sidebar. */
-const HomePage: React.FC = () => <PetGallery />;
+/** Top-level `/main` page: the Shore, filling the screen. Its places, the dock and its More
+ *  sheet lead to every feature page; pets are met on the Shore and in the party (`/pets`
+ *  redirects here). The title screen
+ *  greets the first visit home in a session. */
+const HomePage: React.FC = () => (
+    <>
+        <ShoreScene fullscreen />
+        <TitleScreen />
+    </>
+);
 
 export default HomePage;

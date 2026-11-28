@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const navigate = vi.fn();
-vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
+// The pet a page was opened for, as a pet's sheet on the Shore hands it over.
+const location = { state: null as { petId?: string } | null };
+vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: () => location }));
 vi.mock('@constants/interactionRoutes', () => ({ DASHBOARD_HOME: '/dashboard' }));
 vi.mock('@hooks/usePetErrorToast', () => ({ usePetErrorToast: vi.fn() }));
 vi.mock('@components/common', () => ({
@@ -58,6 +60,7 @@ vi.mock('@shared/core', () => ({
     getPetClass: () => 'Warrior',
     getPetProperties: () => ({ life: 70, attack: 50, defense: 40, intelligence: 60 }),
     getRarityColor: () => '#8aa0ff',
+    getRarityName: () => 'Rare',
     getRarityName: () => 'Common',
     getGeneration: () => 1,
     getLifePercent: () => 80,
@@ -123,9 +126,13 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
     it('auto-selects the first two pets and breeds them with a trimmed name', async () => {
         render(<BreedPanel />);
 
-        // Both parents are pre-filled from the roster (Alpha + Beta shown on the cards).
-        expect(screen.getByText('Alpha')).toBeInTheDocument();
-        expect(screen.getByText('Beta')).toBeInTheDocument();
+        // Both parents are pre-filled: Alpha is chosen in the first roster, Beta in the second.
+        const first = screen.getByRole('radiogroup', { name: 'Choose the first parent' });
+        const second = screen.getByRole('radiogroup', { name: 'Choose the second parent' });
+        expect(within(first).getByRole('radio', { name: /Alpha/ })).toHaveAttribute('aria-checked', 'true');
+        expect(within(second).getByRole('radio', { name: /Beta/ })).toHaveAttribute('aria-checked', 'true');
+        // Neither roster offers the pet the other parent already is.
+        expect(within(first).queryByRole('radio', { name: /Beta/ })).toBeNull();
 
         await userEvent.type(screen.getByPlaceholderText('Name for the new pet…'), '  Gamma  ');
         await userEvent.click(screen.getByRole('button', { name: 'Breed Pets' }));
@@ -167,6 +174,19 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
 
         expect(screen.getByText('"Junior" created!')).toBeInTheDocument();
         expect(petList.refetch).toHaveBeenCalled();
+    });
+
+    it('hatches the offspring from an egg cracked in three taps', async () => {
+        render(<BreedPanel />);
+        act(() => {
+            capturedOnSuccess?.({ name: 'Junior' });
+        });
+
+        for (let i = 0; i < 3; i++) {
+            await userEvent.click(screen.getByRole('button', { name: /Tap the egg/ }));
+        }
+        // The child is not in the mocked list, so the reveal names it without art.
+        expect(await screen.findByText('Meet Junior')).toBeInTheDocument();
     });
 
     it('shows the awaiting-fulfillment label and hint', () => {

@@ -1,14 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { type OpponentPet, type Pet, type PetChain } from '@shared/core';
 import { AuthActionButton } from '@components/common';
+import PetStage from '@components/game/pet-stage';
+import PetPicker from '@components/ui/pet-picker';
 import PetSearchDropdown from '@components/ui/pet-search-dropdown';
-import PetSelect from '@components/ui/pet-select';
-import OutgoingProposalRow from './outgoing-proposal-row';
 import styles from '../index.module.css';
+import altar from '../altar.module.css';
 
 export type ProposeTabProps = {
     chainPets: Pet[];
     chain: PetChain | null;
+    /** Read by the Proposals tab, which lists what this wallet has sent. */
     walletAddress: string | null;
     busy: boolean;
     isProposing: boolean;
@@ -16,23 +18,18 @@ export type ProposeTabProps = {
     petById: Map<string, OpponentPet>;
     /** Resolves true on success so the form can reset itself. */
     onPropose: (petIdA: string, petIdB: string) => Promise<boolean>;
+    /** Takes back a sent proposal, on the Proposals tab. */
     onCancelProposal: (petId: string) => void;
 };
 
-/** Compose a new proposal and review proposals already sent. */
-const ProposeTab: React.FC<ProposeTabProps> = ({
-    chainPets,
-    chain,
-    walletAddress,
-    busy,
-    isProposing,
-    petById,
-    onPropose,
-    onCancelProposal,
-}) => {
+/** Compose a new proposal at the altar. Proposals already sent are on the Proposals tab. */
+const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isProposing, petById, onPropose }) => {
     const [myPet, setMyPet] = useState('');
     const petOptions = useMemo(() => chainPets.map((p) => ({ id: p.id, pet: p })), [chainPets]);
     const [partnerId, setPartnerId] = useState('');
+    const myPetObj = chainPets.find((p) => p.id === myPet) ?? null;
+    // The partner may be anyone's pet: the chain roster is where its art comes from.
+    const partnerPet = (partnerId && petById.get(partnerId)) || null;
 
     const handlePropose = async () => {
         const ok = await onPropose(myPet, partnerId);
@@ -44,61 +41,56 @@ const ProposeTab: React.FC<ProposeTabProps> = ({
 
     return (
         <div className={styles.tabPanel}>
-            <p className={styles.tabHint}>
-                Select one of your pets, then search for your partner&apos;s pet to send a marriage
-                proposal.
-            </p>
-            <div className="picker">
-                <div className="field">
-                    <label htmlFor="propose-my-pet">Your pet</label>
-                    <PetSelect
-                        id="propose-my-pet"
-                        pets={petOptions}
-                        value={myPet}
-                        onChange={setMyPet}
-                        placeholder="Select your pet..."
-                        disabled={busy || chainPets.length === 0}
-                    />
+            {/* The altar: your pet on one side, the partner's on the other, the proposal between. */}
+            <div className={altar.scene}>
+                <PetStage pet={myPetObj} tone="magenta" emptyHint="Choose your pet below." paired />
+                <div className={altar.arch}>
+                    <span className={altar.heart} aria-hidden>
+                        💗
+                    </span>
+                    <AuthActionButton
+                        className={styles.proposeButton}
+                        tone="magenta"
+                        disabled={busy || !myPet || !partnerId}
+                        onClick={() => void handlePropose()}
+                    >
+                        {isProposing ? 'Proposing...' : '💍 Send Proposal'}
+                    </AuthActionButton>
                 </div>
-                <div className="field">
-                    <label htmlFor="propose-partner-pet">Partner&apos;s pet</label>
-                    <PetSearchDropdown
-                        id="propose-partner-pet"
-                        chain={chain}
-                        value={partnerId}
-                        onChange={setPartnerId}
-                        placeholder="Search by name or ID…"
-                        disabled={busy}
-                        excludeIds={myPet ? [myPet] : []}
+                <div className={altar.side}>
+                    <PetStage
+                        pet={partnerPet}
+                        tone="magenta"
+                        emptyHint={partnerId ? `Pet #${partnerId}` : "Find your partner's pet."}
+                        paired
                     />
+                    <label className={altar.search} htmlFor="propose-partner-pet">
+                        <span>Partner&apos;s pet</span>
+                        <PetSearchDropdown
+                            id="propose-partner-pet"
+                            chain={chain}
+                            value={partnerId}
+                            onChange={setPartnerId}
+                            placeholder="Search by name or ID…"
+                            disabled={busy}
+                            excludeIds={myPet ? [myPet] : []}
+                        />
+                    </label>
                 </div>
-                <AuthActionButton
-                    className={styles.proposeButton}
-                    tone="amber"
-                    disabled={busy || !myPet || !partnerId}
-                    onClick={() => void handlePropose()}
-                >
-                    {isProposing ? 'Proposing...' : '💍 Send Proposal'}
-                </AuthActionButton>
             </div>
 
-            {chainPets.length > 0 && (
-                <div className={styles.sentSection}>
-                    <span className={styles.sentLabel}>Sent proposals</span>
-                    <ul className={styles.proposalsList}>
-                        {chainPets.map((p) => (
-                            <OutgoingProposalRow
-                                key={p.id}
-                                pet={p}
-                                walletAddress={walletAddress}
-                                petById={petById}
-                                busy={busy}
-                                onCancel={onCancelProposal}
-                            />
-                        ))}
-                    </ul>
-                </div>
-            )}
+            <div className={altar.tray}>
+                <span className={altar.trayLabel}>Your pets</span>
+                <PetPicker
+                    pets={petOptions}
+                    value={myPet}
+                    onChange={setMyPet}
+                    disabled={busy}
+                    label="Your pet"
+                    emptyHint="You have no pets on this chain yet."
+                    layout="strip"
+                />
+            </div>
         </div>
     );
 };

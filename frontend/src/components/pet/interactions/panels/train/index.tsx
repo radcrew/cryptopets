@@ -3,7 +3,7 @@ import TransactionStatus from '@components/common/transaction-status';
 import NeonButton from '@components/ui/neon-button';
 import PetPicker from '@components/ui/pet-picker';
 import {
-    getPetClass,
+    getRarityColor,
     getReadyPetsUnified,
     getXpNumbers,
     getXpPercent,
@@ -11,13 +11,18 @@ import {
     useFees,
     useTrainPet,
     usePetList,
+    type Pet,
 } from '@shared/core';
 import { useNotifyError } from '@hooks/useNotifyError';
+import { usePetChoice } from '@hooks/usePetChoice';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
 import Icon, { CheckIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import styles from './index.module.css';
 import PetArt from '@components/pet/pet-art';
+import Celebration from '@components/game/celebration';
+import PetStage, { StageBar, StageKicker } from '@components/game/pet-stage';
+import XpGain from './xp-gain';
 
 export type TrainPanelProps = {
     isStandaloneView?: boolean;
@@ -28,10 +33,14 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
     const { pets, refetch } = usePetList();
     const notifyError = useNotifyError();
 
-    const [selectedPet, setSelectedPet] = useState<string>('');
+    const readyPets = useMemo(() => getReadyPetsUnified(pets), [pets]);
+    const [selectedPet, setSelectedPet] = usePetChoice(useMemo(() => readyPets.map(({ id }) => id), [readyPets]));
     const [success, setSuccess] = useState<string | null>(null);
+    /** The pet to celebrate, as it was before training, so its XP bar can fill from there. */
+    const [trained, setTrained] = useState<Pet | null>(null);
 
     const handleTrainComplete = () => {
+        setTrained(pets.find((p) => String(p.id) === selectedPet) ?? null);
         setSuccess('Pet trained successfully!');
         setSelectedPet('');
         refetch();
@@ -46,7 +55,6 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
     } = useTrainPet({
         onSuccess: handleTrainComplete,
     });
-    const readyPets = useMemo(() => getReadyPetsUnified(pets), [pets]);
     const fees = useFees();
     const selectedPetObj = readyPets.find(({ id }) => id === selectedPet)?.pet ?? null;
     const selectedLevel = selectedPetObj?.level;
@@ -93,79 +101,51 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                     </>
                 )}
 
-                {/* Always rendered, with a placeholder before a pet is chosen: the card
-                    keeps its size either way, so selecting a pet moves nothing. */}
-                <div className={`interaction-visual ${styles.status}`}>
-                    <div className={styles.visual}>
-                        {selectedPetObj ? (
-                            <>
-                                <span className={styles.level}>Lv.{selectedPetObj.level}</span>
-                                <span className={styles.avatar}>
-                                    <PetArt pet={selectedPetObj} />
-                                </span>
-                            </>
-                        ) : (
-                            <span className={styles.avatar}>
-                                <span className="pet-slot-glyph">?</span>
-                            </span>
-                        )}
+                {/* The pet on its stage. Always drawn, with a "?" on the pedestal before a pet is
+                    chosen, so choosing one moves nothing below it. */}
+                <PetStage
+                    className="interaction-visual"
+                    pet={selectedPetObj}
+                    tone="cyan"
+                    emptyHint="Pick a pet from your roster below."
+                >
+                    <StageKicker>Training session</StageKicker>
+                    {selectedPetObj && selectedXp ? (
+                        <>
+                            <StageBar
+                                label="XP"
+                                value={`${selectedXp.xpCurrent} / ${selectedXp.xpMax}`}
+                                percent={getXpPercent(selectedPetObj)}
+                            />
+                            <p className={styles.note}>One session adds XP at once. The fee rises with level.</p>
+                            {trainCost && <p className={styles.cost}>🪙 Cost: {trainCost}</p>}
+                        </>
+                    ) : (
+                        <p className={styles.note}>Choose a pet from your roster to see its XP and the fee.</p>
+                    )}
+                    <div className="action-controls">
+                        <NeonButton
+                            tone="emerald"
+                            onClick={handleTrain}
+                            disabled={isPending || !selectedPet || !isConnected}
+                        >
+                            {buttonLabel}
+                        </NeonButton>
                     </div>
-                    <div className={styles.body}>
-                        {selectedPetObj ? (
-                            <>
-                                <div className={styles.name}>{selectedPetObj.name}</div>
-                                <div className={styles.petClass}>
-                                    {getPetClass(selectedPetObj.dna)}
-                                </div>
-                                <div className={styles.xpTrack}>
-                                    <div
-                                        className={styles.xpFill}
-                                        style={{ width: `${getXpPercent(selectedPetObj)}%` }}
-                                    />
-                                </div>
-                                <div className={styles.xp}>
-                                    {selectedXp?.xpCurrent}/{selectedXp?.xpMax} XP
-                                </div>
-                            </>
-                        ) : (
-                            // Same classes as the filled state, so both are the same
-                            // height by construction rather than by matched numbers.
-                            <>
-                                <div className={styles.name}>
-                                    <span className="skeleton-bar wide" />
-                                </div>
-                                <div className={styles.petClass}>
-                                    <span className="skeleton-bar narrow" />
-                                </div>
-                                <div className={styles.xpTrack} />
-                                <div className={styles.xp}>Select a pet to see its XP</div>
-                            </>
-                        )}
-                    </div>
-                </div>
+                </PetStage>
 
                 <div className="picker">
                     <div className="field">
-                        <span className="field-label">Select Pet</span>
+                        <span className="field-label">Your roster</span>
                         <PetPicker
                             pets={readyPets}
                             value={selectedPet}
                             onChange={setSelectedPet}
                             label="Pet to train"
                             emptyHint="No pets are ready right now."
+                            layout="strip"
                         />
                     </div>
-                    {trainCost && <p className="train-cost">Cost: {trainCost}</p>}
-                </div>
-
-                <div className="action-controls">
-                    <NeonButton
-                        tone="emerald"
-                        onClick={handleTrain}
-                        disabled={isPending || !selectedPet || !isConnected}
-                    >
-                        {buttonLabel}
-                    </NeonButton>
                 </div>
             </div>
 
@@ -174,6 +154,19 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                     <Icon as={CheckIcon} tone={Tones.Emerald} />
                     {success}
                 </div>
+            )}
+
+            {trained && (
+                <Celebration
+                    title="Trained!"
+                    sub={`${trained.name} worked hard and earned XP`}
+                    art={<PetArt pet={trained} fill />}
+                    tone={getRarityColor(trained.rarity)}
+                    sound="levelUp"
+                    onClose={() => setTrained(null)}
+                >
+                    <XpGain before={trained} />
+                </Celebration>
             )}
 
             <TransactionStatus lifecycle={lifecycle} />

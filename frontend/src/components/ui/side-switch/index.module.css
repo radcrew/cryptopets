@@ -1,0 +1,79 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   The same pills as TabSwitch's magenta tone at its phone size, so a page's tabs and this
+   switch under them read as one family. Shown on a phone only. */
+.switch {
+    display: none;
+    gap: 4px;
+    width: max-content;
+    margin: 0 auto;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 34%);
+    border: 1px solid rgb(255 255 255 / 8%);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 45%);
+
+    @media (max-width: 600px) {
+        display: flex;
+    }
+}
+
+.option {
+    position: relative;
+    cursor: pointer;
+}
+
+/* The radio itself stays in the page for the keyboard and screen readers, drawn as its pill. */
+.input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.pill {
+    display: block;
+    padding: 6px 8px;
+    border-radius: 999px;
+    color: #fff;
+    font: 400 0.62rem var(--cp-display-font);
+    letter-spacing: 0.05em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0.66;
+    transition:
+        opacity 0.15s ease,
+        background 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.2s var(--cp-ease-spring);
+}
+
+.option:hover .input:not(:checked) + .pill {
+    opacity: 0.85;
+    background: rgb(255 255 255 / 5%);
+}
+
+.input:checked + .pill {
+    opacity: 1;
+    color: #12081f;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--cp-magenta) 55%, white), var(--cp-magenta));
+    transform: translateY(-1px);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 45%),
+        0 3px 0 color-mix(in srgb, var(--cp-magenta) 40%, black),
+        0 0 14px color-mix(in srgb, var(--cp-magenta) 35%, transparent);
+}
+
+/* The app's one keyboard focus ring (index.css), drawn on the pill, since the radio it belongs
+   to is invisible and the global rule does not reach a native radio. */
+.input:focus-visible + .pill {
+    outline: 3px solid var(--cp-focus-ring);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pill {
+        transition: none;
+    }
+}

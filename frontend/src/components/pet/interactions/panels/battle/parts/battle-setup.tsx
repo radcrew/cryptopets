@@ -1,8 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import {
     getLifePercent,
-    getPetClass,
     getPetProperties,
     getRarityColor,
     getRarityName,
@@ -18,13 +17,15 @@ import {
     useChainCapabilities,
     usePetEquipmentForPets,
 } from '@shared/core';
+import TabSwitch from '@components/ui/tab-switch';
 import { Tones } from '@constants/tones';
 import { AuthActionButton } from '@components/common';
 import Icon, { BattleIcon } from '@components/ui/icon';
 import styles from '../index.module.css';
-import PetArt from '@components/pet/pet-art';
 import EquippedBadges from '@components/pet/equipped-badges';
-import PetSelect from '@components/ui/pet-select';
+import PetPicker from '@components/ui/pet-picker';
+import PetStage from '@components/game/pet-stage';
+import NeonButton from '@components/ui/neon-button';
 
 export type BattleSetupProps = {
     isStandaloneView: boolean;
@@ -61,119 +62,80 @@ const STAT_KEYS = [
     { label: 'VIT', key: 'life' },
 ] as const;
 
+type PhoneRoster = 'fighters' | 'rivals';
+
+const PHONE_ROSTERS = [
+    { id: 'fighters', label: 'Your fighters' },
+    { id: 'rivals', label: 'Rivals' },
+] as const satisfies readonly { id: PhoneRoster; label: string }[];
+
 /**
- * One combatant bay: the arena slot, its readout, and whoever is standing in it.
+ * One combatant on the arena floor: standing on its pedestal under a spotlight in its
+ * side's colour, with its stats, its gear and its health beneath.
  *
- * The readout renders whether or not a pet does. An empty bay used to be a dashed box
- * with one line of centred text, which on a tall panel is mostly void — and void is the
- * state a player lands on, since neither side is chosen yet. Drawing the frame either
- * way means an empty bay shows the shape of what will fill it, and picking a fighter
- * fills that frame in place instead of swapping one layout for another.
+ * The pedestal is there whether or not a pet is, holding a "?" and saying what to do, so
+ * choosing a fighter steps one onto a stage already drawn and nothing around it moves.
  */
 const CombatantCard: React.FC<{
     pet: Pet | OpponentPet | null;
     side: 'fighter' | 'rival';
+    /** Which side this is, on a pill over the card (beside the pet on a wide screen). */
+    label: string;
     emptyLabel: string;
     owner?: string;
     /** Gear this combatant is wearing. It changes the fight, so it is worth seeing first. */
     equipped?: readonly EquippedItem[];
-}> = ({ pet, side, emptyLabel, owner, equipped }) => {
+}> = ({ pet, side, label, emptyLabel, owner, equipped }) => {
     const rival = side === 'rival';
     const props = pet ? getPetProperties(pet) : null;
     const hp = pet ? getLifePercent(pet) : 0;
 
     return (
-        <div
-            className={clsx(
-                styles.combatantCard,
-                rival && styles.combatantCardRival,
-                !pet && styles.isEmpty,
-            )}
-        >
-            <div className={styles.combatantCardFrame}>
-                {pet ? (
-                    <>
-                        {/* Art fills the bay and the numbers read over it. The emoji class goes
-                            on the glyph rather than this wrapper: it carries a drop-shadow and
-                            an animated transform, and either would become the containing block
-                            for the filling image and pin it to the emoji's size. */}
-                        <div className={styles.combatantCardArt}>
-                            <PetArt pet={pet} fill emojiClassName={styles.combatantCardAvatar} />
-                            <EquippedBadges
-                                equipped={equipped}
-                                rarity={pet.rarity}
-                                size="md"
-                                corner="top-right"
-                            />
-                        </div>
-                        {/* Nothing below is legible over arbitrary generated art without it. */}
-                        <div className={styles.combatantCardScrim} aria-hidden />
-                    </>
-                ) : (
-                    /* An empty arena rather than an empty box: floor, plinth, and a sweep
-                       passing over the spot the fighter will stand on. */
-                    <div className={styles.combatantCardArena} aria-hidden>
-                        <div className={styles.combatantCardArenaGrid} />
-                        <div className={styles.combatantCardArenaPlinth} />
-                        <div className={styles.combatantCardArenaSweep} />
-                    </div>
+        <div className={clsx(styles.combatant, rival && styles.combatantRival)}>
+            <div className={styles.combatantColLabel}>{label}</div>
+            <div className={styles.combatantStage}>
+                <PetStage pet={pet} tone={rival ? 'magenta' : 'cyan'} emptyHint={emptyLabel} paired />
+                {pet && (
+                    <EquippedBadges equipped={equipped} rarity={pet.rarity} size="md" corner="top-right" />
                 )}
-
-                <div className={styles.combatantCardBody}>
+            </div>
+            {pet && (
+                <span className={styles.combatantRarity} style={{ color: getRarityColor(pet.rarity) }}>
+                    {getRarityName(pet.rarity)}
+                </span>
+            )}
+            {owner ? <div className={styles.combatantOwner}>{owner}</div> : null}
+            <ul className={styles.combatantStats} aria-label="Stats">
+                {STAT_KEYS.map((stat) => (
+                    <li key={stat.label}>
+                        <small>{stat.label}</small>
+                        {props ? <b>{props[stat.key]}</b> : <b className={styles.statVoid} aria-hidden />}
+                    </li>
+                ))}
+            </ul>
+            <div className={styles.combatantHp}>
+                <span className={styles.combatantHpHead}>
+                    <b>HP</b>
+                    {pet ? <span>{hp}/100</span> : null}
+                </span>
+                <span className={styles.combatantHpTrack}>
                     {pet ? (
-                        <>
-                            <div className={styles.combatantCardName}>{pet.name}</div>
-                            <div className={styles.combatantCardMeta}>
-                                Lv.{pet.level} · {getPetClass(pet.dna)} ·{' '}
-                                <span style={{ color: getRarityColor(pet.rarity) }}>
-                                    {getRarityName(pet.rarity).toUpperCase()}
-                                </span>
-                            </div>
-                            {owner ? <div className={styles.combatantCardOwner}>{owner}</div> : null}
-                        </>
-                    ) : (
-                        <div className={styles.combatantCardPlaceholder}>{emptyLabel}</div>
-                    )}
-
-                    <div className={styles.combatantCardStats}>
-                        {STAT_KEYS.map((stat) => (
-                            <div className={styles.combatantStat} key={stat.label}>
-                                <div className={styles.combatantStatLabel}>{stat.label}</div>
-                                {props ? (
-                                    <div className={styles.combatantStatVal}>{props[stat.key]}</div>
-                                ) : (
-                                    <div className={styles.combatantStatVoid} />
-                                )}
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className={styles.combatantCardHp}>
-                        <div className={styles.combatantCardHpHead}>
-                            <span>HP</span>
-                            {pet ? <span className={styles.combatantCardHpVal}>{hp}/100</span> : null}
-                        </div>
-                        <div className={styles.combatantCardHpTrack}>
-                            {pet ? (
-                                <div
-                                    className={clsx(
-                                        styles.combatantCardHpFill,
-                                        rival
-                                            ? styles.combatantCardHpFillRival
-                                            : styles.combatantCardHpFillFighter,
-                                    )}
-                                    style={{ width: `${hp}%` }}
-                                />
-                            ) : null}
-                        </div>
-                    </div>
-                </div>
+                        <span
+                            className={clsx(styles.combatantHpFill, rival && styles.combatantHpFillRival)}
+                            style={{ width: `${hp}%` }}
+                        />
+                    ) : null}
+                </span>
             </div>
         </div>
     );
 };
 
-/** The battle setup screen: a fighter-vs-rival showdown with selection controls. */
+/**
+ * The battle setup screen, laid out like the arena in the game-feel prototype: the two
+ * combatants face off on the floor with the win chance between them, and below them the
+ * two rosters to pick from, as portraits rather than dropdowns, then the fight key.
+ */
 const BattleSetup: React.FC<BattleSetupProps> = ({
     isStandaloneView,
     subtitle,
@@ -197,6 +159,14 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
     onCancel,
     winEstimate,
 }) => {
+    // Which roster a phone shows. Choosing a fighter moves on to the rivals when none is
+    // chosen yet, which is the next thing to do; on a wider screen both show and this is moot.
+    const [phoneRoster, setPhoneRoster] = useState<PhoneRoster>('fighters');
+    const pickFighter = (petId: string) => {
+        onSelectFighter(petId);
+        if (!opponent) setPhoneRoster('rivals');
+    };
+
     /**
      * Gear for both combatants in one request.
      *
@@ -255,26 +225,8 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
             <div className={styles.showdown}>
                 {/* Your fighter */}
                 <div className={clsx(styles.combatantCol, styles.combatantColFighter)}>
-                    <div className={styles.combatantColLabel}>Your Fighter</div>
-                    <div className={styles.combatantSelect}>
-                        <div className={styles.combatantSelectField}>
-                            <PetSelect
-                                label="Choose your fighter"
-                                pets={readyPets}
-                                value={selectedPet1}
-                                onChange={onSelectFighter}
-                                placeholder={
-                                    petsLoading
-                                        ? 'Loading your pets…'
-                                        : readyPets.length === 0
-                                        ? 'No ready fighters'
-                                        : 'Choose your fighter…'
-                                }
-                                disabled={readyPets.length === 0}
-                            />
-                        </div>
-                    </div>
                     <CombatantCard
+                        label="Your Fighter"
                         pet={selectedFighter}
                         side="fighter"
                         emptyLabel={
@@ -304,26 +256,64 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         <div className={styles.vsWinrateLabel}>Win Rate</div>
                         <div className={styles.vsWinrateVal}>{winRate}</div>
                     </div>
+                    {/* The fight's keys, under the odds in the middle of the arena rather than
+                        on a row of their own below everything, where a laptop had to scroll. */}
+                    <div className={styles.vsActions}>
+                        <AuthActionButton tone="magenta" onClick={onBattle} disabled={battleDisabled}>
+                            ⚔ {battleButtonLabel}
+                        </AuthActionButton>
+                        <NeonButton tone="ghost" size="sm" onClick={onCancel}>
+                            Cancel
+                        </NeonButton>
+                    </div>
                 </div>
 
                 {/* On-chain rival */}
                 <div className={clsx(styles.combatantCol, styles.combatantColRival)}>
-                    <div className={styles.combatantColLabel}>On-Chain Rival</div>
-                    <div className={styles.combatantSelect}>
-                        <div className={styles.combatantSelectField}>
-                            <PetSelect
-                                label="Select an opponent"
-                                pets={opponentOptions}
-                                value={selectedOpponentKey}
-                                onChange={onSelectOpponent}
-                                placeholder={opponentEmpty}
-                                disabled={sortedOpponents.length === 0}
-                                accent="var(--cp-magenta)"
-                            />
-                        </div>
+                    <CombatantCard
+                        label="On-Chain Rival"
+                        pet={opponent ?? null}
+                        side="rival"
+                        emptyLabel={opponentEmpty}
+                        owner={opponent ? shortAddress(opponent.owner) : undefined}
+                        equipped={opponent ? equippedByPet.get(String(opponent.id)) : undefined}
+                    />
+                </div>
+            </div>
+
+            {/* On a phone the two rosters share one place, switched here; elsewhere this is
+                hidden and both stand side by side. */}
+            <div className={styles.rosterSwitch}>
+                <TabSwitch
+                    options={PHONE_ROSTERS}
+                    value={phoneRoster}
+                    onChange={setPhoneRoster}
+                    label="Roster"
+                    tone="magenta"
+                />
+            </div>
+
+            {/* The rosters: your ready pets, and the rivals open to a challenge. */}
+            <div className={styles.rosters} data-phone-roster={phoneRoster}>
+                <section className={styles.roster} aria-label="Your fighters">
+                    <div className={styles.rosterHead}>
+                        <span>Pick your fighter</span>
+                    </div>
+                    <PetPicker
+                        layout="strip"
+                        label="Choose your fighter"
+                        pets={readyPets}
+                        value={selectedPet1}
+                        onChange={pickFighter}
+                        emptyHint={petsLoading ? 'Loading your pets…' : 'No ready fighters'}
+                    />
+                </section>
+                <section className={clsx(styles.roster, styles.rosterRival)} aria-label="Rivals">
+                    <div className={styles.rosterHead}>
+                        <span>Pick a rival</span>
                         <button
                             type="button"
-                            className={styles.combatantSelectBtn}
+                            className={styles.rosterKey}
                             onClick={onRandomMatch}
                             disabled={randomMatchDisabled}
                             title={
@@ -336,31 +326,24 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         </button>
                         <button
                             type="button"
-                            className={styles.combatantSelectBtn}
+                            className={styles.rosterKey}
                             onClick={onRefreshOpponents}
                             disabled={opponentsLoading}
                         >
                             {opponentsLoading ? '…' : 'Refresh'}
                         </button>
                     </div>
-                    <CombatantCard
-                        pet={opponent ?? null}
-                        side="rival"
-                        emptyLabel={opponentEmpty}
-                        owner={opponent ? shortAddress(opponent.owner) : undefined}
-                        equipped={opponent ? equippedByPet.get(String(opponent.id)) : undefined}
+                    <PetPicker
+                        layout="strip"
+                        label="Select an opponent"
+                        pets={opponentOptions}
+                        value={selectedOpponentKey}
+                        onChange={onSelectOpponent}
+                        emptyHint={opponentEmpty}
                     />
-                </div>
+                </section>
             </div>
 
-            <div className={styles.actions}>
-                <AuthActionButton tone="magenta" onClick={onBattle} disabled={battleDisabled}>
-                    ⚔ {battleButtonLabel}
-                </AuthActionButton>
-                <button type="button" onClick={onCancel} className="cancel-button">
-                    Cancel
-                </button>
-            </div>
         </div>
     );
 };

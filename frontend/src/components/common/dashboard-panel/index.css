@@ -1,11 +1,6 @@
-/* Generic dashboard panel surface. Panel-specific styles live in their own files
-   and compose via extra classes on the same root (e.g. `.dashboard-panel.pet-collection`). */
-
-@keyframes dashboard-panel-refresh-spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
+/* The game screen every page stands in: no box, just the page's title on a hanging banner,
+   a round back key, and the page itself on its scene. Page-specific styles live in their own
+   files and compose via extra classes on the same root (e.g. `.dashboard-panel.pet-interactions`). */
 
 .dashboard-panel {
     --pc-spacing-xs: clamp(0.125rem, 0.25rem, 0.375rem);
@@ -19,8 +14,7 @@
     --pc-text: #f6f3ff;
     --pc-text-muted: rgb(195 210 255 / 70%);
     --pc-border: var(--cp-border-soft);
-    --pc-surface-bg: linear-gradient(180deg, rgb(10 16 32 / 92%), rgb(6 10 22 / 94%));
-    --pc-refresh-size: 36px;
+    --pc-surface-bg: linear-gradient(170deg, rgb(22 28 68 / 62%), rgb(10 13 36 / 70%) 70%);
     --pc-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     padding: 0;
@@ -35,12 +29,8 @@
     flex-direction: column;
     overflow: hidden;
 
+    /* No box: the page stands on its scene. */
     .surface {
-        background: var(--pc-surface-bg);
-        border-radius: var(--pc-radius);
-        padding: var(--pc-spacing-lg);
-        box-shadow: 0 12px 40px rgb(0 0 0 / 35%);
-        border: 1px solid var(--pc-border);
         flex: 1 1 auto;
         width: 100%;
         max-width: 100%;
@@ -51,53 +41,94 @@
         position: relative;
         overflow: hidden;
         box-sizing: border-box;
-
-        @media (max-width: 480px) {
-            padding: 20px;
-        }
-
-        @media (prefers-contrast: more) {
-            border: 2px solid var(--cp-color-text);
-        }
+        padding: 4px 0 0;
+        background: none;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
     }
 
+    /* The page's name on a cloth banner hanging from two ropes, centred, with the back key
+       in the corner. `--banner` tints the banner's trim and glow (an "r g b" triplet). */
     .title-bar {
+        --banner: 181 140 255;
+
         display: flex;
         justify-content: center;
-        align-items: center;
+        align-items: flex-start;
         margin-block-end: var(--pc-spacing-md);
+        padding-block-start: 14px;
         flex-shrink: 0;
         position: relative;
-
-        @media (max-width: 480px) {
-            margin-block-end: var(--pc-spacing-sm);
-        }
+        min-height: 52px;
 
         .intro {
-            width: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* Clear of the back key on the left and an action key on the right. */
+            max-width: calc(100% - 112px);
             text-align: center;
+            filter: drop-shadow(0 6px 0 rgb(0 0 0 / 35%)) drop-shadow(0 0 18px rgb(var(--banner) / 35%));
+        }
+
+        /* The ropes the banner hangs from. */
+        .intro::before,
+        .intro::after {
+            content: '';
+            position: absolute;
+            top: -16px;
+            width: 3px;
+            height: 18px;
+            border-radius: 2px;
+            background: linear-gradient(180deg, #8a6a3a, #d9b27a);
+        }
+
+        .intro::before {
+            left: 24%;
+        }
+
+        .intro::after {
+            right: 24%;
         }
 
         .heading {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
             margin: 0;
-            font-family: var(--cp-title-font);
-            font-size: var(--pc-font-title);
-            font-weight: 700;
-            letter-spacing: 0.5px;
+            padding: 10px 40px 12px;
+            font-family: var(--cp-display-font);
+            font-size: clamp(1.05rem, 2vw, 1.5rem);
+            font-weight: 400;
+            line-height: 1.15;
+            letter-spacing: 0.05em;
             text-transform: uppercase;
-            color: var(--pc-text);
-            text-shadow: 0 0 12px var(--cp-text-glow);
+            text-wrap: balance;
+            color: #fff;
+            text-shadow: 0 2px 0 rgb(0 0 0 / 40%);
+            background: linear-gradient(180deg, #3d2c82, #24185a 60%, #1c1248);
+            box-shadow: inset 0 3px 0 rgb(var(--banner) / 85%), inset 0 -3px 0 rgb(var(--banner) / 85%);
+            /* Swallow-tailed ends, like a pennant. */
+            clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%, 18px 50%);
 
             @media (max-width: 480px) {
-                font-size: 20px;
+                padding: 9px 30px 10px;
+                font-size: 15px;
             }
         }
 
         .caption {
-            margin: 4px 0 0;
-            font-size: var(--pc-font-xs);
-            font-weight: 400;
-            color: var(--pc-text-muted);
+            margin: 10px 0 0;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgb(8 10 28 / 72%);
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #d6d8ea;
+            text-wrap: balance;
         }
 
         .actions {
@@ -106,24 +137,61 @@
             inset-inline-end: 0;
         }
 
+        /* The round key back to the Shore, placed only (its look is RoundKey's). In from the
+           corner by enough for its lift and focus ring, which the frame would otherwise clip. */
         .panel-back {
             position: absolute;
-            inset-block-start: 50%;
-            transform: translateY(-50%);
-            inset-inline-start: 0;
-            background: transparent;
-            border: none;
-            color: var(--pc-text-muted);
-            font-size: 0.8rem;
-            font-weight: 500;
-            cursor: pointer;
-            padding: 4px 2px;
-            letter-spacing: 0.3px;
-            transition: color 0.2s ease;
-            line-height: 1;
+            inset-block-start: 8px;
+            inset-inline-start: 10px;
+        }
 
-            &:hover {
-                color: var(--pc-text);
+        /* A very short window: the line under the banner goes, since what it says is said again
+           on the page itself (a fee on the action's card, a hint by the roster), and the row
+           it costs is the difference between the page fitting and scrolling. */
+        @media (max-height: 700px) {
+            .caption {
+                display: none;
+            }
+        }
+
+        /* A phone: the bar is the banner's height and no more, since every row it gives back
+           is one the page below needs. */
+        @media (max-width: 600px) {
+            margin-block-end: 6px;
+            padding-block-start: 4px;
+            min-height: 44px;
+
+            .panel-back {
+                inset-block-start: 0;
+            }
+        }
+
+        /* Wide screens, where the banner hangs in the HUD's empty middle (app-shell): the
+           page's corners belong to the HUD there, so the back key stands beside the banner and
+           any action key on its other side, with the banner itself exactly centred. */
+        @media (min-width: 1340px) {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            column-gap: 14px;
+            margin-block-end: 12px;
+
+            .intro {
+                grid-column: 2;
+                max-width: none;
+            }
+
+            .panel-back {
+                position: static;
+                grid-column: 1;
+                justify-self: end;
+                margin-top: 4px;
+            }
+
+            .actions {
+                position: static;
+                grid-column: 3;
+                justify-self: start;
+                margin-top: 4px;
             }
         }
     }
@@ -143,6 +211,8 @@
         }
     }
 
+    /* Clips, so each page decides what scrolls. The padding is room for a hovered card's
+       lift, a chosen one's glow and the focus ring, which a flush edge would cut off. */
     .panel-body {
         flex: 1 1 auto;
         min-height: 0;
@@ -150,49 +220,6 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
-    }
-
-    /* Generic refresh-style action button used by gallery (kept here so any
-       panel that opts into a `.refresh` action gets the same look). */
-    .refresh {
-        background: rgb(5 13 30 / 92%);
-        color: var(--cp-cyan);
-        border: 1px solid rgb(125 214 255 / 32%);
-        border-radius: 2px;
-        padding: var(--pc-spacing-sm);
-        font-size: 1.125rem;
-        cursor: pointer;
-        transition: var(--pc-transition);
-        width: var(--pc-refresh-size);
-        height: var(--pc-refresh-size);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: inset 0 0 12px rgb(125 214 255 / 14%), 0 0 10px rgb(125 214 255 / 18%);
-
-        &:hover:not(:disabled) {
-            color: var(--cp-violet);
-            border-color: rgb(181 140 255 / 42%);
-            transform: translateY(-1px);
-            box-shadow: inset 0 0 16px rgb(181 140 255 / 18%), 0 0 16px rgb(181 140 255 / 28%);
-        }
-
-        &:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            transform: none;
-            animation: dashboard-panel-refresh-spin 1s linear infinite;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .refresh {
-            transition: none;
-            transform: none;
-        }
-
-        .refresh:disabled {
-            animation: none;
-        }
+        padding: 8px var(--cp-bleed) var(--cp-bleed);
     }
 }

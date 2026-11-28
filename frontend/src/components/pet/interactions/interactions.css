@@ -4,13 +4,12 @@
 
 .dashboard-panel.pet-interactions {
     --zi-card-bg: linear-gradient(180deg, rgb(10 16 32 / 92%), rgb(6 10 22 / 94%));
-    --zi-surface-bg: rgb(5 13 30 / 78%);
+    --zi-surface-bg: rgb(5 13 30 / 55%);
     --zi-text: #f6f3ff;
     --zi-text-muted: rgb(195 210 255 / 70%);
     --zi-border: var(--cp-border-soft);
     --zi-border-strong: var(--cp-border-strong);
     --zi-glow-soft: 0 0 0 1px rgb(125 214 255 / 14%), inset 0 0 18px rgb(125 214 255 / 6%);
-    --zi-focus: 0 0 0 2px var(--cp-cyan), 0 0 12px rgb(125 214 255 / 32%);
 
     /* All standalone interaction panels fill the padded content slot (same policy
        as the battle showdown), so every panel shares the uniform slot padding
@@ -30,12 +29,25 @@
         max-height: 100%;
     }
 
-    /* Tall panels (breed) scroll their body under a fixed title bar. */
+    /* Every screen is laid out to fit the window without scrolling. The scroll stays only
+       as a safety net for a window too short for any layout, so nothing becomes unreachable. */
     &.interaction-standalone .panel-body {
         overflow-x: clip;
         overflow-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: var(--cp-cyan) transparent;
+    }
+
+    /* The page's one-line subtitle, under the banner. Like the banner's own caption it goes
+       on a very short window, where its row decides whether the page fits, and on a short
+       one narrower than a desktop, whose title takes a row of its own. */
+    &.interaction-standalone .panel-body > .sub {
+        margin: 0 0 10px;
+        font-size: 13px;
+        color: var(--zi-text-muted);
+        text-align: center;
+
+        @media (max-height: 700px), (max-width: 560px), (max-height: 820px) and (max-width: 1199px) {
+            display: none;
+        }
     }
 
     .description {
@@ -82,32 +94,28 @@
                 appearance: none;
                 -webkit-appearance: none;
                 padding: 11px 38px 11px 14px;
-                border: 1px solid rgb(125 214 255 / 28%);
-                border-radius: 4px;
+                border: 0;
+                border-radius: var(--cp-field-radius);
                 font-size: 13px;
                 font-weight: 500;
                 letter-spacing: 0.25px;
-                background-color: rgb(4 10 26 / 96%);
+                background-color: var(--cp-field-bg);
                 background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237dd6ff' stroke-opacity='.55' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
                 background-repeat: no-repeat;
                 background-position: calc(100% - 13px) center;
                 background-size: 11px auto;
                 color: var(--zi-text);
                 cursor: pointer;
-                transition: border-color 0.2s ease, box-shadow 0.2s ease;
-                box-shadow: inset 0 0 20px rgb(125 214 255 / 4%),
-                    inset 0 1px 0 rgb(125 214 255 / 8%);
+                transition: box-shadow 0.2s ease;
+                box-shadow: var(--cp-field-ring);
 
                 &:hover {
-                    border-color: rgb(125 214 255 / 55%);
-                    box-shadow: inset 0 0 20px rgb(125 214 255 / 7%),
-                        0 0 10px rgb(125 214 255 / 14%);
+                    box-shadow: var(--cp-field-ring-hover);
                 }
 
                 &:focus {
                     outline: none;
-                    border-color: var(--cp-cyan);
-                    box-shadow: var(--zi-focus);
+                    box-shadow: var(--cp-field-ring-focus);
                 }
 
                 option {
@@ -118,17 +126,16 @@
 
             input:not(.psd-input) {
                 padding: 11px 14px;
-                border: 1px solid rgb(125 214 255 / 28%);
-                border-radius: 4px;
+                border: 0;
+                border-radius: var(--cp-field-radius);
                 font-size: 13px;
                 font-weight: 500;
                 letter-spacing: 0.25px;
-                background: rgb(4 10 26 / 96%);
+                background: var(--cp-field-bg);
                 color: var(--zi-text);
                 caret-color: var(--cp-cyan);
-                transition: border-color 0.2s ease, box-shadow 0.2s ease;
-                box-shadow: inset 0 0 20px rgb(125 214 255 / 4%),
-                    inset 0 1px 0 rgb(125 214 255 / 8%);
+                transition: box-shadow 0.2s ease;
+                box-shadow: var(--cp-field-ring);
 
                 &::placeholder {
                     color: rgb(125 214 255 / 28%);
@@ -136,13 +143,12 @@
                 }
 
                 &:hover {
-                    border-color: rgb(125 214 255 / 55%);
+                    box-shadow: var(--cp-field-ring-hover);
                 }
 
                 &:focus {
                     outline: none;
-                    border-color: var(--cp-cyan);
-                    box-shadow: var(--zi-focus);
+                    box-shadow: var(--cp-field-ring-focus);
                 }
             }
         }
@@ -153,13 +159,9 @@
         }
     }
 
+    /* No box: a page's content stands on its scene, and its parts carry their own frames. */
     .interface {
-        background: var(--zi-surface-bg);
-        border: 1px solid var(--zi-border);
-        border-radius: 12px;
-        padding: 20px;
-        margin-top: 20px;
-        box-shadow: inset 0 0 18px rgb(125 214 255 / 5%);
+        margin-top: 4px;
 
         h4 {
             margin: 0 0 8px 0;
@@ -176,13 +178,6 @@
                 font-size: 18px;
             }
         }
-
-        p {
-            margin: 0 0 20px 0;
-            color: var(--zi-text-muted);
-            text-align: center;
-            font-size: 14px;
-        }
     }
 
     .error-message,
@@ -191,176 +186,49 @@
     }
 }
 
+/* A panel's paragraphs default to muted, centred body text. Zero specificity on purpose: a
+   paragraph with a class of its own (a hint, a note, the terms) keeps its own margin, size
+   and colour. Nested under the panel's selectors, as it used to be, this rule outranked every
+   such class, and pages had to work around it. */
+:where(.dashboard-panel.pet-interactions .interface p) {
+    margin: 0 0 20px 0;
+    color: var(--zi-text-muted);
+    text-align: center;
+    font-size: 14px;
+}
+
 /* =============================================================================
    Per-view theming for standalone interaction screens (battle, breed, …).
-   `interaction-standalone--<action>` sets a wash + accent; the shared chrome
-   below left-aligns the title bar to match the redesign mock.
+   `interaction-standalone--<action>` sets each page's accent, which trims its
+   banner and tints its tray.
    ============================================================================= */
-/* Placeholder for the pet slot before a pet is chosen.
- *
- * Built from the filled state's own classes in each panel, so the empty and filled
- * cards are the same height by construction. Only the bars and the glyph are new.
- *
- * It occupies exactly the space the real pet block will, which is the point: the slot is
- * never empty, so the panel does not reshape when a pet is picked and nothing around it
- * moves. That also lets the two-column rule below apply unconditionally rather than
- * switching layouts on selection.
- */
-.pet-slot-glyph {
-    font-weight: 700;
-    color: rgb(195 210 255 / 45%);
-}
-
-.skeleton-bar {
-    /* Inline-block so it can sit inside the same text rows the filled state uses and
-       still take a width and height. */
-    display: inline-block;
-    vertical-align: middle;
-    height: 12px;
-    border-radius: 999px;
-    background: linear-gradient(
-        90deg,
-        rgb(125 214 255 / 8%),
-        rgb(125 214 255 / 18%),
-        rgb(125 214 255 / 8%)
-    );
-    background-size: 200% 100%;
-    animation: cp-skeleton 1.6s ease-in-out infinite;
-}
-
-/* Fixed widths, not percentages: these sit inside shrink-to-fit rows (the showcase is a
-   centred flex column), where a percentage resolves against a zero-width parent and the
-   bar disappears. */
-.skeleton-bar.wide {
-    width: 132px;
-}
-
-.skeleton-bar.narrow {
-    width: 84px;
-}
-
-.skeleton-bar.full {
-    width: 100%;
-    min-width: 120px;
-}
-
-.pet-slot-hint {
-    margin: 4px 0 0;
-    font-size: 12px;
-    color: rgb(195 210 255 / 55%);
-}
-
-@keyframes cp-skeleton {
-    0% {
-        background-position: 200% 0;
-    }
-    100% {
-        background-position: -200% 0;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .skeleton-bar {
-        animation: none;
-    }
-}
-
-/* Breed lays its own tabs and parent columns out, so it takes only the pinned action:
-   on the spouse tab the button lives here rather than in the DNA centre. */
-.dashboard-panel.pet-interactions.interaction-standalone--breed .action-controls {
-    margin-top: auto;
-    padding-top: 18px;
-    border-top: 1px solid var(--zi-border);
-}
-
 /* ==========================================================================
-   Single-pet action screens (level-up, train): pet column beside the controls,
-   primary action across the bottom.
-
-   These panels are one short form in a very wide slot, so a single stacked column
-   left most of the panel empty. The pet block becomes a fixed-width left column,
-   the picker takes the rest, and the action sits on the bottom edge under a rule —
-   `margin-top: auto` rather than absolute positioning, so it is pushed down by the
-   free space instead of overlapping content when there is none.
-
-   The pet column is always rendered — a placeholder stands in before a pet is chosen —
-   so this layout does not switch on selection and nothing moves when a pet is picked.
+   Single-pet action screens (level up, train, rename): the pet on its stage, the
+   roster as a tray beneath it, and the action as one big key under that.
    ========================================================================== */
 .dashboard-panel.pet-interactions.interaction-standalone--levelup .interface,
-.dashboard-panel.pet-interactions.interaction-standalone--train .interface {
+.dashboard-panel.pet-interactions.interaction-standalone--train .interface,
+.dashboard-panel.pet-interactions.interaction-standalone--changename .interface {
     display: flex;
     flex-direction: column;
-    flex: 1;
-    min-height: 0;
+    gap: 18px;
+
+    @media (max-height: 820px) {
+        gap: 10px;
+    }
 }
 
-.dashboard-panel.pet-interactions.interaction-standalone--levelup .interface .action-controls,
-.dashboard-panel.pet-interactions.interaction-standalone--train .interface .action-controls {
-    margin-top: auto;
-    padding-top: 18px;
-    border-top: 1px solid var(--zi-border);
-}
-
-@media (min-width: 900px) {
-    .dashboard-panel.pet-interactions.interaction-standalone--levelup .interface,
-    .dashboard-panel.pet-interactions.interaction-standalone--train .interface {
-        display: grid;
-        grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
-        grid-template-rows: 1fr auto;
-        column-gap: 32px;
-        /* Both columns ride in the middle of the free row rather than hugging the top,
-           so the leftover height is shared above and below instead of pooling under
-           the form. */
-        align-items: center;
-    }
-
-    .interaction-standalone--levelup .interface .interaction-visual,
-    .interaction-standalone--train .interface .interaction-visual {
-        grid-column: 1;
-        grid-row: 1;
-    }
-
-    /* The pet gets its own column here, so the art can be far larger than in the
-       single-column layout these panels fall back to. This is the space the screen was
-       wasting. */
-    .interaction-standalone--levelup .interface .interaction-visual {
-        --sc-size: 260px;
-    }
-
-    /* Train's card stacks in a narrow column: side by side, the art could never be more
-       than half the column wide. */
-    .interaction-standalone--train .interface .interaction-visual {
-        --tr-dir: column;
-        --tr-visual: 100%;
-        --tr-visual-ratio: 1;
-        --tr-art: 10rem;
-    }
-
-    /* The pet tiles auto-fill this width, so it sets how many sit across a row: about
-       five. Left uncapped they would spread over a very wide panel into one long line
-       with the cost note stranded at the far end. */
-    .interaction-standalone--levelup .interface .picker,
-    .interaction-standalone--train .interface .picker {
-        max-width: 620px;
-    }
-
-    .interaction-standalone--levelup .interface .picker,
-    .interaction-standalone--train .interface .picker {
-        grid-column: 2;
-        grid-row: 1;
-        /* One column of its own: the outer grid already splits the panel, so the
-           picker's own two-up grid would put the select and the cost side by side in
-           half the width. */
-        grid-template-columns: minmax(0, 1fr);
-        margin-bottom: 0;
-    }
-
-    .interaction-standalone--levelup .interface .action-controls,
-    .interaction-standalone--train .interface .action-controls {
-        grid-column: 1 / -1;
-        grid-row: 2;
-        align-self: end;
-    }
+.dashboard-panel.pet-interactions.interaction-standalone--levelup .interface .picker,
+.dashboard-panel.pet-interactions.interaction-standalone--train .interface .picker,
+.dashboard-panel.pet-interactions.interaction-standalone--changename .interface .picker {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(760px, 100%);
+    margin: 0 auto;
+    padding: 12px 16px 14px;
+    border-radius: var(--cp-r-tray);
+    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(var(--view-accent, 125 214 255) / 10%), transparent 70%),
+        var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(var(--view-accent, 125 214 255) / 45%), var(--cp-soft-drop);
 }
 
 .interaction-standalone--battle,
@@ -389,65 +257,24 @@
     --view-accent: 125 214 255;
 }
 
-/* Wash sits behind the panel content instead of the flat card gradient. */
-.dashboard-panel.pet-interactions.interaction-standalone .surface {
-    background: var(--view-wash, var(--pc-surface-bg));
-    border-color: rgb(var(--view-accent, 101 131 255) / 22%);
-}
+/* The main action: one big key, centred under everything else. On a phone it sits in a
+   card beside the pet, so it takes the card's width at an ordinary size instead. */
+.dashboard-panel.pet-interactions.interaction-standalone .action-controls .neon-btn.size-md {
+    min-width: min(260px, 100%);
+    padding: 15px 30px;
+    font-size: 1rem;
 
-/* Left-aligned header: ← Back · accent-glow title · subtitle, with an accent rule. */
-.dashboard-panel.pet-interactions.interaction-standalone .title-bar {
-    justify-content: flex-start;
-    gap: 14px;
-    padding-block-end: 12px;
-    margin-block-end: var(--pc-spacing-md);
-    border-block-end: 1px solid rgb(var(--view-accent, 101 131 255) / 16%);
-}
-
-.dashboard-panel.pet-interactions.interaction-standalone .title-bar .intro {
-    width: auto;
-    text-align: start;
-}
-
-.dashboard-panel.pet-interactions.interaction-standalone .title-bar .heading {
-    text-shadow: 0 0 14px rgb(var(--view-accent, 185 160 255) / 50%);
-}
-
-.dashboard-panel.pet-interactions.interaction-standalone .title-bar .panel-back {
-    position: static;
-    transform: none;
-    border: 1px solid rgb(101 131 255 / 22%);
-    border-radius: 5px;
-    padding: 6px 12px;
-    font-weight: 600;
-
-    &:hover {
-        border-color: rgb(101 131 255 / 50%);
+    @media (max-width: 560px) {
+        min-width: 0;
+        width: 100%;
+        padding: 11px 12px;
+        font-size: 0.8rem;
     }
 }
 
-/* Keep the centered layout for the connect/empty state cards (no back-nav flow). */
-.dashboard-panel.pet-interactions.interaction-standalone.wallet-disconnected .title-bar {
-    justify-content: center;
-    border-block-end: none;
-    padding-block-end: 0;
-}
-
-/* Primary CTA — adopt the mock's large Orbitron accent button, retinted to the
-   per-view accent by overriding the NeonButton tone vars. */
-.dashboard-panel.pet-interactions.interaction-standalone .action-controls .neon-btn {
-    --btn-text: rgb(var(--view-accent, 125 214 255) / 100%);
-    --btn-border: rgb(var(--view-accent, 125 214 255) / 55%);
-    --btn-glow: rgb(var(--view-accent, 125 214 255) / 26%);
-    --btn-inner: rgb(var(--view-accent, 125 214 255) / 14%);
-    font-family: var(--cp-title-font);
-    letter-spacing: 2px;
-    border-radius: 8px;
-}
-
-.dashboard-panel.pet-interactions.interaction-standalone .action-controls .neon-btn.size-md {
-    padding: 14px 40px;
-    font-size: 0.9rem;
+/* Each page's accent trims its banner. */
+.dashboard-panel.pet-interactions.interaction-standalone .title-bar {
+    --banner: var(--view-accent, 181 140 255);
 }
 
 .help-text {
@@ -473,16 +300,16 @@
 
     & input {
         padding: 11px 14px;
-        border: 1px solid rgb(125 214 255 / 28%);
-        border-radius: 4px;
+        border: 0;
+        border-radius: var(--cp-field-radius);
         font-size: 13px;
         font-weight: 500;
         letter-spacing: 0.25px;
-        background: rgb(4 10 26 / 96%);
+        background: var(--cp-field-bg);
         color: var(--zi-text, #f6f3ff);
         caret-color: var(--cp-cyan);
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        box-shadow: inset 0 0 20px rgb(125 214 255 / 4%), inset 0 1px 0 rgb(125 214 255 / 8%);
+        transition: box-shadow 0.2s ease;
+        box-shadow: var(--cp-field-ring);
 
         &::placeholder {
             color: rgb(125 214 255 / 28%);
@@ -490,18 +317,17 @@
         }
 
         &:hover {
-            border-color: rgb(125 214 255 / 55%);
+            box-shadow: var(--cp-field-ring-hover);
         }
 
         &:focus {
             outline: none;
-            border-color: var(--cp-cyan);
-            box-shadow: var(--zi-focus, 0 0 0 2px var(--cp-cyan));
+            box-shadow: var(--cp-field-ring-focus);
         }
     }
 }
 
-/* Layout only — children (NeonButton / .cancel-button) style themselves. */
+/* Layout only: the NeonButtons inside style themselves. */
 .action-controls {
     display: flex;
     gap: 12px;
@@ -520,24 +346,3 @@
     }
 }
 
-/* Secondary / ghost action (e.g. battle Cancel) — not a NeonButton tone. */
-.cancel-button {
-    padding: 12px 24px;
-    border: 1px solid var(--cp-border-soft);
-    border-radius: 2px;
-    font-size: 14px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    background: rgb(5 13 30 / 92%);
-    color: rgb(195 210 255 / 78%);
-
-    &:hover {
-        color: #f6f3ff;
-        border-color: var(--cp-border-strong);
-        transform: translateY(-1px);
-        box-shadow: 0 0 12px rgb(125 214 255 / 22%);
-    }
-}

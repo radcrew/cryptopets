@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import type { TxLifecycle } from '@shared/core';
 import { Tones } from '@constants/tones';
 import Icon, { CheckIcon } from '@components/ui/icon';
+import RoundKey from '@components/ui/round-key';
 import styles from './index.module.css';
 
 interface TransactionStatusProps {
@@ -75,15 +76,15 @@ const TransactionStatus: React.FC<TransactionStatusProps> = ({ lifecycle }) => {
                         {displayHash.slice(0, 10)}...{displayHash.slice(-8)}
                     </div>
                 </div>
-                <button
-                    className={styles.close}
+                <RoundKey
+                    icon="close"
+                    size="sm"
+                    aria-label="Dismiss"
                     onClick={() => {
                         setDismissed(true);
                         setConfirmedHash(null);
                     }}
-                >
-                    ×
-                </button>
+                />
             </div>
         </div>
     );

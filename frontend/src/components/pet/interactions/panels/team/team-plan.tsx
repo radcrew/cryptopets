@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { AuthActionButton } from '@components/common';
 import InfoTooltip from '@components/ui/info-tooltip';
 import NeonButton from '@components/ui/neon-button';
+import SideSwitch from '@components/ui/side-switch';
 import {
     firstFreeTile,
     type PlanRosterEntry,
@@ -28,6 +29,13 @@ import TeamPlanRules, {
     rulesFromPlan,
 } from './team-plan-rules';
 import styles from './index.module.css';
+
+const PLAN_VIEWS = [
+    { id: 'team', label: 'Team' },
+    { id: 'tactic', label: 'Tactic' },
+    { id: 'rules', label: 'Rules' },
+    { id: 'formation', label: 'Formation' },
+] as const;
 
 /**
  * The defence plan editor: the three pets that defend, each with a home tile and a tactic.
@@ -127,6 +135,9 @@ const TeamPlan: React.FC = () => {
                     Save it again.
                 </p>
             )}
+            {/* A phone shows the team, the chosen pet's tactic, the rules and the formation check
+                one at a time. */}
+            <SideSwitch name="team-plan-view" label="Defence team" options={PLAN_VIEWS} />
             <div className={clsx(styles.panel, styles.arena)}>
                 <div className={styles.boardRow}>
                     <div className={styles.zoneColumn}>

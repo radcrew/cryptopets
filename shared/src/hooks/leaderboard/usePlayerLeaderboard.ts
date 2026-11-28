@@ -47,6 +47,11 @@ export interface UsePlayerLeaderboardOptions {
      * renumbering the results from one.
      */
     search?: string;
+    /**
+     * Rows per page. Left out, the server's default (20). A screen that shows a page without
+     * scrolling asks for exactly as many rows as it has room for.
+     */
+    pageSize?: number;
     enabled?: boolean;
 }
 
@@ -70,6 +75,7 @@ export const usePlayerLeaderboard = ({
     chain,
     page = 0,
     search,
+    pageSize,
     enabled = true,
 }: UsePlayerLeaderboardOptions): UsePlayerLeaderboardResult => {
     const apiClient = useApiClient();
@@ -77,12 +83,15 @@ export const usePlayerLeaderboard = ({
     const baseURL = apiClient.defaults.baseURL ?? '';
 
     const query = useQuery({
-        queryKey: ['playerLeaderboard', baseURL, chain, page, search ?? ''],
+        queryKey: ['playerLeaderboard', baseURL, chain, page, search ?? '', pageSize ?? null],
+        // The page on screen stays while the next one loads, so turning a page or a new page
+        // size swaps the rows in place instead of dropping the board for a spinner.
+        placeholderData: (previous) => previous,
         enabled: enabled && chain != null && isAuthenticated,
         queryFn: async () => {
             const { data } = await apiClient.post<GraphQLResponse>('/graphql', {
                 query: PLAYER_LEADERBOARD_QUERY,
-                variables: { chain, page, search },
+                variables: { chain, page, search, pageSize },
             });
 
             if (data.errors?.length) {

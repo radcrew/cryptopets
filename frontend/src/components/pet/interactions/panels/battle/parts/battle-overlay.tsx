@@ -15,9 +15,14 @@ import {
 import BattleResultArt from '../battle-result-art';
 import BattleDialogue from '../battle-dialogue';
 import type { MechanicalLogLine } from '../types';
+import RoundKey from '@components/ui/round-key';
 import styles from '../index.module.css';
 import vsClashImage from '@assets/images/background/vs.png';
 import PetArt from '@components/pet/pet-art';
+import LedgerStone, { type LedgerRecord } from '@components/game/ledger-stone';
+import PulseMoment from '@components/game/pulse-moment';
+import ResultStamp from '@components/game/result-stamp';
+import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
 
 export type BattleOverlayProps = {
     open: boolean;
@@ -66,6 +71,12 @@ export type BattleOverlayProps = {
     /** Restarts the fight animation from the first strike, then returns to the result
      *  screen automatically once it finishes again. */
     onWatchReplay: () => void;
+    /** Waiting on the committed drand round: the Pulse takes the centre of the arena. */
+    awaitingPulse?: boolean;
+    /** The strike playing now, popped over whichever pet took it. Same fallback rule as liveLog. */
+    liveStrike?: (StrikeCue & { victim: 'fighter' | 'enemy' }) | null;
+    /** The verified receipt's checks, shown as the Ledger Stone on the result screen. */
+    ledger?: LedgerRecord | null;
 };
 
 /** Pet banter panel — the fighters' conversation, shown in the right-hand rail. */
@@ -139,7 +150,7 @@ const SKILL_EMOJI: Record<string, string> = {
 
 /**
  * One fighter's HUD plate: name/level, a glowing HP gauge, rarity/skill-archetype
- * ("personality" — same terminology as the pet-gallery card)/record pills, and the
+ * ("personality", the same terminology as the pet sheet)/record pills, and the
  * DNA-derived combat stats (plan §3.1 — pure function of dna/rarity/level, same
  * values the combat engine simulates from; no chain read needed). `pet` accepts an
  * OpponentPet too since it structurally extends Pet.
@@ -235,6 +246,9 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
     liveLog,
     canReplay,
     onWatchReplay,
+    awaitingPulse = false,
+    liveStrike = null,
+    ledger = null,
 }) => {
     if (!open) return null;
 
@@ -256,9 +270,7 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
     if (!showResult) {
         return (
             <div className={styles.scene} role="status" aria-live="polite">
-                <button type="button" className={styles.sceneBack} onClick={onBack}>
-                    ← Back
-                </button>
+                <RoundKey icon="back" className={styles.sceneBack} onClick={onBack} aria-label="Back" />
                 <div className={styles.sceneLayout}>
                     <div className={styles.sceneMain}>
                         <div className={styles.sceneArenaPanel}>
@@ -283,9 +295,14 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                                     <span className={clsx(styles.sceneAvatar, styles.isFighter)} aria-hidden>
                                         {fighterAvatar}
                                     </span>
+                                    {liveStrike?.victim === 'fighter' && <StrikePop key={liveStrike.id} cue={liveStrike} />}
                                     <span className={clsx(styles.sceneLabel, styles.isFighter)}>{fighterName}</span>
                                 </div>
-                                <img className={styles.sceneClash} src={vsClashImage} alt="" aria-hidden />
+                                {awaitingPulse ? (
+                                    <PulseMoment />
+                                ) : (
+                                    <img className={styles.sceneClash} src={vsClashImage} alt="" aria-hidden />
+                                )}
                                 <div className={styles.sceneFighter}>
                                     <span
                                         className={clsx(styles.sceneHit, styles.sceneHitOut, battleStarted && styles.isActive)}
@@ -296,6 +313,7 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                                     <span className={clsx(styles.sceneAvatar, styles.isEnemy)} aria-hidden>
                                         {enemyAvatar}
                                     </span>
+                                    {liveStrike?.victim === 'enemy' && <StrikePop key={liveStrike.id} cue={liveStrike} />}
                                     <span className={clsx(styles.sceneLabel, styles.isEnemy)}>{opponentName}</span>
                                 </div>
                             </div>
@@ -339,9 +357,13 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                             <div className={styles.sceneArt} aria-hidden>
                                 <BattleResultArt outcome={battleOutcome} />
                             </div>
-                            <div className={styles.sceneResultTitle}>
-                                {battleOutcome === null ? 'Resolving…' : isVictory ? 'VICTORY!' : 'DEFEATED'}
-                            </div>
+                            {battleOutcome === null ? (
+                                <div className={styles.sceneResultTitle}>Resolving…</div>
+                            ) : (
+                                <ResultStamp won={isVictory} className={styles.sceneResultTitle}>
+                                    {isVictory ? 'VICTORY!' : 'DEFEATED'}
+                                </ResultStamp>
+                            )}
                             <div className={styles.sceneResultSub}>
                                 {battleOutcome === null
                                     ? 'Checking battle outcome…'
@@ -366,6 +388,13 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                                     <button type="button" className={styles.resultReplay} onClick={onWatchReplay}>
                                         🔁 Watch Again
                                     </button>
+                                ) : null}
+                                {ledger ? (
+                                    <LedgerStone
+                                        record={ledger}
+                                        caption={`${fighterName} vs ${opponentName} · ${isVictory ? 'won' : 'lost'} in ${ledger.rounds} ${ledger.rounds === 1 ? 'round' : 'rounds'}`}
+                                        triggerClassName={styles.resultStone}
+                                    />
                                 ) : null}
                                 <button
                                     type="button"

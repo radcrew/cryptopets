@@ -3,20 +3,19 @@ import clsx from 'clsx';
 import TransactionStatus from '@components/common/transaction-status';
 import NeonButton from '@components/ui/neon-button';
 import {
-    getPetClass,
     getReadyPetsUnified,
     useChainCapabilities,
     usePetList,
     useRenamePet,
 } from '@shared/core';
 import { useNotifyError } from '@hooks/useNotifyError';
+import { usePetChoice } from '@hooks/usePetChoice';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
 import Icon, { CheckIcon, QuillIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
-import PetShowcase from '../_shared/pet-showcase';
+import PetStage, { StageKicker } from '@components/game/pet-stage';
 import styles from './index.module.css';
-import PetArt from '@components/pet/pet-art';
-import PetSelect from '@components/ui/pet-select';
+import PetPicker from '@components/ui/pet-picker';
 
 const MAX_NAME_LEN = 20;
 
@@ -29,7 +28,17 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
     const { pets, refetch } = usePetList();
     const notifyError = useNotifyError();
 
-    const [selectedPet, setSelectedPet] = useState<string>('');
+    const readyPets = useMemo(() => getReadyPetsUnified(pets), [pets]);
+    const selectablePets = useMemo(
+        () =>
+            renameMinLevel > 1
+                ? readyPets.filter(({ pet }) => pet.level >= renameMinLevel)
+                : readyPets,
+        [readyPets, renameMinLevel],
+    );
+    const [selectedPet, setSelectedPet] = usePetChoice(
+        useMemo(() => selectablePets.map(({ id }) => id), [selectablePets]),
+    );
     const [newName, setNewName] = useState('');
     const [success, setSuccess] = useState<string | null>(null);
 
@@ -50,17 +59,8 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
     } = useRenamePet({
         onSuccess: handleRenameComplete,
     });
-    const readyPets = useMemo(() => getReadyPetsUnified(pets), [pets]);
 
     useTxErrorToast(hookError);
-
-    const selectablePets = useMemo(
-        () =>
-            renameMinLevel > 1
-                ? readyPets.filter(({ pet }) => pet.level >= renameMinLevel)
-                : readyPets,
-        [readyPets, renameMinLevel],
-    );
 
     /**
      * Why the pet list is empty, said out loud.
@@ -78,7 +78,6 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
             : `Renaming needs a level ${renameMinLevel} pet. Level one up first.`;
 
     const selectedPetObj = selectablePets.find(({ id }) => id === selectedPet)?.pet ?? null;
-    const previewName = newName.trim() || selectedPetObj?.name || 'New Name';
     const meetsMin = newName.trim().length >= 2;
 
     const handleChangeName = async () => {
@@ -118,87 +117,60 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
                     </>
                 )}
 
-                {/* The slot is always rendered, with a placeholder standing in before a
-                    pet is chosen, so picking one swaps content into a box that is
-                    already the right size and nothing on the panel shifts. */}
-                <div className="interaction-visual">
-                    {!selectedPetObj && (
-                        // Built from the same classes as the filled state rather than
-                        // its own skeleton layout, so the two are the same height by
-                        // construction instead of by hand-matched numbers that drift.
-                        <PetShowcase
-                            avatar={<span className="pet-slot-glyph">?</span>}
-                            accent="cyan"
-                        >
-                            <div className={styles.preview}>
-                                <span className="skeleton-bar wide" />
-                            </div>
-                            <div className={styles.sub}>
-                                <span className="skeleton-bar narrow" />
-                            </div>
-                            <div className={styles.reqs}>
-                                <div className={styles.isPending}>○ Min 2 characters</div>
-                                <div className={styles.isPending}>
-                                    ○ Max {MAX_NAME_LEN} characters
-                                </div>
-                            </div>
-                        </PetShowcase>
-                    )}
-                    {selectedPetObj && (
-                        <PetShowcase avatar={<PetArt pet={selectedPetObj} />} accent="cyan">
-                            <div className={styles.preview}>{previewName}</div>
-                            <div className={styles.sub}>
-                                {getPetClass(selectedPetObj.dna)} · Lv.{selectedPetObj.level}
-                            </div>
-                            <div className={styles.reqs}>
-                                <div className={meetsMin ? styles.isOk : styles.isPending}>
-                                    {meetsMin ? '✓' : '○'} Min 2 characters
-                                </div>
-                                <div className={styles.isOk}>
-                                    ✓ Max {MAX_NAME_LEN} characters ({newName.length})
-                                </div>
-                            </div>
-                        </PetShowcase>
-                    )}
-                </div>
-
-                <div className="picker">
-                    <div className="field">
-                        <label htmlFor="rename-pet">Select Pet</label>
-                        <PetSelect
-                            id="rename-pet"
-                            pets={selectablePets}
-                            value={selectedPet}
-                            onChange={setSelectedPet}
-                            placeholder="Select pet..."
-                            disabled={selectablePets.length === 0}
-                        />
-                        {selectablePets.length === 0 && (
-                            <p className={styles.emptyNote}>{emptyReason}</p>
-                        )}
-                    </div>
-
-                    <div className="field">
-                        <label htmlFor="rename-new-name">New Name</label>
+                {/* The pet on its stage, and the plaque its new name is carved on. Always drawn,
+                    with a "?" on the pedestal before a pet is chosen, so nothing moves. */}
+                <PetStage
+                    className="interaction-visual"
+                    pet={selectedPetObj}
+                    tone="cyan"
+                    emptyHint="Pick a pet from your roster below."
+                >
+                    <StageKicker>Carve a new name</StageKicker>
+                    {/* The plaque is the field: the name is typed straight into the wood, so what
+                        the player sees is exactly what will be carved. */}
+                    <label className={styles.plaque}>
+                        <span className={styles.srOnly}>New name</span>
                         <input
                             id="rename-new-name"
+                            className={styles.carve}
                             type="text"
                             value={newName}
                             onChange={(e) => setNewName(e.target.value)}
-                            placeholder="Enter new name..."
+                            placeholder="Type a new name"
                             maxLength={MAX_NAME_LEN}
                         />
+                    </label>
+                    <p className={styles.reqs}>
+                        <span className={meetsMin ? styles.isOk : styles.isPending}>
+                            {meetsMin ? '✓' : '○'} At least 2 letters
+                        </span>
+                        <span className={styles.count}>
+                            {newName.length} / {MAX_NAME_LEN}
+                        </span>
+                    </p>
+                    <div className={clsx('action-controls', styles.actionControls)}>
+                        <NeonButton
+                            tone="emerald"
+                            onClick={handleChangeName}
+                            disabled={isPending || !selectedPet || !newName.trim() || !isConnected}
+                        >
+                            {isPending ? 'Changing Name...' : 'Change Name'}
+                        </NeonButton>
                     </div>
-                </div>
+                </PetStage>
 
-                <div className={clsx('action-controls', styles.actionControls)}>
-                    <NeonButton
-                        tone="emerald"
-                        onClick={handleChangeName}
-                        disabled={isPending || !selectedPet || !newName.trim() || !isConnected}
-                    >
-                        {isPending ? 'Changing Name...' : 'Change Name'}
-                    </NeonButton>
+                <div className="picker">
+                    <div className="field">
+                        <span className="field-label">Your roster</span>
+                        <PetPicker
+                            pets={selectablePets}
+                            value={selectedPet}
+                            onChange={setSelectedPet}
+                            label="Pet to rename"
+                            emptyHint={emptyReason}
+                            layout="strip"
+                        />
+                    </div>
                 </div>
             </div>
 
