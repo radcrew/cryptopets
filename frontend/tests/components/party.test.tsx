@@ -99,6 +99,38 @@ describe('The party', () => {
         expect(screen.getByRole('dialog', { name: 'Your party' })).toBeInTheDocument();
     });
 
+    // A keyboard player must stay inside the dialog they opened, and land back where they
+    // started when it closes, rather than on whatever the page behind happens to hold.
+    it('keeps Tab inside the party, and gives focus back to the key that opened it', async () => {
+        renderParty();
+        const opener = screen.getByRole('button', { name: 'open party' });
+        await userEvent.click(opener);
+        const party = screen.getByRole('dialog', { name: 'Your party' });
+        for (let i = 0; i < 8; i++) {
+            await userEvent.tab();
+            expect(party).toContainElement(document.activeElement as HTMLElement);
+        }
+        await userEvent.tab({ shift: true });
+        expect(party).toContainElement(document.activeElement as HTMLElement);
+
+        await userEvent.keyboard('{Escape}');
+        expect(screen.queryByRole('dialog', { name: 'Your party' })).toBeNull();
+        expect(opener).toHaveFocus();
+    });
+
+    it("gives focus back to the opener after going from the party to a pet's sheet", async () => {
+        renderParty();
+        const opener = screen.getByRole('button', { name: 'open party' });
+        await userEvent.click(opener);
+        await userEvent.click(screen.getByRole('button', { name: 'Sparring, level 5' }));
+        expect(screen.getByRole('dialog', { name: "Sparring's sheet" })).toContainElement(
+            document.activeElement as HTMLElement,
+        );
+
+        await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+        expect(opener).toHaveFocus();
+    });
+
     it('summons a new pet from the party', async () => {
         renderParty();
         await userEvent.click(screen.getByRole('button', { name: 'open party' }));

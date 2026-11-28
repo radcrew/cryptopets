@@ -49,6 +49,19 @@ describe('DefensePanel, the guard post', () => {
         expect(screen.getByRole('status')).toHaveTextContent('Allow challenges again to restore it.');
     });
 
+    it('offers Withdraw only while there is consent to withdraw', () => {
+        const { rerender } = render(<DefensePanel />);
+        expect(screen.getByRole('button', { name: 'Withdraw' })).toBeDisabled();
+
+        authorizations.status = { kind: 'active' };
+        rerender(<DefensePanel />);
+        expect(screen.getByRole('button', { name: 'Withdraw' })).toBeEnabled();
+
+        authorizations.status = { kind: 'stale' };
+        rerender(<DefensePanel />);
+        expect(screen.getByRole('button', { name: 'Withdraw' })).toBeEnabled();
+    });
+
     it('allows every pet at once by default', async () => {
         render(<DefensePanel />);
         expect(screen.getByRole('radio', { name: /All my pets/ })).toHaveAttribute('aria-checked', 'true');

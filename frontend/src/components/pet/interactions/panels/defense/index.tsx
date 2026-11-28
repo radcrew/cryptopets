@@ -185,7 +185,13 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                     >
                         {isPending ? 'Signing...' : 'Allow Challenges'}
                     </NeonButton>
-                    <NeonButton tone="magenta" onClick={handleRevoke} disabled={isPending || !isConnected}>
+                    {/* Only when there is consent to withdraw: an active grant, or a stale one
+                        left behind by a rules change. With none, the key would sign for nothing. */}
+                    <NeonButton
+                        tone="magenta"
+                        onClick={handleRevoke}
+                        disabled={isPending || !isConnected || (status.kind !== 'active' && status.kind !== 'stale')}
+                    >
                         Withdraw
                     </NeonButton>
                 </div>

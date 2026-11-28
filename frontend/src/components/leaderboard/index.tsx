@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -21,12 +21,62 @@ import SeasonLeagues from './season-leagues';
 import styles from './index.module.css';
 
 /** Which ranking is showing. Pets is the default: it is the one with a pet in it. */
-type Board = 'pets' | 'players';
+type Board = 'pets' | 'players' | 'leagues';
 
 const BOARD_TABS = [
     { id: 'pets', label: 'Pets' },
     { id: 'players', label: 'Players' },
+    // A preview of a planned mode, on a tab of its own so the board keeps the window's height.
+    { id: 'leagues', label: 'Leagues' },
 ] as const satisfies readonly { id: Board; label: string }[];
+
+/** Fallback sizes, in pixels, before a row or the podium has been drawn to measure. */
+const ROW_FALLBACK = 56;
+const PODIUM_FALLBACK = 190;
+/** The pager under the rows, and the board's own padding above and below them. */
+const PAGER_SPACE = 52;
+const BOARD_PADDING = 26;
+
+/**
+ * How many rows fit the board without it scrolling, asked of the server as the page size.
+ *
+ * Measured off the area the board stands in, which is there from the first render, rather
+ * than off the board, which only appears once a page has loaded: measuring that would wait
+ * for a page fetched at the wrong size. The first page also holds the podium of three, so the
+ * count is the smaller of what fits a plain page and what fits beside the podium; the same
+ * size then serves every page and no page overflows.
+ *
+ * `undefined` until measured, so nothing is fetched at a size about to change; `null` where
+ * the browser cannot measure, which falls back to the server's own page size.
+ */
+const useRowsThatFit = (area: React.RefObject<HTMLDivElement | null>, rowClass: string, podiumClass: string) => {
+    const [rows, setRows] = useState<number | null | undefined>(undefined);
+    useLayoutEffect(() => {
+        const box = area.current;
+        if (!box) return undefined;
+        if (typeof ResizeObserver === 'undefined') {
+            setRows(null);
+            return undefined;
+        }
+        const measure = () => {
+            const style = getComputedStyle(box);
+            const height = box.clientHeight - (parseFloat(style.paddingTop) || 0) - (parseFloat(style.paddingBottom) || 0);
+            if (height <= 0) return;
+            const gap = 8;
+            const row = box.querySelector<HTMLElement>(`.${rowClass}`)?.getBoundingClientRect().height || ROW_FALLBACK;
+            const podium = box.querySelector<HTMLElement>(`.${podiumClass}`)?.getBoundingClientRect().height || PODIUM_FALLBACK;
+            const usable = height - PAGER_SPACE - BOARD_PADDING;
+            const plain = Math.floor((usable + gap) / (row + gap));
+            const besidePodium = 3 + Math.floor((usable - podium - 18 + gap) / (row + gap));
+            setRows(Math.max(4, Math.min(plain, besidePodium)));
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(box);
+        return () => observer.disconnect();
+    }, [area, rowClass, podiumClass]);
+    return rows;
+};
 
 /** Win rate as a percentage, or null when the row has no battles to divide by. */
 function winRate(wins: number, losses: number): number | null {
@@ -229,6 +279,9 @@ const Leaderboard: React.FC = () => {
     const [board, setBoard] = useState<Board>('pets');
     const [page, setPage] = useState(0);
     const [term, setTerm] = useState('');
+    const boardRef = useRef<HTMLDivElement>(null);
+    const fit = useRowsThatFit(boardRef, styles.row, styles.podium);
+    const pageSize = fit ?? undefined;
 
     // 300 ms, matching `useSearchPets`: a round trip per keystroke against a ranked query
     // is a lot of work to throw away, and the board is not a typeahead.
@@ -242,12 +295,17 @@ const Leaderboard: React.FC = () => {
     // reader has to be put back at the first one or a search can land on an empty page.
     useEffect(() => setPage(0), [search]);
 
-    const pets = useLeaderboard({ chain: activeKind, page, search, enabled: board === 'pets' });
+    // A new page size renumbers every page, so the reader goes back to the first.
+    useEffect(() => setPage(0), [pageSize]);
+
+    const measured = fit !== undefined;
+    const pets = useLeaderboard({ chain: activeKind, page, search, pageSize, enabled: measured && board === 'pets' });
     const players = usePlayerLeaderboard({
         chain: activeKind,
         page,
         search,
-        enabled: board === 'players',
+        pageSize,
+        enabled: measured && board === 'players',
     });
 
     const active = board === 'pets' ? pets : players;
@@ -334,61 +392,72 @@ const Leaderboard: React.FC = () => {
                 description="Ranked by wins, then by fewest losses"
                 back={goBack}
             >
-                <TabSwitch options={BOARD_TABS} value={board} onChange={showBoard} label="Leaderboard type" tone="amber" />
-
-                <div className={styles.search}>
-                    <input
-                        type="search"
-                        value={term}
-                        onChange={(event) => setTerm(event.target.value)}
-                        placeholder="Search by pet name or wallet address"
-                        aria-label="Search by pet name or wallet address"
-                    />
+                {/* The board's tabs and its search share one row: the rows under them are what
+                    the window's height is for. */}
+                <div className={styles.toolbar}>
+                    <TabSwitch options={BOARD_TABS} value={board} onChange={showBoard} label="Leaderboard type" tone="amber" />
+                    {board !== 'leagues' && (
+                        <div className={styles.search}>
+                            <input
+                                type="search"
+                                value={term}
+                                onChange={(event) => setTerm(event.target.value)}
+                                placeholder="Search by pet name or wallet address"
+                                aria-label="Search by pet name or wallet address"
+                            />
+                        </div>
+                    )}
                 </div>
 
-                {active.error ? (
-                    <p className={styles.error}>{active.error.message}</p>
-                ) : active.isLoading ? (
-                    <div className="loading-container">
-                        <div className="loading-spinner" />
-                    </div>
-                ) : active.total === 0 ? (
-                    <p className={styles.empty}>
-                        {search
-                            ? `Nothing on the board matches "${search}".`
-                            : 'No battles on record yet. Win one and the board fills up.'}
-                    </p>
+                {board === 'leagues' ? (
+                    <SeasonLeagues />
                 ) : (
-                    <div className={styles.board}>
-                        {podium.length > 0 && (
-                            <section className={styles.podium} aria-label="Top three">
-                                {podium.map((standing) => (
-                                    <PodiumCard
-                                        key={standing.key}
-                                        standing={standing}
-                                        place={standing.rank - 1}
+                    <>
+                        <div ref={boardRef} className={styles.boardArea}>
+                            {active.error ? (
+                                <p className={styles.error}>{active.error.message}</p>
+                            ) : active.isLoading ? (
+                                <div className="loading-container">
+                                    <div className="loading-spinner" />
+                                </div>
+                            ) : active.total === 0 ? (
+                                <p className={styles.empty}>
+                                    {search
+                                        ? `Nothing on the board matches "${search}".`
+                                        : 'No battles on record yet. Win one and the board fills up.'}
+                                </p>
+                            ) : (
+                                <div className={styles.board}>
+                                    {podium.length > 0 && (
+                                        <section className={styles.podium} aria-label="Top three">
+                                            {podium.map((standing) => (
+                                                <PodiumCard
+                                                    key={standing.key}
+                                                    standing={standing}
+                                                    place={standing.rank - 1}
+                                                />
+                                            ))}
+                                        </section>
+                                    )}
+
+                                    <ol className={styles.list}>
+                                        {ledger.map((standing) => (
+                                            <Row key={standing.key} standing={standing} />
+                                        ))}
+                                    </ol>
+
+                                    <Pager
+                                        page={page}
+                                        lastPage={lastPage}
+                                        pageSize={active.pageSize}
+                                        total={active.total}
+                                        onGo={setPage}
                                     />
-                                ))}
-                            </section>
-                        )}
-
-                        <ol className={styles.list}>
-                            {ledger.map((standing) => (
-                                <Row key={standing.key} standing={standing} />
-                            ))}
-                        </ol>
-
-                        <Pager
-                            page={page}
-                            lastPage={lastPage}
-                            pageSize={active.pageSize}
-                            total={active.total}
-                            onGo={setPage}
-                        />
-                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </>
                 )}
-
-                <SeasonLeagues />
             </DashboardPanel>
         </SessionGate>
     );

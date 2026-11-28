@@ -143,6 +143,7 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                             onChange={setSelectedPet}
                             label="Pet to train"
                             emptyHint="No pets are ready right now."
+                            layout="strip"
                         />
                     </div>
                 </div>

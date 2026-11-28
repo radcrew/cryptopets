@@ -4,13 +4,13 @@ import { AuthActionButton } from '@components/common';
 import PetStage from '@components/game/pet-stage';
 import PetPicker from '@components/ui/pet-picker';
 import PetSearchDropdown from '@components/ui/pet-search-dropdown';
-import OutgoingProposalRow from './outgoing-proposal-row';
 import styles from '../index.module.css';
 import altar from '../altar.module.css';
 
 export type ProposeTabProps = {
     chainPets: Pet[];
     chain: PetChain | null;
+    /** Read by the Proposals tab, which lists what this wallet has sent. */
     walletAddress: string | null;
     busy: boolean;
     isProposing: boolean;
@@ -18,20 +18,12 @@ export type ProposeTabProps = {
     petById: Map<string, OpponentPet>;
     /** Resolves true on success so the form can reset itself. */
     onPropose: (petIdA: string, petIdB: string) => Promise<boolean>;
+    /** Takes back a sent proposal, on the Proposals tab. */
     onCancelProposal: (petId: string) => void;
 };
 
-/** Compose a new proposal at the altar, and review proposals already sent. */
-const ProposeTab: React.FC<ProposeTabProps> = ({
-    chainPets,
-    chain,
-    walletAddress,
-    busy,
-    isProposing,
-    petById,
-    onPropose,
-    onCancelProposal,
-}) => {
+/** Compose a new proposal at the altar. Proposals already sent are on the Proposals tab. */
+const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isProposing, petById, onPropose }) => {
     const [myPet, setMyPet] = useState('');
     const petOptions = useMemo(() => chainPets.map((p) => ({ id: p.id, pet: p })), [chainPets]);
     const [partnerId, setPartnerId] = useState('');
@@ -98,24 +90,6 @@ const ProposeTab: React.FC<ProposeTabProps> = ({
                     layout="strip"
                 />
             </div>
-
-            {chainPets.length > 0 && (
-                <div className={styles.sentSection}>
-                    <span className={styles.sentLabel}>Sent proposals</span>
-                    <ul className={styles.proposalsList}>
-                        {chainPets.map((p) => (
-                            <OutgoingProposalRow
-                                key={p.id}
-                                pet={p}
-                                walletAddress={walletAddress}
-                                petById={petById}
-                                busy={busy}
-                                onCancel={onCancelProposal}
-                            />
-                        ))}
-                    </ul>
-                </div>
-            )}
         </div>
     );
 };

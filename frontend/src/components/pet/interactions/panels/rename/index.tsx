@@ -126,30 +126,28 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
                     emptyHint="Pick a pet from your roster below."
                 >
                     <StageKicker>Carve a new name</StageKicker>
-                    <div className={styles.plaque}>
-                        <span className={clsx(styles.preview, !newName.trim() && styles.previewEmpty)}>
-                            {newName.trim() || 'Your new name'}
-                        </span>
-                    </div>
-                    <label className={styles.field}>
-                        <span>New Name</span>
+                    {/* The plaque is the field: the name is typed straight into the wood, so what
+                        the player sees is exactly what will be carved. */}
+                    <label className={styles.plaque}>
+                        <span className={styles.srOnly}>New name</span>
                         <input
                             id="rename-new-name"
+                            className={styles.carve}
                             type="text"
                             value={newName}
                             onChange={(e) => setNewName(e.target.value)}
-                            placeholder="Enter new name..."
+                            placeholder="Type a new name"
                             maxLength={MAX_NAME_LEN}
                         />
                     </label>
-                    <div className={styles.reqs}>
-                        <div className={meetsMin ? styles.isOk : styles.isPending}>
-                            {meetsMin ? '✓' : '○'} Min 2 characters
-                        </div>
-                        <div className={styles.isOk}>
-                            ✓ Max {MAX_NAME_LEN} characters ({newName.length})
-                        </div>
-                    </div>
+                    <p className={styles.reqs}>
+                        <span className={meetsMin ? styles.isOk : styles.isPending}>
+                            {meetsMin ? '✓' : '○'} At least 2 letters
+                        </span>
+                        <span className={styles.count}>
+                            {newName.length} / {MAX_NAME_LEN}
+                        </span>
+                    </p>
                     <div className={clsx('action-controls', styles.actionControls)}>
                         <NeonButton
                             tone="emerald"
@@ -170,6 +168,7 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
                             onChange={setSelectedPet}
                             label="Pet to rename"
                             emptyHint={emptyReason}
+                            layout="strip"
                         />
                     </div>
                 </div>

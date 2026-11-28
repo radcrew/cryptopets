@@ -23,6 +23,9 @@ export type PetPickerProps = {
     emptyHint?: string;
     /** A wrapping grid of portraits, or one scrolling strip, the roster along a game screen. */
     layout?: 'grid' | 'strip';
+    /** Small portraits with the names left to screen readers, where the row is a side control
+     *  rather than the screen's subject (the pet a bag's items are used on). */
+    compact?: boolean;
 };
 
 /**
@@ -46,6 +49,7 @@ const PetPicker: React.FC<PetPickerProps> = ({
     label,
     emptyHint = 'No pets available',
     layout = 'grid',
+    compact = false,
 }) => {
     const groupRef = useRef<HTMLDivElement>(null);
 
@@ -79,7 +83,12 @@ const PetPicker: React.FC<PetPickerProps> = ({
     return (
         <div
             ref={groupRef}
-            className={clsx(styles.grid, layout === 'strip' && styles.strip, disabled && styles.disabled)}
+            className={clsx(
+                styles.grid,
+                layout === 'strip' && styles.strip,
+                compact && styles.compact,
+                disabled && styles.disabled,
+            )}
             role="radiogroup"
             aria-label={label}
         >

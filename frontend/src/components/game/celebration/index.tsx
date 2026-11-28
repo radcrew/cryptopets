@@ -4,6 +4,7 @@ import clsx from 'clsx';
 
 import NeonButton from '@components/ui/neon-button';
 import { useSound, type SoundName } from '@contexts/sound';
+import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './index.module.css';
 
 /** Taps it takes to crack an egg: enough to feel earned, few enough not to be a chore. */
@@ -42,6 +43,7 @@ const Celebration: React.FC<CelebrationProps> = ({ title, sub, art, tone, sound,
     const [stage, setStage] = useState<Stage>(intro ? 'intro' : 'reveal');
     const [taps, setTaps] = useState(0);
     const card = useRef<HTMLDivElement>(null);
+    useDialogFocus(card);
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
 

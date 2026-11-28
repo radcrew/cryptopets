@@ -5,8 +5,9 @@ import type { VerifiedBattleReceipt } from '@shared/core';
 
 import NeonButton from '@components/ui/neon-button';
 import { useSound } from '@contexts/sound';
-import styles from './index.module.css';
 import RoundKey from '@components/ui/round-key';
+import { useDialogFocus } from '@hooks/useDialogFocus';
+import styles from './index.module.css';
 
 /** One signed receipt, and the checks this browser ran on it. */
 export type LedgerRecord = {
@@ -88,6 +89,7 @@ export const LedgerTablet: React.FC<{ record: LedgerRecord; caption: string; onC
     // How many runes are lit, or null before the stone has been read.
     const [lit, setLit] = useState<number | null>(null);
     const dialog = useRef<HTMLDivElement>(null);
+    useDialogFocus(dialog);
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
 

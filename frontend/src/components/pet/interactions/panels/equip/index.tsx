@@ -13,10 +13,8 @@ import {
 
 import TransactionStatus from '@components/common/transaction-status';
 import NeonButton from '@components/ui/neon-button';
-import Icon, { ShieldIcon } from '@components/ui/icon';
 import PetPicker from '@components/ui/pet-picker';
 import PetStage, { StageKicker } from '@components/game/pet-stage';
-import { Tones } from '@constants/tones';
 import { useNotifyError } from '@hooks/useNotifyError';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
 import styles from './index.module.css';
@@ -124,13 +122,8 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
 
     return (
         <>
+            {/* No heading of its own: it is the Bag's Equipment tab, which names it. */}
             <div className="interface">
-                <h4>
-                    <Icon as={ShieldIcon} tone={Tones.Amber} />
-                    Equipment
-                </h4>
-                <p>Fit your pet with gear. Stats apply in backend battles.</p>
-
                 {/* The pet on its pedestal, its three gear slots beside it like a character
                     screen. Always drawn, with a "?" before a pet is chosen, so nothing moves. */}
                 <PetStage
@@ -226,7 +219,7 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                     )}
                 </PetStage>
 
-                <div className="picker">
+                <div className={`picker ${styles.tray}`}>
                     <div className="field">
                         <span className="field-label">Your roster</span>
                         <PetPicker
@@ -235,6 +228,7 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                             onChange={setSelectedPet}
                             label="Pet to equip"
                             emptyHint="You have no pets yet."
+                            layout="strip"
                         />
                     </div>
                 </div>

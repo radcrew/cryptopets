@@ -3,8 +3,8 @@ import clsx from 'clsx';
 import type { TxLifecycle } from '@shared/core';
 import { Tones } from '@constants/tones';
 import Icon, { CheckIcon } from '@components/ui/icon';
-import styles from './index.module.css';
 import RoundKey from '@components/ui/round-key';
+import styles from './index.module.css';
 
 interface TransactionStatusProps {
     /** Mutation lifecycle from a `@shared/core` pet hook (e.g. `useTransferPet`). */

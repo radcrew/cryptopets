@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import { getRarityColor, useChainCapabilities, usePetCooldowns, usePetList } from '@shared/core';
 
 import PetArt from '@components/pet/pet-art';
-import styles from './party-drawer.module.css';
 import RoundKey from '@components/ui/round-key';
+import { useDialogFocus } from '@hooks/useDialogFocus';
+import styles from './party-drawer.module.css';
 
 /**
  * The party: every pet the player owns, as portraits, with the key to summon another.
@@ -21,6 +22,7 @@ const PartyDrawer: React.FC<{
     const { pets, isLoading, error, refetch } = usePetList();
     const { statusFor } = usePetCooldowns(pets);
     const drawer = useRef<HTMLDivElement>(null);
+    useDialogFocus(drawer);
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
 

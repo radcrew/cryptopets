@@ -128,7 +128,7 @@ describe('RenamePanel', () => {
         expect(submit).toBeDisabled();
 
         await choosePet('Alpha');
-        await userEvent.type(screen.getByPlaceholderText('Enter new name...'), 'Gamma');
+        await userEvent.type(screen.getByRole('textbox', { name: 'New name' }), 'Gamma');
 
         expect(submit).toBeEnabled();
     });
@@ -137,7 +137,7 @@ describe('RenamePanel', () => {
         render(<RenamePanel />);
 
         await choosePet('Alpha');
-        await userEvent.type(screen.getByPlaceholderText('Enter new name...'), '  Gamma  ');
+        await userEvent.type(screen.getByRole('textbox', { name: 'New name' }), '  Gamma  ');
         await userEvent.click(screen.getByRole('button', { name: 'Change Name' }));
 
         expect(renamePet.reset).toHaveBeenCalled();
@@ -147,7 +147,7 @@ describe('RenamePanel', () => {
     it('shows a success message once the rename settles', async () => {
         render(<RenamePanel />);
         await choosePet('Alpha');
-        await userEvent.type(screen.getByPlaceholderText('Enter new name...'), 'Gamma');
+        await userEvent.type(screen.getByRole('textbox', { name: 'New name' }), 'Gamma');
 
         act(() => {
             capturedOnSuccess?.();

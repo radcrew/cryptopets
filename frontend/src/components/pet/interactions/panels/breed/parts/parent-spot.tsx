@@ -23,31 +23,36 @@ type ParentSpotProps = {
     onNext?: () => void;
 };
 
-/** One parent on its pedestal beside the nest, with its stats and keys to cycle to another. */
+/** One parent on its pedestal beside the nest, with its stats, and keys either side of it to
+ *  cycle to another, as a carousel does. */
 const ParentSpot: React.FC<ParentSpotProps> = ({ pet, emptyHint, cycleName, onPrev, onNext }) => {
     const props = pet ? getPetProperties(pet) : null;
     return (
         <div className={styles.parent}>
-            <PetStage pet={pet} tone="amber" emptyHint={emptyHint} />
-            {props && (
-                <ul className={styles.stats} aria-label="Stats">
-                    {STATS.map((s) => (
-                        <li key={s.label}>
-                            <small>{s.label}</small>
-                            <b>{props[s.key]}</b>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            {pet?.breedCount != null && <span className={styles.bred}>Bred {pet.breedCount}×</span>}
-            {(onPrev || onNext) && (
-                <div className={styles.cycle}>
+            <div className={styles.carousel}>
+                {onPrev && (
                     <button type="button" className={styles.cycleKey} onClick={onPrev} aria-label={`Previous ${cycleName}`}>
                         ◀
                     </button>
+                )}
+                <PetStage pet={pet} tone="amber" emptyHint={emptyHint} />
+                {onNext && (
                     <button type="button" className={styles.cycleKey} onClick={onNext} aria-label={`Next ${cycleName}`}>
                         ▶
                     </button>
+                )}
+            </div>
+            {props && (
+                <div className={styles.facts}>
+                    <ul className={styles.stats} aria-label="Stats">
+                        {STATS.map((s) => (
+                            <li key={s.label}>
+                                <small>{s.label}</small>
+                                <b>{props[s.key]}</b>
+                            </li>
+                        ))}
+                    </ul>
+                    {pet?.breedCount != null && <span className={styles.bred}>Bred {pet.breedCount}×</span>}
                 </div>
             )}
         </div>

@@ -24,22 +24,28 @@
     height: 100%;
 }
 
-/* The one part that scrolls. Everything else in the panel keeps its natural height, so
-   the pager stays pinned below the rows instead of being pushed off the bottom. */
-/* Podium and ledger scroll together: with a podium on screen the rows below are a
-   remainder, and scrolling only the remainder would strand it in a sliver. */
+/* The space under the search, there from the first render, which the board's page size is
+   measured against (useRowsThatFit) before any page is fetched. */
+.boardArea {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+/* The board fills the space under the tabs and never scrolls: the page asks the server for
+   exactly as many rows as fit it (useRowsThatFit), and the pager turns the rest. The first page
+   holds the podium of three over its rows. It reaches into the page body's padding so your own
+   row's glow is not cut at the edge. */
 .board {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    flex: 1;
+    flex: 1 1 0;
     min-height: 0;
-    overflow-y: auto;
-    /* Into the page body's padding, so your own row's glow is not cut at the edge. */
+    overflow: hidden;
     margin: 0 calc(-1 * var(--cp-bleed));
-    padding: 12px var(--cp-bleed) calc(var(--cp-bleed) + var(--cp-fade));
-    -webkit-mask-image: var(--cp-fade-mask);
-    mask-image: var(--cp-fade-mask);
+    padding: 12px var(--cp-bleed) var(--cp-bleed);
 }
 
 /* The plaques hang down the middle of the Hall rather than across the whole wall. */
@@ -274,6 +280,36 @@
     }
 }
 
+/* A short window (a laptop): a compact podium, so the first page holds rows under it rather
+   than three tall plinths and a single row. The win rate goes; the record beside it stays. */
+@media (max-height: 820px) {
+    .podium {
+        gap: 10px;
+        padding-top: 30px;
+    }
+
+    .podiumCard {
+        --art: 44px;
+
+        gap: 2px;
+        padding: 12px 10px 8px;
+    }
+
+    .podiumCard.isLeader {
+        --art: 56px;
+
+        padding-block: 14px 10px;
+    }
+
+    .podiumRate {
+        display: none;
+    }
+
+    .row {
+        padding-block: 6px 9px;
+    }
+}
+
 @media (max-width: 620px) {
     /* Three cards side by side stop being a podium and start being three slivers. */
     .podium {
@@ -490,10 +526,22 @@
 
 /* Search. One box for whichever board is showing — the two search different things, so
    the placeholder says which, and switching boards clears it. */
-.search {
-    width: min(560px, 100%);
-    margin: 0 auto 12px;
+/* The tabs on the left and the search on the right, on one row; they wrap onto two on a
+   narrow screen. */
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
     flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.search {
+    flex: 1 1 280px;
+    max-width: 520px;
+    margin: 0;
 }
 
 .search input {

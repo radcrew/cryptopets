@@ -13,8 +13,8 @@ import BattleResultArt from '../battle/battle-result-art';
 import duel from '../battle/index.module.css';
 import { teamPetArt } from './art';
 import { BattleBoard, type BoardFighter } from './team-board';
-import styles from './index.module.css';
 import RoundKey from '@components/ui/round-key';
+import styles from './index.module.css';
 
 export type ScenePhase = 'submitting' | 'running' | 'result' | 'failed';
 

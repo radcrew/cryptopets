@@ -1,63 +1,60 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
    The rename card beside the pet on its stage: a carved plaque showing the new name as it is
    typed, the field, and the length rules. */
+/* A wooden plaque that is also the name field: the new name is typed straight onto it, in
+   the carved lettering it will have, so the field and its preview are one thing. */
 .plaque {
-    display: grid;
-    place-items: center;
-    min-height: 58px;
-    padding: 10px 14px;
+    display: block;
     border-radius: 12px;
     background: linear-gradient(180deg, #8a6a3a, #5e4422);
     box-shadow: inset 0 2px 0 rgb(255 255 255 / 20%), inset 0 -3px 0 rgb(0 0 0 / 25%), 0 6px 0 #3a2a12;
+    transition: box-shadow 0.2s ease;
+}
+
+.plaque:focus-within {
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 20%), inset 0 -3px 0 rgb(0 0 0 / 25%), 0 6px 0 #3a2a12,
+        0 0 0 3px var(--cp-focus-ring);
 }
 
 /* Letters cut into the wood. */
-.preview {
-    font: 400 clamp(17px, 2.6vw, 22px) var(--cp-display-font);
+.carve {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 14px 14px 12px;
+    border: 0;
+    background: none;
+    font: 400 clamp(14px, 2.6vw, 22px) var(--cp-display-font);
     letter-spacing: 0.04em;
     color: #ffe9b3;
-    text-shadow: 0 -1px 0 rgb(0 0 0 / 55%), 0 1px 0 rgb(255 255 255 / 20%);
-    overflow-wrap: anywhere;
     text-align: center;
+    text-shadow: 0 -1px 0 rgb(0 0 0 / 55%), 0 1px 0 rgb(255 255 255 / 20%);
+    caret-color: #ffe9b3;
 }
 
-.previewEmpty {
+.carve:focus {
+    outline: none;
+}
+
+.carve::placeholder {
     color: rgb(255 233 179 / 45%);
 }
 
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font: 400 11px var(--cp-display-font);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--cp-cyan);
+/* For screen readers only: the plaque has no visible label of its own. */
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
-.field input {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 11px 14px;
-    border: 0;
-    border-radius: 14px;
-    background: rgb(4 8 24 / 90%);
-    box-shadow: inset 0 0 0 2px rgb(125 214 255 / 35%);
-    color: #fff;
-    font: 500 15px var(--cp-content-font);
-    letter-spacing: 0;
-    text-transform: none;
-}
-
-.field input:focus {
-    outline: none;
-    box-shadow: inset 0 0 0 2px var(--cp-cyan), 0 0 16px rgb(125 214 255 / 30%);
-}
-
+/* The length rules, on one line under the plaque. */
 .reqs {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
     font-size: 12px;
 
     .isOk {
@@ -67,9 +64,14 @@
     .isPending {
         color: rgb(195 210 255 / 55%);
     }
+
+    .count {
+        color: rgb(195 210 255 / 55%);
+        font-variant-numeric: tabular-nums;
+    }
 }
 
 /* Extra breathing room above the shared .action-controls, specific to this panel. */
 .actionControls {
-    margin-top: 18px;
+    margin-top: 10px;
 }

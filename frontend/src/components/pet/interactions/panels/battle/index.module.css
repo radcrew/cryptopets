@@ -7,8 +7,12 @@
 :global(.dashboard-panel.pet-interactions .interface).battleSetup {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 16px;
+    gap: 12px;
+    padding: 4px 16px 8px;
+
+    @media (max-height: 700px) {
+        gap: 8px;
+    }
     min-width: 0;
     max-width: 100%;
     overflow-x: clip;
@@ -68,8 +72,6 @@
 /* A rule running to the edge of the column, so the label sits on something rather
    than floating. Reads as a HUD channel header. */
 
-
-
 /* Selection controls, sitting directly on the bay they fill so the control and its
    subject read as one unit rather than a form stacked above a picture. */
 .combatantSelect {
@@ -122,6 +124,65 @@
 /* Positioned so the gear badges pin to the stage's corner. */
 .combatantStage {
     position: relative;
+}
+
+/* A wide screen has room beside each pet that a stacked card wasted, while its height is
+   what a laptop runs short of: the stats and HP stand beside the pet, facing the VS column,
+   instead of under it. */
+@media (min-width: 1200px) {
+    .combatant {
+        display: grid;
+        grid-template-columns: auto minmax(0, 200px);
+        grid-template-areas:
+            'stage label'
+            'stage rarity'
+            'stage owner'
+            'stage stats'
+            'stage hp';
+        align-content: center;
+        justify-content: center;
+        column-gap: 18px;
+        row-gap: 8px;
+    }
+
+    .combatantRival {
+        grid-template-columns: minmax(0, 200px) auto;
+        grid-template-areas:
+            'label stage'
+            'rarity stage'
+            'owner stage'
+            'stats stage'
+            'hp stage';
+    }
+
+    .combatantStage {
+        grid-area: stage;
+    }
+
+    .combatantColLabel {
+        grid-area: label;
+        justify-self: center;
+    }
+
+    .combatantRarity {
+        grid-area: rarity;
+        justify-self: center;
+    }
+
+    .combatantOwner {
+        grid-area: owner;
+        justify-self: center;
+    }
+
+    .combatantStats {
+        grid-area: stats;
+        justify-content: center;
+    }
+
+    .combatantHp {
+        grid-area: hp;
+        width: 100%;
+    }
 }
 
 .combatantRarity {
@@ -283,9 +344,10 @@
     flex-direction: column;
     align-items: center;
     gap: 10px;
-    padding: 22px 4px 0;
+    padding: 0 4px;
     flex-shrink: 0;
-    width: 76px;
+    /* Wide enough for the fight's keys, which stand in this column. */
+    width: clamp(176px, 15vw, 220px);
 }
 
 /* VS on a burst, between the two spotlights. */
@@ -308,7 +370,7 @@
     position: relative;
     flex: 1;
     width: 8px;
-    min-height: 120px;
+    min-height: 20px;
     border-radius: 5px;
     overflow: hidden;
     background: linear-gradient(180deg, rgb(255 123 203 / 34%), rgb(255 123 203 / 12%));
@@ -347,6 +409,15 @@
     text-align: center;
 }
 
+.vsActions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    margin-top: 4px;
+}
+
 .vsWinrateLabel {
     font-size: 8px;
     font-weight: 700;
@@ -377,6 +448,10 @@
 .roster {
     min-width: 0;
     padding: 10px 12px 6px;
+
+    @media (max-height: 760px) {
+        padding: 6px 12px 2px;
+    }
     border-radius: var(--cp-r-tray);
     background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(125 214 255 / 9%), transparent 70%), var(--cp-soft-fill);
     box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(125 214 255 / 45%), var(--cp-soft-drop);
@@ -451,9 +526,17 @@
        still grows toward your own bay. */
     .vs {
         flex-direction: row;
+        flex-wrap: wrap;
         width: auto;
         padding: 6px 0;
         gap: 14px;
+    }
+
+    /* A line of its own under the sideways spine. */
+    .vsActions {
+        flex-basis: 100%;
+        flex-direction: row;
+        justify-content: center;
     }
 
     .vsRail {

@@ -15,6 +15,7 @@ import {
 import BattleResultArt from '../battle-result-art';
 import BattleDialogue from '../battle-dialogue';
 import type { MechanicalLogLine } from '../types';
+import RoundKey from '@components/ui/round-key';
 import styles from '../index.module.css';
 import vsClashImage from '@assets/images/background/vs.png';
 import PetArt from '@components/pet/pet-art';
@@ -22,7 +23,6 @@ import LedgerStone, { type LedgerRecord } from '@components/game/ledger-stone';
 import PulseMoment from '@components/game/pulse-moment';
 import ResultStamp from '@components/game/result-stamp';
 import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
-import RoundKey from '@components/ui/round-key';
 
 export type BattleOverlayProps = {
     open: boolean;
@@ -150,7 +150,7 @@ const SKILL_EMOJI: Record<string, string> = {
 
 /**
  * One fighter's HUD plate: name/level, a glowing HP gauge, rarity/skill-archetype
- * ("personality" — same terminology as the pet-gallery card)/record pills, and the
+ * ("personality", the same terminology as the pet sheet)/record pills, and the
  * DNA-derived combat stats (plan §3.1 — pure function of dna/rarity/level, same
  * values the combat engine simulates from; no chain read needed). `pet` accepts an
  * OpponentPet too since it structurally extends Pet.

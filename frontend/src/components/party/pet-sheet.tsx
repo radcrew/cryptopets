@@ -35,8 +35,9 @@ import {
     RENAME_PATH,
     TRAIN_PATH,
 } from '@constants/interactionRoutes';
-import styles from './pet-sheet.module.css';
 import RoundKey from '@components/ui/round-key';
+import { useDialogFocus } from '@hooks/useDialogFocus';
+import styles from './pet-sheet.module.css';
 
 const SLOT_ICONS: Record<string, string> = { weapon: '⚔️', armor: '🛡️', trinket: '💠' };
 
@@ -78,6 +79,7 @@ const PetSheet: React.FC<{ petId: string; onClose: () => void; onBack?: () => vo
     const sheet = useRef<HTMLDivElement>(null);
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
+    useDialogFocus(sheet, overlay === null);
 
     useEffect(() => {
         sheet.current?.querySelector<HTMLButtonElement>('[data-autofocus]')?.focus();

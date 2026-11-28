@@ -36,7 +36,7 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
     // they minted. This is the one place worth waiting.
     const handleCreateComplete = () => {
         setSuccess(`Pet "${petName.trim()}" created successfully!`);
-        // Bust the entire contract-read cache so the gallery picks up the new pet
+        // Bust the entire contract-read cache so the Shore and the party pick up the new pet
         // immediately — avoids stale reads when the wallet's chain differs from
         // the contract's chain (useReadContracts overwrites chainId with the wallet's).
         void queryClient.invalidateQueries({ queryKey: ['readContract'] });

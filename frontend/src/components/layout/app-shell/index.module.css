@@ -3,7 +3,8 @@
    their heights rather than sharing a row or column with them. */
 .shell {
     --hud-space: 78px;
-    --dock-space: 116px;
+    /* Clears the dock's tallest key, the raised Battle key in the middle. */
+    --dock-space: 100px;
 
     position: relative;
     width: 100%;
@@ -31,6 +32,16 @@
     width: 100%;
     max-width: 1320px;
     margin-inline: auto;
+}
+
+/* Wide screens: the HUD's middle is empty, so each page's title banner hangs there (laid out
+   in dashboard-panel/index.css) instead of on a row of its own under the HUD. That is a row of
+   height every page gets back, which is what lets a laptop screen show a whole page without
+   scrolling. */
+@media (min-width: 1340px) {
+    .stage {
+        padding-top: 6px;
+    }
 }
 
 /* The Shore: edge to edge, under the HUD and the dock. Doubled up (`.stage.full`) so the

@@ -33,7 +33,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: min(260px, 72vw);
+    /* Its column's width, up to 260px: three to a row on a tablet (two parents and the nest)
+       each get a column narrower than that. */
+    width: min(260px, 100%);
 }
 
 /* A soft cone of light falling on the pedestal. */
@@ -58,7 +60,7 @@
     place-items: center;
     /* Scales with the screen's height as well as its width: on a laptop the stage would
        otherwise push the roster and the page's main key below the fold. */
-    width: min(52vw, clamp(120px, 18vh, 190px));
+    width: min(52vw, clamp(104px, 16vh, 190px));
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: 50%;
@@ -193,5 +195,86 @@
 
     .barFill {
         transition: none;
+    }
+}
+
+/* A short window (a laptop): the stage tightens so the roster and the page's main key fit
+   under it without the page scrolling. The pet itself already scales with the height. */
+@media (max-height: 820px) {
+    .stage {
+        gap: clamp(14px, 3vw, 36px);
+        padding: 2px 0 4px;
+    }
+
+    .beam {
+        top: -18px;
+    }
+
+    .pedestal {
+        height: 26px;
+        margin-top: -10px;
+    }
+
+    .plate {
+        margin-top: 6px;
+        padding: 4px 16px;
+    }
+
+    .plate b {
+        font-size: clamp(15px, 2.2vw, 19px);
+    }
+
+    .hint {
+        margin-top: 8px;
+        padding: 4px 12px;
+        font-size: 12.5px;
+    }
+}
+
+/* A phone, on a page with an action card (train, level up, rename): the pet and its card side
+   by side rather than stacked, a smaller pet on the left, so the card and the roster under it
+   fit the screen without scrolling. A stage without a card keeps its full size. */
+@media (max-width: 560px) {
+    .stage:has(> .effect) {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .stage:has(> .effect) .spot {
+        flex-shrink: 0;
+        width: 112px;
+    }
+
+    .stage:has(> .effect) .figure {
+        width: 92px;
+    }
+
+    .stage:has(> .effect) .emoji {
+        font-size: 56px;
+    }
+
+    .stage:has(> .effect) .ghost {
+        font-size: 44px;
+    }
+
+    .stage:has(> .effect) .plate {
+        padding: 3px 8px;
+    }
+
+    .stage:has(> .effect) .plate b {
+        font-size: 14px;
+    }
+
+    .stage:has(> .effect) .hint {
+        padding: 3px 8px;
+        font-size: 11.5px;
+    }
+
+    .stage:has(> .effect) .effect {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 8px;
+        padding: 12px;
     }
 }

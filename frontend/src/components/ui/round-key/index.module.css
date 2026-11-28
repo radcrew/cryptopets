@@ -59,6 +59,21 @@
     height: 56%;
 }
 
+/* A refresh in progress: the key is disabled and busy, and its arrow turns. */
+.key[aria-busy='true'] .glyph {
+    animation: turn 1s linear infinite;
+}
+
+.key:disabled {
+    cursor: not-allowed;
+}
+
+@keyframes turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .key {
         transition: none;

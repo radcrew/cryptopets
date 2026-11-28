@@ -3,8 +3,8 @@ import clsx from 'clsx';
 import Icon, { CheckIcon, CloseIcon, PauseIcon, WarningIcon } from '@components/ui/icon';
 import { Tones, type Tone } from '@constants/tones';
 import { useSound } from '@contexts/sound';
-import styles from './index.module.css';
 import RoundKey from '@components/ui/round-key';
+import styles from './index.module.css';
 
 export type ToastTone = 'error' | 'info' | 'success';
 

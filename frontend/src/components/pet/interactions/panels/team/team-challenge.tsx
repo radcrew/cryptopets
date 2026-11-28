@@ -218,6 +218,18 @@ const TeamChallenge: React.FC = () => {
                             ))}
                         </ol>
                         {railEntries.length > 0 && <div className={duel.vsWinrateLabel}>Your order</div>}
+                        {/* The fight's keys, in the middle of the arena as on the duel page. */}
+                        <div className={duel.vsActions}>
+                            <AuthActionButton tone="magenta" onClick={() => void panel.start()} disabled={!panel.canStart}>
+                                ⚔ Start Team Battle
+                            </AuthActionButton>
+                            <NeonButton tone="ghost" size="sm" onClick={panel.cancel} disabled={inFlight}>
+                                Cancel
+                            </NeonButton>
+                            <p className={clsx(styles.startHint, blocked && styles.startHintBlocked)} role="status">
+                                {hint}
+                            </p>
+                        </div>
                     </div>
 
                     {/* The rival team: who and which levels, never which pets. */}
@@ -307,17 +319,6 @@ const TeamChallenge: React.FC = () => {
                     }
                 />
 
-                <div className={duel.actions}>
-                    <AuthActionButton tone="magenta" onClick={() => void panel.start()} disabled={!panel.canStart}>
-                        ⚔ Start Team Battle
-                    </AuthActionButton>
-                    <NeonButton tone="ghost" onClick={panel.cancel} disabled={inFlight}>
-                        Cancel
-                    </NeonButton>
-                </div>
-                <p className={clsx(styles.startHint, blocked && styles.startHintBlocked)} role="status">
-                    {hint}
-                </p>
                 {panel.error && !panel.inBattle && <p className={styles.error}>{panel.error.message}</p>}
 
             </div>

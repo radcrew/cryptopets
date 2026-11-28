@@ -77,6 +77,12 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+
+    @media (max-height: 820px) {
+        padding-top: 8px;
+        padding-bottom: 8px;
+        gap: 8px;
+    }
 }
 
 .tabHint {
@@ -84,6 +90,11 @@
     font-size: 13px;
     color: #d6d8ea;
     text-align: center;
+
+    /* The rosters' own labels say the same, and on a short window this row is the page's. */
+    @media (max-height: 820px) {
+        display: none;
+    }
 }
 
 /* Partner (spouse) info — mirrors .picker .field select sizing exactly */
@@ -141,11 +152,19 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     margin-top: 12px;
+
+    @media (max-height: 820px) {
+        margin-top: 0;
+    }
 }
 
 .parentRoster {
     min-width: 0;
     padding: 10px 12px 6px;
+
+    @media (max-height: 760px) {
+        padding: 6px 12px 2px;
+    }
     border-radius: var(--cp-r-tray);
     background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(255 207 112 / 9%), transparent 70%), var(--cp-soft-fill);
     box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(255 207 112 / 45%), var(--cp-soft-drop);

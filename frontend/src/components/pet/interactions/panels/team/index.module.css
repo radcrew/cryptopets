@@ -1127,9 +1127,9 @@ button.lineupWho:focus-visible {
 
 /* The spine: your squad in the order it acts among itself, where the duel's win-rate rail
    stands. The defenders are unknown until the battle, so the order across both teams is too. */
+/* As wide as the duel page's spine, for the same reason: the fight's keys stand in it. */
 .teamVs {
-    width: 64px;
-    padding-top: 10px;
+    padding-top: 0;
 }
 
 .turnRail {
@@ -1192,8 +1192,9 @@ button.lineupWho:focus-visible {
 
 /* Why the battle cannot start yet, under the button it explains. */
 .startHint {
-    margin: -6px 0 0;
+    margin: 0;
     font-size: 12px;
+    line-height: 1.35;
     text-align: center;
     color: var(--color-success, #4cd6a3);
 }
@@ -1224,6 +1225,50 @@ button.lineupWho:focus-visible {
 
     .turnRail {
         flex-direction: row;
+    }
+}
+
+/* A short window (a laptop): the squad board's rows, the zone's cells and the pet tiles all
+   tighten, so the board, the pets that fill it and the fight's keys fit without scrolling. */
+@media (max-height: 820px) {
+    .lineupRow {
+        min-height: 3rem;
+        padding-block: 3px;
+    }
+
+    .lineupArt {
+        width: 2.2rem;
+        height: 2.2rem;
+    }
+
+    .petArt {
+        width: 58px;
+        font-size: 2rem;
+    }
+
+    .petGrid {
+        grid-auto-columns: 76px;
+        padding-block: 8px;
+    }
+
+    .bay {
+        padding: 8px;
+    }
+}
+
+@media (max-height: 700px) {
+    .lineupRow {
+        min-height: 2.6rem;
+    }
+
+    .lineup {
+        gap: 4px;
+    }
+
+    /* The placement grid sets the board's height, so its cells shrink with the window. */
+    .bay .zone {
+        flex-basis: 9.5rem;
+        width: 9.5rem;
     }
 }
 

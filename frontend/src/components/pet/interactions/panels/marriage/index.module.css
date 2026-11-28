@@ -50,6 +50,10 @@
 
 .tabPanel {
     padding-top: 20px;
+
+    @media (max-height: 820px) {
+        padding-top: 8px;
+    }
 }
 
 .tabHint {
@@ -389,4 +393,26 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* The Proposals tab: what came in and what went out, side by side on a wide screen. */
+.proposalsTab {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: 12px 24px;
+    align-items: start;
+}
+
+.proposalsTab .sentSection {
+    margin-top: 20px;
+    padding-top: 0;
+    border-top: 0;
+}
+
+/* Marriages and proposals as a wrapping grid of cards rather than full-width rows, so a
+   screen holds several times as many before anything would have to scroll. */
+.list,
+.proposalsList {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
 }

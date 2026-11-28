@@ -22,10 +22,9 @@ const TeamBattlePage: React.FC = () => {
 
     return (
         <InteractionStandalone action="teambattle" minPets={1} showWhileLoading>
-            <ArenaModes />
-            {config?.team?.enabled ? (
-                <TeamPanel />
-            ) : isLoading ? (
+            {/* The panel draws the mode row itself, with its own tabs on it. */}
+            {config?.team?.enabled ? <TeamPanel /> : <ArenaModes />}
+            {config?.team?.enabled ? null : isLoading ? (
                 <p className="pending-hint">Loading team battles…</p>
             ) : isError ? (
                 // Not "switched off": a failed read says nothing about whether team battles are open.

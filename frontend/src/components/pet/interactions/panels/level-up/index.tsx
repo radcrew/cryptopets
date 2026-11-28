@@ -166,6 +166,7 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                             onChange={setSelectedPet}
                             label="Pet to level up"
                             emptyHint="No pets are ready right now."
+                            layout="strip"
                         />
                     </div>
                 </div>

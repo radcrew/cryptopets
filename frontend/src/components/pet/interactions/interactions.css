@@ -29,13 +29,24 @@
         max-height: 100%;
     }
 
-    /* Tall panels (breed) scroll their body under a fixed title bar. */
+    /* Every screen is laid out to fit the window without scrolling. The scroll stays only
+       as a safety net for a window too short for any layout, so nothing becomes unreachable. */
     &.interaction-standalone .panel-body {
         overflow-x: clip;
         overflow-y: auto;
-        -webkit-mask-image: var(--cp-fade-mask);
-        mask-image: var(--cp-fade-mask);
-        padding-bottom: calc(var(--cp-bleed) + var(--cp-fade));
+    }
+
+    /* The page's one-line subtitle, under the banner. Like the banner's own caption it goes
+       on a very short window, where its row decides whether the page fits. */
+    &.interaction-standalone .panel-body > .sub {
+        margin: 0 0 10px;
+        font-size: 13px;
+        color: var(--zi-text-muted);
+        text-align: center;
+
+        @media (max-height: 700px), (max-width: 560px) {
+            display: none;
+        }
     }
 
     .description {
@@ -196,6 +207,10 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
+
+    @media (max-height: 820px) {
+        gap: 10px;
+    }
 }
 
 .dashboard-panel.pet-interactions.interaction-standalone--levelup .interface .picker,
@@ -237,11 +252,19 @@
     --view-accent: 125 214 255;
 }
 
-/* The main action: one big key, centred under everything else. */
+/* The main action: one big key, centred under everything else. On a phone it sits in a
+   card beside the pet, so it takes the card's width at an ordinary size instead. */
 .dashboard-panel.pet-interactions.interaction-standalone .action-controls .neon-btn.size-md {
     min-width: min(260px, 100%);
     padding: 15px 30px;
     font-size: 1rem;
+
+    @media (max-width: 560px) {
+        min-width: 0;
+        width: 100%;
+        padding: 11px 12px;
+        font-size: 0.8rem;
+    }
 }
 
 /* Each page's accent trims its banner. */

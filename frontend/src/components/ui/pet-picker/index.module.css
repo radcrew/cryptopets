@@ -21,7 +21,8 @@
     max-height: none;
     overflow-x: auto;
     overflow-y: hidden;
-    padding: var(--cp-bleed);
+    /* Room for a lift and a glow above and below, and a focus ring at either end. */
+    padding: 10px var(--cp-bleed);
     scroll-snap-type: x proximity;
 }
 
@@ -150,5 +151,69 @@
 @media (prefers-reduced-motion: reduce) {
     .tile {
         transition: none;
+    }
+}
+
+/* A compact row: small portraits, the name kept for screen readers only. */
+.compact .art {
+    width: 44px;
+    font-size: 1.6rem;
+}
+
+.compact.strip .tile {
+    flex-basis: 54px;
+}
+
+.compact .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.compact .level {
+    margin-top: -12px;
+}
+
+/* Small portraits lift less, so the compact row needs less room above and below them. */
+.compact.strip {
+    padding-block: 5px;
+}
+
+/* A short window: smaller portraits, so a roster row costs less of the screen's height. */
+@media (max-height: 820px) {
+    .art {
+        width: 58px;
+        font-size: 2.1rem;
+    }
+
+    .strip .tile {
+        flex-basis: 72px;
+    }
+
+    .grid {
+        grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    }
+
+    .name {
+        font-size: 11.5px;
+    }
+
+    .strip {
+        padding-block: 8px;
+    }
+}
+
+/* A very short window: smaller still. */
+@media (max-height: 700px) {
+    .art {
+        width: 52px;
+        font-size: 1.9rem;
+    }
+
+    .strip .tile {
+        flex-basis: 66px;
     }
 }

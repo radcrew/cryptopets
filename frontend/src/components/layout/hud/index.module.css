@@ -284,18 +284,13 @@
     }
 }
 
+/* Below this the name would be cut to "0x86f8......", and it repeats the wallet key beside
+   it anyway, so the plate keeps just the rank ring, which must not be squeezed. */
 @media (max-width: 860px) {
-    .who span {
-        display: none;
-    }
-}
-
-@media (max-width: 700px) {
     .who {
         display: none;
     }
 
-    /* Only the rank ring is left, which must not be squeezed. */
     .plate {
         flex-shrink: 0;
         padding: 3px;

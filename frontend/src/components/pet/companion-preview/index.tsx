@@ -4,8 +4,9 @@ import { getRarityColor, type Pet } from '@shared/core';
 
 import ComingSoon from '@components/game/coming-soon';
 import PetArt from '@components/pet/pet-art';
-import styles from './index.module.css';
 import RoundKey from '@components/ui/round-key';
+import { useDialogFocus } from '@hooks/useDialogFocus';
+import styles from './index.module.css';
 
 /** Sample traits. The real ones are generated once per pet and never touch combat. */
 const TRAITS = ['Bold', 'Curious', 'Loyal'];
@@ -21,6 +22,8 @@ const TRAITS = ['Bold', 'Curious', 'Loyal'];
  * never changes how a fight plays out.
  */
 const CompanionPreview: React.FC<{ pet: Pet; onClose: () => void }> = ({ pet, onClose }) => {
+    const root = useRef<HTMLDivElement>(null);
+    useDialogFocus(root);
     const closeButton = useRef<HTMLButtonElement>(null);
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
@@ -35,7 +38,7 @@ const CompanionPreview: React.FC<{ pet: Pet; onClose: () => void }> = ({ pet, on
     }, []);
 
     return createPortal(
-        <div className={styles.veil} role="dialog" aria-modal="true" aria-label={`Talk with ${pet.name}`}>
+        <div ref={root} className={styles.veil} role="dialog" aria-modal="true" aria-label={`Talk with ${pet.name}`}>
             <RoundKey ref={closeButton} icon="close" className={styles.close} onClick={onClose} aria-label="Close" />
             <div className={styles.panel} style={{ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties}>
                 <header className={styles.head}>

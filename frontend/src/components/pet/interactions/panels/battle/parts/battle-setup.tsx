@@ -71,17 +71,20 @@ const STAT_KEYS = [
 const CombatantCard: React.FC<{
     pet: Pet | OpponentPet | null;
     side: 'fighter' | 'rival';
+    /** Which side this is, on a pill over the card (beside the pet on a wide screen). */
+    label: string;
     emptyLabel: string;
     owner?: string;
     /** Gear this combatant is wearing. It changes the fight, so it is worth seeing first. */
     equipped?: readonly EquippedItem[];
-}> = ({ pet, side, emptyLabel, owner, equipped }) => {
+}> = ({ pet, side, label, emptyLabel, owner, equipped }) => {
     const rival = side === 'rival';
     const props = pet ? getPetProperties(pet) : null;
     const hp = pet ? getLifePercent(pet) : 0;
 
     return (
         <div className={clsx(styles.combatant, rival && styles.combatantRival)}>
+            <div className={styles.combatantColLabel}>{label}</div>
             <div className={styles.combatantStage}>
                 <PetStage pet={pet} tone={rival ? 'magenta' : 'cyan'} emptyHint={emptyLabel} />
                 {pet && (
@@ -206,8 +209,8 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
             <div className={styles.showdown}>
                 {/* Your fighter */}
                 <div className={clsx(styles.combatantCol, styles.combatantColFighter)}>
-                    <div className={styles.combatantColLabel}>Your Fighter</div>
                     <CombatantCard
+                        label="Your Fighter"
                         pet={selectedFighter}
                         side="fighter"
                         emptyLabel={
@@ -237,12 +240,22 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         <div className={styles.vsWinrateLabel}>Win Rate</div>
                         <div className={styles.vsWinrateVal}>{winRate}</div>
                     </div>
+                    {/* The fight's keys, under the odds in the middle of the arena rather than
+                        on a row of their own below everything, where a laptop had to scroll. */}
+                    <div className={styles.vsActions}>
+                        <AuthActionButton tone="magenta" onClick={onBattle} disabled={battleDisabled}>
+                            ⚔ {battleButtonLabel}
+                        </AuthActionButton>
+                        <NeonButton tone="ghost" size="sm" onClick={onCancel}>
+                            Cancel
+                        </NeonButton>
+                    </div>
                 </div>
 
                 {/* On-chain rival */}
                 <div className={clsx(styles.combatantCol, styles.combatantColRival)}>
-                    <div className={styles.combatantColLabel}>On-Chain Rival</div>
                     <CombatantCard
+                        label="On-Chain Rival"
                         pet={opponent ?? null}
                         side="rival"
                         emptyLabel={opponentEmpty}
@@ -303,14 +316,6 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                 </section>
             </div>
 
-            <div className={styles.actions}>
-                <AuthActionButton tone="magenta" onClick={onBattle} disabled={battleDisabled}>
-                    ⚔ {battleButtonLabel}
-                </AuthActionButton>
-                <NeonButton tone="ghost" onClick={onCancel}>
-                    Cancel
-                </NeonButton>
-            </div>
         </div>
     );
 };

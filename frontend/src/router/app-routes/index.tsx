@@ -20,8 +20,6 @@ const ChatPage = lazy(() => import('@pages/chat'));
 const InventoryPage = lazy(() => import('@pages/inventory'));
 const LedgerPage = lazy(() => import('@pages/ledger'));
 const MarketPage = lazy(() => import('@pages/market'));
-// SCRATCH — remove after visual verification.
-const BattleOverlayPreview = lazy(() => import('@pages/__preview/battle-overlay-preview'));
 
 /** Matches the loading state used elsewhere (interaction standalone). */
 const RouteFallback: React.FC = () => (
@@ -55,7 +53,6 @@ const AppRoutes: React.FC = () => {
                     <Route path="/ledger" element={<LedgerPage />} />
                     <Route path="/market" element={<MarketPage />} />
                 </Route>
-                <Route path="/__preview/battle-overlay" element={<BattleOverlayPreview />} />
                 <Route path="*" element={<Navigate to="/main" replace />} />
             </Routes>
         </Suspense>

@@ -93,3 +93,33 @@
     font-size: 12.5px;
     color: #c9cbe0;
 }
+
+/* The roster, on the same soft tray the single-pet pages use, in the Bag's amber. */
+.tray {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: min(760px, 100%);
+    margin: 0 auto;
+    padding: 12px 16px 14px;
+    border-radius: var(--cp-r-tray);
+    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(255 207 112 / 9%), transparent 70%), var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(255 207 112 / 45%), var(--cp-soft-drop);
+
+    @media (max-height: 760px) {
+        padding: 6px 16px 2px;
+    }
+}
+
+.tray :global(.field) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tray :global(.field-label) {
+    font: 400 11px var(--cp-display-font);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--cp-amber);
+}

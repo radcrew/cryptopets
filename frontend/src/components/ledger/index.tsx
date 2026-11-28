@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -19,7 +19,9 @@ import GateScene from '@components/game/gate-scene';
 import { LedgerTablet } from '@components/game/ledger-stone';
 import StateCard from '@components/pet/interactions/state-card';
 import PetArt from '@components/pet/pet-art';
+import Pager from '@components/ui/pager';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { usePageFit } from '@hooks/usePageFit';
 import styles from './index.module.css';
 
 /** The newest this many. The public corpus keeps every stone for anyone who wants the rest. */
@@ -108,6 +110,9 @@ const LedgerStones: React.FC = () => {
     const [openId, setOpenId] = useState<string | null>(null);
     const reading = useLedgerStone(openId);
     const back = () => navigate(DASHBOARD_HOME);
+    // A page of stones at a time, as many as the window holds, rather than a scrolling wall.
+    const grid = useRef<HTMLUListElement>(null);
+    const paged = usePageFit(grid, stones.data ?? []);
 
     if (!isConnected) {
         return (
@@ -142,13 +147,16 @@ const LedgerStones: React.FC = () => {
             ) : list.length === 0 ? (
                 <p className={styles.status}>No stones yet. Every battle you fight, won or lost, is carved here.</p>
             ) : (
-                <ul className={styles.grid}>
-                    {list.map((stone) => (
-                        <li key={stone.battleId}>
-                            <StoneCard stone={stone} names={names} onOpen={() => setOpenId(stone.battleId)} />
-                        </li>
-                    ))}
-                </ul>
+                <>
+                    <ul ref={grid} className={styles.grid}>
+                        {paged.visible.map((stone) => (
+                            <li key={stone.battleId}>
+                                <StoneCard stone={stone} names={names} onOpen={() => setOpenId(stone.battleId)} />
+                            </li>
+                        ))}
+                    </ul>
+                    <Pager page={paged.page} pages={paged.pages} onChange={paged.setPage} label="stones" />
+                </>
             )}
             {list.length === SHOWN && (
                 <p className={styles.more}>

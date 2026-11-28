@@ -1,25 +1,24 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
    Each battle is a small arched stone, the same rock as the Ledger Stone's tablet. A won
    stone's runes glow gold, a lost one's stay cool violet. */
-/* The part that scrolls: the page body clips, so without this every stone past the first
-   screenful was cut off with no way to reach it. It reaches into the body's padding so its
-   own edge leaves room for a hovered stone's lift and glow. */
+/* A page of stones, as many as the window holds (usePageFit reads the columns and rows off
+   this grid), turned with the pager under it. It fills the space the page gives it and never
+   scrolls. It reaches into the body's padding so a hovered stone's lift and glow have room. */
 .grid {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-height: 0;
     display: grid;
     /* Fixed-width stones, centred: a player with two stones sees them in the middle of the
        Hall, not huddled in its corner. */
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 220px));
+    grid-auto-rows: max-content;
     justify-content: center;
     align-content: start;
     gap: 16px;
     margin: 0 calc(-1 * var(--cp-bleed));
-    padding: var(--cp-bleed) var(--cp-bleed) calc(var(--cp-bleed) + var(--cp-fade));
-    overflow-y: auto;
+    padding: var(--cp-bleed);
+    overflow: hidden;
     list-style: none;
-    -webkit-mask-image: var(--cp-fade-mask);
-    mask-image: var(--cp-fade-mask);
 }
 
 .stone {

@@ -3,7 +3,7 @@
 
 /* Sized in em, like the art itself, so it tracks whatever font-size the caller set —
    PetArt is rendered at 1em in a leaderboard row, at 5.5rem in the rename hero, and
-   filling a card in the gallery. A fixed pixel size would be a speck in one and a slab
+   filling the pet sheet's portrait. A fixed pixel size would be a speck in one and a slab
    in another. The floor keeps it a ring where the art sits in small text, such as a
    portrait in the party, where 0.45em came out as a 7px smudge. */
 .spinner {

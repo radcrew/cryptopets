@@ -155,7 +155,7 @@ describe('MarriagePanel', () => {
             expiry: Math.floor(Date.now() / 1000) + 3600,
         }];
         const { container } = render(<MarriagePanel />);
-        await userEvent.click(screen.getByRole('button', { name: /💒 Accept/ }));
+        await userEvent.click(screen.getByRole('button', { name: /💒 Proposals/ }));
 
         expect(screen.getByText(/Tiger/)).toBeInTheDocument();
         expect(screen.getByText(/your Rex/)).toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('MarriagePanel', () => {
             expiry: Math.floor(Date.now() / 1000) + 3600,
         }];
         const { container } = render(<MarriagePanel />);
-        await userEvent.click(screen.getByRole('button', { name: /💒 Accept/ }));
+        await userEvent.click(screen.getByRole('button', { name: /💒 Proposals/ }));
 
         // Still named and numbered — the row degrades to what it rendered before.
         expect(screen.getByText(/Ghost/)).toBeInTheDocument();
@@ -180,15 +180,18 @@ describe('MarriagePanel', () => {
         expect(container.querySelectorAll('.proposalArt')).toHaveLength(1);
     });
 
-    it('shows Divorce button for each married pet', () => {
+    it('shows Divorce button for each married pet, on the Married tab', async () => {
         Object.assign(marriageInfo, { isMarried: true, spouseId: '9' });
         render(<MarriagePanel />);
+        expect(screen.queryByRole('button', { name: 'Divorce' })).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: /❤ Married/ }));
         expect(screen.getAllByRole('button', { name: 'Divorce' })).toHaveLength(2);
     });
 
-    it('shows Cancel button for own outgoing proposals', () => {
+    it('shows Cancel button for own outgoing proposals, on the Proposals tab', async () => {
         Object.assign(marriageInfo, { hasProposal: true, proposer: '0xwallet', proposalPetIdB: '7' });
         render(<MarriagePanel />);
+        await userEvent.click(screen.getByRole('button', { name: /💒 Proposals/ }));
         expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(2);
     });
 
@@ -209,7 +212,7 @@ describe('MarriagePanel', () => {
         }];
         render(<MarriagePanel />);
         // Switch to Accept tab (the tab button has emoji prefix)
-        await userEvent.click(screen.getByRole('button', { name: /💒 Accept/ }));
+        await userEvent.click(screen.getByRole('button', { name: /💒 Proposals/ }));
         // Click Accept on the proposal row
         await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
         // Confirm dialog appears
