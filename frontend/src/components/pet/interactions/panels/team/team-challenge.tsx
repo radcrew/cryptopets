@@ -179,7 +179,7 @@ const TeamChallenge: React.FC = () => {
                             {panel.squadLevel !== null && <span>Counts as level {panel.squadLevel}</span>}
                             <InfoTooltip subject="Building your squad">
                                 Pick three pets from your list below. Select one of yours, then tap an empty tile to move
-                                it, or drag it onto another pet to swap them. Melee pets can only reach the enemy front
+                                it, or drag it to any tile; dropped on another pet, the two swap. Melee pets can only reach the enemy front
                                 line, the column nearest the centre. A squad counts as its highest-level pet against a
                                 team&apos;s level range.
                             </InfoTooltip>

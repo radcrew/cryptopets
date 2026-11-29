@@ -123,8 +123,82 @@ button.tile:focus-visible {
     opacity: 0.35;
 }
 
+/* The tactics table: the zone's slots set into a wooden frame with a brass edge. Border-box,
+   so the frame takes its room from the slots rather than widening the zone. */
+.table {
+    box-sizing: border-box;
+    padding: 6px;
+    border-radius: 16px;
+    background: linear-gradient(160deg, var(--isle-wood-hi), var(--isle-wood) 55%, var(--isle-wood-lo));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--isle-brass) 45%, transparent), inset 0 2px 0 rgb(255 255 255 / 8%), 0 8px 18px rgb(0 0 0 / 45%);
+}
+
+/* A phone's table is a few centimetres across: the frame thins so the slots keep their room. */
+@media (max-width: 600px) {
+    .table {
+        padding: 3px;
+        border-radius: 12px;
+    }
+}
+
+/* Slots cut into the table. A table's tiles let their pet out, so a pet being carried, or one
+   gliding to its new slot, is never cut off by a tile's edge; the captions keep themselves in
+   with their own ellipsis. */
+.table > .tile {
+    overflow: visible;
+    background: rgb(6 8 22 / 72%);
+    border-color: rgb(242 215 154 / 20%);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 55%);
+}
+
+.table > .occupied {
+    border-color: rgba(67, 211, 255, 0.6);
+    background: rgba(67, 211, 255, 0.12);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 40%), 0 0 14px rgba(67, 211, 255, 0.18);
+}
+
+.table > .rival {
+    border-color: rgba(255, 92, 200, 0.6);
+    background: rgba(255, 92, 200, 0.12);
+}
+
+/* The slot a carried pet would land in if let go now. */
+.table > .dropTarget {
+    border-style: solid;
+    border-color: var(--isle-brass-hi);
+    box-shadow: inset 0 0 0 1px var(--isle-brass-hi), 0 0 16px color-mix(in srgb, var(--isle-lantern) 60%, transparent);
+}
+
+/* The slot a pet is being carried from draws above its neighbours, so the pet does too. */
+.table > .lifting {
+    position: relative;
+    z-index: 3;
+}
+
+/* The pet on a tile, as one token that can be picked up: its art and its two caption lines. */
+.token {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: 100%;
+    min-width: 0;
+}
+
+/* A pet that can be picked up says so, and the screen does not scroll under a finger moving it. */
+.draggable {
+    cursor: grab;
+    touch-action: none;
+}
+
+.lifting .token {
+    cursor: grabbing;
+    filter: drop-shadow(0 10px 10px rgb(0 0 0 / 55%));
+}
+
 /* PetArt draws at 1em, so font-size is what sizes the art. Clicks and drags pass through to the
-   tile, so dragging a pet moves the pet rather than its image. */
+   token, so dragging a pet moves the pet rather than its image. */
 /* Sized in container units of the tile (cqi), so the art and both caption lines take the same
    share of any tile, from a phone-sized battle map to a full-width zone. */
 .tokenArt {

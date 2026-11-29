@@ -1,4 +1,6 @@
-import React from 'react';
+import clsx from 'clsx';
+import { LazyMotion, m } from 'motion/react';
+import React, { useRef, useState } from 'react';
 
 import PetArt from '@components/pet/pet-art';
 
@@ -7,6 +9,28 @@ import styles from './index.module.css';
 
 const COL_NAMES = ['back', 'middle', 'front'] as const;
 const ROW_NAMES = ['top', 'middle', 'bottom'] as const;
+
+/** Motion's drag and layout features, fetched the first time a tactics table appears. */
+const loadDragFeatures = () => import('./drag-features').then((mod) => mod.default);
+
+type Tile = { col: number; row: number };
+
+/**
+ * The zone tile under a point on the screen, if it belongs to `zone`. Pets are looked through,
+ * since the one being carried is over the point and still belongs to the tile it came from.
+ */
+const tileAt = (zone: HTMLElement | null, x: number, y: number): Tile | null => {
+    for (const el of document.elementsFromPoint(x, y)) {
+        if (el.closest('[data-token]')) continue;
+        const tile = el.closest<HTMLElement>('[data-col]');
+        if (tile && zone?.contains(tile)) return { col: Number(tile.dataset.col), row: Number(tile.dataset.row) };
+    }
+    return null;
+};
+
+/** Where a pointer, mouse or touch event happened, on the screen. */
+const pointOf = (event: MouseEvent | TouchEvent | PointerEvent) =>
+    'changedTouches' in event ? event.changedTouches[0] : event;
 
 /** A tile's place in its own zone, as words: 'front column, top row'. */
 export const positionLabel = (col: number, row: number) => `${COL_NAMES[col]} column, ${ROW_NAMES[row]} row`;
@@ -37,13 +61,22 @@ export interface ZoneGridProps {
 }
 
 /**
- * One side's 3×3 zone. Tapping a pet selects it, and tapping an empty tile then moves it there;
- * dragging works on top, and is the way to swap two pets. Tapping a pet never moves anything,
- * so selecting a pet to read its details cannot rearrange the zone by accident. Every
- * interactive tile is a button with a spoken position, so all of it works from a keyboard.
+ * One side's 3×3 zone, drawn as a tactics table: slots set into a wooden frame. Tapping a pet
+ * selects it, and tapping an empty tile then moves it there. A pet can also be picked up and
+ * dragged, by mouse or by touch, to any tile; dropped on another pet, the two swap. Either way
+ * the pet glides to its new tile. Tapping a pet never moves anything, so selecting a pet to read
+ * its details cannot rearrange the zone by accident. Every interactive tile is a button with a
+ * spoken position, so all of it works from a keyboard.
  */
 export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId, onPetClick, onEmptyClick, onDropPet, label, concealed = false }) => {
     const columns = side === 0 ? [0, 1, 2] : [2, 1, 0];
+    const zone = useRef<HTMLDivElement>(null);
+    // The pet being carried, and the tile it would land on if let go now.
+    const [carried, setCarried] = useState<string | null>(null);
+    const [over, setOver] = useState<Tile | null>(null);
+    // A drag ends with a click on the tile it started from; this keeps that click from
+    // selecting the pet as if it had been tapped.
+    const justDragged = useRef(false);
     if (concealed) {
         return (
             <div className={styles.zone} role="img" aria-label={label}>
@@ -56,66 +89,98 @@ export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId
         );
     }
     return (
-        <div className={styles.zone} role="group" aria-label={label}>
-            {[0, 1, 2].map((row) =>
-                columns.map((col) => {
-                    const member = members.find((m) => m.col === col && m.row === row);
-                    const className = [
-                        styles.tile,
-                        member && styles.occupied,
-                        member && side === 1 && styles.rival,
-                        member && member.petId === selectedPetId && styles.selected,
-                    ]
-                        .filter(Boolean)
-                        .join(' ');
-                    const position = positionLabel(col, row);
-                    const content = member ? (
-                        <>
-                            <span className={styles.tokenArt} aria-hidden>
-                                <PetArt pet={member.art} />
-                            </span>
-                            <span className={styles.tokenName}>{member.label}</span>
-                            {member.sub && <span className={styles.tokenSub}>{member.sub}</span>}
-                        </>
-                    ) : null;
-                    const onClick = member
-                        ? onPetClick && (() => onPetClick(member.petId))
-                        : onEmptyClick && (() => onEmptyClick(col, row));
-                    const drag = onDropPet
-                        ? {
-                              draggable: Boolean(member),
-                              onDragStart: (e: React.DragEvent<HTMLElement>) => member && e.dataTransfer.setData('text/plain', member.petId),
-                              onDragOver: (e: React.DragEvent<HTMLElement>) => e.preventDefault(),
-                              onDrop: (e: React.DragEvent<HTMLElement>) => {
-                                  e.preventDefault();
-                                  const petId = e.dataTransfer.getData('text/plain');
-                                  if (petId) onDropPet(petId, col, row);
-                              },
-                          }
-                        : {};
-                    if (!onClick) {
-                        return (
-                            <div key={`${col}-${row}`} className={className} aria-label={member ? `${member.label}, ${position}` : `Empty, ${position}`} {...drag}>
-                                {content}
-                            </div>
+        <LazyMotion features={loadDragFeatures}>
+            <div ref={zone} className={clsx(styles.zone, styles.table)} role="group" aria-label={label}>
+                {[0, 1, 2].map((row) =>
+                    columns.map((col) => {
+                        const member = members.find((m) => m.col === col && m.row === row);
+                        const className = clsx(
+                            styles.tile,
+                            member && styles.occupied,
+                            member && side === 1 && styles.rival,
+                            member && member.petId === selectedPetId && styles.selected,
+                            member && member.petId === carried && styles.lifting,
+                            carried && over?.col === col && over.row === row && styles.dropTarget,
                         );
-                    }
-                    return (
-                        <button
-                            key={`${col}-${row}`}
-                            type="button"
-                            className={className}
-                            aria-label={member ? `${member.label}, ${position}` : `Move here: ${position}`}
-                            aria-pressed={member ? member.petId === selectedPetId : undefined}
-                            onClick={onClick}
-                            {...drag}
-                        >
-                            {content}
-                        </button>
-                    );
-                }),
-            )}
-        </div>
+                        const position = positionLabel(col, row);
+                        // The pet itself is a token that can be picked up. Its layout id lets it
+                        // glide from its old tile to its new one, however it got there.
+                        const content = member ? (
+                            <m.span
+                                data-token
+                                className={clsx(styles.token, onDropPet && styles.draggable)}
+                                layoutId={`zone-${side}-${member.petId}`}
+                                drag={Boolean(onDropPet)}
+                                dragSnapToOrigin
+                                dragMomentum={false}
+                                whileDrag={{ scale: 1.15 }}
+                                onDragStart={() => {
+                                    justDragged.current = true;
+                                    setCarried(member.petId);
+                                }}
+                                onDrag={(event) => {
+                                    const { clientX, clientY } = pointOf(event);
+                                    const tile = tileAt(zone.current, clientX, clientY);
+                                    setOver((prev) => (prev?.col === tile?.col && prev?.row === tile?.row ? prev : tile));
+                                }}
+                                onDragEnd={(event) => {
+                                    const { clientX, clientY } = pointOf(event);
+                                    const tile = tileAt(zone.current, clientX, clientY);
+                                    setCarried(null);
+                                    setOver(null);
+                                    setTimeout(() => {
+                                        justDragged.current = false;
+                                    }, 0);
+                                    if (tile && (tile.col !== col || tile.row !== row)) onDropPet?.(member.petId, tile.col, tile.row);
+                                }}
+                            >
+                                <span className={styles.tokenArt} aria-hidden>
+                                    <PetArt pet={member.art} />
+                                </span>
+                                <span className={styles.tokenName}>{member.label}</span>
+                                {member.sub && <span className={styles.tokenSub}>{member.sub}</span>}
+                            </m.span>
+                        ) : null;
+                        const tapped = member
+                            ? onPetClick && (() => onPetClick(member.petId))
+                            : onEmptyClick && (() => onEmptyClick(col, row));
+                        const onClick =
+                            tapped &&
+                            (() => {
+                                if (justDragged.current) return;
+                                tapped();
+                            });
+                        if (!onClick) {
+                            return (
+                                <div
+                                    key={`${col}-${row}`}
+                                    className={className}
+                                    data-col={col}
+                                    data-row={row}
+                                    aria-label={member ? `${member.label}, ${position}` : `Empty, ${position}`}
+                                >
+                                    {content}
+                                </div>
+                            );
+                        }
+                        return (
+                            <button
+                                key={`${col}-${row}`}
+                                type="button"
+                                className={className}
+                                data-col={col}
+                                data-row={row}
+                                aria-label={member ? `${member.label}, ${position}` : `Move here: ${position}`}
+                                aria-pressed={member ? member.petId === selectedPetId : undefined}
+                                onClick={onClick}
+                            >
+                                {content}
+                            </button>
+                        );
+                    }),
+                )}
+            </div>
+        </LazyMotion>
     );
 };
 

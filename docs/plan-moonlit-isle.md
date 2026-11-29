@@ -218,5 +218,16 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   panels' shared paragraph style otherwise made the terms twice as tall on a phone. On short
   windows the sign's lever and padding shrink to pay for the scroll's extra height, and the
   page still fits at 1366 by 657 and 390 by 740.
-- Next in phase 6: the team tactics table with drag. The battle and team-plan signatures
-  still say "confirm in your wallet" in words, and could take the scroll later.
+  The team zone is a tactics table: its slots are set into a wooden frame with a brass edge,
+  on both the challenge's squad and the defence team. A pet is picked up and carried with
+  Motion's drag, by mouse or by touch (the HTML drag it replaced never worked on a phone), the
+  slot it would land in glows, and dropped on another pet the two swap. A pet glides to its new
+  slot however it got there, tapped or dragged, through a shared layout id. Tapping and the
+  keyboard work as before. The drop is found by looking through the pets to the slot under the
+  pointer, since the carried pet is still inside the slot it came from. Motion's `domMax`
+  features load in a chunk of their own (`drag-features`, 16.2 kB gzipped) the first time a
+  table appears, so no other page pays for them. Both team views still fit without scrolling at
+  1366 by 657, 1024 by 768 and 390 by 740.
+- Phase 6 left for later: the battle and team-plan signatures still say "confirm in your
+  wallet" in words, and could take the scroll.
+- Next: phase 7, the battle show.

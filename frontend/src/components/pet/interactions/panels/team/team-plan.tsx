@@ -184,8 +184,8 @@ const TeamPlan: React.FC = () => {
                         <InfoTooltip subject="Building your team">
                             These three pets defend whenever someone challenges you. Tap a pet to
                             add or remove it. Tap a pet on the zone to see its details and set its
-                            tactic. To move it, tap an empty tile, or drag it onto another pet to
-                            swap them.
+                            tactic. To move it, tap an empty tile, or drag it to any tile; dropped
+                            on another pet, the two swap.
                         </InfoTooltip>
                     </h4>
                     <div className={styles.row}>
