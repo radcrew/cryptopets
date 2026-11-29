@@ -1,6 +1,7 @@
 @import './styles/variables.css';
 @import './styles/animations.css';
 @import './styles/messages.css';
+@import './styles/rarity.css';
 
 :root {
     font-family: var(--cp-content-font);

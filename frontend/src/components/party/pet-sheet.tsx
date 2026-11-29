@@ -39,7 +39,21 @@ import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './pet-sheet.module.css';
 import type { IconType } from 'react-icons';
-import Icon, { BackpackIcon, BattleIcon, BrainIcon, CrystalIcon, EggIcon, HeartIcon, MuscleIcon, QuillIcon, SendIcon, ShieldIcon, SpellbookIcon, TalkIcon } from '@components/ui/icon';
+import Icon, {
+    BackpackIcon,
+    BattleIcon,
+    BrainIcon,
+    CrystalIcon,
+    EggIcon,
+    HeartIcon,
+    LevelUpIcon,
+    MuscleIcon,
+    QuillIcon,
+    SendIcon,
+    ShieldIcon,
+    SpellbookIcon,
+    TalkIcon,
+} from '@components/ui/icon';
 
 const SLOT_ICONS: Record<string, IconType> = { weapon: BattleIcon, armor: ShieldIcon, trinket: CrystalIcon };
 
@@ -112,7 +126,7 @@ const PetSheet: React.FC<{ petId: string; onClose: () => void; onBack?: () => vo
             </button>
         </div>
     ) : (
-        <SheetBody pet={pet} cooldown={statusFor(pet)} equipped={byPet.get(petId)} go={go} onOverlay={setOverlay} />
+        <SheetBody key={pet.id} pet={pet} cooldown={statusFor(pet)} equipped={byPet.get(petId)} go={go} onOverlay={setOverlay} />
     );
 
     return createPortal(
@@ -159,15 +173,57 @@ const SheetBody: React.FC<{
     const fought = pet.winCount + pet.lossCount;
     const winRate = fought === 0 ? null : Math.round((pet.winCount / fought) * 100);
     const gear = [0, 1, 2].map((slot) => ({ slot, name: SLOT_NAMES[slot] ?? 'gear', worn: equipped?.find((e) => e.slot === slot) }));
+    // The portrait is a card: its art on the front, its stats and gear on the back.
+    const [flipped, setFlipped] = useState(false);
 
     return (
         <div className={styles.body}>
             <div className={styles.hero}>
                 <div className={styles.portrait}>
-                    <PetArt pet={pet} fill emojiClassName={styles.emoji} />
-                    <span className={styles.ribbon}>{getRarityName(pet.rarity)}</span>
-                    <span className={styles.level}>Lv {pet.level}</span>
+                    <div className={clsx(styles.card, flipped && styles.flipped)}>
+                        {/* The face turned away is inert, so neither keys nor readers reach it. */}
+                        <div className={clsx(styles.face, styles.front)} data-rarity={pet.rarity} inert={flipped}>
+                            <PetArt pet={pet} fill emojiClassName={styles.emoji} />
+                            <span className={styles.ribbon}>{getRarityName(pet.rarity)}</span>
+                            <span className={styles.level}>Lv {pet.level}</span>
+                        </div>
+                        <div className={clsx(styles.face, styles.back)} data-rarity={pet.rarity} inert={!flipped}>
+                            <ul className={styles.stats} aria-label="Stats">
+                                {stats(pet).map((s) => (
+                                    <li key={s.label} className={styles.stat}>
+                                        <Icon as={s.icon} glow="none" noGap />
+                                        <b>{s.value}</b>
+                                        <small>{s.label}</small>
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className={styles.gear} aria-label="Gear">
+                                {gear.map(({ slot, name, worn }) => (
+                                    <span
+                                        key={slot}
+                                        className={clsx(styles.slot, worn && styles.slotWorn)}
+                                        title={worn ? worn.item.name : `No ${name}`}
+                                    >
+                                        {worn ? (
+                                            <ItemArt item={worn.item} />
+                                        ) : (
+                                            SLOT_ICONS[name] && <Icon as={SLOT_ICONS[name]} glow="none" noGap />
+                                        )}
+                                        <small>{worn ? worn.item.name : name}</small>
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
                 </div>
+                <button
+                    type="button"
+                    className={styles.flipKey}
+                    aria-pressed={flipped}
+                    onClick={() => setFlipped((f) => !f)}
+                >
+                    {flipped ? 'Show portrait' : 'Stats and gear'}
+                </button>
                 <h2 className={styles.name}>{pet.name}</h2>
                 <p className={styles.kind}>
                     {getPetClass(pet.dna)} · Gen {pet.generation ?? getGeneration(pet.dna)}
@@ -189,25 +245,6 @@ const SheetBody: React.FC<{
                     <span className={styles.wins}>{pet.winCount}W</span>
                     <span className={styles.losses}>{pet.lossCount}L</span>
                     <span>{winRate === null ? 'No battles yet' : `${winRate}% win rate`}</span>
-                </div>
-
-                <ul className={styles.stats}>
-                    {stats(pet).map((s) => (
-                        <li key={s.label} className={styles.stat}>
-                            <Icon as={s.icon} glow="none" noGap />
-                            <b>{s.value}</b>
-                            <small>{s.label}</small>
-                        </li>
-                    ))}
-                </ul>
-
-                <div className={styles.gear} aria-label="Gear">
-                    {gear.map(({ slot, name, worn }) => (
-                        <span key={slot} className={clsx(styles.slot, worn && styles.slotWorn)} title={worn ? worn.item.name : `No ${name}`}>
-                            {worn ? <ItemArt item={worn.item} /> : SLOT_ICONS[name] && <Icon as={SLOT_ICONS[name]} glow="none" noGap />}
-                            <small>{worn ? worn.item.name : name}</small>
-                        </span>
-                    ))}
                 </div>
 
                 {cooldown.onCooldown && (
@@ -237,7 +274,8 @@ const SheetBody: React.FC<{
                         Train
                     </button>
                     <button type="button" className={clsx(styles.key, styles.levelUp)} onClick={() => go(LEVELUP_PATH)}>
-                        ⬆️ Level up
+                        <Icon as={LevelUpIcon} glow="none" />
+                        Level up
                     </button>
                     <button type="button" className={clsx(styles.key, styles.breed)} onClick={() => go(BREED_PATH)}>
                         <Icon as={EggIcon} glow="none" />

@@ -1,0 +1,67 @@
+/* =============================================================================
+   Rarity as material (docs/plan-moonlit-isle.md, phase 5). A pet's frame is drawn in its
+   rarity's material rather than one flat colour: common matte bronze, uncommon brushed
+   silver, rare gold, epic rose gold, and legendary a holographic ring that slowly turns.
+
+   An element opts in with `data-rarity="1"` to `"5"` and draws its ring from `--ring`:
+       border: 3px solid transparent;
+       background: <its own fill> padding-box, var(--ring) border-box;
+   A border-box gradient follows the element's rounded corners and survives
+   `overflow: hidden`, which a pseudo-element ring would not.
+
+   Every rule has no specificity (`:where`), so a component's own rules win. That matters for
+   the legendary ring, which turns by animating its own element: a component that animates
+   its frame for something else (the Shore's bob) must list `holo-turn` in its own animation,
+   or one would silently replace the other. A CSS module renames the keyframe names it uses,
+   so such a module defines its own `holo-turn` (four lines animating `--holo-angle`, which
+   is registered here and so animates from anywhere).
+   ============================================================================= */
+
+/* The holographic ring's angle, animatable because it is a registered property. */
+@property --holo-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
+:where([data-rarity]) {
+    --ring: linear-gradient(135deg, #b07a4a, #6e4424);
+}
+
+:where([data-rarity='2']) {
+    --ring: linear-gradient(135deg, #f6f8fc 0%, #a2abbd 38%, #f1f3f8 52%, #7b8497 78%, #d9dee8 100%);
+}
+
+:where([data-rarity='3']) {
+    --ring: linear-gradient(135deg, #fff4c2 0%, #e2b24a 36%, #fff1b8 52%, #9a6a1c 78%, #f0c868 100%);
+}
+
+:where([data-rarity='4']) {
+    --ring: linear-gradient(135deg, #ffe0ef 0%, #ff69b4 36%, #ffd0e6 52%, #b23a7e 78%, #ff9ccf 100%);
+}
+
+:where([data-rarity='5']) {
+    --ring: conic-gradient(
+        from var(--holo-angle),
+        #ff7bcb,
+        #ffd25a,
+        #7dfcc0,
+        #7dd6ff,
+        #b58cff,
+        #ff7bcb
+    );
+
+    animation: holo-turn 6s linear infinite;
+}
+
+@keyframes holo-turn {
+    to {
+        --holo-angle: 360deg;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where([data-rarity='5']) {
+        animation: none;
+    }
+}

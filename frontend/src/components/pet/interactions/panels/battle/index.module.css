@@ -1206,12 +1206,64 @@
 }
 
 .sceneArt {
+    position: relative;
     margin-bottom: 6px;
 
     svg {
         width: 180px;
         height: 120px;
         filter: drop-shadow(0 0 14px rgb(0 255 157 / 30%));
+    }
+}
+
+/* Your fighter, standing in front of the result art: it jumps for joy after a win, and slumps,
+   greyed and tilted, after a loss. Positioned, as PetArt's `fill` frame. */
+.resultPet {
+    position: absolute;
+    left: 50%;
+    bottom: -14px;
+    width: 64px;
+    height: 64px;
+    margin-left: -32px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    box-shadow: 0 0 0 3px var(--rc), 0 0 18px var(--rc), 0 8px 14px rgb(0 0 0 / 50%);
+    font-size: 36px;
+}
+
+.cheer {
+    animation: result-cheer 0.9s var(--cp-ease-spring) 0.3s infinite;
+}
+
+.slump {
+    filter: grayscale(0.6) brightness(0.75);
+    transform: translateY(6px) rotate(-12deg);
+    animation: result-slump 0.8s ease-out both;
+}
+
+@keyframes result-cheer {
+    0%,
+    100% {
+        transform: translateY(0) scale(1, 1);
+    }
+
+    20% {
+        transform: translateY(2px) scale(1.08, 0.9);
+    }
+
+    50% {
+        transform: translateY(-22px) scale(0.95, 1.06);
+    }
+}
+
+@keyframes result-slump {
+    from {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    to {
+        transform: translateY(6px) rotate(-12deg);
     }
 }
 
@@ -1430,7 +1482,9 @@
     .sceneClash,
     .sceneHit,
     .sceneResult,
-    .sceneResult.isPending .sceneArt svg {
+    .sceneResult.isPending .sceneArt svg,
+    .cheer,
+    .slump {
         animation: none !important;
     }
 }

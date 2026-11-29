@@ -180,4 +180,13 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   progress. A marriage is read per pet, as the Marriage page's cards do, because EVM keeps it
   in a contract call per pet. A source that fails says "Unavailable" rather than waiting
   forever. It has no building on the Shore yet.
-- Next: phase 5, living pets.
+- Phase 5, living pets: in progress. Done: rarity as material (`styles/rarity.css`: matte
+  bronze, brushed silver, gold, rose gold, and a turning holographic ring for legendary),
+  worn by the Shore's pets and both faces of the pet sheet's portrait. On the Shore, a pet on
+  its battle cooldown sleeps where it lies, breathing slowly with "z"s and the time left, and
+  pets at rest turn to face the pointer. The sheet's portrait is a card that flips to show the
+  pet's stats and gear, which makes the sheet fit a phone without scrolling. After a battle,
+  your fighter stands in front of the result art, jumping for joy or slumped. A CSS module
+  that animates a legendary frame keeps its own `holo-turn` keyframes, because a module
+  renames the keyframe names it uses and `:global()` does not parse inside a value.
+- Next in phase 5: married pairs standing together on the Shore, and a level-up glow.

@@ -369,6 +369,16 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                         <div className={bannerClass}>
                             <div className={styles.sceneArt} aria-hidden>
                                 <BattleResultArt outcome={battleOutcome} />
+                                {/* Your fighter in front of the art, jumping for joy or slumped,
+                                    once the result is known. */}
+                                {fighter && battleOutcome !== null && (
+                                    <span
+                                        className={clsx(styles.resultPet, isVictory ? styles.cheer : styles.slump)}
+                                        style={{ '--rc': getRarityColor(fighter.rarity) } as React.CSSProperties}
+                                    >
+                                        <PetArt pet={fighter} fill />
+                                    </span>
+                                )}
                             </div>
                             {battleOutcome === null ? (
                                 <div className={styles.sceneResultTitle}>Resolving…</div>

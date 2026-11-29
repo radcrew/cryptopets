@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useBattleConfig, useChainCapabilities, usePetList } from '@shared/core';
+import { useBattleConfig, useChainCapabilities, usePetCooldowns, usePetList } from '@shared/core';
 
 import PulseOrb from '@components/game/pulse-orb';
 import TimeTint from '@components/game/time-tint';
@@ -62,9 +62,25 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
 
     const room = width === null ? MAX_WALKERS : Math.max(3, Math.floor(width / WALKER_ROOM));
     const walkers = isConnected ? pets.slice(0, Math.min(MAX_WALKERS, room)) : [];
+    const { statusFor } = usePetCooldowns(walkers);
+
+    // Where the pointer is across the beach, so pets at rest can turn toward it. Rounded to
+    // whole percents, so moving within one only re-renders the beach when it matters.
+    const [lookX, setLookX] = useState<number | null>(null);
+    const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        const x = Math.round(((e.clientX - box.left) / box.width) * 100);
+        setLookX((prev) => (prev === x ? prev : x));
+    };
 
     return (
-        <section ref={scene} className={clsx(styles.shore, fullscreen && styles.full)} aria-label="The Quiet Shore">
+        <section
+            ref={scene}
+            className={clsx(styles.shore, fullscreen && styles.full)}
+            aria-label="The Quiet Shore"
+            onPointerMove={onPointerMove}
+            onPointerLeave={() => setLookX(null)}
+        >
             <ShoreDefs />
             <div className={styles.sky} aria-hidden>
                 {STARS.map((s, i) => (
@@ -123,6 +139,8 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                     count={walkers.length}
                     lane={fullscreen ? FULLSCREEN_LANE : LANE}
                     onOpen={() => openPet(String(pet.id))}
+                    resting={statusFor(pet).battleOnCooldown ? statusFor(pet).battleLabel : null}
+                    lookX={lookX}
                 />
             ))}
 

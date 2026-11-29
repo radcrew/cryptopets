@@ -94,6 +94,18 @@ describe('BattleOverlay', () => {
         expect(screen.getByText('Lost to Rival (Lv.5)')).toBeInTheDocument();
     });
 
+    it('stands your fighter in front of the result: cheering after a win, slumped after a loss', () => {
+        const { container, rerender } = render(<BattleOverlay {...baseProps({ fighter })} />);
+        expect(container.querySelector('.resultPet')).toHaveClass('cheer');
+
+        rerender(<BattleOverlay {...baseProps({ fighter, battleOutcome: { result: 'defeat', leveledUp: false } })} />);
+        expect(container.querySelector('.resultPet')).toHaveClass('slump');
+
+        // Not before the result is known.
+        rerender(<BattleOverlay {...baseProps({ fighter, battleOutcome: null })} />);
+        expect(container.querySelector('.resultPet')).toBeNull();
+    });
+
     it('gates the result actions until the dialogue is done', () => {
         render(<BattleOverlay {...baseProps({ resultDialogueDone: false })} />);
 

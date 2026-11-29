@@ -39,8 +39,9 @@
     place-items: center;
     border-radius: 50%;
     overflow: hidden;
-    border: 3px solid var(--rc);
-    background: #0b0f24;
+    /* The ring is the rarity's material (styles/rarity.css), the glow its colour. */
+    border: 3px solid transparent;
+    background: linear-gradient(#0b0f24, #0b0f24) padding-box, var(--ring, var(--rc)) border-box;
     box-shadow: 0 0 16px -2px var(--rc), 0 8px 14px rgb(0 0 0 / 45%);
     font-size: clamp(22px, 2.8cqw, 32px);
     animation: bob 1.9s ease-in-out infinite;
@@ -61,6 +62,56 @@
 
 .walking .frame {
     animation: hop 0.75s ease-in-out infinite;
+}
+
+/* A legendary frame's ring turns too, so its animation joins the frame's own (rarity.css).
+   This module keeps its own `holo-turn` keyframes, since a module renames the names it uses. */
+.frame[data-rarity='5'] {
+    animation: bob 1.9s ease-in-out infinite, holo-turn 6s linear infinite;
+}
+
+.walking .frame[data-rarity='5'] {
+    animation: hop 0.75s ease-in-out infinite, holo-turn 6s linear infinite;
+}
+
+/* Asleep: it breathes slowly where it lies, a little dimmer, its glow banked low. */
+.asleep .frame {
+    filter: saturate(0.7) brightness(0.82);
+    box-shadow: 0 0 8px -4px var(--rc), 0 6px 10px rgb(0 0 0 / 45%);
+    animation: breathe 3.6s ease-in-out infinite;
+}
+
+.asleep .frame[data-rarity='5'] {
+    animation: breathe 3.6s ease-in-out infinite, holo-turn 6s linear infinite;
+}
+
+/* Its "z"s drift up from it, one after another. */
+.zzz {
+    position: absolute;
+    right: -12px;
+    top: -14px;
+    display: flex;
+    gap: 1px;
+    font: 400 15px var(--cp-display-font);
+    color: #fff;
+    text-shadow: 0 0 10px rgb(125 214 255 / 90%), 0 2px 3px #000;
+    pointer-events: none;
+}
+
+.zzz i {
+    font-style: normal;
+    opacity: 0;
+    animation: snooze 2.4s ease-in-out infinite;
+}
+
+.zzz i:nth-child(2) {
+    font-size: 18px;
+    animation-delay: 0.5s;
+}
+
+.zzz i:nth-child(3) {
+    font-size: 22px;
+    animation-delay: 1s;
 }
 
 .emoji {
@@ -86,11 +137,21 @@
     left: 50%;
     top: calc(100% + 6px);
     transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
     color: #fff;
     text-shadow: 0 2px 4px #000, 0 0 10px var(--rc);
+}
+
+/* While it sleeps, how long until it can fight again. */
+.name small {
+    font-size: 10px;
+    font-weight: 500;
+    color: #c9d2ff;
 }
 
 @keyframes bob {
@@ -103,6 +164,36 @@
     }
 }
 
+@keyframes holo-turn {
+    to {
+        --holo-angle: 360deg;
+    }
+}
+
+@keyframes breathe {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.035, 0.97);
+    }
+}
+
+@keyframes snooze {
+    0% {
+        opacity: 0;
+        transform: translate(0, 4px);
+    }
+    30% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(6px, -12px);
+    }
+}
+
 @keyframes hop {
     0%,
     100% {
@@ -110,5 +201,21 @@
     }
     50% {
         transform: translateY(-5px) rotate(3deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .frame,
+    .frame[data-rarity],
+    .walking .frame,
+    .walking .frame[data-rarity],
+    .asleep .frame,
+    .asleep .frame[data-rarity],
+    .zzz i {
+        animation: none;
+    }
+
+    .zzz i {
+        opacity: 1;
     }
 }

@@ -38,11 +38,16 @@ type Walk = { spot: Spot; seconds: number; facingLeft: boolean; walking: boolean
  * A short stroll, a rest of a few seconds, then another stroll. Slow on purpose: the
  * Shore should feel lived in, not busy. Never moves under reduced motion.
  */
-const useWander = (start: Spot, band: Band, lane: Lane): Walk => {
+const useWander = (start: Spot, band: Band, lane: Lane, asleep: boolean): Walk => {
     const [walk, setWalk] = useState<Walk>({ spot: start, seconds: 0, facingLeft: false, walking: false });
     const spot = useRef(start);
 
     useEffect(() => {
+        // A sleeping pet stays where it lay down, and wakes into its next stroll.
+        if (asleep) {
+            setWalk((w) => ({ ...w, walking: false }));
+            return;
+        }
         if (prefersStill()) return;
         let timer: ReturnType<typeof setTimeout>;
         const stroll = () => {
@@ -60,7 +65,7 @@ const useWander = (start: Spot, band: Band, lane: Lane): Walk => {
         };
         timer = setTimeout(stroll, 1000 + Math.random() * 4000);
         return () => clearTimeout(timer);
-    }, [band.min, band.max, lane]);
+    }, [band.min, band.max, lane, asleep]);
 
     return walk;
 };
@@ -72,18 +77,34 @@ type ShorePetProps = {
     lane: Lane;
     /** Opens the pet's sheet. */
     onOpen: () => void;
+    /** How long its battle cooldown has left, while one runs: it sleeps until then. */
+    resting: string | null;
+    /** Where the pointer is across the beach, in percent, or null when it is elsewhere. */
+    lookX: number | null;
 };
 
-/** One of the player's pets, strolling on the sand. Tapping it opens its sheet. */
-const ShorePet: React.FC<ShorePetProps> = ({ pet, index, count, lane, onOpen }) => {
+/**
+ * One of the player's pets on the sand. It strolls, and between strolls it turns to face the
+ * pointer; while its battle cooldown runs it sleeps where it lies, with the time left. Its
+ * frame is drawn in its rarity's material (styles/rarity.css). Tapping it opens its sheet.
+ */
+const ShorePet: React.FC<ShorePetProps> = ({ pet, index, count, lane, onOpen, resting, lookX }) => {
     const band = bandFor(index, count);
     const [start] = useState(() => startSpot(pet.id, band, lane));
-    const walk = useWander(start, band, lane);
+    const asleep = resting !== null;
+    const walk = useWander(start, band, lane, asleep);
     const color = getRarityColor(pet.rarity);
+    // Walking, it faces where it is going; at rest and awake, it looks toward the pointer.
+    const facingLeft = !walk.walking && !asleep && lookX !== null ? lookX < walk.spot.x : walk.facingLeft;
 
     return (
         <div
-            className={clsx(styles.pet, walk.walking && styles.walking, walk.facingLeft && styles.facingLeft)}
+            className={clsx(
+                styles.pet,
+                walk.walking && styles.walking,
+                facingLeft && styles.facingLeft,
+                asleep && styles.asleep,
+            )}
             style={
                 {
                     left: `${walk.spot.x}%`,
@@ -98,12 +119,22 @@ const ShorePet: React.FC<ShorePetProps> = ({ pet, index, count, lane, onOpen }) 
                 className={styles.token}
                 onClick={onOpen}
                 aria-haspopup="dialog"
-                aria-label={`${pet.name}, level ${pet.level}`}
+                aria-label={`${pet.name}, level ${pet.level}${asleep ? `, resting for ${resting}` : ''}`}
             >
-                <span className={styles.frame}>
+                <span className={styles.frame} data-rarity={pet.rarity}>
                     <PetArt pet={pet} fill emojiClassName={styles.emoji} />
                 </span>
-                <span className={styles.name}>{pet.name}</span>
+                {asleep && (
+                    <span className={styles.zzz} aria-hidden>
+                        <i>z</i>
+                        <i>z</i>
+                        <i>Z</i>
+                    </span>
+                )}
+                <span className={styles.name}>
+                    {pet.name}
+                    {asleep && <small>{resting}</small>}
+                </span>
             </button>
         </div>
     );
