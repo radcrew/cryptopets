@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { extract, type DialogueTurn, type OpponentPet, type Pet } from '@shared/core';
 
@@ -8,6 +8,10 @@ vi.mock('@components/pet/interactions/panels/battle/battle-dialogue', () => ({
         <div data-testid="dialogue">{turns.length}</div>
     ),
 }));
+
+// The effects layer needs WebGL, which the test browser does not have.
+const fx = vi.hoisted(() => ({ createBattleFx: vi.fn(async () => null) }));
+vi.mock('@components/game/battle-stage/fx', () => fx);
 
 import BattleOverlay, {
     type BattleOverlayProps,
@@ -20,6 +24,29 @@ const fighter = {
     id: '1', chain: 'evm', name: 'Hero', dna: 12345n, level: 8, rarity: 3,
     winCount: 4, lossCount: 1, readyAt: 0, speciesId: 2,
 } as Pet;
+
+/** Your fighter's first strike: 37 damage to the rival. */
+const strike = () => ({
+    id: 1,
+    victim: 'enemy' as const,
+    damage: '37',
+    crit: false,
+    magic: false,
+    label: null,
+    entry: {
+        round: 1,
+        attacker: 1 as const,
+        isMagic: false,
+        crit: false,
+        damage: 37n,
+        heal: 0n,
+        elementMult: 100,
+        furyTriggered: false,
+        rebirthTriggered: false,
+        hp1After: 100n,
+        hp2After: 63n,
+    },
+});
 
 const baseProps = (over: Partial<BattleOverlayProps> = {}): BattleOverlayProps => ({
     open: true,
@@ -155,23 +182,14 @@ describe('BattleOverlay', () => {
         expect(screen.getByText(/first blow hasn.t landed yet/)).toBeInTheDocument();
     });
 
-    it('keeps the decorative attack flashes off until the battle log has a strike', () => {
-        const { container, rerender } = render(
-            <BattleOverlay {...baseProps({ showResult: false, liveLog: [] })} />,
-        );
-        expect(container.querySelector('.sceneHitIn')).not.toHaveClass('isActive');
-        expect(container.querySelector('.sceneHitOut')).not.toHaveClass('isActive');
+    it('loads the effects layer only once the first strike plays', async () => {
+        fx.createBattleFx.mockClear();
+        const { rerender } = render(<BattleOverlay {...baseProps({ showResult: false, liveLog: [] })} />);
+        await act(async () => {});
+        expect(fx.createBattleFx).not.toHaveBeenCalled();
 
-        rerender(
-            <BattleOverlay
-                {...baseProps({
-                    showResult: false,
-                    liveLog: [{ text: 'Round 1 — Hero strikes Villain for 10 dmg', isFighter: true }],
-                })}
-            />,
-        );
-        expect(container.querySelector('.sceneHitIn')).toHaveClass('isActive');
-        expect(container.querySelector('.sceneHitOut')).toHaveClass('isActive');
+        rerender(<BattleOverlay {...baseProps({ showResult: false, liveStrike: strike() })} />);
+        await vi.waitFor(() => expect(fx.createBattleFx).toHaveBeenCalledOnce());
     });
 
     it('shows each fighter\'s DNA-derived combat stats in the top HP bar', () => {
@@ -212,5 +230,20 @@ describe('BattleOverlay', () => {
             />,
         );
         expect(screen.getByText('Round 1 — Villain strikes Hero for 8 dmg')).toBeInTheDocument();
+    });
+
+    it("pops a strike's damage when the blow lands, not as the attacker sets off", () => {
+        vi.useFakeTimers();
+        try {
+            render(<BattleOverlay {...baseProps({ showResult: false, liveStrike: strike() })} />);
+            expect(screen.queryByText('37')).toBeNull();
+
+            act(() => {
+                vi.advanceTimersByTime(260);
+            });
+            expect(screen.getByText('37')).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

@@ -22,9 +22,9 @@ import PetArt from '@components/pet/pet-art';
 import LedgerStone, { type LedgerRecord } from '@components/game/ledger-stone';
 import PulseMoment from '@components/game/pulse-moment';
 import ResultStamp from '@components/game/result-stamp';
-import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
-import Icon, { BattleIcon, BrainIcon, BurstIcon, ChatIcon, CrystalBallIcon, HomeIcon, LightningIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
+import Icon, { BattleIcon, BrainIcon, ChatIcon, CrystalBallIcon, HomeIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
 import { SKILL_ICONS } from '@constants/skillIcons';
+import BattleArena, { type ArenaStrike } from './battle-arena';
 
 export type BattleOverlayProps = {
     open: boolean;
@@ -75,8 +75,9 @@ export type BattleOverlayProps = {
     onWatchReplay: () => void;
     /** Waiting on the committed drand round: the Pulse takes the centre of the arena. */
     awaitingPulse?: boolean;
-    /** The strike playing now, popped over whichever pet took it. Same fallback rule as liveLog. */
-    liveStrike?: (StrikeCue & { victim: 'fighter' | 'enemy' }) | null;
+    /** The strike playing now, staged in the arena and popped over whichever pet took it. Same
+     *  fallback rule as liveLog. */
+    liveStrike?: ArenaStrike | null;
     /** The verified receipt's checks, shown as the Ledger Stone on the result screen. */
     ledger?: LedgerRecord | null;
 };
@@ -271,10 +272,6 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
     const enemyAvatar = opponent ? <PetArt pet={opponent} /> : <Icon as={UnknownIcon} glow="none" noGap />;
     const fighterAttrs = fighter ? extract(fighter.dna, fighter.rarity, fighter.level) : null;
     const enemyAttrs = opponent ? extract(opponent.dna, opponent.rarity, opponent.level) : null;
-    // The decorative attack flashes are ambient filler for "a fight is happening" — they
-    // shouldn't loop during the taunts/awaiting-randomness lead-up, only once the battle
-    // log has an actual strike to react to.
-    const battleStarted = Boolean(liveLog && liveLog.length > 0);
 
     // ── Fighting scene (taunts / battle underway) ──────────────────────────────
     if (!showResult) {
@@ -297,39 +294,20 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                                 <FighterPlate side="isEnemy" name={opponentName} hp={enemyHp} pet={opponent} attrs={enemyAttrs} />
                             </div>
 
-                            <div className={styles.sceneArena}>
-                                <div className={styles.sceneFighter}>
-                                    <span
-                                        className={clsx(styles.sceneHit, styles.sceneHitIn, battleStarted && styles.isActive)}
-                                        aria-hidden
-                                    >
-                                        <Icon as={LightningIcon} tone="amber" glow="none" noGap />
-                                    </span>
-                                    <span className={clsx(styles.sceneAvatar, styles.isFighter)} aria-hidden>
-                                        {fighterAvatar}
-                                    </span>
-                                    {liveStrike?.victim === 'fighter' && <StrikePop key={liveStrike.id} cue={liveStrike} />}
-                                    <span className={clsx(styles.sceneLabel, styles.isFighter)}>{fighterName}</span>
-                                </div>
-                                {awaitingPulse ? (
-                                    <PulseMoment />
-                                ) : (
-                                    <img className={styles.sceneClash} src={vsClashImage} alt="" aria-hidden />
-                                )}
-                                <div className={styles.sceneFighter}>
-                                    <span
-                                        className={clsx(styles.sceneHit, styles.sceneHitOut, battleStarted && styles.isActive)}
-                                        aria-hidden
-                                    >
-                                        <Icon as={BurstIcon} tone="amber" glow="none" noGap />
-                                    </span>
-                                    <span className={clsx(styles.sceneAvatar, styles.isEnemy)} aria-hidden>
-                                        {enemyAvatar}
-                                    </span>
-                                    {liveStrike?.victim === 'enemy' && <StrikePop key={liveStrike.id} cue={liveStrike} />}
-                                    <span className={clsx(styles.sceneLabel, styles.isEnemy)}>{opponentName}</span>
-                                </div>
-                            </div>
+                            <BattleArena
+                                fighterAvatar={fighterAvatar}
+                                enemyAvatar={enemyAvatar}
+                                fighterName={fighterName}
+                                opponentName={opponentName}
+                                strike={liveStrike}
+                                center={
+                                    awaitingPulse ? (
+                                        <PulseMoment />
+                                    ) : (
+                                        <img className={styles.sceneClash} src={vsClashImage} alt="" aria-hidden />
+                                    )
+                                }
+                            />
 
                             {liveFlourish ? <p className={styles.sceneFlourish}>{liveFlourish}</p> : null}
                             {preResultStatus ? (

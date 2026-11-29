@@ -230,4 +230,20 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   1366 by 657, 1024 by 768 and 390 by 740.
 - Phase 6 left for later: the battle and team-plan signatures still say "confirm in your
   wallet" in words, and could take the scroll.
-- Next: phase 7, the battle show.
+- Phase 7, battle show: the duel in progress. Each strike from the combat log is staged by
+  `choreograph` (`game/battle-stage/choreography.ts`), a pure function of the log entry, so a
+  replay plays the same show and the show never claims more than the log says. The attacker
+  winds up and lunges, the frame holds on a critical hit (90 ms) and longer on Rebirth, the
+  victim flashes and recoils, and the camera pushes toward the victim on every blow and
+  shakes on a hard one. The damage number and its sound now land on the impact rather than as
+  the attacker sets off, and the old looping decorative flashes are gone. The pets stay in the
+  page, moved by the browser's own animation API, so their art never has to become a WebGL
+  texture (which the image service's cross-origin rules could refuse). PixiJS draws what flies
+  off them on a canvas over the arena: sparks and shards with a shockwave, a spell's second
+  ring, heal motes, Fury's flare and Rebirth's golden pillar. It loads when the first strike
+  plays, about 126 kB gzipped with its WebGL renderer, and none of it reaches the main bundle;
+  its ticker stops whenever nothing is in flight. Without WebGL the fight plays without
+  effects, and under reduced motion nothing moves and the numbers pop at once. Measured on a
+  desktop over six seconds of strikes: 60 frames a second, worst frame 17 ms. Not yet measured
+  on a mid-range phone, which the plan asks for.
+- Next in phase 7: the team battle's scene, and replays from the Ledger.

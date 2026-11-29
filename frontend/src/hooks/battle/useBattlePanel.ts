@@ -529,6 +529,7 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
                       crit: lastStrike.crit,
                       magic: lastStrike.isMagic,
                       label: strikeLabel(lastStrike),
+                      entry: lastStrike,
                   }
                 : null,
         [lastStrike, strikeCount],

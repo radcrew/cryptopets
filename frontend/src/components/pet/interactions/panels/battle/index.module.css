@@ -968,8 +968,10 @@
     animation: cp-vs-pulse 2.4s ease-in-out infinite;
 }
 
-/* Arena */
+/* Arena: the camera. Each strike pushes it toward the victim, and a hard one shakes it
+   (battle-arena.tsx); the effects canvas sits over it, so the sparks move with the camera. */
 .sceneArena {
+    position: relative;
     flex: 1;
     min-height: 0;
     display: flex;
@@ -989,25 +991,22 @@
     gap: 12px;
 }
 
-/* Decorative attack flashes (ambient — the real battle resolves atomically).
-   Stay off (opacity 0, no animation) until the battle log actually has a strike
-   to react to (.isActive) — they shouldn't loop during taunts/awaiting-randomness. */
-.sceneHit {
+/* What a strike moves: the pet's wind-up, lunge and recoil play on this wrapper, so they
+   add to the avatar's own idle float rather than replacing it. */
+.sceneActor {
+    display: inline-block;
+}
+
+/* The PixiJS effects layer (game/battle-stage/fx.ts): over the pets, never in the way. */
+.sceneFx {
     position: absolute;
-    top: 24px;
-    left: 50%;
-    font-size: 40px;
+    inset: 0;
+    z-index: 3;
     pointer-events: none;
-    opacity: 0;
-    z-index: 2;
 }
 
-.sceneHitIn.isActive {
-    animation: cp-attack-left 1.6s ease-in-out 0.4s infinite;
-}
-
-.sceneHitOut.isActive {
-    animation: cp-attack-right 1.6s ease-in-out 1.2s infinite;
+.sceneFx canvas {
+    display: block;
 }
 
 /* Clamped rather than fixed: the arena puts two of these plus the 110px clash
@@ -1412,34 +1411,6 @@
         filter: drop-shadow(0 0 42px #ff7bcb);
     }
 }
-@keyframes cp-attack-left {
-    0% {
-        opacity: 0;
-        transform: translateX(-24px) scale(0.6);
-    }
-    40% {
-        opacity: 1;
-        transform: translateX(8px) scale(1.4);
-    }
-    100% {
-        opacity: 0;
-        transform: translateX(70px) scale(0.3);
-    }
-}
-@keyframes cp-attack-right {
-    0% {
-        opacity: 0;
-        transform: translateX(24px) scale(0.6);
-    }
-    40% {
-        opacity: 1;
-        transform: translateX(-8px) scale(1.4);
-    }
-    100% {
-        opacity: 0;
-        transform: translateX(-70px) scale(0.3);
-    }
-}
 @keyframes cp-victory-burst {
     0% {
         opacity: 0;
@@ -1480,7 +1451,6 @@
     .scene,
     .sceneAvatar,
     .sceneClash,
-    .sceneHit,
     .sceneResult,
     .sceneResult.isPending .sceneArt svg,
     .cheer,
