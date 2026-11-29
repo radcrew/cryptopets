@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import clsx from 'clsx';
 import { useLocation } from 'react-router-dom';
 
@@ -8,6 +8,7 @@ import Hud from '@components/layout/hud';
 import SceneBackdrop, { sceneFor } from '@components/layout/scene-backdrop';
 import NetworkGate from '@components/wallet/network-gate';
 import { PartyProvider } from '@contexts/party';
+import { useSound } from '@contexts/sound';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { transitionNameForPath } from '@constants/places';
 import styles from './index.module.css';
@@ -27,11 +28,19 @@ type AppShellProps = {
 const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const { pathname } = useLocation();
     const home = pathname === DASHBOARD_HOME;
+    const scene = sceneFor(pathname);
+
+    // The place's ambient sound follows the place on screen.
+    const { setPlace } = useSound();
+    useEffect(() => {
+        setPlace(scene);
+        return () => setPlace(null);
+    }, [scene, setPlace]);
 
     return (
         <PartyProvider>
             <div className={styles.shell}>
-                <SceneBackdrop scene={sceneFor(pathname)} dim={!home} />
+                <SceneBackdrop scene={scene} dim={!home} />
                 <Ambient />
                 {/* `data-page` tells a move between places that the new page is showing, and the
                     transition name lets a page grow out of its building on the Shore

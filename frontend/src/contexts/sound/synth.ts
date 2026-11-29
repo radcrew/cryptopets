@@ -86,10 +86,14 @@ const SOUNDS: Record<SoundName, Note[]> = {
     ],
 };
 
-export type Synth = { play: (name: SoundName) => void };
+export type Synth = {
+    play: (name: SoundName) => void;
+    /** The audio already started, if any: the ambience plays into it but never starts it. */
+    context?: () => Audio | null;
+};
 
 type AudioContextCtor = typeof AudioContext;
-type Audio = { ctx: AudioContext; out: GainNode };
+export type Audio = { ctx: AudioContext; out: GainNode };
 
 const playTone = ({ ctx, out }: Audio, n: Tone) => {
     const t = ctx.currentTime + (n.delay ?? 0);
@@ -160,5 +164,6 @@ export const createSynth = (): Synth => {
                 else playTone(a, n);
             }
         },
+        context: () => audio,
     };
 };

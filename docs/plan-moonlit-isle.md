@@ -261,4 +261,17 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   the left in a duel even when it defended (the log is turned around), and a defended team
   battle is told from the defenders' side ("Your team won" or "fell"). Closing a replay
   returns to its stone. Checked on a real team battle from this wallet's Ledger.
-- Next: phase 8, sound and polish.
+- Phase 8, sound and polish: in progress. Done: every place has its own ambient sound,
+  synthesised like the effects so the app still ships no audio files (`contexts/sound/ambience.ts`).
+  The Shore has the sea's slow swells; the arena a brazier's low roar and crackle; the nest a
+  breeze and crickets; the Hall still air and drips echoing off the stone; the market the
+  harbour and a far bell. Each is a few filtered noise beds with slow swells plus small events at
+  random intervals, so nothing loops audibly, and moving between places crossfades one into the
+  next. It follows the place the app shell is showing, waits for the first tap (browsers start
+  no audio before one), stops with the sound switch, and fades out while the tab is hidden.
+  Rendered offline and measured, every bed sits well under the effects: an average level of 0.006
+  to 0.018 against a tap's peak of 0.058, with crackles, chirps and drips peaking at 0.03 to 0.1.
+  The cues that land (a blow, a crit, a level, a win, a hatch) also buzz a phone that can, through
+  `navigator.vibrate` (`haptics.ts`), following the same switch; a tap does not, and iPhones and
+  desktops have no vibration, so nothing happens there.
+- Next in phase 8: the performance pass, and the bundle size against the start of the plan.
