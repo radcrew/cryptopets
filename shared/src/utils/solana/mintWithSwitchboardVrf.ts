@@ -1,6 +1,5 @@
 import type { AnchorProvider, Program , Idl } from '@coral-xyz/anchor';
 import { Keypair, PublicKey, SystemProgram } from '@solana/web3.js';
-import * as sb from '@switchboard-xyz/on-demand';
 import {
     feeVaultPda,
     globalStatePda,
@@ -16,6 +15,7 @@ import {
 } from './switchboardVrfTx';
 import { MPL_CORE_PROGRAM_ID } from './constants';
 import { sleep } from '../common';
+import { loadSwitchboard } from './switchboard';
 
 // `program.methods.<name>!(...)` below: `program: Program<Idl>` (untyped generic IDL, not
 // a generated `Program<Cryptopets>`) makes `.methods` an index signature, so consumers with
@@ -41,6 +41,7 @@ export type MintWithVrfArgs = {
 
 /** Completes a mint whose commit phase succeeded but settle was never submitted. */
 const trySettlePendingMint = async (args: MintWithVrfArgs): Promise<string | null> => {
+    const sb = await loadSwitchboard();
     const { program, provider, programId, owner } = args;
     const connection = provider.connection;
     const [mintRequestKey] = mintRequestPda(programId, owner);
@@ -101,6 +102,7 @@ const trySettlePendingMint = async (args: MintWithVrfArgs): Promise<string | nul
 export const mintWithSwitchboardVrf = async (args: MintWithVrfArgs): Promise<string> => {
     const resumed = await trySettlePendingMint(args);
     if (resumed) return resumed;
+    const sb = await loadSwitchboard();
 
     const { program, provider, programId, owner, name } = args;
     const connection = provider.connection;

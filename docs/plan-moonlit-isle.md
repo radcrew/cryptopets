@@ -83,8 +83,10 @@ as state.
   which React Native also consumes. Each phase records the bundle size it adds.
 - **Motion's light path.** `AppProviders` loads Motion through `LazyMotion` with the
   `domAnimation` features in `strict` mode, so components use `m.div` and friends, and the
-  full `motion.div` throws. Measured: the full component adds 47.6 kB of gzipped JavaScript,
-  the light path 2.8 kB. Drag and layout animation (the tactics board in phase 6) need the
+  full `motion.div` throws. The full component would add 47.6 kB of gzipped JavaScript. The
+  `domAnimation` features themselves are about 22 kB gzipped (an earlier note here put the
+  light path at 2.8 kB, which left them out), and since phase 8 they load just after the app
+  starts (`motion-features.ts`) rather than in the first download. Drag and layout animation (the tactics board in phase 6) need the
   larger `domMax` features, loaded only where they are used.
 
 ## Progression
@@ -261,7 +263,7 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   the left in a duel even when it defended (the log is turned around), and a defended team
   battle is told from the defenders' side ("Your team won" or "fell"). Closing a replay
   returns to its stone. Checked on a real team battle from this wallet's Ledger.
-- Phase 8, sound and polish: in progress. Done: every place has its own ambient sound,
+- Phase 8, sound and polish: done, except the frame-rate check on a phone. Every place has its own ambient sound,
   synthesised like the effects so the app still ships no audio files (`contexts/sound/ambience.ts`).
   The Shore has the sea's slow swells; the arena a brazier's low roar and crackle; the nest a
   breeze and crickets; the Hall still air and drips echoing off the stone; the market the
@@ -274,4 +276,25 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   The cues that land (a blow, a crit, a level, a win, a hatch) also buzz a phone that can, through
   `navigator.vibrate` (`haptics.ts`), following the same switch; a tap does not, and iPhones and
   desktops have no vibration, so nothing happens there.
-- Next in phase 8: the performance pass, and the bundle size against the start of the plan.
+  The performance pass measured the first download (the entry script and stylesheet every
+  visit fetches) against a build of the commit the plan started from, 7466004c. At the start it
+  was 2,077 kB gzipped; this branch had added 63 kB to it, almost all of it Motion's animation
+  features (about 22 kB, loaded synchronously) and the Game Icons the HUD and dock use. Two
+  changes then took it to 1,774 kB, 303 kB (15%) below where the plan started: Motion's features
+  load just after the app starts, and Switchboard On-Demand, which the Solana breed and mint
+  flows imported at the top of the file, loads when one of those flows runs
+  (`shared/src/utils/solana/switchboard.ts`). Switchboard brought its common library and two
+  YAML parsers into every page's first download, about a megabyte before compression, for flows
+  most visits never run; it is now a 238 kB chunk of its own. Everything this branch added
+  elsewhere loads only where it is used: PixiJS with a fight (about 126 kB), Motion's drag
+  features with a tactics table (16 kB), and the scene art with its place (images went from 387
+  kB to 552 kB in all). At runtime the Shore holds 60 frames a second on a desktop with no long
+  tasks; its 239 running animations are opacity and transform, which the compositor runs
+  without layout. Not measured on a phone.
+
+  What still dominates the first download predates the plan: the wallet SDKs (Dynamic, MetaMask,
+  Coinbase, WalletConnect), viem and Solana's web3.js and Anchor, all loaded at start-up because
+  their providers wrap the whole app. Loading them only once a player connects a wallet would be
+  the next large saving, and a change to how the app starts rather than to its look.
+- Phase 8 left for later: the frame-rate check on a mid-range phone, which phases 7 and 8 both
+  ask for and this environment cannot run.
