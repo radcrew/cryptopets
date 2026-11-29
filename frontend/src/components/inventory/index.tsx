@@ -31,6 +31,8 @@ import ItemDetailModal from './item-detail-modal';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
 import { usePageFit } from '@hooks/usePageFit';
+import { useErrorAlert } from '@hooks/useErrorAlert';
+import { friendlyError } from '@components/ui/toast/friendly-error';
 import styles from './index.module.css';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
@@ -244,7 +246,11 @@ const Inventory: React.FC = () => {
     const slotsRef = useRef<HTMLDivElement>(null);
     const paged = usePageFit(slotsRef, pouch?.cells ?? []);
 
-    const failure = (error ?? spendError ?? claimError) as Error | null;
+    // A bag that would not load says so in place; using or claiming an item that failed raises an
+    // alert, over whatever is open.
+    const failure = error as Error | null;
+    useErrorAlert(spendError, 'use-item');
+    useErrorAlert(claimError, 'claim-items');
 
     /**
      * The compact action in a slot's bottom-right corner.
@@ -390,7 +396,7 @@ const Inventory: React.FC = () => {
                     <>
                     {failure ? (
                         <p className={styles.error} role="alert">
-                            {failure.message}
+                            {friendlyError(failure, 'Your bag could not be opened. Try again in a moment.').message}
                         </p>
                     ) : null}
 
@@ -555,7 +561,6 @@ const Inventory: React.FC = () => {
                     item={selected.item}
                     quantity={selected.quantity}
                     action={actionFor(selected)}
-                    error={spendError as Error | null}
                 />
             ) : null}
 

@@ -279,12 +279,6 @@
     color: #d6d8ea;
 }
 
-.error {
-    margin: 0;
-    color: rgb(251 113 133);
-    font-size: 0.85rem;
-}
-
 /* Delegated battle signing, its own card below the consent controls, because the two
    grants are easy to confuse: consent lets others challenge you, a session lets you start
    battles without a prompt each time. */

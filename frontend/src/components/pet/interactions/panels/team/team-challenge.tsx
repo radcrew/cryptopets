@@ -5,6 +5,7 @@ import { AuthActionButton } from '@components/common';
 import PetArt from '@components/pet/pet-art';
 import InfoTooltip from '@components/ui/info-tooltip';
 import { useTeamBattlePanel } from '@hooks/team/useTeamBattlePanel';
+import { useErrorAlert } from '@hooks/useErrorAlert';
 import {
     shortAddress,
     SQUAD_SIZE,
@@ -53,6 +54,8 @@ const PHONE_SIDES = [
  */
 const TeamChallenge: React.FC = () => {
     const panel = useTeamBattlePanel();
+    // A running battle reports its own failure on the battle scene; anything else is an alert.
+    useErrorAlert(panel.inBattle ? null : panel.error, 'team-challenge');
     const { activeKind } = useChainCapabilities();
     const { moving, inFlight } = panel;
 
@@ -333,7 +336,6 @@ const TeamChallenge: React.FC = () => {
                     />
                 </div>
 
-                {panel.error && !panel.inBattle && <p className={styles.error}>{panel.error.message}</p>}
 
             </div>
 

@@ -10,6 +10,8 @@ import {
     useDefenseAuthorizations,
     usePetList,
 } from '@shared/core';
+import { useDragScroll } from '@hooks/useDragScroll';
+import { useErrorAlert } from '@hooks/useErrorAlert';
 import { useNotifyError } from '@hooks/useNotifyError';
 import SealedScroll, { type SealState } from '@components/game/sealed-scroll';
 import Icon, { CheckIcon, KeyIcon, ShieldIcon } from '@components/ui/icon';
@@ -49,8 +51,11 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
     // what the wallet has authorized, and the two grants are easier to tell apart side by
     // side than scattered across the app.
     const session = useBattleSession();
+    useErrorAlert(error, 'defense');
+    useErrorAlert(session.error, 'battle-session');
 
     const [allPets, setAllPets] = useState(true);
+    const guardsRef = useDragScroll<HTMLUListElement>();
     const [selected, setSelected] = useState<string[]>([]);
     const [success, setSuccess] = useState<string | null>(null);
     // The scroll's seal. It drips while the wallet asks, and stays pressed only for the terms
@@ -160,7 +165,7 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                 </div>
 
                 {!allPets && (
-                    <ul className={styles.guards} aria-label="Pets that can be challenged">
+                    <ul ref={guardsRef} className={styles.guards} aria-label="Pets that can be challenged">
                         {pets.map((pet) => {
                             const on = selected.includes(pet.id);
                             return (
@@ -235,7 +240,6 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                     </NeonButton>
                 </div>
 
-                {error && <p className={styles.error}>{error.message}</p>}
 
                 {/* Delegated battle signing (§D). Separate from consent above, and the two
                     are easy to confuse: that one lets *others* challenge you, this one
@@ -270,7 +274,6 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                         </NeonButton>
                     </div>
                 )}
-                {session.error && <p className={styles.error}>{session.error.message}</p>}
             </div>
 
             {success && (

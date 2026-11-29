@@ -20,6 +20,8 @@ import {
     usePetList,
     useWinEstimate,
     type BattlePersonas,
+    type OpponentPet,
+    type Pet,
     type TxLifecycle,
     type BattleResolvedResult,
     type SimOutcome,
@@ -222,6 +224,15 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     );
     const fighterLevel = selectedFighter?.level ?? null;
 
+    // The two pets as they stood when the battle began. The live lists move under a running
+    // battle: the rival leaves the opponent list once it is fighting or resting, and the fighter
+    // leaves the ready list once its cooldown starts. Any refetch (a wallet prompt taking the
+    // window's focus is enough) would otherwise blank a portrait and a name mid-fight, or fail
+    // the held start's own check. The setup screen keeps reading the live lists.
+    const [matchup, setMatchup] = useState<{ fighter: Pet; opponent: OpponentPet } | null>(null);
+    const fighterInPlay = matchup?.fighter ?? selectedFighter;
+    const opponentInPlay = matchup?.opponent ?? opponent;
+
     const sortedOpponents = useMemo(
         () => sortOpponentsByMatch(opponents, fighterLevel),
         [opponents, fighterLevel],
@@ -233,8 +244,8 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     const dialogue = useResultDialogue({
         activeChainKind,
         settledBattleId,
-        selectedFighter,
-        opponent,
+        selectedFighter: fighterInPlay,
+        opponent: opponentInPlay,
         personasRef: battlePersonasRef,
         battleOutcome: outcome.battleOutcome,
         showResult,
@@ -259,7 +270,7 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     const hashHint = formatTxHashHint(battle.hash ?? settledBattleId ?? undefined);
 
     const startBattle = useCallback(() => {
-        if (!selectedPet1 || !opponent) {
+        if (!selectedPet1 || !opponentInPlay) {
             setValidationError(VALIDATION_MESSAGE);
             return false;
         }
@@ -267,11 +278,11 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         setValidationError(null);
         void battle.mutate({
             petId1: selectedPet1,
-            petId2: opponent.id,
-            defenderOwner: opponent.owner,
+            petId2: opponentInPlay.id,
+            defenderOwner: opponentInPlay.owner,
         });
         return true;
-    }, [battle, opponent, selectedPet1]);
+    }, [battle, opponentInPlay, selectedPet1]);
 
     // Start Battle: generate AI pre-fight taunts, then hold the wallet prompt until
     // they finish playing (handleTauntsComplete / the empty-taunts fallback effect
@@ -294,6 +305,7 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
             return;
         }
         setValidationError(null);
+        setMatchup({ fighter: selectedFighter, opponent });
 
         // Mint the shareable room URL first — the Start Battle button shows a
         // loading state (roomLoading, from useCreateBattleRoom) until this
@@ -367,6 +379,7 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         outcome.resetOutcome();
         setSelectedPet1('');
         setSelectedOpponent('');
+        setMatchup(null);
         navigate(DASHBOARD_HOME);
     };
 
@@ -500,8 +513,8 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         showResult;
     const randomMatchDisabled = !canRandomMatch || battle.isPending || showResult;
 
-    const fighterDisplayName = selectedFighter?.name ?? 'Your pet';
-    const opponentDisplayName = opponent?.name ?? 'Opponent';
+    const fighterDisplayName = fighterInPlay?.name ?? 'Your pet';
+    const opponentDisplayName = opponentInPlay?.name ?? 'Opponent';
     // Mechanical (round-by-round) log for the bottom log panel — null (not just empty)
     // when there's no live-replay feature this deployment (Solana, or an EVM deployment
     // with no GameConfig wired up), same fallback rule as liveHp1Percent/liveHp2Percent below.
@@ -555,8 +568,8 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         open: overlayOpen,
         showResult,
         battleOutcome: outcome.battleOutcome,
-        fighter: selectedFighter,
-        opponent,
+        fighter: fighterInPlay,
+        opponent: opponentInPlay,
         resultTurns: dialogue.resultTurns,
         dialogueLoading: dialogue.dialogueLoading,
         resultAttackerName: dialogue.attackerName,

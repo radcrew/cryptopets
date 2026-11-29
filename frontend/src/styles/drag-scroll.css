@@ -1,0 +1,25 @@
+/* =============================================================================
+   Lists a mouse can scroll by holding and dragging (hooks/useDragScroll.ts). The list's own
+   background shows a grab hand; its pets keep their pointer, since a click still chooses one.
+   While a drag or its glide runs, the hand closes over everything and scroll snapping is held
+   off, so the list follows the pointer rather than jumping between snap points.
+   ============================================================================= */
+
+:where([data-drag-scroll]) {
+    cursor: grab;
+}
+
+[data-drag-scroll][data-dragging='true'] {
+    scroll-snap-type: none;
+    user-select: none;
+}
+
+[data-drag-scroll][data-dragging='true'],
+[data-drag-scroll][data-dragging='true'] * {
+    cursor: grabbing;
+}
+
+/* A pet's picture is part of the list, not something to drag out of it. */
+:where([data-drag-scroll]) img {
+    -webkit-user-drag: none;
+}

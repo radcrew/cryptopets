@@ -14,6 +14,7 @@ import SessionGate from '@components/common/session-gate';
 import PetArt from '@components/pet/pet-art';
 import Icon, { PersonIcon, TrophyIcon } from '@components/ui/icon';
 import TabSwitch from '@components/ui/tab-switch';
+import { friendlyError } from '@components/ui/toast/friendly-error';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
 import SeasonLeagues from './season-leagues';
@@ -415,7 +416,9 @@ const Leaderboard: React.FC = () => {
                     <>
                         <div ref={boardRef} className={styles.boardArea}>
                             {active.error ? (
-                                <p className={styles.error}>{active.error.message}</p>
+                                <p className={styles.error}>
+                                    {friendlyError(active.error, 'The board could not be read. Try again in a moment.').message}
+                                </p>
                             ) : active.isLoading ? (
                                 <div className="loading-container">
                                     <div className="loading-spinner" />

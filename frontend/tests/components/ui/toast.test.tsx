@@ -31,14 +31,21 @@ describe('ToastProvider / useToast', () => {
         spy.mockRestore();
     });
 
-    it('shows an error toast with the right role and tone class', async () => {
+    it('raises an error as an alert, with its tone and a title', async () => {
         renderWithProvider();
 
         await userEvent.click(screen.getByText('error'));
 
-        const toast = screen.getByRole('status');
+        const toast = screen.getByRole('alert');
         expect(toast).toHaveClass('toast', 'error');
+        expect(toast).toHaveTextContent('Something went wrong');
         expect(toast).toHaveTextContent('err msg');
+    });
+
+    it('announces news politely, as a status', async () => {
+        renderWithProvider();
+        await userEvent.click(screen.getByText('success'));
+        expect(screen.getByRole('status')).toHaveTextContent('ok msg');
     });
 
     it('renders info and success tones', async () => {
@@ -73,16 +80,42 @@ describe('ToastProvider / useToast', () => {
         beforeEach(() => vi.useFakeTimers());
         afterEach(() => vi.useRealTimers());
 
-        it('removes a toast after the auto-dismiss timeout', () => {
+        it('fades news after five seconds and an error after eight', () => {
             renderWithProvider();
 
+            fireEvent.click(screen.getByText('success'));
             fireEvent.click(screen.getByText('error'));
-            expect(screen.getByText('err msg')).toBeInTheDocument();
-
             act(() => {
                 vi.advanceTimersByTime(5200);
             });
+            expect(screen.queryByText('ok msg')).not.toBeInTheDocument();
+            expect(screen.getByText('err msg')).toBeInTheDocument();
 
+            act(() => {
+                vi.advanceTimersByTime(2800);
+            });
+            expect(screen.queryByText('err msg')).not.toBeInTheDocument();
+        });
+
+        it('holds an alert while the pointer rests on it', () => {
+            renderWithProvider();
+            fireEvent.click(screen.getByText('error'));
+            const alert = screen.getByRole('alert');
+
+            act(() => {
+                vi.advanceTimersByTime(3000);
+            });
+            fireEvent.mouseEnter(alert);
+            act(() => {
+                vi.advanceTimersByTime(20000);
+            });
+            expect(screen.getByText('err msg')).toBeInTheDocument();
+
+            // Let go, and what was left of its eight seconds burns down.
+            fireEvent.mouseLeave(alert);
+            act(() => {
+                vi.advanceTimersByTime(5000);
+            });
             expect(screen.queryByText('err msg')).not.toBeInTheDocument();
         });
     });

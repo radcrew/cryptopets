@@ -16,6 +16,8 @@ import {
     usePetList,
 } from '@shared/core';
 
+import { useErrorAlert } from '@hooks/useErrorAlert';
+
 import { type ArtPet, teamPetArt } from './art';
 import { tacticShort } from './tactics';
 import { ZoneGrid } from './team-board';
@@ -50,6 +52,7 @@ const TeamPlan: React.FC = () => {
     const { isAuthenticated } = useAuth();
     const petsLoading = isLoading && pets.length === 0;
     const { plan, save, revoke, isPending, error } = useDefensePlan();
+    useErrorAlert(error, 'defense-plan');
     const [roster, setRoster] = useState<PlanRosterEntry[]>([]);
     const [selected, setSelected] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(null);
@@ -220,7 +223,6 @@ const TeamPlan: React.FC = () => {
                 {!petsLoading && pets.length < SQUAD_SIZE && (
                     <p className={styles.muted}>A team needs three pets.</p>
                 )}
-                {error && <p className={styles.error}>{error.message}</p>}
                 {message && <p role="status">{message}</p>}
             </div>
             <div className={styles.planSide}>

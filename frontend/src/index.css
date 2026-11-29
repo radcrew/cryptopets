@@ -2,6 +2,7 @@
 @import './styles/animations.css';
 @import './styles/messages.css';
 @import './styles/rarity.css';
+@import './styles/drag-scroll.css';
 
 :root {
     font-family: var(--cp-content-font);

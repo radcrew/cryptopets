@@ -105,15 +105,6 @@
     color: rgb(195 210 255 / 88%);
 }
 
-.error {
-    margin: 0;
-    padding: 9px 12px;
-    border: 1px solid rgb(255 110 196 / 40%);
-    border-radius: 12px;
-    background: rgb(255 110 196 / 10%);
-    color: #ff9bd6;
-    font-size: 0.84rem;
-}
 
 .actions {
     display: flex;

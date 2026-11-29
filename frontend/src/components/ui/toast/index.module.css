@@ -1,4 +1,6 @@
-/* CSS Module — class names are local; reference via `import styles from './index.module.css'`. */
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   The game's alerts: stone tablets with a brass rim, a medallion in the tone's colour, a title
+   and the message, and a fuse along the foot burning down to when the alert fades. */
 /* Centred under the HUD rather than in its corner, where the wallet keys are. */
 .viewport {
     position: fixed;
@@ -10,52 +12,100 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    width: min(360px, calc(100vw - 32px));
+    width: min(380px, calc(100vw - 32px));
     pointer-events: none;
 }
 
 .toast {
-    --ring: 125 214 255;
+    --tone: var(--isle-moon);
 
+    position: relative;
     pointer-events: auto;
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: start;
-    gap: 10px;
+    gap: 12px;
     width: 100%;
     box-sizing: border-box;
-    padding: 12px 12px 12px 14px;
-    border: 0;
-    border-radius: 18px;
-    background: linear-gradient(170deg, #171d48, #0a0d24 72%);
-    box-shadow: 0 0 0 1px color-mix(in srgb, rgb(var(--ring) / 65%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 0 26px -6px rgb(var(--ring) / 70%), 0 12px 28px rgb(0 0 0 / 45%);
+    padding: 12px 12px 15px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: linear-gradient(170deg, var(--isle-stone), var(--isle-stone-lo) 80%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--isle-brass) 55%, transparent),
+        inset 0 1px 0 rgb(255 255 255 / 10%), 0 0 26px -8px var(--tone), 0 14px 30px rgb(0 0 0 / 50%);
     animation: toast-enter 0.45s var(--cp-ease-spring);
+}
 
-    &.error {
-        --ring: 255 110 196;
+/* Ember for what went wrong, moonlight for news, moss for what went well. */
+.error {
+    --tone: var(--isle-ember);
+}
+
+.info {
+    --tone: var(--isle-moon);
+}
+
+.success {
+    --tone: var(--isle-moss-glow);
+}
+
+.medallion {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 75%, #fff), color-mix(in srgb, var(--tone) 65%, #000) 78%);
+    box-shadow: inset 0 0 0 2px var(--isle-brass), 0 0 14px -2px var(--tone);
+    color: #fff;
+    font-size: 17px;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding-top: 1px;
+}
+
+.title {
+    font: 400 14px var(--cp-display-font);
+    letter-spacing: 0.03em;
+    color: var(--isle-parchment);
+}
+
+.message {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #e6e2f5;
+    overflow-wrap: anywhere;
+}
+
+/* Burns down over the alert's life; held while the pointer rests on the alert, as its timer is. */
+.fuse {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 5px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--tone);
+    box-shadow: 0 0 6px var(--tone);
+    opacity: 0.85;
+    transform-origin: left;
+    animation: fuse var(--life, 5s) linear forwards;
+}
+
+.toast:hover .fuse {
+    animation-play-state: paused;
+}
+
+@keyframes fuse {
+    to {
+        transform: scaleX(0);
     }
-
-    &.info {
-        --ring: 125 214 255;
-    }
-
-    &.success {
-        --ring: 0 255 157;
-    }
-
-    .icon {
-        display: inline-flex;
-        margin-top: 1px;
-    }
-
-    .message {
-        margin: 0;
-        font-size: 13px;
-        line-height: 1.45;
-        font-weight: 600;
-        color: #f6f3ff;
-    }
-
 }
 
 @keyframes toast-enter {
@@ -70,6 +120,7 @@
     }
 }
 
+/* The fuse is a measure of time left rather than movement, so it keeps burning. */
 @media (prefers-reduced-motion: reduce) {
     .toast {
         animation: none;

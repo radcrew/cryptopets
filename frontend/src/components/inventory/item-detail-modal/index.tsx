@@ -23,10 +23,9 @@ export type ItemDetailModalProps = {
     onClose: () => void;
     item: ItemDefinition;
     quantity: string;
-    /** Use / Equip, built by the bag because only it knows the selected pet and chain. */
+    /** Use / Equip, built by the bag because only it knows the selected pet and chain. A failed
+     *  use raises an alert, which stands above any modal. */
     action?: React.ReactNode;
-    /** A failed use, shown here rather than behind the modal where it cannot be seen. */
-    error?: Error | null;
 };
 
 const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
@@ -35,7 +34,6 @@ const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
     item,
     quantity,
     action,
-    error,
 }) => {
     const stats = itemStats(item.effect);
     const slot = item.category === 'equipment' && item.slot != null ? SLOT_NAMES[item.slot] : null;
@@ -73,11 +71,6 @@ const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                 </div>
             </div>
 
-            {error ? (
-                <p className={styles.error} role="alert">
-                    {error.message}
-                </p>
-            ) : null}
 
             {action ? <div className={styles.actions}>{action}</div> : null}
         </NeonModal>

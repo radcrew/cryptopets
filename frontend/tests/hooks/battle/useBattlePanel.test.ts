@@ -46,7 +46,9 @@ let capturedOnSuccess: ((r: unknown) => void) | undefined;
 let capturedBattleOptions: { roomId?: string | null; roomSocketUrl?: string } | undefined;
 
 const pets = [{ id: 'p1', name: 'Rex', level: 3, winCount: 1, lossCount: 0, chain: 'evm', readyAt: 0n }];
-const opponents = [{ id: 'opp1', name: 'Blaze', owner: '0xopp', level: 2 }];
+const BLAZE = { id: 'opp1', name: 'Blaze', owner: '0xopp', level: 2 };
+/** Reassigned, not mutated, when a case refetches it: a refetch hands over a new list. */
+let opponents = [BLAZE];
 
 vi.mock('@shared/core', async () => {
     // The strike playback is real, not stubbed: the result-card gating cases below assert on
@@ -99,6 +101,7 @@ beforeEach(() => {
     Object.assign(taunts, { isLoading: false, turns: [] });
     mocks.locationState = null;
     mocks.params = {};
+    opponents = [BLAZE];
     capturedOnSuccess = undefined;
     capturedBattleOptions = undefined;
 });
@@ -155,6 +158,25 @@ describe('useBattlePanel', () => {
         await act(async () => { result.current.setup.onBattle(); });
         expect(result.current.overlay.open).toBe(true);
         expect(taunts.generate).toHaveBeenCalled();
+    });
+
+    it('keeps the rival in the fight when the opponent list drops it after the battle starts', async () => {
+        const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        act(() => { result.current.setup.onSelectFighter('p1'); });
+        act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
+        await act(async () => { result.current.setup.onBattle(); });
+
+        // A refetch once the fight is under way (a wallet prompt taking focus is enough): the
+        // rival is fighting now, so the list no longer offers it.
+        opponents = [];
+        rerender();
+        expect(result.current.overlay.opponent?.name).toBe('Blaze');
+        expect(result.current.overlay.opponentName).toBe('Blaze');
+        expect(result.current.overlay.fighter?.name).toBe('Rex');
+
+        // And the held start, once the taunts finish, still challenges it.
+        act(() => { result.current.overlay.onTauntsComplete(); });
+        expect(battle.mutate).toHaveBeenCalledWith({ petId1: 'p1', petId2: 'opp1', defenderOwner: '0xopp' });
     });
 
     it('mints a battle room for the matchup and navigates to it once minted', async () => {
