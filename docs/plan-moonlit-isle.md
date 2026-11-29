@@ -158,7 +158,7 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   sheet and in the README. The display face is Lilita One, rounded and chunky like a painted
   sign, with Cinzel kept for carved accents; every page was measured again at seven sizes
   after the change and still fits.
-- Phase 3, the island: in progress. Done: moves between places are view transitions
+- Phase 3, the island: done. moves between places are view transitions
   (`useIsleNavigate`): a building on the Shore grows into its page and the page shrinks back
   into it, everything else cross-fades, and reduced motion or a browser without the feature
   gets plain navigation. A lighthouse stands on an islet at the Shore's horizon, its lamp
@@ -168,4 +168,8 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   moonbeam with drifting dust) and the Market (a harbour street, stalls and strung lanterns).
   The four places' art adds 33 kB gzipped. A layer under 4 kB is inlined as a data URL with
   quotes in it, so a layer's `url()` must be quoted; the arena's sea never showed until that
-  was fixed. Next: time of day.
+  was fixed. Time of day follows the player's clock (`useTimeOfDay`, `TimeTint`): dawn
+  (5:00 to 8:59) and dusk (17:00 to 20:59) wash the scenery in their light, and every other
+  hour is night, the middle of the day included, since the moonlit night is the island itself.
+  The tint sits over the art and under everything the player touches, and fades between phases.
+- Next: phase 4, progression (the Lodge: trainer card, bestiary and achievements).

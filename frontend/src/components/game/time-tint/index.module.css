@@ -1,0 +1,45 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   Light, not paint: each phase is a translucent wash, so the night art underneath still reads. */
+.tint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 4s ease;
+}
+
+/* Dusk: the sky warms to rose and the horizon glows amber, as if the sun had just gone down
+   behind the sea. */
+.dusk {
+    opacity: 1;
+    background: linear-gradient(
+        180deg,
+        rgb(150 70 140 / 16%) 0%,
+        rgb(240 120 110 / 14%) 42%,
+        rgb(255 150 80 / 28%) 62%,
+        rgb(120 50 90 / 12%) 100%
+    );
+}
+
+/* Dawn: a paler, cooler sky above a pink and gold horizon. */
+.dawn {
+    opacity: 1;
+    background: linear-gradient(
+            180deg,
+            rgb(150 170 255 / 14%) 0%,
+            rgb(255 170 200 / 14%) 40%,
+            rgb(255 196 130 / 28%) 60%,
+            rgb(255 220 180 / 6%) 100%
+        ),
+        radial-gradient(ellipse 70% 30% at 50% 58%, rgb(255 196 130 / 24%), transparent 70%);
+}
+
+.night {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tint {
+        transition: none;
+    }
+}

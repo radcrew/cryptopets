@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { useBattleConfig, useChainCapabilities, usePetList } from '@shared/core';
 
 import PulseOrb from '@components/game/pulse-orb';
+import TimeTint from '@components/game/time-tint';
 import { useParty } from '@contexts/party';
 import Lighthouse from './parts/lighthouse';
 import Places from './parts/places';
@@ -108,6 +109,9 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                     aria-hidden
                 />
             ))}
+
+            {/* Over the sky, sea and land; under the Pulse, the places and the pets. */}
+            <TimeTint />
 
             <Places teamBattles={Boolean(battleConfig?.team?.enabled)} />
 

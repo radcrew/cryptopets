@@ -11,6 +11,7 @@ import {
     MARRIAGE_PATH,
     TEAM_BATTLE_PATH,
 } from '@constants/interactionRoutes';
+import TimeTint from '@components/game/time-tint';
 import ArenaScene from './arena';
 import HallScene from './hall';
 import MarketScene from './market';
@@ -69,6 +70,7 @@ const SceneBackdrop: React.FC<{ scene: Scene; dim?: boolean }> = ({ scene, dim =
         {scene === 'nest' && <NestScene />}
         {scene === 'hall' && <HallScene />}
         {scene === 'market' && <MarketScene />}
+        <TimeTint />
         {dim && <div className={styles.dim} />}
     </div>
 );
