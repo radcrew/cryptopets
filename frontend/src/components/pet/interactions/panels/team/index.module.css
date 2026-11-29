@@ -107,7 +107,11 @@ button.tile:focus-visible {
     outline: 2px solid var(--color-accent, #43d3ff);
 }
 
+/* The striker lets its pet out of the tile, so the lunge toward its victim is not cut off. */
 .actor {
+    position: relative;
+    z-index: 2;
+    overflow: visible;
     box-shadow: 0 0 0 2px #f5d24c;
 }
 
@@ -1635,7 +1639,10 @@ button.lineupWho:focus-visible {
 
 /* The map as large as the screen allows: as wide as it can be while its three rows still fit
    between the HUD above and the log below. */
+/* The map is the battle's camera: a strike pushes it toward the victim and a hard one shakes
+   it, with the effects canvas over it (team-battle-scene.tsx). */
 .sceneBoard {
+    position: relative;
     flex: 1;
     min-height: 0;
     display: flex;

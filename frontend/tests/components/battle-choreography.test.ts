@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { StrikeLogEntry } from '@shared/core';
+import type { StrikeLogEntry, TeamStrikeView } from '@shared/core';
 
-import { choreograph, IMPACT_MS, showLength } from '@components/game/battle-stage/choreography';
+import { choreograph, choreographTeam, IMPACT_MS, showLength } from '@components/game/battle-stage/choreography';
 
 const entry = (over: Partial<StrikeLogEntry> = {}): StrikeLogEntry => ({
     round: 1,
@@ -54,12 +54,58 @@ describe('choreograph', () => {
         expect(show.freezeMs).toBeGreaterThan(choreograph(entry({ crit: true })).freezeMs);
     });
 
-    it('always settles before the next strike begins, 700 ms later', () => {
+    it('always settles before the next strike begins: 700 ms later in a duel, 650 in a team battle', () => {
         for (const crit of [false, true])
             for (const rebirthTriggered of [false, true]) {
                 const show = choreograph(entry({ crit, rebirthTriggered }));
-                expect(showLength(show)).toBeLessThan(700);
+                expect(showLength(show)).toBeLessThan(650);
                 expect(showLength(show)).toBeGreaterThan(IMPACT_MS);
             }
+    });
+});
+
+const teamStrike = (over: Partial<TeamStrikeView> = {}): TeamStrikeView => ({
+    round: 0,
+    side: 0,
+    actor: 0,
+    target: 1,
+    victim: 1,
+    isMagic: false,
+    crit: false,
+    damage: 12,
+    elementMult: 100,
+    combo: 0,
+    longShot: false,
+    furyTriggered: false,
+    temperament: false,
+    exposed: false,
+    guarded: false,
+    secondChance: false,
+    knockedOut: false,
+    heal: 0,
+    healed: null,
+    victimHpAfter: 40,
+    ...over,
+});
+
+describe('choreographTeam', () => {
+    it('stages a team strike by the same rules as a duel', () => {
+        // The same show, less the two sides a duel's strike also names.
+        const duel: Partial<ReturnType<typeof choreograph>> = { ...choreograph(entry({ damage: 12n })) };
+        delete duel.attacker;
+        delete duel.victim;
+        expect(choreographTeam(teamStrike())).toEqual(duel);
+    });
+
+    it('shakes the map on a knockout, and plays a second chance as Rebirth', () => {
+        const knockout = choreographTeam(teamStrike({ knockedOut: true }));
+        expect(knockout.shake).toBeGreaterThan(0);
+        expect(knockout.sparks).toBeGreaterThan(choreographTeam(teamStrike()).sparks);
+        expect(choreographTeam(teamStrike({ secondChance: true })).rebirth).toBe(true);
+    });
+
+    it('reads a lifelink heal off the plain numbers a team log carries', () => {
+        expect(choreographTeam(teamStrike({ heal: 4 })).heal).toBe(true);
+        expect(choreographTeam(teamStrike({ damage: 0 })).landed).toBe(false);
     });
 });

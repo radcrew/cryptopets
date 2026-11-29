@@ -246,4 +246,11 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   effects, and under reduced motion nothing moves and the numbers pop at once. Measured on a
   desktop over six seconds of strikes: 60 frames a second, worst frame 17 ms. Not yet measured
   on a mid-range phone, which the plan asks for.
-- Next in phase 7: the team battle's scene, and replays from the Ledger.
+  Team battles are staged the same way, through one shared hook (`useStrikeShow`): the
+  striker's pet lunges out of its tile along the line to its victim's, wherever on the map that
+  is, the victim flashes, the map itself is the camera, and the damage pops on the impact. A
+  team strike is read by the same rules (`choreographTeam`), plus its own: a knockout holds
+  the frame and shakes the map, and a second chance plays as Rebirth. A strike settles within
+  640 ms, inside the team battle's 650 ms step. Measured on a desktop: 60 frames a second, three
+  frames in six seconds just over 33 ms.
+- Next in phase 7: replays from the Ledger.

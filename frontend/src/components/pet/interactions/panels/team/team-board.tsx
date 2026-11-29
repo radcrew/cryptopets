@@ -238,8 +238,14 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({ fighters, actor, victi
                     .join(' ');
                 const pct = f.startHp > 0 ? Math.max(0, Math.round((f.hp / f.startHp) * 100)) : 0;
                 return (
-                    <div key={`${x}-${row}`} className={className} title={f.note ? f.name : `${f.name}: ${f.hp}/${f.startHp} HP`}>
-                        <span className={styles.tokenArt}>
+                    <div
+                        key={`${x}-${row}`}
+                        className={className}
+                        data-fighter={`${f.side}-${f.slot}`}
+                        title={f.note ? f.name : `${f.name}: ${f.hp}/${f.startHp} HP`}
+                    >
+                        {/* The pet's art is what a strike moves (team-battle-scene.tsx). */}
+                        <span className={styles.tokenArt} data-art>
                             <PetArt pet={f.art} />
                         </span>
                         <span className={styles.tokenName}>{f.name}</span>

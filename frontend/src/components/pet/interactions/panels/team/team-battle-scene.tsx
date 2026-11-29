@@ -2,6 +2,8 @@ import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import PetArt from '@components/pet/pet-art';
+import { choreographTeam } from '@components/game/battle-stage/choreography';
+import { useStrikeShow } from '@components/game/battle-stage/useStrikeShow';
 import PulseMoment from '@components/game/pulse-moment';
 import ResultStamp from '@components/game/result-stamp';
 import StrikePop from '@components/game/strike-pop';
@@ -48,6 +50,10 @@ const SIDE_NAMES = ['Your squad', 'Rival team'] as const;
  *
  * Until the result arrives only your squad is on the map. The defenders' half stays unknown, as
  * it does on the challenge screen, and the verified result is what reveals them.
+ *
+ * Each strike is staged as the duel's are (`choreographTeam`, `useStrikeShow`): the striker's
+ * pet lunges toward its victim's tile, the victim flashes, the map pushes in or shakes, and the
+ * PixiJS effects layer draws the sparks. The damage pops on the impact.
  *
  * Everything drawn after the fight comes from the verified receipt and its combat log
  * (`useTeamBattleResult`); this component computes nothing about the fight itself. It borrows
@@ -116,6 +122,16 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                 : null,
         [strike, shown],
     );
+
+    // The strike staged on the map. The map is the camera; the effects layer sits over it.
+    const board = useRef<HTMLDivElement>(null);
+    const fxHost = useRef<HTMLDivElement>(null);
+    const staged = useMemo(() => (strike ? { id: shown, show: choreographTeam(strike) } : null), [strike, shown]);
+    const landed = useStrikeShow(board, fxHost, staged, (who) => {
+        if (!strike) return null;
+        const at = who === 'attacker' ? `${strike.side}-${strike.actor}` : `${enemy}-${strike.victim}`;
+        return board.current?.querySelector<HTMLElement>(`[data-fighter="${at}"] [data-art]`) ?? null;
+    });
 
     // The newest strike stays in view as the log grows.
     const logRef = useRef<HTMLDivElement>(null);
@@ -333,14 +349,15 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                             ))}
                         </div>
 
-                        <div className={styles.sceneBoard}>
+                        <div ref={board} className={styles.sceneBoard}>
                             <BattleBoard
                                 fighters={fighters}
                                 actor={strike ? { side: strike.side, slot: strike.actor } : null}
                                 victim={strike ? { side: enemy, slot: strike.victim } : null}
                                 concealedSide={result ? undefined : 1}
-                                victimPop={cue && <StrikePop key={cue.id} cue={cue} />}
+                                victimPop={cue && landed === cue.id && <StrikePop key={cue.id} cue={cue} />}
                             />
+                            <div ref={fxHost} className={duel.sceneFx} aria-hidden />
                         </div>
 
                         {result ? (
