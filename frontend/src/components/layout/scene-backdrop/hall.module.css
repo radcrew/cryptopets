@@ -1,0 +1,49 @@
+/* CSS Module — class names are local; reference via `import styles from './hall.module.css'`.
+   What moves in the Hall: the moonbeam breathes and dust drifts slowly down through it. */
+.beam {
+    animation: beam 6s ease-in-out infinite;
+}
+
+.mote {
+    opacity: 0;
+    animation: mote 10s linear infinite;
+}
+
+@keyframes beam {
+    0%,
+    100% {
+        opacity: 0.8;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+@keyframes mote {
+    0% {
+        opacity: 0;
+        transform: translate(0, -40px);
+    }
+
+    20%,
+    80% {
+        opacity: 0.7;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(14px, 60px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .beam {
+        animation: none;
+    }
+
+    .mote {
+        animation: none;
+        opacity: 0.4;
+    }
+}

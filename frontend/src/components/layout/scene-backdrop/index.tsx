@@ -12,6 +12,9 @@ import {
     TEAM_BATTLE_PATH,
 } from '@constants/interactionRoutes';
 import ArenaScene from './arena';
+import HallScene from './hall';
+import MarketScene from './market';
+import NestScene from './nest';
 import styles from './index.module.css';
 
 export type Scene = 'shore' | 'arena' | 'nest' | 'hall' | 'market';
@@ -47,10 +50,11 @@ const Stars: React.FC = () => (
 );
 
 /**
- * The world behind every page: the arena for battles (illustrated, see `./arena`), the nest
- * for breeding and marriage,
- * the Hall of Champions for the leaderboard, the market for the bag, and the Shore at night
- * for everything else. Pure decoration in CSS and SVG; `dim` darkens it under a page's panels.
+ * The world behind every page: the arena for battles, the nest for breeding and marriage, the
+ * Hall of Champions for the leaderboard and the Ledger, the market for the bag, and the Shore
+ * at night for everything else. Every place but the Shore is an illustrated Moonlit Isle scene
+ * (`./arena`, `./nest`, `./hall`, `./market`). Pure decoration; `dim` darkens it under a
+ * page's panels.
  */
 const SceneBackdrop: React.FC<{ scene: Scene; dim?: boolean }> = ({ scene, dim = false }) => (
     <div className={clsx(styles.backdrop, styles[scene])} aria-hidden>
@@ -62,28 +66,9 @@ const SceneBackdrop: React.FC<{ scene: Scene; dim?: boolean }> = ({ scene, dim =
             </>
         )}
         {scene === 'arena' && <ArenaScene />}
-        {scene === 'nest' && (
-            <>
-                <Stars />
-                <div className={styles.rock} />
-            </>
-        )}
-        {scene === 'hall' && (
-            <>
-                <span className={clsx(styles.pillar, styles.pillarLeft)} />
-                <span className={clsx(styles.pillar, styles.pillarRight)} />
-                <span className={styles.rays} />
-            </>
-        )}
-        {scene === 'market' && (
-            <>
-                <Stars />
-                <div className={styles.awning} />
-                {[14, 32, 50, 68, 86].map((x, i) => (
-                    <span key={x} className={styles.lantern} style={{ left: `${x}%`, animationDelay: `${-i * 0.7}s` }} />
-                ))}
-            </>
-        )}
+        {scene === 'nest' && <NestScene />}
+        {scene === 'hall' && <HallScene />}
+        {scene === 'market' && <MarketScene />}
         {dim && <div className={styles.dim} />}
     </div>
 );

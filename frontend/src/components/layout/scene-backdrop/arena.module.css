@@ -1,21 +1,5 @@
 /* CSS Module — class names are local; reference via `import styles from './arena.module.css'`.
-   The arena's still layers, and what moves over them. Both cover the screen from the bottom
-   centre (`center bottom / cover` and `xMidYMax slice` are the same framing), which is what
-   keeps the two lined up. */
-.layer {
-    position: absolute;
-    inset: 0;
-    background-position: center bottom;
-    background-size: cover;
-    background-repeat: no-repeat;
-}
-
-.life {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-}
+   What moves in the arena, over its still layers (laid out by layers.module.css). */
 
 .twinkle {
     animation: twinkle 4s ease-in-out infinite;

@@ -1,0 +1,18 @@
+/* CSS Module — class names are local; reference via `import layers from './layers.module.css'`.
+   A Moonlit Isle place's still layers, and the SVG of what moves over them. Both cover the
+   screen from the bottom centre (`center bottom / cover` and `xMidYMax slice` are the same
+   framing), which is what keeps the two lined up at every screen shape. */
+.layer {
+    position: absolute;
+    inset: 0;
+    background-position: center bottom;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+.life {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}

@@ -4,6 +4,7 @@ import sky from '@assets/isle/arena/sky.svg';
 import far from '@assets/isle/arena/far.svg';
 import mid from '@assets/isle/arena/mid.svg';
 import near from '@assets/isle/arena/near.svg';
+import layers from './layers.module.css';
 import styles from './arena.module.css';
 
 const LAYERS = [sky, far, mid, near];
@@ -63,10 +64,11 @@ const Flame: React.FC<{ x: number }> = ({ x }) => (
  */
 const ArenaScene: React.FC = () => (
     <>
+        {/* The URL is quoted: Vite inlines a small layer as a data URL with quotes inside it. */}
         {LAYERS.map((src) => (
-            <div key={src} className={styles.layer} style={{ backgroundImage: `url(${src})` }} />
+            <div key={src} className={layers.layer} style={{ backgroundImage: `url("${src}")` }} />
         ))}
-        <svg className={styles.life} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+        <svg className={layers.life} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
             <defs>
                 <radialGradient id="arena-glow">
                     <stop offset="0" stopColor="#ffb45a" stopOpacity=".42" />

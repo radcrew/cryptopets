@@ -162,5 +162,10 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   (`useIsleNavigate`): a building on the Shore grows into its page and the page shrinks back
   into it, everything else cross-fades, and reduced motion or a browser without the feature
   gets plain navigation. A lighthouse stands on an islet at the Shore's horizon, its lamp
-  flashing on every drand round. Next: illustrated scenes for the Nest, the Hall and the
-  Market, and time of day.
+  flashing on every drand round. Every place now has an illustrated scene: the Nest (a hollow
+  in an ancient tree, a round window on the moon, drapes, glowing vines and a woven nest, with
+  fireflies), the Hall (marble columns, champions' banners, the trophy in its apse and a
+  moonbeam with drifting dust) and the Market (a harbour street, stalls and strung lanterns).
+  The four places' art adds 33 kB gzipped. A layer under 4 kB is inlined as a data URL with
+  quotes in it, so a layer's `url()` must be quoted; the arena's sea never showed until that
+  was fixed. Next: time of day.
