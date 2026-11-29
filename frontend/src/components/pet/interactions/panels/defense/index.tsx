@@ -11,12 +11,21 @@ import {
     usePetList,
 } from '@shared/core';
 import { useNotifyError } from '@hooks/useNotifyError';
-import Icon, { CheckIcon, KeyIcon, LockIcon, ShieldIcon, WarningIcon } from '@components/ui/icon';
+import SealedScroll, { type SealState } from '@components/game/sealed-scroll';
+import Icon, { CheckIcon, KeyIcon, ShieldIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
+import GateLever from './gate-lever';
 import styles from './index.module.css';
 
 export type DefensePanelProps = {
     isStandaloneView?: boolean;
+};
+
+/** Up to three names in full, then a count: "Rex", "Rex and Blaze", "Rex, Blaze and 4 more". */
+const listNames = (names: readonly string[]): string => {
+    if (names.length <= 1) return names[0] ?? '';
+    if (names.length <= 3) return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+    return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
 };
 
 /**
@@ -44,6 +53,12 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
     const [allPets, setAllPets] = useState(true);
     const [selected, setSelected] = useState<string[]>([]);
     const [success, setSuccess] = useState<string | null>(null);
+    // The scroll's seal. It drips while the wallet asks, and stays pressed only for the terms
+    // that were signed: change which pets, and the scroll is a new, unsealed document.
+    const [granting, setGranting] = useState(false);
+    const [sealedFor, setSealedFor] = useState<string | null>(null);
+    const termsKey = allPets ? '*' : [...selected].sort().join(',');
+    const seal: SealState = granting ? 'sealing' : sealedFor === termsKey ? 'sealed' : 'open';
 
     const toggle = (id: string) =>
         setSelected((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
@@ -54,8 +69,10 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
             return;
         }
         setSuccess(null);
-        const hash = await grant(allPets ? { allPets: true } : { petIds: selected });
+        setGranting(true);
+        const hash = await grant(allPets ? { allPets: true } : { petIds: selected }).finally(() => setGranting(false));
         if (hash) {
+            setSealedFor(termsKey);
             // Both writes re-read: the status banner is the only thing that says whether the
             // grant took, so leaving it on a cached answer would contradict the success line
             // directly underneath it.
@@ -71,12 +88,14 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
     const handleRevoke = async () => {
         setSuccess(null);
         if (await revoke()) {
+            setSealedFor(null);
             refresh();
             setSuccess('Consent withdrawn. Your pets can no longer be challenged.');
         }
     };
 
     const nothingChosen = !allPets && selected.length === 0;
+    const chosenNames = pets.filter((pet) => selected.includes(pet.id)).map((pet) => pet.name);
 
     return (
         <>
@@ -96,13 +115,7 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                     player who cannot see the difference reads the same key two ways. */}
                 {status.kind !== 'unknown' && (
                     <div className={clsx(styles.gate, styles[status.kind])} role="status">
-                        <span className={styles.shield} aria-hidden>
-                            <Icon
-                                as={status.kind === 'active' ? ShieldIcon : status.kind === 'stale' ? WarningIcon : LockIcon}
-                                glow="none"
-                                noGap
-                            />
-                        </span>
+                        <GateLever state={status.kind} />
                         <span className={styles.gateText}>
                             <b>
                                 {status.kind === 'active'
@@ -179,10 +192,29 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                     </ul>
                 )}
 
-                <p className={styles.terms}>
-                    Valid 30 days, up to 50 battles per day. You can withdraw at any time, and a
-                    rules change ends it automatically.
-                </p>
+                {/* What signing agrees to, written out on the scroll the signature seals. The
+                    window and cap are fixed rather than editable: this is the one prompt where the
+                    owner decides who may challenge them, so it states the terms plainly instead of
+                    offering knobs nobody asked for. */}
+                <SealedScroll state={seal}>
+                    <p>
+                        {allPets ? (
+                            <>
+                                <b>Every pet I own</b>, now and later, may be challenged under the current
+                                rules.
+                            </>
+                        ) : chosenNames.length > 0 ? (
+                            <>
+                                <b>{listNames(chosenNames)}</b> may be challenged under the current rules.
+                            </>
+                        ) : (
+                            <>
+                                <b>No pets chosen yet.</b> Tap the pets that may be challenged.
+                            </>
+                        )}
+                    </p>
+                    <p>For 30 days, up to 50 battles a day. Withdraw any time. A rules change ends it.</p>
+                </SealedScroll>
 
                 <div className="action-controls">
                     <NeonButton

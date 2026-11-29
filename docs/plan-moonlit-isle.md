@@ -207,5 +207,16 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   bubbling hard while the pet drinks it. Train has a straw sparring dummy that rocks on its
   post while the session is on its way. Both are drawn in code, sized for the action card
   beside a phone's smaller pet, and both pages still fit a 390 by 740 phone without scrolling.
-- Next in phase 6: signing as sealing a scroll, the Defence page's gate lever, and the team
-  tactics table with drag.
+  Defence's consent is written on a parchment scroll (`SealedScroll`) that says exactly what
+  the signature agrees to: which pets (every pet, or the chosen ones by name), under the
+  current rules, for 30 days, up to 50 battles a day, withdrawable, and ended by a rules
+  change. Its wax seal is an empty ring until signed, drips while the wallet asks, and is
+  pressed with the island's crescent once the signature lands, and only for the terms that
+  were signed: choose different pets and the scroll is a new, unsealed document. The gate's
+  sign has a lever in a stone block, thrown open, shut, or stuck upright when a rules change
+  left the consent behind. The scroll's paragraphs set their own size, because the action
+  panels' shared paragraph style otherwise made the terms twice as tall on a phone. On short
+  windows the sign's lever and padding shrink to pay for the scroll's extra height, and the
+  page still fits at 1366 by 657 and 390 by 740.
+- Next in phase 6: the team tactics table with drag. The battle and team-plan signatures
+  still say "confirm in your wallet" in words, and could take the scroll later.
