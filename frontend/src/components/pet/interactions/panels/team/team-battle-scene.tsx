@@ -40,6 +40,11 @@ export interface TeamBattleSceneProps {
     stepMs?: number;
     /** Waiting on the committed drand round, so the Pulse is shown beating. */
     awaitingPulse?: boolean;
+    /** The player defended rather than attacked (a replay from the Ledger), so the result is
+     *  told from the defenders' side. */
+    defending?: boolean;
+    /** The last key's label, for the way back. */
+    doneLabel?: string;
 }
 
 const SIDE_NAMES = ['Your squad', 'Rival team'] as const;
@@ -70,6 +75,8 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
     onHide,
     stepMs = 650,
     awaitingPulse = false,
+    defending = false,
+    doneLabel = 'New Challenge',
 }) => {
     const frames = useMemo(() => result?.playback.frames ?? [], [result]);
     const [index, setIndex] = useState(0);
@@ -172,9 +179,10 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
 
     if (finished && result) {
         const { summary, receipt, playback } = result;
-        const won = summary.attackerWon;
+        const won = defending ? !summary.attackerWon : summary.attackerWon;
         // The six progressions run attackers then defenders, by slot.
-        const leveledUp = receipt.progression.slice(0, 3).some((p) => p?.leveledUp);
+        const leveledUp = receipt.progression.slice(defending ? 3 : 0, defending ? 6 : 3).some((p) => p?.leveledUp);
+        const ours = defending ? 'Your team' : 'Your squad';
         const rounds = `${summary.rounds} round${summary.rounds === 1 ? '' : 's'}`;
         return (
             <div
@@ -204,9 +212,9 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                 <div className={duel.sceneResultSub}>
                                     {won
                                         ? leveledUp
-                                            ? `Your squad won in ${rounds}, and a pet leveled up!`
-                                            : `Your squad won in ${rounds}.`
-                                        : `Your squad fell in ${rounds}. Rearrange it and try again!`}
+                                            ? `${ours} won in ${rounds}, and a pet leveled up!`
+                                            : `${ours} won in ${rounds}.`
+                                        : `${ours} fell in ${rounds}. Rearrange it and try again!`}
                                 </div>
                                 <div className={duel.sceneResultVs}>vs {rivalLabel}</div>
                             </div>
@@ -232,7 +240,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                             <tr
                                                 key={`${f.side}-${f.slot}`}
                                                 className={
-                                                    f.side === 1 ? styles.sceneRowRival : undefined
+                                                    f.side !== (defending ? 1 : 0) ? styles.sceneRowRival : undefined
                                                 }
                                             >
                                                 <td>
@@ -281,7 +289,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                 </button>
                                 <button type="button" className={duel.resultDone} onClick={onDone}>
                                     <Icon as={BattleIcon} glow="none" />
-                                    New Challenge
+                                    {doneLabel}
                                 </button>
                             </div>
                         </div>
@@ -330,7 +338,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                     )}
                                 >
                                     <span className={styles.scenePlateName}>
-                                        {side === 0 ? SIDE_NAMES[0] : rivalLabel}
+                                        {side === (defending ? 1 : 0) ? (defending ? 'Your team' : SIDE_NAMES[0]) : rivalLabel}
                                     </span>
                                     <span className={styles.scenePlateHp}>
                                         {result

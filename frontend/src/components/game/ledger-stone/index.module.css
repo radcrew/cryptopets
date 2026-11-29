@@ -150,6 +150,14 @@
     text-shadow: 0 0 18px #ff5c7a;
 }
 
+/* Reading the stone, and watching its fight again where it holds true. */
+.keys {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
 .note {
     max-width: 44ch;
     margin: 4px 0 0;

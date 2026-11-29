@@ -224,6 +224,30 @@ describe('TeamBattleScene', () => {
         }
     });
 
+    it("tells a replayed battle from the defenders' side when you defended", async () => {
+        const user = userEvent.setup();
+        render(
+            <TeamBattleScene
+                phase="running"
+                status={null}
+                lineup={[]}
+                result={result}
+                name={name}
+                rivalLabel="Their squad"
+                defending
+                onDone={vi.fn()}
+                doneLabel="Back to the stones"
+                stepMs={60000}
+            />,
+        );
+        expect(screen.getByText('Your team')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Skip to result' }));
+        // The attackers won, so your team fell.
+        expect(screen.getByRole('heading', { name: 'DEFEATED' })).toBeInTheDocument();
+        expect(screen.getByText('Your team fell in 1 round. Rearrange it and try again!')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Back to the stones/ })).toBeInTheDocument();
+    });
+
     it('shows your squad lined up and the defenders hidden while the battle is not yet fought', () => {
         const art = { id: '1', chain: 'evm' as const, dna: 1n, name: 'Mine 0' };
         const lineup = [{ side: 0 as const, slot: 0, x: 2, row: 1, art, name: 'Mine 0', hp: 1, startHp: 1, note: 'Focus' }];

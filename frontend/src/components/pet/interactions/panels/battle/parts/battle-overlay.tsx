@@ -119,7 +119,7 @@ const DialogueRail: React.FC<{
  *  persistent strip along the bottom of the scene by default (even before there's
  *  anything to show, e.g. no live-replay feature this deployment, or entropy
  *  hasn't revealed yet) — a waiting placeholder fills it until entries land. */
-const MechanicalLog: React.FC<{ lines: MechanicalLogLine[] | null | undefined }> = ({ lines }) => {
+export const MechanicalLog: React.FC<{ lines: MechanicalLogLine[] | null | undefined }> = ({ lines }) => {
     const entries = lines ?? [];
     return (
         <div className={styles.sceneMechLog}>
@@ -153,7 +153,7 @@ const MechanicalLog: React.FC<{ lines: MechanicalLogLine[] | null | undefined }>
  * values the combat engine simulates from; no chain read needed). `pet` accepts an
  * OpponentPet too since it structurally extends Pet.
  */
-const FighterPlate: React.FC<{
+export const FighterPlate: React.FC<{
     side: 'isFighter' | 'isEnemy';
     name: string;
     hp: number;

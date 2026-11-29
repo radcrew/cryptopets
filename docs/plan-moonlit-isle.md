@@ -230,7 +230,7 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   1366 by 657, 1024 by 768 and 390 by 740.
 - Phase 6 left for later: the battle and team-plan signatures still say "confirm in your
   wallet" in words, and could take the scroll.
-- Phase 7, battle show: the duel in progress. Each strike from the combat log is staged by
+- Phase 7, battle show: done, except the frame-rate check on a mid-range phone. The duel: Each strike from the combat log is staged by
   `choreograph` (`game/battle-stage/choreography.ts`), a pure function of the log entry, so a
   replay plays the same show and the show never claims more than the log says. The attacker
   winds up and lunges, the frame holds on a critical hit (90 ms) and longer on Rebirth, the
@@ -253,4 +253,12 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   the frame and shakes the map, and a second chance plays as Rebirth. A strike settles within
   640 ms, inside the team battle's 650 ms step. Measured on a desktop: 60 frames a second, three
   frames in six seconds just over 33 ms.
-- Next in phase 7: replays from the Ledger.
+  Replays from the Ledger: a stone that holds true offers "Watch the battle", and the fight
+  plays again with the same show as a live one. Nothing new is trusted for it. A duel is this
+  browser's own re-run of the signed receipt (`useVerifiedBattleReceipt`), which hands over
+  a fight only when every check passes, and a team battle's log must hash to its signed
+  receipt (`useTeamBattleResult`). A cracked stone offers no replay. The player's pet stands on
+  the left in a duel even when it defended (the log is turned around), and a defended team
+  battle is told from the defenders' side ("Your team won" or "fell"). Closing a replay
+  returns to its stone. Checked on a real team battle from this wallet's Ledger.
+- Next: phase 8, sound and polish.
