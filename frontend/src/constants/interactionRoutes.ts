@@ -72,6 +72,9 @@ export const MARKET_PATH = '/market';
 /** The player's recent battles as Ledger Stones, each checked in the browser. Read-only. */
 export const LEDGER_PATH = '/ledger';
 
+/** The Trainer's Lodge: the player's card, bestiary and achievements. Read-only. */
+export const TRAINER_PATH = '/trainer';
+
 /** Top-level interaction routes (e.g. /breed) — interaction UI only. */
 export const BREED_PATH = '/breed';
 export const BATTLE_PATH = '/battle';

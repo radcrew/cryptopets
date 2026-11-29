@@ -10,6 +10,7 @@ import {
     MARKET_PATH,
     MARRIAGE_PATH,
     TEAM_BATTLE_PATH,
+    TRAINER_PATH,
 } from '@constants/interactionRoutes';
 import TimeTint from '@components/game/time-tint';
 import ArenaScene from './arena';
@@ -25,6 +26,8 @@ const SCENE_BY_PATH: [string, Scene][] = [
     [TEAM_BATTLE_PATH, 'arena'],
     [BREED_PATH, 'nest'],
     [MARRIAGE_PATH, 'nest'],
+    // The Lodge is warm timber and lantern light, as the nest's hollow is.
+    [TRAINER_PATH, 'nest'],
     [LEADERBOARD_PATH, 'hall'],
     // The stones stand on the Hall of Champions' floor: the record of every fight.
     [LEDGER_PATH, 'hall'],

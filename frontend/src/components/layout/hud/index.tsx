@@ -14,7 +14,8 @@ import Icon, {
     TrophyIcon,
 } from '@components/ui/icon';
 import AccountDropdown from '@components/wallet/account-dropdown';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { DASHBOARD_HOME, TRAINER_PATH } from '@constants/interactionRoutes';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import { useSound } from '@contexts/sound';
 import styles from './index.module.css';
 
@@ -44,11 +45,17 @@ const PlayerPlate: React.FC = () => {
     const { activeKind, walletAddress } = useChainCapabilities();
     const { isAuthenticated } = useAuth();
     const { rank, isLoading } = usePlayerRank(activeKind);
+    const navigate = useIsleNavigate();
 
     if (isLoading) return null;
 
     return (
-        <div className={styles.plate}>
+        <button
+            type="button"
+            className={styles.plate}
+            onClick={() => navigate(TRAINER_PATH)}
+            aria-label="Open your trainer card"
+        >
             <span className={styles.ring} aria-hidden>
                 {rank ? `#${rank.rank}` : <Icon as={TrophyIcon} glow="none" noGap />}
             </span>
@@ -64,7 +71,7 @@ const PlayerPlate: React.FC = () => {
                           : 'Unranked · win a fight to join'}
                 </span>
             </span>
-        </div>
+        </button>
     );
 };
 

@@ -20,6 +20,7 @@ const ChatPage = lazy(() => import('@pages/chat'));
 const InventoryPage = lazy(() => import('@pages/inventory'));
 const LedgerPage = lazy(() => import('@pages/ledger'));
 const MarketPage = lazy(() => import('@pages/market'));
+const TrainerPage = lazy(() => import('@pages/trainer'));
 
 /** Matches the loading state used elsewhere (interaction standalone). */
 const RouteFallback: React.FC = () => (
@@ -52,6 +53,7 @@ const AppRoutes: React.FC = () => {
                     <Route path="/inventory" element={<InventoryPage />} />
                     <Route path="/ledger" element={<LedgerPage />} />
                     <Route path="/market" element={<MarketPage />} />
+                    <Route path="/trainer" element={<TrainerPage />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/main" replace />} />
             </Routes>

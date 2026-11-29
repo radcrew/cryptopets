@@ -23,8 +23,8 @@ import LedgerStone, { type LedgerRecord } from '@components/game/ledger-stone';
 import PulseMoment from '@components/game/pulse-moment';
 import ResultStamp from '@components/game/result-stamp';
 import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
-import type { IconType } from 'react-icons';
-import Icon, { BattleIcon, BloodySwordIcon, BrainIcon, BullseyeIcon, BurstIcon, ChatIcon, CrystalBallIcon, ElephantIcon, FlameIcon, HomeIcon, LightningIcon, ReplayIcon, ShieldIcon, SparklesIcon, TurtleShellIcon, UnknownIcon, WingfootIcon, WingsIcon } from '@components/ui/icon';
+import Icon, { BattleIcon, BrainIcon, BurstIcon, ChatIcon, CrystalBallIcon, HomeIcon, LightningIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
+import { SKILL_ICONS } from '@constants/skillIcons';
 
 export type BattleOverlayProps = {
     open: boolean;
@@ -145,17 +145,6 @@ const MechanicalLog: React.FC<{ lines: MechanicalLogLine[] | null | undefined }>
 };
 
 /** Flavor icon per passive skill archetype (getPetSkill's name), shown on its pill. */
-const SKILL_ICONS: Record<string, IconType> = {
-    Tank: ElephantIcon,
-    Shell: TurtleShellIcon,
-    Swift: WingfootIcon,
-    Cunning: BullseyeIcon,
-    Fury: FlameIcon,
-    Sage: CrystalBallIcon,
-    Rebirth: WingsIcon,
-    Bloodlust: BloodySwordIcon,
-};
-
 /**
  * One fighter's HUD plate: name/level, a glowing HP gauge, rarity/skill-archetype
  * ("personality", the same terminology as the pet sheet)/record pills, and the

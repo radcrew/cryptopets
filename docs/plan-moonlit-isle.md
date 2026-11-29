@@ -93,8 +93,9 @@ Built only from data the app already reads, under the existing rule that no figu
 invented.
 
 - **Trainer card.** Real rank, wins and losses (backend progression merged with chain
-  state, as everywhere else), pets owned, battles verified on the Ledger, and bestiary
-  progress.
+  state, as everywhere else), pets owned, battles on the Ledger, and bestiary progress.
+  "On the Ledger" counts signed receipts in the public corpus, not receipts this browser has
+  checked: checking each one is the Ledger page's job, one stone at a time.
 - **Bestiary.** 48 entries: six kinds (from a pet's DNA: Fire Fox, Water Dragon, Electric
   Cat, Nature Beast, Shadow Hound, Cosmic Owl) by eight skills (from `speciesId`: Tank,
   Shell, Swift, Cunning, Fury, Sage, Rebirth, Bloodlust). An entry the player owns shows
@@ -102,8 +103,8 @@ invented.
   without a `speciesId` (older and Solana pets) count towards their kind only.
 - **Achievements.** Each rule is computed in the browser from data already read, and names
   its source. A first set: a first victory, ten victories, a first hatch (a pet of generation
-  2 or more), a wedding, a pet at level 10, ten battles verified on the Ledger, and five
-  bestiary entries. The browser cannot know when something was earned, so no dates are
+  2 or more), a wedding, a pet at level 10, ten battles on the Ledger, and five bestiary
+  entries. The browser cannot know when something was earned, so no dates are
   shown. A "new" ribbon is remembered per browser.
 - **Later, optional.** Storing unlock times on the backend would allow dates and rewards.
   That needs a Prisma migration, which must enable row level security on its tables
@@ -172,4 +173,11 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   (5:00 to 8:59) and dusk (17:00 to 20:59) wash the scenery in their light, and every other
   hour is night, the middle of the day included, since the moonlit night is the island itself.
   The tint sits over the art and under everything the player touches, and fades between phases.
-- Next: phase 4, progression (the Lodge: trainer card, bestiary and achievements).
+- Phase 4, progression: done. The Trainer's Lodge at `/trainer` (its scene is the nest's
+  timber hollow) has the card, the bestiary and the achievements, opened from the HUD's
+  trainer plate and the More sheet. The rules are pure functions in `@shared/core`
+  (`bestiaryOf`, `achievementsOf`, `trainerTotals`), so the mobile app can show the same
+  progress. A marriage is read per pet, as the Marriage page's cards do, because EVM keeps it
+  in a contract call per pet. A source that fails says "Unavailable" rather than waiting
+  forever. It has no building on the Shore yet.
+- Next: phase 5, living pets.

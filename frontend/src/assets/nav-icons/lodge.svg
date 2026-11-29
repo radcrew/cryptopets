@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="lg-wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a5a34"/>
+      <stop offset="1" stop-color="#4d3020"/>
+    </linearGradient>
+    <linearGradient id="lg-roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a6a8a"/>
+      <stop offset="1" stop-color="#2a3352"/>
+    </linearGradient>
+    <radialGradient id="lg-glow" cx=".5" cy=".6" r=".55">
+      <stop offset="0" stop-color="#ffb45a" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffb45a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="24" cy="28" r="20" fill="url(#lg-glow)"/>
+  <rect x="31" y="8" width="5" height="12" rx="1" fill="#4d3020"/>
+  <path d="M9 41V24H39V41Z" fill="url(#lg-wood)"/>
+  <path d="M9 28H39M9 33H39M9 38H39" stroke="#3a2418" stroke-width="1.2" opacity=".7"/>
+  <path d="M5 25L24 10L43 25Z" fill="url(#lg-roof)" stroke="#c9a45c" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M20 41V31C20 29 22 28 24 28S28 29 28 31V41Z" fill="#2a1a12"/>
+  <rect x="12" y="29" width="5" height="5" rx="1" fill="#ffd98a"/>
+  <rect x="31" y="29" width="5" height="5" rx="1" fill="#ffd98a"/>
+  <path d="M6 41H42L40 44.5H8Z" fill="#2a2f5a"/>
+</svg>
