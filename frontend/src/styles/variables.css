@@ -120,6 +120,21 @@
     --isle-stone-edge: #8a82cf;
     --isle-iron: #1b1a26;
     --isle-iron-edge: #6a6a84;
+
+    /* The frame around every page (the HUD and the dock): lacquered driftwood with brass
+       rims and lettering the colour of old paper. */
+    --isle-wood-hi: #4d3727;
+    --isle-wood: #33231a;
+    --isle-wood-lo: #1d120b;
+    --isle-brass: #c9a45c;
+    --isle-brass-hi: #f2d79a;
+    --isle-parchment: #ffe9c4;
+
+    /* The lighter glows a lit pill or key is drawn in, one per accent. */
+    --isle-sea-glow: #5fe3d4;
+    --isle-rose-glow: #f28ab6;
+    --isle-arcane-glow: #a990f5;
+    --isle-moss-glow: #74e3ad;
 }
 
 /* =============================================================================

@@ -147,4 +147,10 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   glow for your side; and the arena's emoji replaced by Game Icons. Measured to fit at all six
   sizes. Motion 14 is installed and drives the arena's entrance: each side steps in from its
   own edge on a spring and the rosters rise after them, 2.8 kB gzipped.
-- Next: your sign-off on the arena's look, then phase 2.
+- Phase 2, design system: in progress. Done: the frame (HUD, dock, More sheet, round keys)
+  in driftwood with brass rims and parchment lettering, each dock key glowing in its place's
+  colour and the page you are on lit like a lantern; the shared keys (`NeonButton`) and tabs
+  (`TabSwitch`, `SideSwitch`) retuned from neon to the island's palette, with the shared focus
+  ring and a quieter sheen; the title and HUD logos in moonlight and lantern; the HUD's emoji
+  replaced by Game Icons. Pages also fit a 360 by 740 phone now. Next: the remaining emoji,
+  the Game Icons credit, and the display font.

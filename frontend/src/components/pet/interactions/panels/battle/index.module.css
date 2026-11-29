@@ -21,19 +21,12 @@
     min-height: 0;
 }
 
-/* The arena's keys: the main one lit like a brazier, Cancel in plain iron. */
+/* The arena's main key, lit like a brazier. Cancel is the shared ghost key, already iron. */
 .battleSetup :global(.neon-btn.tone-magenta) {
     --btn-top: #ffb27a;
     --btn-bottom: #d2552f;
     --btn-depth: #5c1f10;
     --btn-glow: rgb(255 138 92 / 30%);
-}
-
-.battleSetup :global(.neon-btn.tone-ghost) {
-    --btn-top: #3c3a54;
-    --btn-bottom: #1f1d2c;
-    --btn-depth: #0c0b12;
-    --btn-text: var(--isle-moon);
 }
 
 /* ── Battle setup: the arena floor before a fight ────────────────────────────

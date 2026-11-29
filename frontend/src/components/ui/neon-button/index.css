@@ -1,13 +1,15 @@
 /* A chunky game key: glossy on top, a solid "depth" edge underneath, and it physically
    presses down when clicked. Base palette = azure (default tone; no .tone-azure rule needed).
-   A tone only redefines the colour variables; a size only redefines the metric ones. */
+   A tone only redefines the colour variables; a size only redefines the metric ones.
+   The tones are the Moonlit Isle's (docs/plan-moonlit-isle.md): moonlit sea blue, sea,
+   rose, arcane, lantern and moss, softer than neon, with a quiet sheen. */
 .neon-btn {
-    --btn-top: #8fd8ff;
-    --btn-bottom: #2f63c9;
-    --btn-depth: #132f6e;
+    --btn-top: #a9dcf2;
+    --btn-bottom: #3a72b0;
+    --btn-depth: #173660;
     --btn-text: #ffffff;
     --btn-text-shadow: rgb(0 0 0 / 35%);
-    --btn-glow: rgb(79 180 240 / 28%);
+    --btn-glow: rgb(90 150 220 / 24%);
     --btn-lift: 5px;
     --btn-radius: 14px;
 
@@ -37,7 +39,7 @@
         left: -60%;
         width: 40%;
         pointer-events: none;
-        background: linear-gradient(100deg, transparent, rgb(255 255 255 / 42%), transparent);
+        background: linear-gradient(100deg, transparent, rgb(255 255 255 / 24%), transparent);
         transform: skewX(-20deg);
         animation: cp-btn-sheen 3.6s ease-in-out infinite;
     }
@@ -65,7 +67,7 @@
     }
 
     &:focus-visible {
-        outline: 3px solid var(--btn-top);
+        outline: 3px solid var(--cp-focus-ring);
         outline-offset: 3px;
     }
 
@@ -116,50 +118,50 @@
     }
 
     &.tone-emerald {
-        --btn-top: #74f7c8;
-        --btn-bottom: #0d9a72;
-        --btn-depth: #064a3a;
-        --btn-glow: rgb(15 255 174 / 24%);
+        --btn-top: #9af0c8;
+        --btn-bottom: #1f9a72;
+        --btn-depth: #0b4a37;
+        --btn-glow: rgb(60 210 150 / 22%);
     }
 
     /* The one light tone: dark text, because white on gold washes out. */
     &.tone-amber {
-        --btn-top: #ffe08a;
-        --btn-bottom: #ffad3b;
-        --btn-depth: #8a4a12;
+        --btn-top: #ffe3a6;
+        --btn-bottom: #f0a43c;
+        --btn-depth: #7a4410;
         --btn-text: #2a1600;
         --btn-text-shadow: rgb(255 255 255 / 35%);
         --btn-glow: rgb(255 179 71 / 28%);
     }
 
     &.tone-cyan {
-        --btn-top: #a6f0ff;
-        --btn-bottom: #1b9fc9;
-        --btn-depth: #0c4f63;
-        --btn-glow: rgb(0 247 255 / 22%);
+        --btn-top: #aef3ea;
+        --btn-bottom: #23a596;
+        --btn-depth: #0d4a44;
+        --btn-glow: rgb(63 214 200 / 22%);
     }
 
     &.tone-violet {
-        --btn-top: #d2b8ff;
-        --btn-bottom: #7c4fe0;
-        --btn-depth: #3a1c7a;
-        --btn-glow: rgb(181 140 255 / 28%);
+        --btn-top: #cdbcff;
+        --btn-bottom: #6d4fc4;
+        --btn-depth: #2f1d66;
+        --btn-glow: rgb(140 110 230 / 26%);
     }
 
     &.tone-magenta {
-        --btn-top: #ff9ad8;
-        --btn-bottom: #d6409c;
-        --btn-depth: #6e1650;
-        --btn-glow: rgb(255 110 196 / 30%);
+        --btn-top: #ffb0cf;
+        --btn-bottom: #c94a86;
+        --btn-depth: #5a1838;
+        --btn-glow: rgb(230 100 160 / 26%);
     }
 
     /* The quiet key beside a main action (Cancel, Not now): slate, and no sheen, so the
        eye goes to the action it stands next to. */
     &.tone-ghost {
-        --btn-top: #4a5288;
-        --btn-bottom: #262c5c;
-        --btn-depth: #0d1030;
-        --btn-text: #e2e6ff;
+        --btn-top: #3c3a54;
+        --btn-bottom: #1f1d2c;
+        --btn-depth: #0c0b12;
+        --btn-text: var(--isle-moon);
         --btn-glow: rgb(0 0 0 / 30%);
 
         &::before {

@@ -65,3 +65,15 @@
         font-size: 0.62rem;
     }
 }
+
+/* A narrow phone (360 pixels): tighter still, with the page's tabs beside it. */
+@media (max-width: 380px) {
+    .row {
+        gap: 4px;
+    }
+
+    .mode {
+        padding: 6px 6px;
+        font-size: 0.58rem;
+    }
+}

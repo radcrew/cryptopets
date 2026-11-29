@@ -65,11 +65,12 @@
     font: 400 clamp(52px, 13vw, 128px) / 0.95 var(--cp-display-font);
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    background: linear-gradient(180deg, #fff, #a6e6ff 40%, #b58cff 70%, #ff7bcb);
+    /* Moonlight fading to lantern light, as the HUD's logo is (docs/plan-moonlit-isle.md). */
+    background: linear-gradient(180deg, #fff, var(--isle-moon) 38%, #ffd9a0 70%, var(--isle-lantern));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 6px 0 #2a1050) drop-shadow(0 0 30px rgb(181 140 255 / 60%));
+    filter: drop-shadow(0 6px 0 #2a1a10) drop-shadow(0 0 30px rgb(255 180 90 / 45%));
     animation: bob 3s ease-in-out infinite;
 }
 

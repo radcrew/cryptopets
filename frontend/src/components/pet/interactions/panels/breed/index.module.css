@@ -229,3 +229,15 @@
         display: none;
     }
 }
+
+/* A narrow phone (360 pixels): the tabs and the gaps between the nest's rows tighten a little
+   more, so the parent roster stays on screen. */
+@media (max-width: 380px) {
+    .tab {
+        padding: 6px 8px;
+    }
+
+    .tabPanel {
+        gap: 4px;
+    }
+}

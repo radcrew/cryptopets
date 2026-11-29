@@ -1,6 +1,6 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
    The same pills as TabSwitch's at its phone size, so a page's tabs and this switch under
-   them read as one family: magenta, or the page's accent through `--switch-accent`. Shown on
+   them read as one family: rose, or the page's accent through `--switch-accent`. Shown on
    a phone only. */
 .switch {
     display: none;
@@ -57,7 +57,7 @@
 
 /* `--switch-accent` lets a place match the switch to its page's tabs. */
 .input:checked + .pill {
-    --accent: var(--switch-accent, var(--cp-magenta));
+    --accent: var(--switch-accent, var(--isle-rose-glow));
 
     opacity: 1;
     color: #12081f;

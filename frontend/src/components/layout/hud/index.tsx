@@ -2,7 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { shortAddress, useAuth, useChainCapabilities, usePlayerRank } from '@shared/core';
 
-import Icon, { SoundOffIcon, SoundOnIcon } from '@components/ui/icon';
+import Icon, {
+    BattleIcon,
+    ChestIcon,
+    EggIcon,
+    FlameIcon,
+    MuscleIcon,
+    ScrollIcon,
+    SoundOffIcon,
+    SoundOnIcon,
+    TrophyIcon,
+} from '@components/ui/icon';
 import AccountDropdown from '@components/wallet/account-dropdown';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { useSound } from '@contexts/sound';
@@ -14,9 +24,9 @@ import styles from './index.module.css';
  * feature is coming soon.
  */
 const QUESTS = [
-    { label: '⚔ Win 3 battles', reward: '+50 XP', progress: 100 },
-    { label: '💪 Train a pet', reward: '+25 XP', progress: 100 },
-    { label: '🥚 Breed a new pet', reward: '+100 XP', progress: 0 },
+    { icon: BattleIcon, label: 'Win 3 battles', reward: '+50 XP', progress: 100 },
+    { icon: MuscleIcon, label: 'Train a pet', reward: '+25 XP', progress: 100 },
+    { icon: EggIcon, label: 'Breed a new pet', reward: '+100 XP', progress: 0 },
 ] as const;
 
 /** The week, for the streak row; the lit days are illustrative, inside a panel marked Coming soon. */
@@ -40,7 +50,7 @@ const PlayerPlate: React.FC = () => {
     return (
         <div className={styles.plate}>
             <span className={styles.ring} aria-hidden>
-                {rank ? `#${rank.rank}` : '🏆'}
+                {rank ? `#${rank.rank}` : <Icon as={TrophyIcon} glow="none" noGap />}
             </span>
             <span className={styles.who}>
                 <b>{walletAddress ? `Trainer ${shortAddress(walletAddress)}` : 'Trainer'}</b>
@@ -86,7 +96,7 @@ const Quests: React.FC = () => {
                 aria-expanded={open}
                 aria-label="Daily quests"
             >
-                <span aria-hidden>📜</span>
+                <Icon as={ScrollIcon} tone="amber" glow="none" noGap />
             </button>
             {open && (
                 <div className={styles.questPanel} role="dialog" aria-label="Daily quests">
@@ -100,7 +110,10 @@ const Quests: React.FC = () => {
                         {QUESTS.map((q) => (
                             <li key={q.label}>
                                 <span className={styles.questRow}>
-                                    <span>{q.label}</span>
+                                    <span>
+                                        <Icon as={q.icon} tone="amber" glow="none" />
+                                        {q.label}
+                                    </span>
                                     <em>{q.reward}</em>
                                 </span>
                                 <span className={styles.questTrack}>
@@ -112,13 +125,13 @@ const Quests: React.FC = () => {
                     <div className={styles.week} aria-label="Day streak, a preview">
                         {WEEK.map((day, i) => (
                             <span key={i} className={i < SAMPLE_STREAK ? styles.lit : undefined}>
-                                <span aria-hidden>🔥</span>
+                                <Icon as={FlameIcon} tone="amber" glow="none" noGap />
                                 {day}
                             </span>
                         ))}
                     </div>
                     <button type="button" className={styles.chest} disabled>
-                        🎁 Daily chest · finish all three
+                        <Icon as={ChestIcon} tone="amber" glow="none" /> Daily chest · finish all three
                     </button>
                 </div>
             )}
@@ -146,7 +159,7 @@ const Hud: React.FC = () => {
                 // No streak is recorded yet, so the chip makes no claim about one: daily
                 // streaks arrive with daily quests, which the quests scroll previews.
                 <span className={styles.streak} title="Daily streaks are coming with daily quests">
-                    <span aria-hidden>🔥</span> <small>Streaks soon</small>
+                    <Icon as={FlameIcon} tone="amber" glow="none" noGap /> <small>Streaks soon</small>
                 </span>
             )}
             <span className={styles.spacer} />
@@ -160,7 +173,7 @@ const Hud: React.FC = () => {
                 aria-label="Sound effects"
                 title={muted ? 'Turn sound on' : 'Mute sound'}
             >
-                <Icon as={muted ? SoundOffIcon : SoundOnIcon} tone="cyan" glow="none" noGap />
+                <Icon as={muted ? SoundOffIcon : SoundOnIcon} tone="amber" glow="none" noGap />
             </button>
             <div className={styles.wallet}>
                 <AccountDropdown />

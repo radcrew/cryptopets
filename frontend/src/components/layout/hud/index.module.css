@@ -1,5 +1,6 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   Floats over the scene: no bar of its own, just pieces with their own plates. */
+   Floats over the scene: no bar of its own, just pieces with their own plates, each in the
+   frame's material on the Moonlit Isle (driftwood with a brass rim). */
 .hud {
     position: absolute;
     top: 0;
@@ -24,11 +25,11 @@
     line-height: 0.95;
     letter-spacing: 0.03em;
     text-decoration: none;
-    background: linear-gradient(180deg, #ffffff, #a6e6ff 40%, #b58cff 70%, #ff7bcb);
+    background: linear-gradient(180deg, #ffffff, var(--isle-moon) 38%, #ffd9a0 70%, var(--isle-lantern));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 3px 0 #2a1050) drop-shadow(0 0 12px rgb(181 140 255 / 50%));
+    filter: drop-shadow(0 3px 0 #2a1a10) drop-shadow(0 0 12px rgb(255 180 90 / 40%));
     transition: transform 0.2s var(--cp-ease-spring);
 
     &:hover {
@@ -47,9 +48,8 @@
     min-width: 0;
     padding: 5px 16px 5px 5px;
     border-radius: 999px;
-    background: rgb(8 10 28 / 82%);
-    box-shadow: 0 0 0 1px rgb(255 210 90 / 32%), inset 0 1px 0 rgb(255 255 255 / 8%),
-        0 0 20px -8px rgb(255 210 90 / 55%), 0 6px 20px rgb(0 0 0 / 40%);
+    background: linear-gradient(180deg, rgb(77 55 39 / 94%), rgb(29 18 11 / 94%));
+    box-shadow: inset 0 0 0 1.5px rgb(201 164 92 / 72%), inset 0 1px 0 rgb(255 233 196 / 14%), 0 0 20px -8px rgb(255 210 90 / 45%), 0 6px 20px rgb(0 0 0 / 40%);
 }
 
 .ring {
@@ -62,8 +62,8 @@
     font-family: var(--cp-display-font);
     font-size: 13px;
     color: var(--cp-gold);
-    background: radial-gradient(circle, #1a1440 60%, transparent 62%),
-        conic-gradient(var(--cp-gold) 0 70%, #2a2550 70% 100%);
+    background: radial-gradient(circle, var(--isle-wood-lo) 60%, transparent 62%),
+        conic-gradient(var(--cp-gold) 0 70%, #3a2a1c 70% 100%);
 }
 
 .who {
@@ -75,6 +75,7 @@
 
 .who b {
     font-size: 14px;
+    color: var(--isle-parchment);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -99,9 +100,9 @@
     flex-shrink: 0;
     padding: 6px 12px;
     border-radius: 999px;
-    background: rgb(8 10 28 / 82%);
-    box-shadow: 0 0 0 1px rgb(255 138 107 / 38%), inset 0 1px 0 rgb(255 255 255 / 8%),
-        0 0 20px -8px rgb(255 138 107 / 55%), 0 6px 20px rgb(0 0 0 / 35%);
+    background: linear-gradient(180deg, rgb(77 55 39 / 94%), rgb(29 18 11 / 94%));
+    box-shadow: inset 0 0 0 1.5px rgb(255 138 92 / 55%), inset 0 1px 0 rgb(255 233 196 / 14%),
+        0 0 20px -8px rgb(255 138 92 / 50%), 0 6px 20px rgb(0 0 0 / 35%);
     font-family: var(--cp-title-font);
     font-size: 13px;
     font-weight: 600;
@@ -129,14 +130,15 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: rgb(8 10 28 / 82%);
-    box-shadow: 0 0 0 1px rgb(125 214 255 / 30%), inset 0 1px 0 rgb(255 255 255 / 8%), 0 6px 16px rgb(0 0 0 / 40%);
+    background: linear-gradient(180deg, rgb(77 55 39 / 94%), rgb(29 18 11 / 94%));
+    box-shadow: inset 0 0 0 1.5px rgb(201 164 92 / 72%), inset 0 1px 0 rgb(255 233 196 / 14%), 0 6px 16px rgb(0 0 0 / 40%);
     font-size: 18px;
+    color: var(--isle-parchment);
     transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease, opacity 0.2s ease;
 
     &:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 0 0 1px var(--cp-cyan), 0 0 16px -4px rgb(125 214 255 / 70%), 0 8px 18px rgb(0 0 0 / 45%);
+        transform: translateY(var(--cp-lift));
+        box-shadow: inset 0 0 0 1.5px var(--isle-brass-hi), 0 0 16px -4px rgb(255 180 90 / 60%), 0 8px 18px rgb(0 0 0 / 45%);
     }
 
     &:active {
@@ -159,8 +161,8 @@
     width: 260px;
     padding: 12px 14px 14px;
     border-radius: 18px;
-    background: linear-gradient(170deg, #141a40, #0a0d24 70%);
-    box-shadow: 0 0 0 1px color-mix(in srgb, rgb(181 140 255 / 45%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 18px 40px rgb(0 0 0 / 55%);
+    background: linear-gradient(170deg, rgb(52 36 26 / 98%), rgb(29 18 11 / 98%) 70%);
+    box-shadow: inset 0 0 0 1.5px rgb(201 164 92 / 72%), inset 0 1px 0 rgb(255 233 196 / 14%), 0 18px 40px rgb(0 0 0 / 55%);
     animation: drop 0.3s var(--cp-ease-spring);
 }
 
@@ -170,7 +172,7 @@
     font-size: 12px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--cp-violet);
+    color: var(--cp-amber);
 }
 
 .soonPill {
@@ -276,6 +278,17 @@
 .wallet :global(.account-dropdown) {
     position: static;
     gap: 8px;
+}
+
+/* The chain and wallet keys as driftwood plates with brass rims, like the rest of the HUD. */
+.wallet :global(.neon-btn) {
+    --btn-top: var(--isle-wood-hi);
+    --btn-bottom: var(--isle-wood-lo);
+    --btn-depth: #0f0905;
+    --btn-text: var(--isle-parchment);
+    --btn-glow: rgb(255 180 90 / 14%);
+
+    border: 1.5px solid rgb(201 164 92 / 75%);
 }
 
 @media (max-width: 1100px) {
