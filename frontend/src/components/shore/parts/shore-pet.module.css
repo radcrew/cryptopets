@@ -1,13 +1,95 @@
 /* CSS Module — class names are local; reference via `import styles from './shore-pet.module.css'`.
-   The pet moves by transitioning left/top; the duration is set inline per stroll. */
-.pet {
+   A walker is the point on the sand a pet, or a married pair, stands on. It moves by
+   transitioning left/top, with the duration set inline per stroll; its pets hang off it. */
+.walker {
+    --pet-size: clamp(44px, 5.5cqw, 64px);
+
     position: absolute;
     z-index: 3;
-    width: clamp(44px, 5.5cqw, 64px);
-    aspect-ratio: 1;
-    transform: translate(-50%, -50%);
+    width: 0;
+    height: 0;
     transition-property: left, top;
     transition-timing-function: ease-in-out;
+}
+
+.pet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--pet-size);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+}
+
+/* A pair stands either side of the point, a hand's width apart. */
+.pairLeft {
+    transform: translate(calc(-100% - 5px), -50%);
+}
+
+.pairRight {
+    transform: translate(5px, -50%);
+}
+
+/* The heart between a pair, high in the gap where the two round frames curve apart, so it
+   never sits on either rim. */
+.heart {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    transform: translate(-50%, calc(-50% - var(--pet-size) * 0.42));
+    font-size: 20px;
+    line-height: 0;
+    color: var(--isle-rose);
+    filter: drop-shadow(0 0 6px var(--isle-rose-glow)) drop-shadow(0 2px 2px rgb(0 0 0 / 60%));
+    pointer-events: none;
+    animation: heartbeat 2.4s ease-in-out infinite;
+}
+
+/* A married pet walking without its spouse wears its ring, low on the frame. */
+.ring {
+    position: absolute;
+    left: -6px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(160deg, var(--isle-wood-hi), var(--isle-wood-lo));
+    box-shadow: inset 0 0 0 1.5px var(--isle-brass), 0 2px 4px rgb(0 0 0 / 50%);
+    color: var(--isle-brass-hi);
+    font-size: 12px;
+    pointer-events: none;
+}
+
+/* Levelled up since the player last saw it: a lantern-gold halo behind the frame, and the new
+   level above it, until it is tapped. The halo is its own element so the frame's animations
+   (bob, hop, the legendary ring's turn) are left alone. */
+.halo {
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--isle-lantern) 70%, transparent) 55%, transparent 72%);
+    box-shadow: 0 0 22px 4px color-mix(in srgb, var(--isle-lantern) 55%, transparent);
+    pointer-events: none;
+    animation: halo 2s ease-in-out infinite;
+}
+
+.levelUp {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    transform: translateX(-50%);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--isle-brass-hi), var(--isle-lantern));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--isle-lantern) 70%, transparent), 0 2px 4px rgb(0 0 0 / 50%);
+    color: var(--isle-night);
+    font: 400 12px var(--cp-display-font);
+    white-space: nowrap;
+    pointer-events: none;
+    animation: float 2s ease-in-out infinite;
 }
 
 .token {
@@ -194,6 +276,44 @@
     }
 }
 
+@keyframes heartbeat {
+    0%,
+    100% {
+        scale: 1;
+    }
+    12% {
+        scale: 1.2;
+    }
+    24% {
+        scale: 1;
+    }
+    36% {
+        scale: 1.15;
+    }
+}
+
+@keyframes halo {
+    0%,
+    100% {
+        opacity: 0.55;
+        scale: 0.96;
+    }
+    50% {
+        opacity: 1;
+        scale: 1.06;
+    }
+}
+
+@keyframes float {
+    0%,
+    100% {
+        translate: 0 0;
+    }
+    50% {
+        translate: 0 -3px;
+    }
+}
+
 @keyframes hop {
     0%,
     100% {
@@ -211,7 +331,10 @@
     .walking .frame[data-rarity],
     .asleep .frame,
     .asleep .frame[data-rarity],
-    .zzz i {
+    .zzz i,
+    .heart,
+    .halo,
+    .levelUp {
         animation: none;
     }
 

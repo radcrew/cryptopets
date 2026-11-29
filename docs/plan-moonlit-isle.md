@@ -180,7 +180,7 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   progress. A marriage is read per pet, as the Marriage page's cards do, because EVM keeps it
   in a contract call per pet. A source that fails says "Unavailable" rather than waiting
   forever. It has no building on the Shore yet.
-- Phase 5, living pets: in progress. Done: rarity as material (`styles/rarity.css`: matte
+- Phase 5, living pets: done. Rarity as material (`styles/rarity.css`: matte
   bronze, brushed silver, gold, rose gold, and a turning holographic ring for legendary),
   worn by the Shore's pets and both faces of the pet sheet's portrait. On the Shore, a pet on
   its battle cooldown sleeps where it lies, breathing slowly with "z"s and the time left, and
@@ -189,4 +189,13 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   your fighter stands in front of the result art, jumping for joy or slumped. A CSS module
   that animates a legendary frame keeps its own `holo-turn` keyframes, because a module
   renames the keyframe names it uses and `:global()` does not parse inside a value.
-- Next in phase 5: married pairs standing together on the Shore, and a level-up glow.
+  Two of your pets married to each other walk the Shore side by side with a heart between
+  them, and while either sleeps the other waits beside it; a pet married to someone else's
+  pet wears a ring. Marriages are read by `MarriageWitness`, shared with the Lodge, and only
+  for the pets that would walk: a spouse further down the list is found from its partner's
+  marriage, which names it. A pet that has levelled up since this browser last showed it
+  glows lantern gold with its new level until it is tapped (`useLevelGlow`, which remembers
+  levels in `cp.levels.seen`). Levels are only recorded once the pet list reports
+  `progressSettled`: the chain's level arrives first and the backend's real one a moment
+  later, so recording the first would make every load look like a level-up.
+- Next: phase 6, actions as objects.

@@ -6,7 +6,9 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 // Mocked rather than provider-wrapped, like the sidebar test: these tests are about the
 // scene's doors and pets, not about wallets or queries.
 const useChainCapabilities = vi.fn(() => ({ isConnected: true }));
-const usePetList = vi.fn(() => ({ pets: [] as unknown[], isLoading: false }));
+const usePetList = vi.fn((): { pets: unknown[]; isLoading: boolean; progressSettled?: boolean } => ({ pets: [], isLoading: false }));
+/** Each pet's spouse, as its marriage read reports it. */
+const spouseOf = new Map<string, bigint>();
 const useBattleConfig = vi.fn(() => ({ data: { team: { enabled: false } } }));
 
 vi.mock('@shared/core', () => ({
@@ -14,6 +16,7 @@ vi.mock('@shared/core', () => ({
     usePetList: () => usePetList(),
     useBattleConfig: () => useBattleConfig(),
     usePulseRound: () => ({ round: 34_316_621, nextBeatAt: 0 }),
+    useMarriageInfo: (p: { id: string }) => ({ isMarried: spouseOf.has(p.id), spouseId: spouseOf.get(p.id), isLoading: false }),
     getRarityColor: () => '#7dd6ff',
     getRarityName: () => 'Rare',
     // A pet whose readyAt is in the future is on its battle cooldown, with a fixed label.
@@ -54,6 +57,8 @@ beforeEach(() => {
     useChainCapabilities.mockReturnValue({ isConnected: true });
     usePetList.mockReturnValue({ pets: [], isLoading: false });
     useBattleConfig.mockReturnValue({ data: { team: { enabled: false } } });
+    spouseOf.clear();
+    localStorage.clear();
 });
 
 describe('ShoreScene', () => {
@@ -63,6 +68,37 @@ describe('ShoreScene', () => {
         renderShore();
         expect(screen.getByRole('button', { name: 'Sparring, level 2, resting for 2h 14m' })).toHaveTextContent('2h 14m');
         expect(screen.getByRole('button', { name: 'Yasu, level 2' })).not.toHaveTextContent('2h 14m');
+    });
+
+    it('walks a married pair side by side, and rings a pet whose spouse lives elsewhere', () => {
+        // Bea is married to Cid, further down the list; Ash to a pet this player does not own.
+        spouseOf.set('1', 3n);
+        spouseOf.set('3', 1n);
+        spouseOf.set('2', 40n);
+        usePetList.mockReturnValue({ pets: [pet('1', 'Bea'), pet('2', 'Ash'), pet('3', 'Cid')], isLoading: false });
+        renderShore();
+        const labels = screen.getAllByRole('button', { name: /, level 2/ }).map((b) => b.getAttribute('aria-label'));
+        expect(labels).toEqual(['Bea, level 2, married to Cid', 'Cid, level 2, married to Bea', 'Ash, level 2, married']);
+    });
+
+    it('makes a pet that levelled up glow with its new level until it is tapped', async () => {
+        localStorage.setItem('cp.levels.seen', JSON.stringify({ 'evm:7': 1 }));
+        const pets = [
+            { ...pet('7', 'Sparring'), chain: 'evm' },
+            { ...pet('9', 'Yasu'), chain: 'evm' },
+        ];
+        usePetList.mockReturnValue({ pets, isLoading: false, progressSettled: true });
+        renderShore();
+
+        const risen = screen.getByRole('button', { name: 'Sparring, level 2, just levelled up' });
+        expect(risen).toHaveTextContent('Lv 2');
+        // Seen for the first time, Yasu is recorded at its level rather than glowing.
+        expect(screen.getByRole('button', { name: 'Yasu, level 2' })).not.toHaveTextContent('Lv 2');
+
+        await userEvent.click(risen);
+        expect(party.openPet).toHaveBeenCalledWith('7');
+        expect(screen.getByRole('button', { name: 'Sparring, level 2' })).not.toHaveTextContent('Lv 2');
+        expect(JSON.parse(localStorage.getItem('cp.levels.seen') ?? '{}')).toEqual({ 'evm:7': 2, 'evm:9': 2 });
     });
 
     it('shows the live Pulse round', () => {

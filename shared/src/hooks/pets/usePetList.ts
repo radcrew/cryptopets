@@ -6,6 +6,8 @@ import type { Pet } from '../../types/pet';
 export interface PetListResult {
     pets: Pet[];
     isLoading: boolean;
+    /** Whether the levels shown are final rather than the chain's frozen ones; see {@link useBattleProgress}. */
+    progressSettled: boolean;
     error: Error | null;
     refetch: () => void;
 }
@@ -22,11 +24,12 @@ export interface PetListResult {
 export const usePetList = (): PetListResult => {
     const { pets } = useChainAdapter();
     const chain = useActiveChain();
-    const merged = useBattleProgress(chain.kind === 'none' ? null : chain.kind, pets.data);
+    const progress = useBattleProgress(chain.kind === 'none' ? null : chain.kind, pets.data);
 
     return {
-        pets: merged,
+        pets: progress.pets,
         isLoading: pets.isLoading,
+        progressSettled: progress.settled,
         error: pets.error,
         refetch: pets.refetch,
     };

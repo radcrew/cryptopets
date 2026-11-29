@@ -31,7 +31,7 @@ vi.mock('@shared/core', async (importOriginal) => ({
     useAuth: () => ({ isAuthenticated: true }),
     useChainCapabilities: () => session,
     useLedgerStones: () => stones,
-    useMarriageInfo: (p: Pet) => ({ isMarried: marriedIds.has(p.id), isLoading: false }),
+    useMarriageInfo: (p: Pet) => ({ isMarried: marriedIds.has(p.id), spouseId: marriedIds.has(p.id) ? 9n : undefined, isLoading: false }),
     usePetList: () => ({ pets, isLoading: false }),
     usePlayerRank: () => ({ rank: { rank: 12, winCount: 3 }, isLoading: false }),
 }));

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import type { IconType } from 'react-icons';
 import {
@@ -15,7 +15,6 @@ import {
     useAuth,
     useChainCapabilities,
     useLedgerStones,
-    useMarriageInfo,
     usePetList,
     usePlayerRank,
     type Achievement,
@@ -27,6 +26,7 @@ import {
 import DashboardPanel from '@components/common/dashboard-panel';
 import GateScene from '@components/game/gate-scene';
 import StateCard from '@components/pet/interactions/state-card';
+import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
 import PetArt from '@components/pet/pet-art';
 import Icon, {
     BattleIcon,
@@ -85,18 +85,6 @@ const writeSeen = (ids: readonly string[]) => {
     } catch {
         // A private window or blocked storage: the ribbon shows again next visit, nothing worse.
     }
-};
-
-/**
- * Reports whether one pet is married. A pet's marriage is its own read on EVM (a contract
- * call per pet), so each pet gets a witness, as the Marriage page's cards do.
- */
-const MarriageWitness: React.FC<{ pet: Pet; onRead: (petId: string, married: boolean) => void }> = ({ pet, onRead }) => {
-    const { isMarried, isLoading } = useMarriageInfo(pet);
-    useEffect(() => {
-        if (!isLoading) onRead(pet.id, isMarried);
-    }, [pet.id, isMarried, isLoading, onRead]);
-    return null;
 };
 
 /** The player's pet to show off: the highest level, then the rarest. */
@@ -267,13 +255,10 @@ const Lodge: React.FC = () => {
     const [tab, setTab] = useState<Tab>('card');
 
     // Each pet's marriage, as its witness reports it.
-    const [marriages, setMarriages] = useState<Record<string, boolean>>({});
-    const onMarriageRead = useCallback((petId: string, married: boolean) => {
-        setMarriages((prev) => (prev[petId] === married ? prev : { ...prev, [petId]: married }));
-    }, []);
-    const married = pets.some((pet) => marriages[pet.id])
+    const { spouses, onRead: onMarriageRead } = useSpouses();
+    const married = pets.some((pet) => spouses[pet.id])
         ? true
-        : pets.every((pet) => pet.id in marriages)
+        : pets.every((pet) => pet.id in spouses)
           ? false
           : null;
 
