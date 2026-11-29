@@ -25,6 +25,7 @@ import Icon, { BattleIcon, DiceIcon } from '@components/ui/icon';
 import styles from '../index.module.css';
 import EquippedBadges from '@components/pet/equipped-badges';
 import PetPicker from '@components/ui/pet-picker';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import PetStage from '@components/game/pet-stage';
 import NeonButton from '@components/ui/neon-button';
 
@@ -63,20 +64,15 @@ const STAT_KEYS = [
     { label: 'VIT', key: 'life' },
 ] as const;
 
-// The arena's entrance: each side steps in from its own edge on a spring, and the rosters rise
-// just after. Reduced motion keeps the fade and drops the movement (MotionConfig and the
-// light `m` components through LazyMotion, both in AppProviders).
+// The arena's entrance: each side steps in from its own edge on a spring. Reduced motion keeps
+// the fade and drops the movement (MotionConfig and the light `m` components through
+// LazyMotion, both in AppProviders).
 const ENTER_SPRING = { type: 'spring', stiffness: 260, damping: 24 } as const;
 const enterFrom = (x: number) => ({
     initial: { opacity: 0, x },
     animate: { opacity: 1, x: 0 },
     transition: ENTER_SPRING,
 });
-const RISE = {
-    initial: { opacity: 0, y: 24 },
-    animate: { opacity: 1, y: 0 },
-    transition: { ...ENTER_SPRING, delay: 0.12 },
-};
 
 type PhoneRoster = 'fighters' | 'rivals';
 
@@ -297,24 +293,21 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                 </m.div>
             </div>
 
-            {/* On a phone the two rosters share one place, switched here; elsewhere this is
-                hidden and both stand side by side. */}
-            <div className={styles.rosterSwitch}>
-                <TabSwitch
-                    options={PHONE_ROSTERS}
-                    value={phoneRoster}
-                    onChange={setPhoneRoster}
-                    label="Roster"
-                    tone="amber"
-                />
-            </div>
-
-            {/* The rosters: your ready pets, and the rivals open to a challenge. */}
-            <div className={styles.rosters} data-phone-roster={phoneRoster}>
-                <m.section {...RISE} className={styles.roster} aria-label="Your fighters">
-                    <div className={styles.rosterHead}>
-                        <span>Pick your fighter</span>
-                    </div>
+            {/* The rosters, in the pets tray above the dock: your ready pets and the rivals open to
+                a challenge, side by side, or taking turns behind a switch on a phone. */}
+            <PetTray
+                label="Rosters"
+                phoneSwitch={
+                    <TabSwitch
+                        options={PHONE_ROSTERS}
+                        value={phoneRoster}
+                        onChange={setPhoneRoster}
+                        label="Roster"
+                        tone="amber"
+                    />
+                }
+            >
+                <TrayList title="Pick your fighter" phoneHidden={phoneRoster !== 'fighters'}>
                     <PetPicker
                         layout="strip"
                         label="Choose your fighter"
@@ -323,10 +316,12 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         onChange={pickFighter}
                         emptyHint={petsLoading ? 'Loading your pets…' : 'No ready fighters'}
                     />
-                </m.section>
-                <m.section {...RISE} className={clsx(styles.roster, styles.rosterRival)} aria-label="Rivals">
-                    <div className={styles.rosterHead}>
-                        <span>Pick a rival</span>
+                </TrayList>
+                <TrayList
+                    title="Pick a rival"
+                    phoneHidden={phoneRoster !== 'rivals'}
+                    actions={
+                        <>
                         <button
                             type="button"
                             className={styles.rosterKey}
@@ -349,7 +344,9 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         >
                             {opponentsLoading ? '…' : 'Refresh'}
                         </button>
-                    </div>
+                        </>
+                    }
+                >
                     <PetPicker
                         layout="strip"
                         label="Select an opponent"
@@ -358,8 +355,8 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         onChange={onSelectOpponent}
                         emptyHint={opponentEmpty}
                     />
-                </m.section>
-            </div>
+                </TrayList>
+            </PetTray>
 
         </div>
     );

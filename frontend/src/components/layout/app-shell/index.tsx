@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { useLocation } from 'react-router-dom';
 
@@ -6,6 +6,7 @@ import Ambient from '@components/layout/ambient';
 import Dock from '@components/layout/dock';
 import Hud from '@components/layout/hud';
 import SceneBackdrop, { sceneFor } from '@components/layout/scene-backdrop';
+import { PetTraySlot } from '@components/layout/pet-tray';
 import NetworkGate from '@components/wallet/network-gate';
 import { PartyProvider } from '@contexts/party';
 import { useSound } from '@contexts/sound';
@@ -23,7 +24,9 @@ type AppShellProps = {
  *
  * The Shore is the home screen and fills the whole stage edge to edge. Every other page sits
  * on its own scene (the arena, the nest, the Hall of Champions, the market, or the Shore at
- * night), dimmed a little under the page's panels.
+ * night), dimmed a little under the page's panels. Just above the dock is the pets tray's
+ * place, where a page with pets to choose from keeps them (`PetTray`), so they stand in the same
+ * place on every screen.
  */
 const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const { pathname } = useLocation();
@@ -31,6 +34,7 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const scene = sceneFor(pathname);
 
     // The place's ambient sound follows the place on screen.
+    const [traySlot, setTraySlot] = useState<HTMLDivElement | null>(null);
     const { setPlace } = useSound();
     useEffect(() => {
         setPlace(scene);
@@ -39,6 +43,7 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
     return (
         <PartyProvider>
+            <PetTraySlot.Provider value={traySlot}>
             <div className={styles.shell}>
                 <SceneBackdrop scene={scene} dim={!home} />
                 <Ambient />
@@ -53,9 +58,11 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     <NetworkGate />
                     {children}
                 </main>
+                <div ref={setTraySlot} className={styles.traySlot} />
                 <Hud />
                 <Dock />
             </div>
+            </PetTraySlot.Provider>
         </PartyProvider>
     );
 };

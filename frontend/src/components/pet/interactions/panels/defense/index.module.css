@@ -177,11 +177,9 @@
     width: 100%;
     overflow: auto hidden;
     margin: 0;
-    padding: 12px;
+    /* Room for a chosen face's lift and ring inside the row's clipping edge. */
+    padding: 8px var(--cp-bleed);
     box-sizing: border-box;
-    border-radius: 20px;
-    background: rgb(8 10 28 / 62%);
-    box-shadow: inset 0 0 0 1px rgb(52 211 153 / 25%);
     list-style: none;
 }
 
@@ -353,14 +351,11 @@
         padding: 8px 10px;
     }
 
-    /* With the pets to tap right below, the keys' second lines say nothing they do not. */
-    .post:has(> .guards) .choiceKey small {
+    /* With the pets to tap in the tray below, the keys' second lines say nothing they do not,
+       and the tray's title says what the post is for, so the line naming it goes too. */
+    .choosing .choiceKey small,
+    .choosing > h4 + p {
         display: none;
-    }
-
-    /* Room for a chosen face's lift and ring inside the row's clipping edge. */
-    .guards {
-        padding: 10px 12px;
     }
 
     /* The level is on the pet's sheet; here the face and name are enough to pick it. */
@@ -384,17 +379,18 @@
 }
 
 /* A phone, tighter still: the two keys share a row and the session card's key stands beside
-   its words. */
+   its words. With the pets tray showing too, the rows close up a little more. */
 @media (max-width: 600px) {
     .post {
         gap: 6px;
     }
 
-    .terms {
-        padding: 4px 12px;
-        border-radius: 16px;
-        font-size: 12px;
-        line-height: 1.4;
+    .post.choosing {
+        gap: 3px;
+    }
+
+    .post.choosing .choiceKey {
+        padding-block: 6px;
     }
 
     .choiceKey {
@@ -407,10 +403,6 @@
 
     .choiceKey small {
         font-size: 11px;
-    }
-
-    .guards {
-        padding: 10px;
     }
 
     .guards > li:not(.empty) {

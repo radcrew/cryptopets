@@ -3,6 +3,7 @@ import { type OpponentPet, type Pet, type PetChain } from '@shared/core';
 import { AuthActionButton } from '@components/common';
 import PetStage from '@components/game/pet-stage';
 import PetPicker from '@components/ui/pet-picker';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import PetSearchDropdown from '@components/ui/pet-search-dropdown';
 import styles from '../index.module.css';
 import altar from '../altar.module.css';
@@ -87,8 +88,9 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                 </div>
             </div>
 
-            <div className={altar.tray}>
-                <span className={altar.trayLabel}>Your pets</span>
+            {/* In the pets tray, above the dock: the same place on every screen. */}
+            <PetTray label="Your pets">
+                <TrayList title="Your pets">
                 <PetPicker
                     pets={petOptions}
                     value={myPet}
@@ -98,7 +100,8 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                     emptyHint="You have no pets on this chain yet."
                     layout="strip"
                 />
-            </div>
+                </TrayList>
+            </PetTray>
         </div>
     );
 };

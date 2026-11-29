@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import TransactionStatus from '@components/common/transaction-status';
 import NeonButton from '@components/ui/neon-button';
 import PetPicker from '@components/ui/pet-picker';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import {
     getRarityColor,
     getReadyPetsUnified,
@@ -143,9 +144,9 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                     </div>
                 </PetStage>
 
-                <div className="picker">
-                    <div className="field">
-                        <span className="field-label">Your roster</span>
+                {/* In the pets tray, above the dock: the same place on every screen. */}
+                <PetTray label="Your roster">
+                    <TrayList title="Your roster">
                         <PetPicker
                             pets={readyPets}
                             value={selectedPet}
@@ -154,8 +155,8 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                             emptyHint="No pets are ready right now."
                             layout="strip"
                         />
-                    </div>
-                </div>
+                    </TrayList>
+                </PetTray>
             </div>
 
             {success && (

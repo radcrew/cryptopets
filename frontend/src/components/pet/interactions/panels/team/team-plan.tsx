@@ -16,6 +16,7 @@ import {
     usePetList,
 } from '@shared/core';
 
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 
 import { type ArtPet, teamPetArt } from './art';
@@ -181,16 +182,8 @@ const TeamPlan: React.FC = () => {
                     </div>
                 </div>
 
+                {/* The team's count and its help are on the pets tray's title, over the pets. */}
                 <div className={styles.sectionHead}>
-                    <h4 className={styles.columnHeading}>
-                        Choose your team ({roster.length}/{SQUAD_SIZE})
-                        <InfoTooltip subject="Building your team">
-                            These three pets defend whenever someone challenges you. Tap a pet to
-                            add or remove it. Tap a pet on the zone to see its details and set its
-                            tactic. To move it, tap an empty tile, or drag it to any tile; dropped
-                            on another pet, the two swap.
-                        </InfoTooltip>
-                    </h4>
                     <div className={styles.row}>
                         <AuthActionButton
                             size="sm"
@@ -212,14 +205,33 @@ const TeamPlan: React.FC = () => {
                         </NeonButton>
                     </div>
                 </div>
-                <TeamPetGrid
-                    loading={petsLoading}
-                    label="Your pets"
-                    pets={pets}
-                    selected={rosterIds}
-                    max={SQUAD_SIZE}
-                    onToggle={(petId) => (rosterIds.includes(petId) ? remove(petId) : add(petId))}
-                />
+                {/* In the pets tray, above the dock: the same place on every screen. */}
+                <PetTray label="Your pets">
+                    <TrayList
+                        title={
+                            <>
+                                Your team · <strong className={styles.squadCount}>{roster.length}/{SQUAD_SIZE}</strong>
+                            </>
+                        }
+                        actions={
+                            <InfoTooltip subject="Building your team">
+                                These three pets defend whenever someone challenges you. Tap a pet to add
+                                or remove it. Tap a pet on the zone to see its details and set its tactic.
+                                To move it, tap an empty tile, or drag it to any tile; dropped on another
+                                pet, the two swap.
+                            </InfoTooltip>
+                        }
+                    >
+                        <TeamPetGrid
+                            loading={petsLoading}
+                            label="Your pets"
+                            pets={pets}
+                            selected={rosterIds}
+                            max={SQUAD_SIZE}
+                            onToggle={(petId) => (rosterIds.includes(petId) ? remove(petId) : add(petId))}
+                        />
+                    </TrayList>
+                </PetTray>
                 {!petsLoading && pets.length < SQUAD_SIZE && (
                     <p className={styles.muted}>A team needs three pets.</p>
                 )}

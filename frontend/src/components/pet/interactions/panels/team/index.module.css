@@ -288,11 +288,12 @@ button.tile:focus-visible {
 }
 
 /* A heading with its actions on the same line, which saves the page a row of buttons. */
+/* The plan's keys, at the right under the board. */
 .sectionHead {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 0.5rem;
 }
 
@@ -529,11 +530,6 @@ button.tile:focus-visible {
 
     .zoneColumn .zone {
         width: min(100%, 12rem);
-    }
-
-    .planLayout .petGrid {
-        grid-auto-columns: 76px;
-        padding-block: 8px;
     }
 
     .planLayout .petArt {
@@ -940,11 +936,6 @@ button.tile:focus-visible {
     gap: 8px;
 }
 
-/* The pet row keeps its height: on a short screen the page scrolls rather than clip the tiles. */
-.teamSetup .petGrid {
-    flex-shrink: 0;
-}
-
 .teamShowdown {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     margin-bottom: 0;
@@ -952,27 +943,22 @@ button.tile:focus-visible {
 
 /* The squad's count and level, standing where the rival's picker stands, so both bays start
    level. */
-.squadBar {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    box-sizing: border-box;
-    min-height: 32px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: var(--cp-r-box);
-    box-shadow: var(--cp-soft-rim);
-    background: rgb(5 13 30 / 70%);
-    font-size: 12px;
+/* The squad's count and level, in the pets tray's title row. */
+.squadCount {
+    color: var(--isle-sea);
+}
+
+.squadLevel {
+    font: 600 12px var(--cp-content-font);
+    letter-spacing: 0;
+    text-transform: none;
     color: rgb(195 210 255 / 75%);
 }
 
-.squadBar strong {
-    color: var(--bay);
-}
-
-.squadBar > :last-child {
-    margin-left: auto;
+@media (max-width: 600px) {
+    .squadLevel {
+        display: none;
+    }
 }
 
 /* The open teams, as crest cards to pick from. A resting team shows but cannot be chosen. */
@@ -1471,13 +1457,14 @@ button.lineupWho:focus-visible {
    the order are on the pet's sheet and the turn rail. The side's own label goes, since the
    switch names it. */
 @media (max-width: 600px) {
+    /* Close up, with the pets tray under the page. */
     .teamSetup .teamShowdown {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas:
             'fighter'
             'rival'
             'keys';
-        gap: 8px;
+        gap: 4px;
     }
 
     .teamVsMark,
@@ -1498,8 +1485,7 @@ button.lineupWho:focus-visible {
     }
 
     .teamSetup:has(input[value='squad']:checked) .rivalSide,
-    .teamSetup:has(input[value='rival']:checked) .squadSide,
-    .teamSetup:has(input[value='rival']:checked) .squadOnly {
+    .teamSetup:has(input[value='rival']:checked) .squadSide {
         display: none;
     }
 
@@ -1559,7 +1545,7 @@ button.lineupWho:focus-visible {
     }
 
     .planLayout:has(input[value='team']:checked) :is(.detailsColumn, .planSide),
-    .planLayout:has(input[value='tactic']:checked) :is(.zoneColumn, .sectionHead, .arena > .petGrid, .planSide),
+    .planLayout:has(input[value='tactic']:checked) :is(.zoneColumn, .sectionHead, .planSide),
     .planLayout:has(input[value='rules']:checked) :is(.arena, .planSide > .sideSection:last-child),
     .planLayout:has(input[value='formation']:checked) :is(.arena, .planSide > .sideSection:first-child),
     .zoneColumn > .columnHeading,
@@ -1568,8 +1554,33 @@ button.lineupWho:focus-visible {
     }
 
     .zoneColumn .zone {
-        width: 11rem;
+        width: 10rem;
         margin-inline: auto;
+    }
+}
+
+/* A laptop's height, with the pets tray under the page: the zone and the details beside it
+   give up a little more, and the side cards close up to stay level with them. */
+@media (max-height: 700px) and (min-width: 601px) {
+    .zoneColumn {
+        flex-basis: 9.5rem;
+    }
+
+    .zoneColumn .zone {
+        width: min(100%, 9.5rem);
+    }
+
+    .details {
+        min-height: 9.5rem;
+    }
+
+    .planSide {
+        gap: 0.35rem;
+    }
+
+    .sideCard {
+        gap: 0.4rem;
+        padding: 0.45rem 0.9rem;
     }
 }
 

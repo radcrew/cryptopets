@@ -52,16 +52,14 @@
 
 /* Side identity. The sea's glow is yours and a brazier's flame is theirs, and every accent
    inside a column reads this one variable, so a bay cannot end up half one and half the
-   other. The rosters below carry the same two. */
-.combatantColFighter,
-.roster {
+   other. */
+.combatantColFighter {
     --bay: var(--isle-sea);
     --bay-soft: rgb(63 214 200 / 26%);
     --bay-wash: rgb(63 214 200 / 8%);
 }
 
-.combatantColRival,
-.rosterRival {
+.combatantColRival {
     --bay: var(--isle-flame);
     --bay-soft: rgb(255 138 92 / 26%);
     --bay-wash: rgb(255 138 92 / 8%);
@@ -145,11 +143,6 @@
         opacity: 0.4;
         cursor: not-allowed;
     }
-}
-
-/* The roster switch exists for a phone only. */
-.rosterSwitch {
-    display: none;
 }
 
 /* ── A combatant on the floor ────────────────────────────────────────────────
@@ -481,44 +474,7 @@
     text-shadow: 0 0 14px rgb(63 214 200 / 55%);
 }
 
-/* The rosters under the arena: your ready pets and the rivals, as portrait strips. */
-.rosters {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    min-width: 0;
-}
-
-.roster {
-    min-width: 0;
-    padding: 10px 12px 6px;
-
-    @media (max-height: 760px) {
-        padding: 6px 12px 2px;
-    }
-    border-radius: var(--cp-r-tray);
-    background: radial-gradient(ellipse 60% 70% at 50% 0%, var(--bay-wash), transparent 70%),
-        linear-gradient(180deg, rgb(58 52 104 / 72%), rgb(30 26 58 / 86%));
-    box-shadow: inset 0 2px 0 rgb(138 130 207 / 35%), inset 0 -3px 0 rgb(0 0 0 / 28%), 0 0 40px -18px var(--bay),
-        var(--cp-soft-drop);
-}
-
-.rosterHead {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--cp-display-font);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--bay);
-}
-
-.rosterHead > span {
-    flex: 1;
-}
-
-/* Round pill keys beside the rival headline. */
+/* Round pill keys beside the rival list's title, in the pets tray. */
 .rosterKey {
     display: inline-flex;
     align-items: center;
@@ -558,8 +514,7 @@
 }
 
 @media (max-width: 760px) {
-    .showdown,
-    .rosters {
+    .showdown {
         grid-template-columns: 1fr;
     }
 
@@ -1597,23 +1552,4 @@
         flex: 1 1 auto;
     }
 
-    .rosterSwitch {
-        display: flex;
-        justify-content: center;
-    }
-
-    .rosterSwitch > * {
-        margin-block-end: 0;
-    }
-
-    /* The switch above already says whose pets these are; the rivals' head stays for its
-       Random and Refresh keys. */
-    .roster:not(.rosterRival) > .rosterHead {
-        display: none;
-    }
-
-    .rosters[data-phone-roster='fighters'] > .rosterRival,
-    .rosters[data-phone-roster='rivals'] > .roster:not(.rosterRival) {
-        display: none;
-    }
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Pet } from '@shared/core';
 import PetPicker from '@components/ui/pet-picker';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import TabSwitch from '@components/ui/tab-switch';
 import PendingBreedNotice from './pending-breed-notice';
 import Nest from './nest';
@@ -120,20 +121,21 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                     onNext={() => cycle(pet2, pet1, 1, onPet2Change)}
                 />
             </div>
-            {/* On a phone the two rosters share one place, switched here. */}
-            <div className={styles.rosterSwitch}>
-                <TabSwitch
-                    options={PHONE_ROSTERS}
-                    value={phoneRoster}
-                    onChange={setPhoneRoster}
-                    label="Parent roster"
-                    tone="amber"
-                />
-            </div>
-            {/* The nest's rosters: each parent picked from the pets the other is not. */}
-            <div className={styles.parentRosters} data-phone-roster={phoneRoster}>
-                <section className={styles.parentRoster} aria-label="First parent">
-                    <div className={styles.parentRosterHead}>First parent</div>
+            {/* The nest's rosters, in the pets tray above the dock: each parent picked from the pets
+                the other is not, side by side, or taking turns behind a switch on a phone. */}
+            <PetTray
+                label="Parents"
+                phoneSwitch={
+                    <TabSwitch
+                        options={PHONE_ROSTERS}
+                        value={phoneRoster}
+                        onChange={setPhoneRoster}
+                        label="Parent roster"
+                        tone="amber"
+                    />
+                }
+            >
+                <TrayList title="First parent" phoneHidden={phoneRoster !== 'first'}>
                     <PetPicker
                         layout="strip"
                         label="Choose the first parent"
@@ -141,9 +143,8 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                         value={pet1}
                         onChange={onPet1Change}
                     />
-                </section>
-                <section className={styles.parentRoster} aria-label="Second parent">
-                    <div className={styles.parentRosterHead}>Second parent</div>
+                </TrayList>
+                <TrayList title="Second parent" phoneHidden={phoneRoster !== 'second'}>
                     <PetPicker
                         layout="strip"
                         label="Choose the second parent"
@@ -151,8 +152,8 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                         value={pet2}
                         onChange={onPet2Change}
                     />
-                </section>
-            </div>
+                </TrayList>
+            </PetTray>
 
             {areRelated && (
                 <p className={styles.relativeWarning}>

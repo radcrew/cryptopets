@@ -5,6 +5,9 @@
     --hud-space: 78px;
     /* Clears the dock's tallest key, the raised Battle key in the middle. */
     --dock-space: 100px;
+    /* The pets tray's height (layout/pet-tray): a title row and one strip of portraits, which
+       shrink on a short window as the pet picker's do. */
+    --tray-h: 178px;
 
     position: relative;
     width: 100%;
@@ -25,6 +28,46 @@
     box-sizing: border-box;
     overflow: auto;
     padding: var(--hud-space) var(--cp-spacing-lg) var(--dock-space);
+}
+
+/* The pets tray's place: just above the dock, the same on every screen. A page that has pets
+   to choose from puts them here (PetTray), and the stage keeps the tray's height free under
+   the page while it does. */
+.traySlot {
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--dock-space) + 2px);
+    display: flex;
+    justify-content: center;
+    padding-inline: var(--cp-spacing-lg);
+    pointer-events: none;
+}
+
+.traySlot:empty {
+    display: none;
+}
+
+.traySlot > * {
+    max-width: 1320px;
+    pointer-events: auto;
+}
+
+.shell:has(> .traySlot:not(:empty)) > .stage {
+    padding-bottom: calc(var(--dock-space) + var(--tray-h) + 10px);
+}
+
+@media (max-height: 820px) {
+    .shell {
+        --tray-h: 158px;
+    }
+}
+
+@media (max-height: 700px) {
+    .shell {
+        --tray-h: 152px;
+    }
 }
 
 /* Pages sit centred on their scene at a readable width rather than spanning a wide screen. */
@@ -71,5 +114,14 @@
 
     .stage {
         padding-inline: var(--cp-spacing-sm);
+    }
+
+    .traySlot {
+        padding-inline: var(--cp-spacing-sm);
+    }
+
+    /* A phone's tray: a tighter title row and strip (layout/pet-tray). */
+    .shell {
+        --tray-h: 148px;
     }
 }

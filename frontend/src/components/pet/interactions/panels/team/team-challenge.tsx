@@ -6,6 +6,7 @@ import PetArt from '@components/pet/pet-art';
 import InfoTooltip from '@components/ui/info-tooltip';
 import { useTeamBattlePanel } from '@hooks/team/useTeamBattlePanel';
 import { useErrorAlert } from '@hooks/useErrorAlert';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import {
     shortAddress,
     SQUAD_SIZE,
@@ -172,21 +173,6 @@ const TeamChallenge: React.FC = () => {
                     {/* Your squad */}
                     <div className={clsx(duel.combatantCol, duel.combatantColFighter, styles.squadSide)}>
                         <div className={duel.combatantColLabel}>Your Squad</div>
-                        <div className={styles.squadBar}>
-                            <span>
-                                <strong>
-                                    {panel.squad.length}/{SQUAD_SIZE}
-                                </strong>{' '}
-                                pets
-                            </span>
-                            {panel.squadLevel !== null && <span>Counts as level {panel.squadLevel}</span>}
-                            <InfoTooltip subject="Building your squad">
-                                Pick three pets from your list below. Select one of yours, then tap an empty tile to move
-                                it, or drag it to any tile; dropped on another pet, the two swap. Melee pets can only reach the enemy front
-                                line, the column nearest the centre. A squad counts as its highest-level pet against a
-                                team&apos;s level range.
-                            </InfoTooltip>
-                        </div>
                         <div className={styles.bay}>
                             <TeamLineup
                                 label="Your squad"
@@ -320,8 +306,29 @@ const TeamChallenge: React.FC = () => {
                     </div>
                 </div>
 
-                {/* The pets that fill the board, under it and above the key that starts the fight. */}
-                <div className={styles.squadOnly}>
+                {/* The pets that fill the board, in the pets tray above the dock: the same place on
+                    every screen. */}
+                <PetTray label="Your pets">
+                    <TrayList
+                        title={
+                            <>
+                                Your pets · <strong className={styles.squadCount}>{panel.squad.length}/{SQUAD_SIZE}</strong>
+                            </>
+                        }
+                        actions={
+                            <>
+                                {panel.squadLevel !== null && (
+                                    <span className={styles.squadLevel}>Counts as level {panel.squadLevel}</span>
+                                )}
+                                <InfoTooltip subject="Building your squad">
+                                    Pick three pets from your list below. Select one of yours, then tap an empty tile
+                                    to move it, or drag it to any tile; dropped on another pet, the two swap. Melee pets
+                                    can only reach the enemy front line, the column nearest the centre. A squad counts
+                                    as its highest-level pet against a team&apos;s level range.
+                                </InfoTooltip>
+                            </>
+                        }
+                    >
                     <TeamPetGrid
                         label="Your pets"
                         pets={panel.pets}
@@ -334,7 +341,8 @@ const TeamChallenge: React.FC = () => {
                             panel.squad.some((m) => m.petId === petId) ? panel.removePet(petId) : panel.addPet(petId)
                         }
                     />
-                </div>
+                    </TrayList>
+                </PetTray>
 
 
             </div>

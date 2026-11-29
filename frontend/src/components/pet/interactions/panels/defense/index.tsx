@@ -14,6 +14,7 @@ import { useDragScroll } from '@hooks/useDragScroll';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 import { useNotifyError } from '@hooks/useNotifyError';
 import SealedScroll, { type SealState } from '@components/game/sealed-scroll';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import Icon, { CheckIcon, KeyIcon, ShieldIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import GateLever from './gate-lever';
@@ -104,7 +105,7 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
 
     return (
         <>
-            <div className={clsx('interface', styles.post)}>
+            <div className={clsx('interface', styles.post, !allPets && styles.choosing)}>
                 {!isStandaloneView && (
                     <>
                         <h4>
@@ -164,7 +165,10 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                     </button>
                 </div>
 
+                {/* The pets to tap in, in the pets tray above the dock: the same place on every screen. */}
                 {!allPets && (
+                    <PetTray label="Pets that can be challenged">
+                    <TrayList title="Tap the pets that may be challenged">
                     <ul ref={guardsRef} className={styles.guards} aria-label="Pets that can be challenged">
                         {pets.map((pet) => {
                             const on = selected.includes(pet.id);
@@ -195,6 +199,8 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                             <li className={styles.empty}>{petsLoading ? 'Loading your pets…' : 'No pets to authorize yet.'}</li>
                         )}
                     </ul>
+                    </TrayList>
+                    </PetTray>
                 )}
 
                 {/* What signing agrees to, written out on the scroll the signature seals. The
