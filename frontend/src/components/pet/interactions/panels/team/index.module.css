@@ -449,6 +449,8 @@ button.tile:focus-visible {
    the rest of the row, so the screen has no empty band on the right. Both columns stretch to
    one height and the formation card fills what the rules card leaves, so their bottoms line
    up. The cards wrap below the team when there is no room left for them. */
+/* The defence plan stands in the middle of the height it is given, between its tabs and the
+   pets tray, rather than at the top with the spare height pooled over the tray. */
 .planLayout {
     --switch-accent: var(--cp-amber);
 
@@ -457,6 +459,21 @@ button.tile:focus-visible {
     flex-wrap: wrap;
     align-items: stretch;
     gap: 1rem;
+    margin-block: auto;
+}
+
+/* A wide, tall screen: the zone (and the details beside it, which match its height) grows with
+   the height the page has (the shell's `--stage-room`). Other screens keep the sizes below. */
+@media (min-height: 821px) and (min-width: 1200px) {
+    .planLayout .zoneColumn {
+        --plan-zone: clamp(14rem, (var(--stage-room, 60vh) - 250px) * 0.8, 24rem);
+
+        flex-basis: var(--plan-zone);
+    }
+
+    .planLayout .zoneColumn .zone {
+        width: min(100%, var(--plan-zone));
+    }
 }
 
 /* A warning about the whole plan sits on its own line above both columns, so it moves them
@@ -1042,6 +1059,39 @@ button.tile:focus-visible {
 .bay .zone {
     flex: 0 0 11rem;
     width: 11rem;
+}
+
+/* A narrower window, above a phone, where each bay stacks its lineup over its zone and the plan
+   stacks its cards under its board: both close up a little over the tray. */
+@media (max-width: 1199px) and (min-width: 601px) {
+    .planLayout {
+        gap: 0.75rem;
+    }
+
+    .teamSetup .teamShowdown {
+        row-gap: 4px;
+    }
+
+    .teamSetup .squadSide,
+    .teamSetup .rivalSide {
+        gap: 6px;
+    }
+
+    .teamSetup .bay {
+        gap: 8px;
+    }
+}
+
+/* A wide, tall screen, where the lineup stands beside its zone: the zone grows with the height
+   the page has (the shell's `--stage-room`) so the arena fills it. Narrower screens stack the
+   lineup over the zone, so there the height is not the zone's to take. */
+@media (min-width: 1200px) {
+    .bay .zone {
+        --zone-w: clamp(11rem, (var(--stage-room, 60vh) - 300px) * 0.75, 22rem);
+
+        flex-basis: var(--zone-w);
+        width: var(--zone-w);
+    }
 }
 
 /* A small basis, so the lineup stays beside its zone on a narrow squad column rather than

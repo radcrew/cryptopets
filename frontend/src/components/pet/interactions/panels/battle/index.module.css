@@ -16,9 +16,11 @@
     min-width: 0;
     max-width: 100%;
     overflow-x: clip;
-    /* Fill the panel height so the showdown stretches instead of hugging the top. */
+    /* Fill the panel height, with the showdown in its middle rather than at its top; `safe`, so a
+       showdown taller than its room starts at the top rather than rising into the tabs above. */
     flex: 1 1 auto;
     min-height: 0;
+    justify-content: safe center;
 }
 
 /* The arena's main key, lit like a brazier. Cancel is the shared ghost key, already iron. */

@@ -89,6 +89,13 @@
         padding-top: 4px;
         padding-bottom: 4px;
     }
+
+    /* A narrower window stacks each parent's stats under it, so the rows close up there too. */
+    @media (max-width: 1199px) and (min-width: 601px) {
+        padding-top: 6px;
+        padding-bottom: 6px;
+        gap: 8px;
+    }
 }
 
 .tabHint {
