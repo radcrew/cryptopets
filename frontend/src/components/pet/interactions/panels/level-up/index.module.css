@@ -1,5 +1,6 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   The level-up card beside the pet on its stage: the jump from this level to the next, big. */
+   The level-up card beside the pet on its stage: the jump from this level to the next, big,
+   with the elixir that makes it standing between them. */
 .transition {
     display: flex;
     align-items: center;
@@ -29,9 +30,48 @@
     animation: glow 1.8s ease-in-out infinite;
 }
 
-.arrow {
-    font: 400 26px var(--cp-display-font);
-    color: var(--cp-gold);
+/* The elixir (potion.tsx): glass, arcane violet, a wooden cork, bubbles rising. */
+.potion {
+    flex: none;
+    width: 40px;
+    height: 52px;
+    overflow: visible;
+    filter: drop-shadow(0 0 10px color-mix(in srgb, var(--isle-arcane-glow) 55%, transparent));
+}
+
+.glass {
+    fill: rgb(255 255 255 / 8%);
+    stroke: rgb(230 225 255 / 75%);
+    stroke-width: 1.5;
+}
+
+.liquid {
+    fill: var(--isle-arcane);
+    stroke: var(--isle-arcane-glow);
+    stroke-width: 0.8;
+}
+
+.bubble {
+    fill: var(--isle-arcane-glow);
+    animation: rise 2.4s ease-in infinite;
+}
+
+/* Drinking: the elixir boils until the level-up lands. */
+.brewing .bubble {
+    animation-duration: 0.8s;
+}
+
+.shine {
+    fill: none;
+    stroke: rgb(255 255 255 / 55%);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
+.cork {
+    fill: var(--isle-wood-hi);
+    stroke: var(--isle-brass);
+    stroke-width: 0.8;
 }
 
 .note {
@@ -41,26 +81,47 @@
     color: #c9cbe0;
 }
 
-/* The fee, on a coin. */
-.cost {
-    align-self: flex-start;
-    margin: 0;
-    padding: 4px 12px 4px 8px;
-    border-radius: 999px;
-    background: rgb(255 210 90 / 14%);
-    box-shadow: inset 0 0 0 1px rgb(255 210 90 / 40%);
-    font: 400 12.5px var(--cp-display-font);
-    color: var(--cp-gold);
-}
-
 @keyframes glow {
     50% {
         box-shadow: inset 0 2px 0 rgb(255 255 255 / 40%), 0 5px 0 #8a4a12, 0 0 36px rgb(255 210 90 / 70%);
     }
 }
 
+@keyframes rise {
+    0% {
+        transform: translateY(0);
+        opacity: 0;
+    }
+    20% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(-9px);
+        opacity: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .badgeNext {
+    .badgeNext,
+    .bubble {
         animation: none;
+    }
+}
+
+/* A phone: the card stands beside a smaller pet, so the two levels and the elixir shrink to fit
+   its width. */
+@media (max-width: 560px) {
+    .transition {
+        gap: 6px;
+    }
+
+    .badge {
+        min-width: 54px;
+        padding: 6px 8px;
+    }
+
+    .potion {
+        width: 32px;
+        height: 42px;
     }
 }

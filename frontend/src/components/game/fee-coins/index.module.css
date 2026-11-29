@@ -1,0 +1,72 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   A fee: a stack of brass coins, then the exact amount on a dark wooden tag. */
+.fee {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 3px 12px 3px 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--isle-wood-hi), var(--isle-wood-lo));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--isle-brass) 55%, transparent), 0 2px 6px rgb(0 0 0 / 40%);
+    font: 400 12.5px var(--cp-display-font);
+    color: var(--isle-brass-hi);
+    white-space: nowrap;
+}
+
+.stack {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    overflow: visible;
+}
+
+.side {
+    fill: #8a6a2c;
+}
+
+.face {
+    fill: var(--isle-brass);
+    stroke: var(--isle-brass-hi);
+    stroke-width: 0.8;
+}
+
+.mark {
+    fill: none;
+    stroke: #8a6a2c;
+    stroke-width: 1;
+}
+
+.label {
+    color: color-mix(in srgb, var(--isle-brass-hi) 70%, transparent);
+}
+
+.amount {
+    font-weight: 400;
+    color: var(--isle-parchment);
+}
+
+/* Paying: the top coin rises off the stack and comes back, until the payment lands. */
+.spending .top {
+    animation: lift 1.1s ease-in-out infinite;
+}
+
+@keyframes lift {
+    0%,
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+    50% {
+        transform: translateY(-7px);
+        opacity: 0.55;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spending .top {
+        animation: none;
+        opacity: 0.55;
+    }
+}

@@ -198,4 +198,14 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   levels in `cp.levels.seen`). Levels are only recorded once the pet list reports
   `progressSettled`: the chain's level arrives first and the backend's real one a moment
   later, so recording the first would make every load look like a level-up.
-- Next: phase 6, actions as objects.
+- Phase 6, actions as objects: in progress. Done: a fee is a stack of brass coins beside its
+  exact amount (`FeeCoins`), on Level up, Train and the summon dialog, and the top coin lifts
+  off while the payment is on its way. The stack is the same for every amount, so it never
+  suggests a fee is bigger or smaller than the number says; for the same reason the plan's
+  "coins on a scale" became coins alone, since a scale would need something honest to weigh the
+  fee against. Level up's two levels have the elixir between them, one dose for one level,
+  bubbling hard while the pet drinks it. Train has a straw sparring dummy that rocks on its
+  post while the session is on its way. Both are drawn in code, sized for the action card
+  beside a phone's smaller pet, and both pages still fit a 390 by 740 phone without scrolling.
+- Next in phase 6: signing as sealing a scroll, the Defence page's gate lever, and the team
+  tactics table with drag.

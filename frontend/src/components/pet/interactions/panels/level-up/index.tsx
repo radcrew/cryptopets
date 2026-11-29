@@ -17,9 +17,11 @@ import {
 import { useNotifyError } from '@hooks/useNotifyError';
 import { usePetChoice } from '@hooks/usePetChoice';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
-import Icon, { CheckIcon, CoinsIcon } from '@components/ui/icon';
+import Icon, { CheckIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import SyncMetadataButton from './sync-metadata-button';
+import Potion from './potion';
+import FeeCoins from '@components/game/fee-coins';
 import PetStage, { StageBar, StageKicker } from '@components/game/pet-stage';
 import styles from './index.module.css';
 import PetArt from '@components/pet/pet-art';
@@ -130,9 +132,7 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                         <>
                             <div className={styles.transition}>
                                 <span className={clsx(styles.badge, styles.badgeCur)}>Lv {selectedPetObj.level}</span>
-                                <span className={styles.arrow} aria-hidden>
-                                    ➜
-                                </span>
+                                <Potion brewing={isPending} />
                                 <span className={clsx(styles.badge, styles.badgeNext)}>Lv {selectedPetObj.level + 1}</span>
                             </div>
                             <StageBar
@@ -141,12 +141,7 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                                 percent={getXpPercent(selectedPetObj)}
                             />
                             <p className={styles.note}>Always exactly one level. The fee rises with level.</p>
-                            {levelUpCost && (
-                                <p className={styles.cost}>
-                                    <Icon as={CoinsIcon} glow="none" />
-                                    Cost: {levelUpCost}
-                                </p>
-                            )}
+                            {levelUpCost && <FeeCoins amount={levelUpCost} spending={isPending} />}
                         </>
                     ) : (
                         <p className={styles.note}>Choose a pet from your roster to see its next level and the fee.</p>
