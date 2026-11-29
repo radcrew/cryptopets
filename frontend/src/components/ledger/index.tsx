@@ -27,7 +27,7 @@ import styles from './index.module.css';
 /** The newest this many. The public corpus keeps every stone for anyone who wants the rest. */
 const SHOWN = 24;
 
-const TITLE = '📜 Ledger Stones';
+const TITLE = 'Ledger Stones';
 
 const roundsText = (rounds: number) => `${rounds} ${rounds === 1 ? 'round' : 'rounds'}`;
 

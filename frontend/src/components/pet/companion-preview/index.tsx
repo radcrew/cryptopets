@@ -7,6 +7,7 @@ import PetArt from '@components/pet/pet-art';
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './index.module.css';
+import Icon, { ScrollIcon } from '@components/ui/icon';
 
 /** Sample traits. The real ones are generated once per pet and never touch combat. */
 const TRAITS = ['Bold', 'Curious', 'Loyal'];
@@ -85,12 +86,18 @@ const CompanionPreview: React.FC<{ pet: Pet; onClose: () => void }> = ({ pet, on
                             <article className={styles.entry}>
                                 <time>Yesterday</time>
                                 <p>Lost in six rounds to a fox far quicker than me. Next time I strike first.</p>
-                                <span className={styles.cite}>📜 Cites Ledger Stone #1,283</span>
+                                <span className={styles.cite}>
+                                    <Icon as={ScrollIcon} glow="none" />
+                                    Cites Ledger Stone #1,283
+                                </span>
                             </article>
                             <article className={styles.entry}>
                                 <time>Two days ago</time>
                                 <p>Won on the last blow. The Pulse picked a kind beat for once.</p>
-                                <span className={styles.cite}>📜 Cites Ledger Stone #1,279</span>
+                                <span className={styles.cite}>
+                                    <Icon as={ScrollIcon} glow="none" />
+                                    Cites Ledger Stone #1,279
+                                </span>
                             </article>
                         </section>
                     </div>

@@ -147,10 +147,16 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   glow for your side; and the arena's emoji replaced by Game Icons. Measured to fit at all six
   sizes. Motion 14 is installed and drives the arena's entrance: each side steps in from its
   own edge on a spring and the rosters rise after them, 2.8 kB gzipped.
-- Phase 2, design system: in progress. Done: the frame (HUD, dock, More sheet, round keys)
+- Phase 2, design system: done. the frame (HUD, dock, More sheet, round keys)
   in driftwood with brass rims and parchment lettering, each dock key glowing in its place's
   colour and the page you are on lit like a lantern; the shared keys (`NeonButton`) and tabs
   (`TabSwitch`, `SideSwitch`) retuned from neon to the island's palette, with the shared focus
   ring and a quieter sheen; the title and HUD logos in moonlight and lantern; the HUD's emoji
-  replaced by Game Icons. Pages also fit a 360 by 740 phone now. Next: the remaining emoji,
-  the Game Icons credit, and the display font.
+  replaced by Game Icons. Pages also fit a 360 by 740 phone now. Every emoji used as an icon
+  is now a Game Icon; what remains is deliberate (check marks and arrows that read as text,
+  chat, and the market preview's sample pets). Game Icons is credited at the foot of the More
+  sheet and in the README. The display face is Lilita One, rounded and chunky like a painted
+  sign, with Cinzel kept for carved accents; every page was measured again at seven sizes
+  after the change and still fits.
+- Next: phase 3, the island. Each place gets its illustrated scene and its material, starting
+  with the Shore as the island's map.

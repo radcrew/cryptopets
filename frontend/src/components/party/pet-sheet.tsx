@@ -38,18 +38,20 @@ import {
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './pet-sheet.module.css';
+import type { IconType } from 'react-icons';
+import Icon, { BackpackIcon, BattleIcon, BrainIcon, CrystalIcon, EggIcon, HeartIcon, MuscleIcon, QuillIcon, SendIcon, ShieldIcon, SpellbookIcon, TalkIcon } from '@components/ui/icon';
 
-const SLOT_ICONS: Record<string, string> = { weapon: '⚔️', armor: '🛡️', trinket: '💠' };
+const SLOT_ICONS: Record<string, IconType> = { weapon: BattleIcon, armor: ShieldIcon, trinket: CrystalIcon };
 
 /** The four stats derived from the pet's DNA. AGI has no backing in the data model, so the
  *  fourth is VIT (life). */
 const stats = (pet: Pet) => {
     const p = getPetProperties(pet);
     return [
-        { label: 'STR', value: p.attack, icon: '⚔️' },
-        { label: 'INT', value: p.intelligence, icon: '🧠' },
-        { label: 'DEF', value: p.defense, icon: '🛡️' },
-        { label: 'VIT', value: p.life, icon: '❤️' },
+        { label: 'STR', value: p.attack, icon: BattleIcon },
+        { label: 'INT', value: p.intelligence, icon: BrainIcon },
+        { label: 'DEF', value: p.defense, icon: ShieldIcon },
+        { label: 'VIT', value: p.life, icon: HeartIcon },
     ];
 };
 
@@ -192,7 +194,7 @@ const SheetBody: React.FC<{
                 <ul className={styles.stats}>
                     {stats(pet).map((s) => (
                         <li key={s.label} className={styles.stat}>
-                            <span aria-hidden>{s.icon}</span>
+                            <Icon as={s.icon} glow="none" noGap />
                             <b>{s.value}</b>
                             <small>{s.label}</small>
                         </li>
@@ -202,7 +204,7 @@ const SheetBody: React.FC<{
                 <div className={styles.gear} aria-label="Gear">
                     {gear.map(({ slot, name, worn }) => (
                         <span key={slot} className={clsx(styles.slot, worn && styles.slotWorn)} title={worn ? worn.item.name : `No ${name}`}>
-                            {worn ? <ItemArt item={worn.item} /> : <span aria-hidden>{SLOT_ICONS[name]}</span>}
+                            {worn ? <ItemArt item={worn.item} /> : SLOT_ICONS[name] && <Icon as={SLOT_ICONS[name]} glow="none" noGap />}
                             <small>{worn ? worn.item.name : name}</small>
                         </span>
                     ))}
@@ -210,42 +212,59 @@ const SheetBody: React.FC<{
 
                 {cooldown.onCooldown && (
                     <div className={styles.cooldowns}>
-                        {cooldown.battleOnCooldown && <span>⚔️ Battle in {cooldown.battleLabel}</span>}
-                        {cooldown.breedOnCooldown && <span>🥚 Breed in {cooldown.breedLabel}</span>}
-                        {cooldown.trainOnCooldown && <span>💪 Train in {cooldown.trainLabel}</span>}
+                        {cooldown.battleOnCooldown && <span>
+                                <Icon as={BattleIcon} glow="none" />
+                                Battle in {cooldown.battleLabel}
+                            </span>}
+                        {cooldown.breedOnCooldown && <span>
+                                <Icon as={EggIcon} glow="none" />
+                                Breed in {cooldown.breedLabel}
+                            </span>}
+                        {cooldown.trainOnCooldown && <span>
+                                <Icon as={MuscleIcon} glow="none" />
+                                Train in {cooldown.trainLabel}
+                            </span>}
                     </div>
                 )}
 
                 <div className={styles.actions}>
                     <button type="button" className={clsx(styles.key, styles.battle)} onClick={() => go(BATTLE_PATH)}>
-                        ⚔️ Battle
+                        <Icon as={BattleIcon} glow="none" />
+                        Battle
                     </button>
                     <button type="button" className={clsx(styles.key, styles.train)} onClick={() => go(TRAIN_PATH)}>
-                        💪 Train
+                        <Icon as={MuscleIcon} glow="none" />
+                        Train
                     </button>
                     <button type="button" className={clsx(styles.key, styles.levelUp)} onClick={() => go(LEVELUP_PATH)}>
                         ⬆️ Level up
                     </button>
                     <button type="button" className={clsx(styles.key, styles.breed)} onClick={() => go(BREED_PATH)}>
-                        🥚 Breed
+                        <Icon as={EggIcon} glow="none" />
+                        Breed
                     </button>
                     <button type="button" className={clsx(styles.key, styles.rename)} onClick={() => go(RENAME_PATH)}>
-                        ✒️ Rename
+                        <Icon as={QuillIcon} glow="none" />
+                        Rename
                     </button>
                     <button type="button" className={clsx(styles.key, styles.gearKey)} onClick={() => go(INVENTORY_PATH)}>
-                        🎒 Gear
+                        <Icon as={BackpackIcon} glow="none" />
+                        Gear
                     </button>
                 </div>
 
                 <div className={styles.extras}>
                     <button type="button" className={styles.keySmall} onClick={() => onOverlay('story')} aria-label={`${pet.name}'s story, coming soon`}>
-                        📖 Story <small>soon</small>
+                        <Icon as={SpellbookIcon} glow="none" />
+                        Story <small>soon</small>
                     </button>
                     <button type="button" className={styles.keySmall} onClick={() => onOverlay('talk')} aria-label={`Talk with ${pet.name}, coming soon`}>
-                        💬 Talk <small>soon</small>
+                        <Icon as={TalkIcon} glow="none" />
+                        Talk <small>soon</small>
                     </button>
                     <button type="button" className={styles.keySmall} onClick={() => onOverlay('send')} aria-label={`Send ${pet.name}`}>
-                        📤 Send
+                        <Icon as={SendIcon} glow="none" />
+                        Send
                     </button>
                 </div>
             </div>

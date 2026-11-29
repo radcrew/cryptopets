@@ -221,6 +221,19 @@
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 3px 0 rgb(0 0 0 / 45%);
 }
 
+/* The icon set's credit, across the foot of the sheet. */
+.credit {
+    grid-column: 1 / -1;
+    margin: 2px 0 0;
+    font-size: 10.5px;
+    text-align: center;
+    color: rgb(255 233 196 / 60%);
+}
+
+.credit a {
+    color: var(--isle-brass-hi);
+}
+
 .soon {
     font-size: 9px;
     text-transform: uppercase;

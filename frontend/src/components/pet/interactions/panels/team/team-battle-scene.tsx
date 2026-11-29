@@ -15,6 +15,7 @@ import { teamPetArt } from './art';
 import { BattleBoard, type BoardFighter } from './team-board';
 import RoundKey from '@components/ui/round-key';
 import styles from './index.module.css';
+import Icon, { BattleIcon, MedalIcon, ReplayIcon } from '@components/ui/icon';
 
 export type ScenePhase = 'submitting' | 'running' | 'result' | 'failed';
 
@@ -125,7 +126,10 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
 
     const battleLog = (
         <div className={duel.sceneMechLog}>
-            <div className={duel.mechLogTitle}>⚔ Battle Log</div>
+            <div className={duel.mechLogTitle}>
+                <Icon as={BattleIcon} glow="none" />
+                Battle Log
+            </div>
             <div className={duel.mechLogBody} ref={logRef} aria-live="polite">
                 {log.length === 0 ? (
                     <p className={duel.mechLogWaiting}>The first blow hasn&rsquo;t landed yet…</p>
@@ -226,7 +230,13 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                                         />
                                                     </span>{' '}
                                                     {name(f.side, f.slot)}
-                                                    {isMvp && ' ⭐ MVP'}
+                                                    {isMvp && (
+                                                        <>
+                                                            {' '}
+                                                            <Icon as={MedalIcon} glow="none" />
+                                                            MVP
+                                                        </>
+                                                    )}
                                                 </td>
                                                 <td className={styles.num}>
                                                     {summary.damage[f.side][f.slot] ?? 0}
@@ -250,10 +260,12 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                         setPlaying(true);
                                     }}
                                 >
-                                    🔁 Watch Again
+                                    <Icon as={ReplayIcon} glow="none" />
+                                    Watch Again
                                 </button>
                                 <button type="button" className={duel.resultDone} onClick={onDone}>
-                                    ⚔ New Challenge
+                                    <Icon as={BattleIcon} glow="none" />
+                                    New Challenge
                                 </button>
                             </div>
                         </div>
@@ -287,7 +299,10 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
             <div className={duel.sceneLayout}>
                 <div className={duel.sceneMain}>
                     <div className={duel.sceneArenaPanel}>
-                        <div className={duel.sceneBanner}>⚔ Team Battle ⚔</div>
+                        <div className={duel.sceneBanner}>
+                            <Icon as={BattleIcon} glow="none" />
+                            Team Battle <Icon as={BattleIcon} glow="none" noGap />
+                        </div>
 
                         <div className={styles.sceneHud}>
                             {([0, 1] as const).map((side) => (

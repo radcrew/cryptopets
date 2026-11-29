@@ -1,6 +1,6 @@
 import React from 'react';
 import clsx from 'clsx';
-import Icon, { CheckIcon } from '@components/ui/icon';
+import Icon, { CheckIcon, RingIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import MarriageTabBar from './parts/marriage-tab-bar';
 import ProposeTab from './parts/propose-tab';
@@ -39,7 +39,10 @@ const MarriagePanel: React.FC<MarriagePanelProps> = ({ isStandaloneView = true }
             <div className={clsx('interface', styles.root)}>
                 {!isStandaloneView && (
                     <>
-                        <h4>💍 Marriage</h4>
+                        <h4>
+                            <Icon as={RingIcon} glow="none" />
+                            Marriage
+                        </h4>
                         <p>Marry two pets to unlock cross-owner breeding.</p>
                     </>
                 )}

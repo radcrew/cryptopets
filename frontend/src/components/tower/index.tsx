@@ -6,6 +6,7 @@ import DashboardPanel from '@components/common/dashboard-panel';
 import ComingSoon from '@components/game/coming-soon';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import styles from './index.module.css';
+import Icon, { ChestIcon, ShieldIcon } from '@components/ui/icon';
 
 /** The floors drawn in the preview, top first: the next floor to climb is the bottom one. */
 const FLOORS = [6, 5, 4, 3, 2, 1];
@@ -64,12 +65,19 @@ const Tower: React.FC = () => {
                                     <div className={styles.crenel} style={step} />
                                     <div className={clsx(styles.floor, next && styles.next)} style={step}>
                                         <span className={styles.number}>{floor}</span>
-                                        <span className={styles.warden}>{next ? '🛡️' : '?'}</span>
+                                        <span className={styles.warden}>{next ? <Icon as={ShieldIcon} glow="none" noGap /> : '?'}</span>
                                         <span className={styles.info}>
                                             <b>{next ? 'Warden 1' : 'Locked'}</b>
                                             <small>{next ? 'Next · Lv 1 · a Tank' : `Clear floor ${floor - 1} first`}</small>
                                         </span>
-                                        <span className={styles.reward}>{floor % 5 === 0 ? '🎁 Chest' : '+XP'}</span>
+                                        <span className={styles.reward}>{floor % 5 === 0 ? (
+                                            <>
+                                                <Icon as={ChestIcon} glow="none" />
+                                                Chest
+                                            </>
+                                        ) : (
+                                            '+XP'
+                                        )}</span>
                                     </div>
                                 </React.Fragment>
                             );

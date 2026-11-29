@@ -13,7 +13,7 @@ import {
 import DashboardPanel from '@components/common/dashboard-panel';
 import SessionGate from '@components/common/session-gate';
 import PetArt from '@components/pet/pet-art';
-import Icon, { TrophyIcon } from '@components/ui/icon';
+import Icon, { PersonIcon, TrophyIcon } from '@components/ui/icon';
 import TabSwitch from '@components/ui/tab-switch';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
@@ -360,7 +360,7 @@ const Leaderboard: React.FC = () => {
                 : players.entries.map((entry) => ({
                       key: entry.owner,
                       rank: entry.rank,
-                      avatar: '👤',
+                      avatar: <Icon as={PersonIcon} glow="none" noGap />,
                       title: shortAddress(entry.owner),
                       sub: `${entry.petCount} pet${entry.petCount === 1 ? '' : 's'}`,
                       accent: null,

@@ -17,7 +17,7 @@ import {
 import { useNotifyError } from '@hooks/useNotifyError';
 import { usePetChoice } from '@hooks/usePetChoice';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
-import Icon, { CheckIcon } from '@components/ui/icon';
+import Icon, { CheckIcon, CoinsIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import SyncMetadataButton from './sync-metadata-button';
 import PetStage, { StageBar, StageKicker } from '@components/game/pet-stage';
@@ -141,7 +141,12 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                                 percent={getXpPercent(selectedPetObj)}
                             />
                             <p className={styles.note}>Always exactly one level. The fee rises with level.</p>
-                            {levelUpCost && <p className={styles.cost}>🪙 Cost: {levelUpCost}</p>}
+                            {levelUpCost && (
+                                <p className={styles.cost}>
+                                    <Icon as={CoinsIcon} glow="none" />
+                                    Cost: {levelUpCost}
+                                </p>
+                            )}
                         </>
                     ) : (
                         <p className={styles.note}>Choose a pet from your roster to see its next level and the fee.</p>

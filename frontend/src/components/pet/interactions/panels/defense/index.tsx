@@ -11,7 +11,7 @@ import {
     usePetList,
 } from '@shared/core';
 import { useNotifyError } from '@hooks/useNotifyError';
-import Icon, { CheckIcon } from '@components/ui/icon';
+import Icon, { CheckIcon, KeyIcon, LockIcon, ShieldIcon, WarningIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import styles from './index.module.css';
 
@@ -83,7 +83,10 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
             <div className={clsx('interface', styles.post)}>
                 {!isStandaloneView && (
                     <>
-                        <h4>🛡️ Allow Challenges</h4>
+                        <h4>
+                            <Icon as={ShieldIcon} glow="none" />
+                            Allow Challenges
+                        </h4>
                         <p>Let other players battle your pets while you are away.</p>
                     </>
                 )}
@@ -94,7 +97,11 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                 {status.kind !== 'unknown' && (
                     <div className={clsx(styles.gate, styles[status.kind])} role="status">
                         <span className={styles.shield} aria-hidden>
-                            {status.kind === 'active' ? '🛡️' : status.kind === 'stale' ? '⚠️' : '🔒'}
+                            <Icon
+                                as={status.kind === 'active' ? ShieldIcon : status.kind === 'stale' ? WarningIcon : LockIcon}
+                                glow="none"
+                                noGap
+                            />
                         </span>
                         <span className={styles.gateText}>
                             <b>
@@ -204,7 +211,7 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                 {session.supported && (
                     <div className={styles.session}>
                         <span className={styles.sessionIcon} aria-hidden>
-                            🗝️
+                            <Icon as={KeyIcon} glow="none" noGap />
                         </span>
                         <span className={styles.sessionLabel}>
                             <b>Battle session</b>

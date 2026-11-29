@@ -15,6 +15,7 @@ import { NAV_ITEMS } from '@components/layout/nav-items';
 import { useParty } from '@contexts/party';
 import { BagIcon, DockDefs, MoreIcon, NestIcon, PawIcon, SwordsIcon, TrophyIcon } from './icons';
 import styles from './index.module.css';
+import Icon, { IslandIcon } from '@components/ui/icon';
 
 type DockKey = {
     id: 'pets' | 'nest' | 'battle' | 'bag' | 'ranks';
@@ -81,7 +82,7 @@ const Dock: React.FC = () => {
                         aria-current={pathname === DASHBOARD_HOME ? 'page' : undefined}
                     >
                         <span className={styles.placeIcon} aria-hidden>
-                            🏝️
+                            <Icon as={IslandIcon} glow="none" noGap />
                         </span>
                         <span>The Shore</span>
                     </button>
@@ -105,6 +106,18 @@ const Dock: React.FC = () => {
                             </button>
                         );
                     })}
+                    {/* Game Icons' licence (CC BY 3.0) asks for this credit wherever its icons are shown. */}
+                    <p className={styles.credit}>
+                        Icons by Lorc, Delapouite and others at{' '}
+                        <a href="https://game-icons.net" target="_blank" rel="noreferrer">
+                            game-icons.net
+                        </a>
+                        , under{' '}
+                        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+                            CC BY 3.0
+                        </a>
+                        .
+                    </p>
                 </div>
             )}
 

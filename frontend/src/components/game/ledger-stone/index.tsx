@@ -8,6 +8,7 @@ import { useSound } from '@contexts/sound';
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './index.module.css';
+import Icon, { ScrollIcon } from '@components/ui/icon';
 
 /** One signed receipt, and the checks this browser ran on it. */
 export type LedgerRecord = {
@@ -69,7 +70,8 @@ const LedgerStone: React.FC<LedgerStoneProps> = ({ record, caption, triggerClass
     return (
         <>
             <button type="button" className={triggerClassName} onClick={() => setOpen(true)}>
-                📜 Ledger Stone
+                <Icon as={ScrollIcon} glow="none" />
+                Ledger Stone
             </button>
             {open && <LedgerTablet record={record} caption={caption} onClose={() => setOpen(false)} />}
         </>

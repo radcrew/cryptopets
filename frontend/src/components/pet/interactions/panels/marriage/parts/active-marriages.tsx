@@ -2,6 +2,7 @@ import React from 'react';
 import { type OpponentPet, type Pet, type PetChain } from '@shared/core';
 import MarriageCard from './marriage-card';
 import styles from '../index.module.css';
+import Icon, { HeartIcon } from '@components/ui/icon';
 
 export type ActiveMarriagesProps = {
     chainPets: Pet[];
@@ -20,7 +21,10 @@ const ActiveMarriages: React.FC<ActiveMarriagesProps> = ({
     onDivorce,
 }) => (
     <div className={styles.statusSection}>
-        <span className={styles.statusLabel}>❤ Your marriages</span>
+        <span className={styles.statusLabel}>
+            <Icon as={HeartIcon} glow="none" />
+            Your marriages
+        </span>
         <ul className={styles.list}>
             {chainPets.map((p) => (
                 <MarriageCard

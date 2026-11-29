@@ -16,7 +16,7 @@ import {
 import { useNotifyError } from '@hooks/useNotifyError';
 import { usePetChoice } from '@hooks/usePetChoice';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
-import Icon, { CheckIcon } from '@components/ui/icon';
+import Icon, { CheckIcon, CoinsIcon, MuscleIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import styles from './index.module.css';
 import PetArt from '@components/pet/pet-art';
@@ -96,7 +96,10 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
             <div className="interface">
                 {!isStandaloneView && (
                     <>
-                        <h4>💪 Train Pet</h4>
+                        <h4>
+                            <Icon as={MuscleIcon} glow="none" />
+                            Train Pet
+                        </h4>
                         <p>Pay a level-scaled fee for an instant XP boost.</p>
                     </>
                 )}
@@ -118,7 +121,12 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                                 percent={getXpPercent(selectedPetObj)}
                             />
                             <p className={styles.note}>One session adds XP at once. The fee rises with level.</p>
-                            {trainCost && <p className={styles.cost}>🪙 Cost: {trainCost}</p>}
+                            {trainCost && (
+                                <p className={styles.cost}>
+                                    <Icon as={CoinsIcon} glow="none" />
+                                    Cost: {trainCost}
+                                </p>
+                            )}
                         </>
                     ) : (
                         <p className={styles.note}>Choose a pet from your roster to see its XP and the fee.</p>

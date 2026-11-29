@@ -8,6 +8,7 @@ import PetArt from '@components/pet/pet-art';
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './index.module.css';
+import Icon, { LockIcon } from '@components/ui/icon';
 
 /** The arcs roadmap §8 plans, each with what would unlock it. The first is shown open. */
 const chapters = (name: string) => [
@@ -72,7 +73,7 @@ const StoryPreview: React.FC<{ pet: Pet; onClose: () => void }> = ({ pet, onClos
                                     </span>
                                     {chapter.unlock && (
                                         <span className={styles.lock} aria-hidden>
-                                            🔒
+                                            <Icon as={LockIcon} glow="none" noGap />
                                         </span>
                                     )}
                                 </li>

@@ -6,6 +6,7 @@ import PetPicker from '@components/ui/pet-picker';
 import PetSearchDropdown from '@components/ui/pet-search-dropdown';
 import styles from '../index.module.css';
 import altar from '../altar.module.css';
+import Icon, { HeartIcon, RingIcon } from '@components/ui/icon';
 
 export type ProposeTabProps = {
     chainPets: Pet[];
@@ -46,7 +47,7 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                 <PetStage pet={myPetObj} tone="magenta" emptyHint="Choose your pet below." paired />
                 <div className={altar.arch}>
                     <span className={altar.heart} aria-hidden>
-                        💗
+                        <Icon as={HeartIcon} glow="none" noGap />
                     </span>
                     <AuthActionButton
                         className={styles.proposeButton}
@@ -54,7 +55,14 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                         disabled={busy || !myPet || !partnerId}
                         onClick={() => void handlePropose()}
                     >
-                        {isProposing ? 'Proposing...' : '💍 Send Proposal'}
+                        {isProposing ? (
+                            'Proposing...'
+                        ) : (
+                            <>
+                                <Icon as={RingIcon} glow="none" />
+                                Send Proposal
+                            </>
+                        )}
                     </AuthActionButton>
                 </div>
                 <div className={altar.side}>

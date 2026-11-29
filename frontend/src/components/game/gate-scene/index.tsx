@@ -2,10 +2,12 @@ import React from 'react';
 import clsx from 'clsx';
 
 import styles from './index.module.css';
+import type { IconType } from 'react-icons';
+import Icon, { EggIcon, LockIcon, WalletIcon } from '@components/ui/icon';
 
 export type GateKind = 'wallet' | 'lock' | 'egg';
 
-const EMBLEMS: Record<GateKind, string> = { wallet: '👛', lock: '🔒', egg: '🥚' };
+const EMBLEMS: Record<GateKind, IconType> = { wallet: WalletIcon, lock: LockIcon, egg: EggIcon };
 
 type GateSceneProps = {
     /** What stands in the way: no wallet, no session, or no pets yet. */
@@ -27,7 +29,7 @@ type GateSceneProps = {
 const GateScene: React.FC<GateSceneProps> = ({ kind, title, text, hint, children }) => (
     <div className={clsx(styles.gate, styles[kind])}>
         <span className={styles.emblem} aria-hidden>
-            {EMBLEMS[kind]}
+            <Icon as={EMBLEMS[kind]} glow="none" noGap />
         </span>
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.text}>{text}</p>

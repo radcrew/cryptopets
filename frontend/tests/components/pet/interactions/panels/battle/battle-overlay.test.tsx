@@ -133,13 +133,13 @@ describe('BattleOverlay', () => {
 
     it('shows the mechanical log by default with a waiting placeholder when liveLog is null (no live-replay feature)', () => {
         render(<BattleOverlay {...baseProps({ liveLog: null })} />);
-        expect(screen.getByText('⚔ Battle Log')).toBeInTheDocument();
+        expect(screen.getByText('Battle Log')).toBeInTheDocument();
         expect(screen.getByText(/first blow hasn.t landed yet/)).toBeInTheDocument();
     });
 
     it('shows a waiting placeholder when liveLog is an empty array', () => {
         render(<BattleOverlay {...baseProps({ liveLog: [] })} />);
-        expect(screen.getByText('⚔ Battle Log')).toBeInTheDocument();
+        expect(screen.getByText('Battle Log')).toBeInTheDocument();
         expect(screen.getByText(/first blow hasn.t landed yet/)).toBeInTheDocument();
     });
 
@@ -167,10 +167,13 @@ describe('BattleOverlay', () => {
 
         const fighterAttrs = extract(fighter.dna, fighter.rarity, fighter.level);
         const opponentAttrs = extract(opponent.dna, opponent.rarity, opponent.level);
-        expect(screen.getByText(`⚔️ ${fighterAttrs.atk}`)).toBeInTheDocument();
-        expect(screen.getByText(`🧠 ${fighterAttrs.int}`)).toBeInTheDocument();
-        expect(screen.getByText(`⚔️ ${opponentAttrs.atk}`)).toBeInTheDocument();
-        expect(screen.getByText(`🧠 ${opponentAttrs.int}`)).toBeInTheDocument();
+        // Each chip is named by its title; its icon is decoration, so the text is the number.
+        const attack = screen.getAllByTitle('Attack').map((chip) => chip.textContent);
+        const intelligence = screen.getAllByTitle('Intelligence').map((chip) => chip.textContent);
+        expect(attack).toContain(String(fighterAttrs.atk));
+        expect(attack).toContain(String(opponentAttrs.atk));
+        expect(intelligence).toContain(String(fighterAttrs.int));
+        expect(intelligence).toContain(String(opponentAttrs.int));
     });
 
     it('shows each fighter\'s rarity, level, skill archetype, and record', () => {

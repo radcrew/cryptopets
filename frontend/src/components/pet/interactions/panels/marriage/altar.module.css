@@ -68,6 +68,8 @@
 }
 
 .heart {
+    color: var(--isle-rose-glow);
+    filter: drop-shadow(0 0 16px rgb(242 138 182 / 60%));
     position: relative;
     font-size: 56px;
     line-height: 1;
@@ -128,6 +130,8 @@
 
 @media (prefers-reduced-motion: reduce) {
     .heart {
+    color: var(--isle-rose-glow);
+    filter: drop-shadow(0 0 16px rgb(242 138 182 / 60%));
         animation: none;
     }
 }
@@ -147,6 +151,8 @@
     }
 
     .heart {
+    color: var(--isle-rose-glow);
+    filter: drop-shadow(0 0 16px rgb(242 138 182 / 60%));
         grid-area: heart;
         font-size: 30px;
     }
