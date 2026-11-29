@@ -112,6 +112,26 @@ h1 {
     }
 }
 
+/* Moving between places (useIsleNavigate): the screen cross-fades, and a building on the Shore
+   grows into its page or the page shrinks back into it, on an easing that settles gently. */
+::view-transition-group(*) {
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+}
+
 /* One focus ring for everything a keyboard can reach. Shown only for keyboard focus
    (`:focus-visible`), so a mouse click never leaves a ring behind. A component that draws
    its own focus state, such as a portrait's white ring, turns this off with its own class. */

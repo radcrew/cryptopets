@@ -1,12 +1,12 @@
 import React from 'react';
 import clsx from 'clsx';
-import { useNavigate } from 'react-router-dom';
 
 import DashboardPanel from '@components/common/dashboard-panel';
 import ComingSoon from '@components/game/coming-soon';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import styles from './index.module.css';
 import Icon, { ChestIcon, ShieldIcon } from '@components/ui/icon';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 /** The floors drawn in the preview, top first: the next floor to climb is the bottom one. */
 const FLOORS = [6, 5, 4, 3, 2, 1];
@@ -20,7 +20,7 @@ const FLOORS = [6, 5, 4, 3, 2, 1];
  * it exists.
  */
 const Tower: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
 
     return (
         <DashboardPanel

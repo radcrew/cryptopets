@@ -1,11 +1,11 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import InteractionStandalone from '@components/pet/interactions/standalone';
 import TeamPanel from '@components/pet/interactions/panels/team';
 import NeonButton from '@components/ui/neon-button';
 import ArenaModes from '@components/game/arena-modes';
 import { BATTLE_PATH } from '@constants/interactionRoutes';
 import { useBattleConfig } from '@shared/core';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 /**
  * Top-level `/team-battle` page: challenging another player's team of three, and setting up
@@ -17,7 +17,7 @@ import { useBattleConfig } from '@shared/core';
  * team battles; this page says so itself when reached by address while they are switched off.
  */
 const TeamBattlePage: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { data: config, isLoading, isError, refetch } = useBattleConfig();
 
     return (

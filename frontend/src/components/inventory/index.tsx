@@ -1,5 +1,4 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
     explainItem,
     ITEM_CATEGORIES,
@@ -33,6 +32,7 @@ import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
 import { usePageFit } from '@hooks/usePageFit';
 import styles from './index.module.css';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 /**
  * The bag (roadmap §4).
@@ -134,7 +134,7 @@ const ItemTile: React.FC<{
 );
 
 const Inventory: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const back = () => navigate(DASHBOARD_HOME);
     // `activeKind` is the PetChain value (null when disconnected); `kind` is the adapter's
     // own discriminator and is not what these queries take.

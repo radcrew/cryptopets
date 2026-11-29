@@ -4,6 +4,7 @@ import { useBattleConfig, useChainCapabilities, usePetList } from '@shared/core'
 
 import PulseOrb from '@components/game/pulse-orb';
 import { useParty } from '@contexts/party';
+import Lighthouse from './parts/lighthouse';
 import Places from './parts/places';
 import ShoreDefs from './parts/shore-defs';
 import ShorePet from './parts/shore-pet';
@@ -84,6 +85,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                     </svg>
                 ))}
             </div>
+            <Lighthouse />
             <svg className={styles.land} viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden>
                 <defs>
                     <linearGradient id="shore-land" x1="0" y1="0" x2="0" y2="1">

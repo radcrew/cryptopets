@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useNavigate } from 'react-router-dom';
 import {
     CHAT_REACTIONS,
     sameAccount,
@@ -22,6 +21,7 @@ import { CHAT_WS_URL } from '../../config';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
 import styles from './index.module.css';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 /** The married pets behind a thread, as a one-line reason it exists. */
 function marriageLine(thread: ChatThread): string {
@@ -586,7 +586,7 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
  * like a failed load.
  */
 const Chat: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { walletAddress } = useChainCapabilities();
     const { threads, isLoading, error } = useChatThreads();
     const [selectedId, setSelectedId] = useState<string | null>(null);

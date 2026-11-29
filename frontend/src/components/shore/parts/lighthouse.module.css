@@ -1,0 +1,57 @@
+/* CSS Module — class names are local; reference via `import styles from './lighthouse.module.css'`.
+   Stands on the horizon: its foot (the islet) sits on the sea's top edge, the tower above it. */
+.lighthouse {
+    position: absolute;
+    left: 63%;
+    /* The horizon: the top of the Shore's sea. */
+    top: 38%;
+    width: clamp(64px, 10cqw, 130px);
+    transform: translate(-50%, -84%);
+    overflow: visible;
+    pointer-events: none;
+}
+
+/* Each beat: the lamp blazes and settles to a glow, and the beams sweep out and fade. */
+.lamp {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: flash 1.4s ease-out both;
+}
+
+.beam {
+    opacity: 0;
+    animation: beam 1.2s ease-out both;
+}
+
+@keyframes flash {
+    0% {
+        opacity: 1;
+        transform: scale(1.35);
+    }
+
+    100% {
+        opacity: 0.45;
+        transform: scale(0.85);
+    }
+}
+
+@keyframes beam {
+    0% {
+        opacity: 0.9;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lamp {
+        animation: none;
+        opacity: 0.6;
+    }
+
+    .beam {
+        animation: none;
+    }
+}

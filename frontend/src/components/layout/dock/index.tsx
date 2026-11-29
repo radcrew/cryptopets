@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useBattleConfig } from '@shared/core';
 
 import {
@@ -16,6 +16,7 @@ import { useParty } from '@contexts/party';
 import { BagIcon, DockDefs, MoreIcon, NestIcon, PawIcon, SwordsIcon, TrophyIcon } from './icons';
 import styles from './index.module.css';
 import Icon, { IslandIcon } from '@components/ui/icon';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 type DockKey = {
     id: 'pets' | 'nest' | 'battle' | 'bag' | 'ranks';
@@ -43,7 +44,7 @@ const isOn = (pathname: string, path: string) => pathname === path || pathname.s
  * middle, and a More sheet that lists every page so nothing the dock lacks a key for is lost.
  */
 const Dock: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { pathname } = useLocation();
     const { openParty } = useParty();
     const { data: battleConfig } = useBattleConfig();

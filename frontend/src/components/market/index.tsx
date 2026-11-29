@@ -1,6 +1,5 @@
 import React from 'react';
 import clsx from 'clsx';
-import { useNavigate } from 'react-router-dom';
 import { getRarityColor, getRarityName, useChainCapabilities } from '@shared/core';
 
 import DashboardPanel from '@components/common/dashboard-panel';
@@ -8,6 +7,7 @@ import ComingSoon from '@components/game/coming-soon';
 import ItemArt from '@components/item/item-art';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import styles from './index.module.css';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 type Listing = {
     name: string;
@@ -43,7 +43,7 @@ const STEPS = [
  * coin, so the sample does not read as a different network's market.
  */
 const Market: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { activeKind } = useChainCapabilities();
     const coin = activeKind === 'solana' ? 'SOL' : 'ETH';
 

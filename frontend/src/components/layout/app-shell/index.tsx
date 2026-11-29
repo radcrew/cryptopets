@@ -9,6 +9,7 @@ import SceneBackdrop, { sceneFor } from '@components/layout/scene-backdrop';
 import NetworkGate from '@components/wallet/network-gate';
 import { PartyProvider } from '@contexts/party';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { transitionNameForPath } from '@constants/places';
 import styles from './index.module.css';
 
 type AppShellProps = {
@@ -32,7 +33,14 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <div className={styles.shell}>
                 <SceneBackdrop scene={sceneFor(pathname)} dim={!home} />
                 <Ambient />
-                <main className={clsx(styles.stage, home && styles.full)}>
+                {/* `data-page` tells a move between places that the new page is showing, and the
+                    transition name lets a page grow out of its building on the Shore
+                    (useIsleNavigate). */}
+                <main
+                    className={clsx(styles.stage, home && styles.full)}
+                    data-page={pathname}
+                    style={{ viewTransitionName: transitionNameForPath(pathname) }}
+                >
                     <NetworkGate />
                     {children}
                 </main>

@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useNavigate } from 'react-router-dom';
 import {
     getRarityColor,
     useAuth,
@@ -23,6 +22,7 @@ import Pager from '@components/ui/pager';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { usePageFit } from '@hooks/usePageFit';
 import styles from './index.module.css';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 /** The newest this many. The public corpus keeps every stone for anyone who wants the rest. */
 const SHOWN = 24;
@@ -103,7 +103,7 @@ const StoneCard: React.FC<{
  * own summary is for display only and is never what a rune reports.
  */
 const LedgerStones: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { isConnected, walletAddress } = useChainCapabilities();
     const { pets } = usePetList();
     const stones = useLedgerStones(isConnected ? walletAddress : null, SHOWN);

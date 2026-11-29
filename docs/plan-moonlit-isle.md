@@ -158,5 +158,9 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   sheet and in the README. The display face is Lilita One, rounded and chunky like a painted
   sign, with Cinzel kept for carved accents; every page was measured again at seven sizes
   after the change and still fits.
-- Next: phase 3, the island. Each place gets its illustrated scene and its material, starting
-  with the Shore as the island's map.
+- Phase 3, the island: in progress. Done: moves between places are view transitions
+  (`useIsleNavigate`): a building on the Shore grows into its page and the page shrinks back
+  into it, everything else cross-fades, and reduced motion or a browser without the feature
+  gets plain navigation. A lighthouse stands on an islet at the Shore's horizon, its lamp
+  flashing on every drand round. Next: illustrated scenes for the Nest, the Hall and the
+  Market, and time of day.

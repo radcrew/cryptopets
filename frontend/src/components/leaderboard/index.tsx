@@ -1,6 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
-import { useNavigate } from 'react-router-dom';
 import {
     getRarityColor,
     sameAccount,
@@ -19,6 +18,7 @@ import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
 import SeasonLeagues from './season-leagues';
 import styles from './index.module.css';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 /** Which ranking is showing. Pets is the default: it is the one with a pet in it. */
 type Board = 'pets' | 'players' | 'leagues';
@@ -274,7 +274,7 @@ const Pager: React.FC<{
  * quietly disagree with `rank`.
  */
 const Leaderboard: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { activeKind, walletAddress } = useChainCapabilities();
     const [board, setBoard] = useState<Board>('pets');
     const [page, setPage] = useState(0);
