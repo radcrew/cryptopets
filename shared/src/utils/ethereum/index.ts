@@ -6,6 +6,7 @@ export {
     getXpPercent,
     getXpNumbers,
     getPetClass,
+    PET_CLASSES,
     getGeneration,
     getPetProperties,
     getPropertyEmoji,

@@ -1,9 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useBattleConfig, useChainCapabilities, usePetList } from '@shared/core';
+import { useBattleConfig, useChainCapabilities, usePetCooldowns, usePetList } from '@shared/core';
 
 import PulseOrb from '@components/game/pulse-orb';
+import TimeTint from '@components/game/time-tint';
+import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
 import { useParty } from '@contexts/party';
+import { useLevelGlow } from '@hooks/useLevelGlow';
+import { shoreGroups } from './groups';
+import Lighthouse from './parts/lighthouse';
 import Places from './parts/places';
 import ShoreDefs from './parts/shore-defs';
 import ShorePet from './parts/shore-pet';
@@ -44,7 +49,7 @@ const FULLSCREEN_LANE = { min: 69, max: 77 };
  */
 const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) => {
     const { isConnected } = useChainCapabilities();
-    const { pets, isLoading } = usePetList();
+    const { pets, isLoading, progressSettled } = usePetList();
     const { data: battleConfig } = useBattleConfig();
     const { openPet, openSummon } = useParty();
     const scene = useRef<HTMLElement>(null);
@@ -59,10 +64,33 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     }, []);
 
     const room = width === null ? MAX_WALKERS : Math.max(3, Math.floor(width / WALKER_ROOM));
-    const walkers = isConnected ? pets.slice(0, Math.min(MAX_WALKERS, room)) : [];
+    const cap = Math.min(MAX_WALKERS, room);
+    // Married pairs walk together. Only the pets that would walk are read: a spouse further down
+    // the list is found from its partner's marriage, which names it.
+    const candidates = isConnected ? pets.slice(0, cap) : [];
+    const { spouses, onRead } = useSpouses();
+    const groups = isConnected ? shoreGroups(pets, spouses, cap) : [];
+    const walkers = groups.flat();
+    const { statusFor } = usePetCooldowns(walkers);
+    const { hasRisen, acknowledge } = useLevelGlow(walkers, Boolean(progressSettled));
+
+    // Where the pointer is across the beach, so pets at rest can turn toward it. Rounded to
+    // whole percents, so moving within one only re-renders the beach when it matters.
+    const [lookX, setLookX] = useState<number | null>(null);
+    const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        const x = Math.round(((e.clientX - box.left) / box.width) * 100);
+        setLookX((prev) => (prev === x ? prev : x));
+    };
 
     return (
-        <section ref={scene} className={clsx(styles.shore, fullscreen && styles.full)} aria-label="The Quiet Shore">
+        <section
+            ref={scene}
+            className={clsx(styles.shore, fullscreen && styles.full)}
+            aria-label="The Quiet Shore"
+            onPointerMove={onPointerMove}
+            onPointerLeave={() => setLookX(null)}
+        >
             <ShoreDefs />
             <div className={styles.sky} aria-hidden>
                 {STARS.map((s, i) => (
@@ -84,6 +112,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                     </svg>
                 ))}
             </div>
+            <Lighthouse />
             <svg className={styles.land} viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden>
                 <defs>
                     <linearGradient id="shore-land" x1="0" y1="0" x2="0" y2="1">
@@ -107,16 +136,31 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                 />
             ))}
 
+            {/* Over the sky, sea and land; under the Pulse, the places and the pets. */}
+            <TimeTint />
+
             <Places teamBattles={Boolean(battleConfig?.team?.enabled)} />
 
-            {walkers.map((pet, index) => (
+            {candidates.map((pet) => (
+                <MarriageWitness key={pet.id} pet={pet} onRead={onRead} />
+            ))}
+            {groups.map((group) => (
                 <ShorePet
-                    key={pet.id}
-                    pet={pet}
-                    index={index}
-                    count={walkers.length}
+                    key={group.map((pet) => pet.id).join('+')}
+                    walkers={group.map((pet) => ({
+                        pet,
+                        resting: statusFor(pet).battleOnCooldown ? statusFor(pet).battleLabel : null,
+                        married: Boolean(spouses[pet.id]) || group.length > 1,
+                        risen: hasRisen(pet),
+                        onOpen: () => {
+                            acknowledge(pet);
+                            openPet(String(pet.id));
+                        },
+                    }))}
+                    slot={walkers.indexOf(group[0])}
+                    slots={walkers.length}
                     lane={fullscreen ? FULLSCREEN_LANE : LANE}
-                    onOpen={() => openPet(String(pet.id))}
+                    lookX={lookX}
                 />
             ))}
 

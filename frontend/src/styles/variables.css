@@ -72,7 +72,7 @@
     --cp-glass: rgb(12 14 40 / 52%);
 
     /* Per-view radial background washes (content area accents by feature) */
-    --cp-wash-battle: radial-gradient(circle at 50% 110%, rgb(255 123 203 / 14%), transparent 55%),
+    --cp-wash-battle: radial-gradient(circle at 50% 110%, rgb(255 138 92 / 14%), transparent 55%),
         var(--cp-glass);
     --cp-wash-breed: radial-gradient(circle at 50% 0%, rgb(255 207 112 / 13%), transparent 50%),
         radial-gradient(circle at 20% 100%, rgb(181 140 255 / 8%), transparent 40%),
@@ -95,6 +95,46 @@
 :root {
     /* Overshoots and settles: the "boing" that makes a press or a pop-in feel physical. */
     --cp-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* =============================================================================
+   The Moonlit Isle (docs/plan-moonlit-isle.md). Light comes from the moon, lanterns,
+   braziers and things that glow, so each colour names a source: night for sky and shadow,
+   moon for text and highlights, lantern for warmth and rewards, sea for magic, rose for
+   affection, arcane for the protocol. Stone and iron are the arena's materials.
+   ============================================================================= */
+:root {
+    --isle-night: #0b0f2e;
+    --isle-dusk: #21225d;
+    --isle-moon: #eef0ff;
+    --isle-lantern: #ffb45a;
+    --isle-ember: #e0532e;
+    --isle-flame: #ff8a5c;
+    --isle-sea: #3fd6c8;
+    --isle-rose: #c2477f;
+    --isle-arcane: #6d4fc4;
+
+    --isle-stone-hi: #5c549a;
+    --isle-stone: #3a3468;
+    --isle-stone-lo: #221d42;
+    --isle-stone-edge: #8a82cf;
+    --isle-iron: #1b1a26;
+    --isle-iron-edge: #6a6a84;
+
+    /* The frame around every page (the HUD and the dock): lacquered driftwood with brass
+       rims and lettering the colour of old paper. */
+    --isle-wood-hi: #4d3727;
+    --isle-wood: #33231a;
+    --isle-wood-lo: #1d120b;
+    --isle-brass: #c9a45c;
+    --isle-brass-hi: #f2d79a;
+    --isle-parchment: #ffe9c4;
+
+    /* The lighter glows a lit pill or key is drawn in, one per accent. */
+    --isle-sea-glow: #5fe3d4;
+    --isle-rose-glow: #f28ab6;
+    --isle-arcane-glow: #a990f5;
+    --isle-moss-glow: #74e3ad;
 }
 
 /* =============================================================================
@@ -162,13 +202,14 @@
 
 /* =============================================================================
    Typography: a game voice on top of the website's.
-   Display (Bungee): headings, buttons and big moments.
+   Display (Lilita One): headings, buttons and big moments; rounded and chunky, the Moonlit Isle's
+   painted-sign face.
    Title (Orbitron): HUD numbers and small technical labels, shared with `website/`.
    Content (Fredoka): body text, rounded and friendly. Inter stays as the fallback.
    Lore (Cinzel): carved lettering for the world's own words, such as the Pulse.
    ============================================================================= */
 :root {
-    --cp-display-font: 'Bungee', 'Arial Black', Impact, system-ui, sans-serif;
+    --cp-display-font: 'Lilita One', 'Arial Black', Impact, system-ui, sans-serif;
     --cp-title-font: 'Orbitron', 'Eurostile', 'Bank Gothic', system-ui, sans-serif;
     --cp-content-font: 'Fredoka', 'Inter', 'Segoe UI', system-ui, sans-serif;
     --cp-lore-font: 'Cinzel', 'Trajan Pro', Georgia, serif;

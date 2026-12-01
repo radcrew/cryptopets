@@ -16,6 +16,7 @@ import { Tones } from '@constants/tones';
 import PetStage, { StageKicker } from '@components/game/pet-stage';
 import styles from './index.module.css';
 import PetPicker from '@components/ui/pet-picker';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 
 const MAX_NAME_LEN = 20;
 
@@ -159,9 +160,9 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
                     </div>
                 </PetStage>
 
-                <div className="picker">
-                    <div className="field">
-                        <span className="field-label">Your roster</span>
+                {/* In the pets tray, above the dock: the same place on every screen. */}
+                <PetTray label="Your roster">
+                    <TrayList title="Your roster">
                         <PetPicker
                             pets={selectablePets}
                             value={selectedPet}
@@ -170,8 +171,8 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
                             emptyHint={emptyReason}
                             layout="strip"
                         />
-                    </div>
-                </div>
+                    </TrayList>
+                </PetTray>
             </div>
 
             {success && (

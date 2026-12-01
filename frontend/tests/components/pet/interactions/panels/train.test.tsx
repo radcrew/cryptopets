@@ -18,6 +18,8 @@ vi.mock('@hooks/useTxErrorToast', () => ({ useTxErrorToast: vi.fn() }));
 vi.mock('@components/ui/icon', () => ({
     default: () => null,
     CheckIcon: () => null,
+    CoinsIcon: () => null,
+    MuscleIcon: () => null,
 }));
 vi.mock('@constants/tones', () => ({ Tones: { Emerald: 'emerald' } }));
 vi.mock('@components/common/transaction-status', () => ({ default: () => null }));

@@ -1,0 +1,93 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   The pets tray: one stone tray of one height, pinned above the dock by the app shell, holding
+   a screen's pets as one strip or two side by side. Its height is the shell's `--tray-h`, so
+   the page above can keep exactly that much room for it. */
+.tray {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    height: var(--tray-h);
+    box-sizing: border-box;
+    padding: 8px 14px 2px;
+    border-radius: var(--cp-r-tray);
+    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(255 207 112 / 7%), transparent 70%),
+        linear-gradient(180deg, rgb(58 52 104 / 80%), rgb(30 26 58 / 92%));
+    box-shadow: inset 0 2px 0 rgb(138 130 207 / 35%), inset 0 -3px 0 rgb(0 0 0 / 28%), var(--cp-soft-drop);
+}
+
+.lists {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 18px;
+}
+
+.list {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* One height for every title row, keys or none, so every tray's pets start at one line. */
+.head {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    font: 400 12px var(--cp-display-font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--isle-brass-hi);
+}
+
+.head > span {
+    flex: 1;
+}
+
+/* The page's switch between its two lists exists for a phone only. */
+.phoneSwitch {
+    display: none;
+}
+
+/* A phone: the two lists take turns in one place, and the switch between them stands where
+   the shown list's title would, so every tray keeps one height and the pets one place. The
+   list's keys (a rival list's Random and Refresh) stay at the right of that row. */
+@media (max-width: 600px) {
+    .tray {
+        padding: 6px 10px 0;
+    }
+
+    /* The strip gives up a little of its breathing room, so the page above keeps its height. */
+    .lists :global([data-drag-scroll]) {
+        padding-block: 4px;
+    }
+
+    .phoneSwitch {
+        position: absolute;
+        top: 3px;
+        left: 10px;
+        z-index: 1;
+        display: flex;
+    }
+
+    .phoneSwitch > * {
+        margin-block-end: 0;
+    }
+
+    .tray:has(> .phoneSwitch) .head > span {
+        visibility: hidden;
+    }
+
+    .lists {
+        grid-auto-flow: row;
+    }
+
+    .phoneHidden {
+        display: none;
+    }
+}

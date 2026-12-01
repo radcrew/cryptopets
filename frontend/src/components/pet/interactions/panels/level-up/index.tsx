@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import TransactionStatus from '@components/common/transaction-status';
 import NeonButton from '@components/ui/neon-button';
 import PetPicker from '@components/ui/pet-picker';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import {
     getRarityColor,
     getReadyPetsUnified,
@@ -20,6 +21,8 @@ import { useTxErrorToast } from '@hooks/useTxErrorToast';
 import Icon, { CheckIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import SyncMetadataButton from './sync-metadata-button';
+import Potion from './potion';
+import FeeCoins from '@components/game/fee-coins';
 import PetStage, { StageBar, StageKicker } from '@components/game/pet-stage';
 import styles from './index.module.css';
 import PetArt from '@components/pet/pet-art';
@@ -130,9 +133,7 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                         <>
                             <div className={styles.transition}>
                                 <span className={clsx(styles.badge, styles.badgeCur)}>Lv {selectedPetObj.level}</span>
-                                <span className={styles.arrow} aria-hidden>
-                                    ➜
-                                </span>
+                                <Potion brewing={isPending} />
                                 <span className={clsx(styles.badge, styles.badgeNext)}>Lv {selectedPetObj.level + 1}</span>
                             </div>
                             <StageBar
@@ -141,7 +142,7 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                                 percent={getXpPercent(selectedPetObj)}
                             />
                             <p className={styles.note}>Always exactly one level. The fee rises with level.</p>
-                            {levelUpCost && <p className={styles.cost}>🪙 Cost: {levelUpCost}</p>}
+                            {levelUpCost && <FeeCoins amount={levelUpCost} spending={isPending} />}
                         </>
                     ) : (
                         <p className={styles.note}>Choose a pet from your roster to see its next level and the fee.</p>
@@ -157,9 +158,9 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                     </div>
                 </PetStage>
 
-                <div className="picker">
-                    <div className="field">
-                        <span className="field-label">Your roster</span>
+                {/* In the pets tray, above the dock: the same place on every screen. */}
+                <PetTray label="Your roster">
+                    <TrayList title="Your roster">
                         <PetPicker
                             pets={readyPets}
                             value={selectedPet}
@@ -168,8 +169,8 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                             emptyHint="No pets are ready right now."
                             layout="strip"
                         />
-                    </div>
-                </div>
+                    </TrayList>
+                </PetTray>
             </div>
 
             {success && (

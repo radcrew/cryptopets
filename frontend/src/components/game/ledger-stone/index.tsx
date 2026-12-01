@@ -8,6 +8,7 @@ import { useSound } from '@contexts/sound';
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './index.module.css';
+import Icon, { ScrollIcon } from '@components/ui/icon';
 
 /** One signed receipt, and the checks this browser ran on it. */
 export type LedgerRecord = {
@@ -69,19 +70,24 @@ const LedgerStone: React.FC<LedgerStoneProps> = ({ record, caption, triggerClass
     return (
         <>
             <button type="button" className={triggerClassName} onClick={() => setOpen(true)}>
-                📜 Ledger Stone
+                <Icon as={ScrollIcon} glow="none" />
+                Ledger Stone
             </button>
             {open && <LedgerTablet record={record} caption={caption} onClose={() => setOpen(false)} />}
         </>
     );
 };
 
-/** The stone itself, over the page. The Ledger Stones page opens it for any past battle. */
-export const LedgerTablet: React.FC<{ record: LedgerRecord; caption: string; onClose: () => void }> = ({
-    record,
-    caption,
-    onClose,
-}) => {
+/**
+ * The stone itself, over the page. The Ledger Stones page opens it for any past battle, and
+ * passes `onWatch` to offer the fight again; it is offered only on a stone that holds true.
+ */
+export const LedgerTablet: React.FC<{
+    record: LedgerRecord;
+    caption: string;
+    onClose: () => void;
+    onWatch?: () => void;
+}> = ({ record, caption, onClose, onWatch }) => {
     const { play } = useSound();
     const { checks, sequence, battleId } = record;
     const total = checks.length;
@@ -161,17 +167,24 @@ export const LedgerTablet: React.FC<{ record: LedgerRecord; caption: string; onC
                     )}
                 </div>
 
-                <NeonButton
-                    data-read
-                    tone="violet"
-                    // Not `disabled`: a disabled button drops keyboard focus to the page.
-                    aria-disabled={reading}
-                    onClick={() => {
-                        if (!reading) setLit(prefersStill() ? total : 0);
-                    }}
-                >
-                    {read ? 'Read it again' : 'Read the stone'}
-                </NeonButton>
+                <div className={styles.keys}>
+                    <NeonButton
+                        data-read
+                        tone="violet"
+                        // Not `disabled`: a disabled button drops keyboard focus to the page.
+                        aria-disabled={reading}
+                        onClick={() => {
+                            if (!reading) setLit(prefersStill() ? total : 0);
+                        }}
+                    >
+                        {read ? 'Read it again' : 'Read the stone'}
+                    </NeonButton>
+                    {onWatch && holds && (
+                        <NeonButton tone="amber" onClick={onWatch}>
+                            Watch the battle
+                        </NeonButton>
+                    )}
+                </div>
 
                 <p className={styles.note}>
                     Every battle is carved into a Ledger Stone: a signed receipt anyone can replay. Your browser

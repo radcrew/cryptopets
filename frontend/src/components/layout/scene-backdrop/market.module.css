@@ -1,0 +1,22 @@
+/* CSS Module — class names are local; reference via `import styles from './market.module.css'`.
+   What moves in the market: each lantern's glow breathes at its own pace. */
+.glow {
+    animation: glow 2.6s ease-in-out infinite;
+}
+
+@keyframes glow {
+    0%,
+    100% {
+        opacity: 0.55;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glow {
+        animation: none;
+    }
+}

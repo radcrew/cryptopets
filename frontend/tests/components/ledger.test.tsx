@@ -22,6 +22,15 @@ const stone = (over: Record<string, unknown> = {}) => ({
 });
 const stones = { data: [stone(), stone({ battleId: 'btl_0', sequence: 1283, won: false, kind: 'team' })], isLoading: false, error: null };
 
+/** The opened duel's own replay, and what the animation was handed. */
+const verifiedReplay = { data: undefined as unknown, isLoading: false };
+const played: { log: unknown[] | null; mine: bigint | null; theirs: bigint | null }[] = [];
+const checked = (ok: boolean) => ({
+    receipt: { battleId: 'btl_1', sequence: 1284, beacon: { round: 9000 }, result: { rounds: 7 } },
+    checks: [{ check: 'combat-replay', ok }],
+    verified: ok,
+});
+
 vi.mock('@shared/core', () => ({
     getRarityColor: () => '#ffd700',
     useAuth: () => ({ isAuthenticated: false }),
@@ -30,7 +39,19 @@ vi.mock('@shared/core', () => ({
     useLedgerStones: () => stones,
     usePetList: () => ({ pets: [{ id: '1', name: 'Rex' }] }),
     useSpousePet: () => ({}),
+    useVerifiedBattleReceipt: () => verifiedReplay,
+    useTeamBattleResult: () => ({ data: undefined, isLoading: false }),
+    // Every strike at once, as if the fight had played to its end.
+    useLiveBattleAnimation: (log: unknown[] | null, mine: bigint | null, theirs: bigint | null) => {
+        played.push({ log, mine, theirs });
+        return { hp1Percent: 100, hp2Percent: 40, flourish: null, done: true, history: log ?? [], replay: () => {} };
+    },
+    describeMechanicalLogEntry: (entry: { attacker: 1 | 2 }, fighter: string, opponent: string) =>
+        entry.attacker === 1 ? `${fighter} strikes ${opponent}` : `${opponent} strikes ${fighter}`,
+    extract: () => ({ hp: 10n, atk: 1n, def: 1n, int: 1n, mdef: 1n }),
 }));
+// The effects layer needs WebGL, which the test browser does not have.
+vi.mock('@components/game/battle-stage/fx', () => ({ createBattleFx: async () => null }));
 // The art is not what these cases are about, and it reads an image service.
 vi.mock('@components/pet/pet-art', () => ({ default: () => <span>art</span> }));
 
@@ -47,6 +68,8 @@ beforeEach(() => {
     session.isConnected = true;
     Object.assign(reading, { data: undefined, isLoading: false, error: null });
     useLedgerStone.mockClear();
+    verifiedReplay.data = undefined;
+    played.length = 0;
 });
 
 describe('LedgerStones', () => {
@@ -87,5 +110,39 @@ describe('LedgerStones', () => {
         const tablet = screen.getByRole('dialog', { name: 'Ledger Stone #1284' });
         expect(tablet).toHaveTextContent('Duel · won in 7 rounds · Pulse beat #9,000');
         expect(tablet).toHaveTextContent('The fight replays blow for blow');
+    });
+
+    it('plays a stone that holds true again, from its receipt, with your pet on the left', async () => {
+        Object.assign(reading, { data: checked(true) });
+        // The rival attacked, so you defended: the receipt's pet 1 is theirs.
+        verifiedReplay.data = {
+            receipt: { snapshot: { attacker: { petId: 42n } } },
+            outcome: {
+                log: [{ round: 1, attacker: 1, isMagic: false, crit: false, damage: 9n, heal: 0n, elementMult: 100, furyTriggered: false, rebirthTriggered: false, hp1After: 200n, hp2After: 91n }],
+                startHp1: 200n,
+                startHp2: 100n,
+            },
+        };
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /Read stone #1,284/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Watch the battle' }));
+
+        const replay = screen.getByRole('dialog', { name: 'Battle replay' });
+        expect(replay).toHaveTextContent('Stone #1,284 · Replay');
+        // Turned around: the rival's blow lands on your pet, and your pet's HP is on the left.
+        expect(replay).toHaveTextContent('Pet #42 strikes Rex');
+        expect(played.at(-1)).toMatchObject({ mine: 100n, theirs: 200n });
+
+        // Back to the stone it came from.
+        await userEvent.click(screen.getByRole('button', { name: /Back to the stones/ }));
+        expect(screen.getByRole('dialog', { name: 'Ledger Stone #1284' })).toBeInTheDocument();
+    });
+
+    it('offers no replay of a stone that does not hold', async () => {
+        Object.assign(reading, { data: checked(false) });
+        renderPage();
+        await userEvent.click(screen.getByRole('button', { name: /Read stone #1,284/ }));
+        expect(screen.getByRole('dialog', { name: 'Ledger Stone #1284' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Watch the battle' })).toBeNull();
     });
 });

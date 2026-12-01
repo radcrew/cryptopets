@@ -1,6 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import clsx from 'clsx';
-import { useNavigate } from 'react-router-dom';
 import {
     getRarityColor,
     sameAccount,
@@ -13,12 +12,14 @@ import {
 import DashboardPanel from '@components/common/dashboard-panel';
 import SessionGate from '@components/common/session-gate';
 import PetArt from '@components/pet/pet-art';
-import Icon, { TrophyIcon } from '@components/ui/icon';
+import Icon, { PersonIcon, TrophyIcon } from '@components/ui/icon';
 import TabSwitch from '@components/ui/tab-switch';
+import { friendlyError } from '@components/ui/toast/friendly-error';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
 import SeasonLeagues from './season-leagues';
 import styles from './index.module.css';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 /** Which ranking is showing. Pets is the default: it is the one with a pet in it. */
 type Board = 'pets' | 'players' | 'leagues';
@@ -274,7 +275,7 @@ const Pager: React.FC<{
  * quietly disagree with `rank`.
  */
 const Leaderboard: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { activeKind, walletAddress } = useChainCapabilities();
     const [board, setBoard] = useState<Board>('pets');
     const [page, setPage] = useState(0);
@@ -360,7 +361,7 @@ const Leaderboard: React.FC = () => {
                 : players.entries.map((entry) => ({
                       key: entry.owner,
                       rank: entry.rank,
-                      avatar: '👤',
+                      avatar: <Icon as={PersonIcon} glow="none" noGap />,
                       title: shortAddress(entry.owner),
                       sub: `${entry.petCount} pet${entry.petCount === 1 ? '' : 's'}`,
                       accent: null,
@@ -415,7 +416,9 @@ const Leaderboard: React.FC = () => {
                     <>
                         <div ref={boardRef} className={styles.boardArea}>
                             {active.error ? (
-                                <p className={styles.error}>{active.error.message}</p>
+                                <p className={styles.error}>
+                                    {friendlyError(active.error, 'The board could not be read. Try again in a moment.').message}
+                                </p>
                             ) : active.isLoading ? (
                                 <div className="loading-container">
                                     <div className="loading-spinner" />

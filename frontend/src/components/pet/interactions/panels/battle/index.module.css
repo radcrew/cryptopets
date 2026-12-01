@@ -16,9 +16,19 @@
     min-width: 0;
     max-width: 100%;
     overflow-x: clip;
-    /* Fill the panel height so the showdown stretches instead of hugging the top. */
+    /* Fill the panel height, with the showdown in its middle rather than at its top; `safe`, so a
+       showdown taller than its room starts at the top rather than rising into the tabs above. */
     flex: 1 1 auto;
     min-height: 0;
+    justify-content: safe center;
+}
+
+/* The arena's main key, lit like a brazier. Cancel is the shared ghost key, already iron. */
+.battleSetup :global(.neon-btn.tone-magenta) {
+    --btn-top: #ffb27a;
+    --btn-bottom: #d2552f;
+    --btn-depth: #5c1f10;
+    --btn-glow: rgb(255 138 92 / 30%);
 }
 
 /* ── Battle setup: the arena floor before a fight ────────────────────────────
@@ -42,31 +52,58 @@
     min-width: 0;
 }
 
-/* Side identity. Cyan is yours, magenta is theirs, and every accent inside a column
-   reads this one variable, so a bay cannot end up half cyan and half magenta. */
+/* Side identity. The sea's glow is yours and a brazier's flame is theirs, and every accent
+   inside a column reads this one variable, so a bay cannot end up half one and half the
+   other. */
 .combatantColFighter {
-    --bay: var(--cp-cyan);
-    --bay-soft: rgb(125 214 255 / 26%);
-    --bay-wash: rgb(125 214 255 / 8%);
+    --bay: var(--isle-sea);
+    --bay-soft: rgb(63 214 200 / 26%);
+    --bay-wash: rgb(63 214 200 / 8%);
 }
 
 .combatantColRival {
-    --bay: var(--cp-magenta);
-    --bay-soft: rgb(255 123 203 / 26%);
-    --bay-wash: rgb(255 123 203 / 8%);
+    --bay: var(--isle-flame);
+    --bay-soft: rgb(255 138 92 / 26%);
+    --bay-wash: rgb(255 138 92 / 8%);
 }
 
-/* Each side's name on a pennant in its colour. */
+/* Each side's name carved on a stone plaque, an inlay of its colour along the foot and an
+   iron rivet at either end. */
 .combatantColLabel {
+    position: relative;
     align-self: center;
-    padding: 5px 16px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--bay) 22%, rgb(8 10 28 / 85%));
-    box-shadow: inset 0 0 0 1px var(--bay-soft), 0 0 16px -4px var(--bay);
+    padding: 5px 20px 4px;
+    border-radius: 6px;
+    border-bottom: 2px solid var(--bay);
+    background: linear-gradient(180deg, var(--isle-stone-hi), var(--isle-stone) 55%, var(--isle-stone-lo));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 0 0 1px rgb(0 0 0 / 40%), 0 3px 0 rgb(0 0 0 / 35%),
+        0 0 18px -6px var(--bay);
     font: 400 11px var(--cp-display-font);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #fff;
+    color: var(--isle-moon);
+    text-shadow: 0 1px 0 rgb(0 0 0 / 60%);
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        width: 5px;
+        height: 5px;
+        margin-top: -2.5px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, var(--isle-iron-edge), var(--isle-iron) 70%);
+        box-shadow: 0 1px 0 rgb(255 255 255 / 12%);
+    }
+
+    &::before {
+        left: 7px;
+    }
+
+    &::after {
+        right: 7px;
+    }
 }
 
 /* A rule running to the edge of the column, so the label sits on something rather
@@ -108,11 +145,6 @@
         opacity: 0.4;
         cursor: not-allowed;
     }
-}
-
-/* The roster switch exists for a phone only. */
-.rosterSwitch {
-    display: none;
 }
 
 /* ── A combatant on the floor ────────────────────────────────────────────────
@@ -221,8 +253,9 @@
     min-width: 46px;
     padding: 5px 8px;
     border-radius: var(--cp-r-box);
-    background: var(--cp-soft-fill);
-    box-shadow: var(--cp-soft-rim), 0 0 18px -8px var(--bay);
+    background: linear-gradient(180deg, rgb(92 84 154 / 55%), rgb(34 29 66 / 82%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 -2px 0 rgb(0 0 0 / 30%), 0 2px 0 rgb(0 0 0 / 30%),
+        0 0 18px -10px var(--bay);
 }
 
 .combatantStats small {
@@ -268,8 +301,8 @@
     height: 12px;
     border-radius: 999px;
     overflow: hidden;
-    background: rgb(0 0 0 / 45%);
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 60%);
+    background: var(--isle-iron);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 60%), 0 0 0 1px rgb(106 106 132 / 55%);
 }
 
 .combatantHpFill {
@@ -362,13 +395,14 @@
     width: 64px;
     height: 64px;
     border-radius: 50%;
-    background: radial-gradient(circle, #ff7bcb 0 34%, #8a62ff 70%);
-    box-shadow: 0 0 0 3px #fff, 0 0 28px rgb(255 123 203 / 70%), 0 8px 18px rgb(0 0 0 / 45%);
+    background: radial-gradient(circle at 50% 36%, #3c3a54, var(--isle-iron) 72%);
+    box-shadow: 0 0 0 3px var(--isle-stone-hi), 0 0 0 6px var(--isle-iron), inset 0 2px 0 rgb(255 255 255 / 16%),
+        inset 0 -4px 8px rgb(0 0 0 / 55%), 0 8px 18px rgb(0 0 0 / 45%);
     font: 400 22px var(--cp-display-font);
     line-height: 1;
-    color: #fff;
-    text-shadow: 0 2px 0 #43278f;
-    animation: cp-vs-pulse 2.6s ease-in-out infinite;
+    color: var(--isle-lantern);
+    text-shadow: 0 0 12px rgb(255 180 90 / 75%), 0 2px 0 #3a1d08;
+    animation: isle-vs-glow 2.6s ease-in-out infinite;
 }
 
 .vsRail {
@@ -378,16 +412,16 @@
     min-height: 20px;
     border-radius: 5px;
     overflow: hidden;
-    background: linear-gradient(180deg, rgb(255 123 203 / 34%), rgb(255 123 203 / 12%));
-    border: 1px solid rgb(101 131 255 / 18%);
+    background: linear-gradient(90deg, #2c2a3e, var(--isle-iron));
+    border: 1px solid rgb(106 106 132 / 55%);
 }
 
 .vsRailFill {
     position: absolute;
     inset-inline: 0;
     bottom: 0;
-    background: linear-gradient(180deg, var(--cp-cyan), #29a8ff);
-    box-shadow: 0 0 14px rgb(125 214 255 / 55%);
+    background: linear-gradient(180deg, #9ff6ec, var(--isle-sea));
+    box-shadow: 0 0 14px rgb(63 214 200 / 55%);
     transition: height 0.4s ease;
 }
 
@@ -405,7 +439,7 @@
 .vsRailUnknown {
     background: repeating-linear-gradient(
         135deg,
-        rgb(101 131 255 / 16%) 0 5px,
+        rgb(138 130 207 / 18%) 0 5px,
         transparent 5px 10px
     );
 }
@@ -437,62 +471,22 @@
     font-size: 20px;
     font-weight: 900;
     line-height: 1;
-    color: var(--cp-cyan);
+    color: var(--isle-sea);
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 14px rgb(125 214 255 / 55%);
+    text-shadow: 0 0 14px rgb(63 214 200 / 55%);
 }
 
-/* The rosters under the arena: your ready pets and the rivals, as portrait strips. */
-.rosters {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    min-width: 0;
-}
-
-.roster {
-    min-width: 0;
-    padding: 10px 12px 6px;
-
-    @media (max-height: 760px) {
-        padding: 6px 12px 2px;
-    }
-    border-radius: var(--cp-r-tray);
-    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(125 214 255 / 9%), transparent 70%), var(--cp-soft-fill);
-    box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(125 214 255 / 45%), var(--cp-soft-drop);
-}
-
-.rosterRival {
-    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(255 123 203 / 9%), transparent 70%), var(--cp-soft-fill);
-    box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(255 123 203 / 45%), var(--cp-soft-drop);
-}
-
-.rosterHead {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--cp-display-font);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--cp-cyan);
-}
-
-.rosterHead > span {
-    flex: 1;
-}
-
-.rosterRival .rosterHead {
-    color: var(--cp-magenta);
-}
-
-/* Round pill keys beside the rival headline. */
+/* Round pill keys beside the rival list's title, in the pets tray. */
 .rosterKey {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     padding: 5px 12px;
     border-radius: 999px;
-    border: 1px solid rgb(255 123 203 / 45%);
-    background: rgb(8 10 28 / 85%);
-    color: #fff;
+    border: 1px solid rgb(106 106 132 / 70%);
+    background: linear-gradient(180deg, #36344c, var(--isle-iron));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
+    color: var(--isle-moon);
     font-family: var(--cp-content-font);
     font-size: 12px;
     font-weight: 600;
@@ -501,9 +495,9 @@
     transition: transform 0.2s var(--cp-ease-spring), border-color 0.2s ease;
 
     &:hover:not(:disabled) {
-        transform: translateY(-2px);
-        border-color: var(--cp-magenta);
-        box-shadow: 0 0 12px rgb(255 123 203 / 30%);
+        transform: translateY(var(--cp-lift));
+        border-color: var(--isle-lantern);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 12px rgb(255 180 90 / 30%);
     }
 
     &:disabled {
@@ -522,8 +516,7 @@
 }
 
 @media (max-width: 760px) {
-    .showdown,
-    .rosters {
+    .showdown {
         grid-template-columns: 1fr;
     }
 
@@ -932,8 +925,10 @@
     animation: cp-vs-pulse 2.4s ease-in-out infinite;
 }
 
-/* Arena */
+/* Arena: the camera. Each strike pushes it toward the victim, and a hard one shakes it
+   (battle-arena.tsx); the effects canvas sits over it, so the sparks move with the camera. */
 .sceneArena {
+    position: relative;
     flex: 1;
     min-height: 0;
     display: flex;
@@ -953,25 +948,22 @@
     gap: 12px;
 }
 
-/* Decorative attack flashes (ambient — the real battle resolves atomically).
-   Stay off (opacity 0, no animation) until the battle log actually has a strike
-   to react to (.isActive) — they shouldn't loop during taunts/awaiting-randomness. */
-.sceneHit {
+/* What a strike moves: the pet's wind-up, lunge and recoil play on this wrapper, so they
+   add to the avatar's own idle float rather than replacing it. */
+.sceneActor {
+    display: inline-block;
+}
+
+/* The PixiJS effects layer (game/battle-stage/fx.ts): over the pets, never in the way. */
+.sceneFx {
     position: absolute;
-    top: 24px;
-    left: 50%;
-    font-size: 40px;
+    inset: 0;
+    z-index: 3;
     pointer-events: none;
-    opacity: 0;
-    z-index: 2;
 }
 
-.sceneHitIn.isActive {
-    animation: cp-attack-left 1.6s ease-in-out 0.4s infinite;
-}
-
-.sceneHitOut.isActive {
-    animation: cp-attack-right 1.6s ease-in-out 1.2s infinite;
+.sceneFx canvas {
+    display: block;
 }
 
 /* Clamped rather than fixed: the arena puts two of these plus the 110px clash
@@ -1170,12 +1162,64 @@
 }
 
 .sceneArt {
+    position: relative;
     margin-bottom: 6px;
 
     svg {
         width: 180px;
         height: 120px;
         filter: drop-shadow(0 0 14px rgb(0 255 157 / 30%));
+    }
+}
+
+/* Your fighter, standing in front of the result art: it jumps for joy after a win, and slumps,
+   greyed and tilted, after a loss. Positioned, as PetArt's `fill` frame. */
+.resultPet {
+    position: absolute;
+    left: 50%;
+    bottom: -14px;
+    width: 64px;
+    height: 64px;
+    margin-left: -32px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    box-shadow: 0 0 0 3px var(--rc), 0 0 18px var(--rc), 0 8px 14px rgb(0 0 0 / 50%);
+    font-size: 36px;
+}
+
+.cheer {
+    animation: result-cheer 0.9s var(--cp-ease-spring) 0.3s infinite;
+}
+
+.slump {
+    filter: grayscale(0.6) brightness(0.75);
+    transform: translateY(6px) rotate(-12deg);
+    animation: result-slump 0.8s ease-out both;
+}
+
+@keyframes result-cheer {
+    0%,
+    100% {
+        transform: translateY(0) scale(1, 1);
+    }
+
+    20% {
+        transform: translateY(2px) scale(1.08, 0.9);
+    }
+
+    50% {
+        transform: translateY(-22px) scale(0.95, 1.06);
+    }
+}
+
+@keyframes result-slump {
+    from {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    to {
+        transform: translateY(6px) rotate(-12deg);
     }
 }
 
@@ -1300,6 +1344,19 @@
         transform: none;
     }
 }
+@keyframes isle-vs-glow {
+    0%,
+    100% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 14px rgb(255 180 90 / 45%));
+    }
+
+    50% {
+        transform: scale(1.08);
+        filter: drop-shadow(0 0 30px rgb(255 180 90 / 70%));
+    }
+}
+
 @keyframes cp-vs-pulse {
     0%,
     100% {
@@ -1309,34 +1366,6 @@
     50% {
         transform: scale(1.14);
         filter: drop-shadow(0 0 42px #ff7bcb);
-    }
-}
-@keyframes cp-attack-left {
-    0% {
-        opacity: 0;
-        transform: translateX(-24px) scale(0.6);
-    }
-    40% {
-        opacity: 1;
-        transform: translateX(8px) scale(1.4);
-    }
-    100% {
-        opacity: 0;
-        transform: translateX(70px) scale(0.3);
-    }
-}
-@keyframes cp-attack-right {
-    0% {
-        opacity: 0;
-        transform: translateX(24px) scale(0.6);
-    }
-    40% {
-        opacity: 1;
-        transform: translateX(-8px) scale(1.4);
-    }
-    100% {
-        opacity: 0;
-        transform: translateX(-70px) scale(0.3);
     }
 }
 @keyframes cp-victory-burst {
@@ -1379,9 +1408,10 @@
     .scene,
     .sceneAvatar,
     .sceneClash,
-    .sceneHit,
     .sceneResult,
-    .sceneResult.isPending .sceneArt svg {
+    .sceneResult.isPending .sceneArt svg,
+    .cheer,
+    .slump {
         animation: none !important;
     }
 }
@@ -1479,6 +1509,12 @@
         white-space: nowrap;
     }
 
+    /* No room for the rivets beside the name at this size. */
+    .combatantColLabel::before,
+    .combatantColLabel::after {
+        display: none;
+    }
+
     .combatantStats,
     .combatantHp,
     .combatantRarity,
@@ -1518,23 +1554,4 @@
         flex: 1 1 auto;
     }
 
-    .rosterSwitch {
-        display: flex;
-        justify-content: center;
-    }
-
-    .rosterSwitch > * {
-        margin-block-end: 0;
-    }
-
-    /* The switch above already says whose pets these are; the rivals' head stays for its
-       Random and Refresh keys. */
-    .roster:not(.rosterRival) > .rosterHead {
-        display: none;
-    }
-
-    .rosters[data-phone-roster='fighters'] > .rosterRival,
-    .rosters[data-phone-roster='rivals'] > .roster:not(.rosterRival) {
-        display: none;
-    }
 }

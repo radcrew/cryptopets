@@ -1,0 +1,106 @@
+import type { StrikeLogEntry, TeamStrikeView } from '@shared/core';
+
+export type Side = 'fighter' | 'enemy';
+
+/** How one strike is staged: how hard it lands, what it sheds, and what else it sets off. */
+export type StrikeShow = {
+    style: 'physical' | 'magic';
+    /** False for a blow that did no damage: it lands with a puff rather than a burst. */
+    landed: boolean;
+    /** How long the frame holds at the moment of impact, in milliseconds (a hit-stop). */
+    freezeMs: number;
+    /** How far the camera shakes on impact, in pixels; 0 for a plain push. */
+    shake: number;
+    /** How far the camera pushes in toward the victim; 1 for not at all. */
+    zoom: number;
+    /** Particles thrown off at the victim. */
+    sparks: number;
+    /** The particles' colours, as 0xRRGGBB. */
+    palette: readonly number[];
+    /** Health drawn back: motes rise from the attacker. */
+    heal: boolean;
+    /** Fury flared on the attacker as it struck. */
+    fury: boolean;
+    /** A killing blow held at 1 HP (a duel's Rebirth, a team's second chance): a pillar of gold. */
+    rebirth: boolean;
+};
+
+/** A duel's strike also says which of the two pets struck. */
+export type DuelShow = StrikeShow & { attacker: Side; victim: Side };
+
+/** The attacker leans back... */
+export const WIND_UP_MS = 110;
+/** ...lunges... */
+export const LUNGE_MS = 150;
+/** ...and the blow lands this long after the strike begins. */
+export const IMPACT_MS = WIND_UP_MS + LUNGE_MS;
+/** After the impact (and any hold), the time both pets take to settle back. */
+export const RECOVER_MS = 240;
+
+/** Steel and ember for a weapon's blow, violet and frost for a spell, gold on a critical hit. */
+const PHYSICAL = [0xffd27a, 0xff8a5c, 0xfff3d6] as const;
+const MAGIC = [0xb58cff, 0x7dd6ff, 0xf2e8ff] as const;
+const CRIT = 0xfff3b0;
+
+/** The motes of a heal, Fury's flare and Rebirth's pillar. */
+export const HEAL_COLOR = 0x74e3ad;
+export const FURY_COLORS = [0xff5a4a, 0xff8a5c] as const;
+export const REBIRTH_COLORS = [0xffd25a, 0xfff3b0] as const;
+
+/** What both combat logs say about a strike, in the duel log's terms. */
+type StrikeFacts = {
+    isMagic: boolean;
+    crit: boolean;
+    damage: bigint | number;
+    heal: bigint | number;
+    elementMult: number;
+    fury: boolean;
+    rebirth: boolean;
+    /** A team battle's blow that put its victim out of the fight. */
+    knockout?: boolean;
+};
+
+/**
+ * Stages one strike. Everything here is read off the log, so a replay of the same log plays the
+ * same show, and the show never claims more than the log says: a critical hit holds the frame
+ * and shakes the camera, a knockout shakes it too, an element advantage throws off more sparks
+ * and a disadvantage fewer, and a blow that did no damage only puffs.
+ */
+const stage = (s: StrikeFacts): StrikeShow => {
+    const landed = Number(s.damage) > 0;
+    const element = s.elementMult === 115 ? 1.3 : s.elementMult === 85 ? 0.7 : 1;
+    const base = (s.crit ? 44 : 22) * (s.knockout ? 1.3 : 1);
+    const colours = s.isMagic ? MAGIC : PHYSICAL;
+    return {
+        style: s.isMagic ? 'magic' : 'physical',
+        landed,
+        freezeMs: s.rebirth ? 140 : s.crit ? 90 : s.knockout ? 60 : 0,
+        shake: s.crit ? 9 : s.rebirth || s.knockout ? 6 : 0,
+        zoom: s.crit || s.rebirth || s.knockout ? 1.05 : 1,
+        sparks: landed ? Math.round(base * element) : 6,
+        palette: s.crit ? [...colours, CRIT] : colours,
+        heal: Number(s.heal) > 0,
+        fury: s.fury,
+        rebirth: s.rebirth,
+    };
+};
+
+/** Stages a duel's strike: the pet that struck, the one it struck, and how. */
+export const choreograph = (entry: StrikeLogEntry): DuelShow => {
+    const attacker: Side = entry.attacker === 1 ? 'fighter' : 'enemy';
+    return {
+        attacker,
+        victim: attacker === 'fighter' ? 'enemy' : 'fighter',
+        ...stage({ ...entry, fury: entry.furyTriggered, rebirth: entry.rebirthTriggered }),
+    };
+};
+
+/** Stages a team battle's strike; which tiles are involved is on the strike itself. */
+export const choreographTeam = (strike: TeamStrikeView): StrikeShow =>
+    stage({ ...strike, fury: strike.furyTriggered, rebirth: strike.secondChance, knockout: strike.knockedOut });
+
+/**
+ * How long a strike's show runs, start to settle. Always shorter than the gap between strikes:
+ * 700 ms in a duel, 650 ms in a team battle.
+ */
+export const showLength = (show: StrikeShow) => IMPACT_MS + show.freezeMs + RECOVER_MS;

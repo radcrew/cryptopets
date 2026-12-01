@@ -1,5 +1,4 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
     explainItem,
     ITEM_CATEGORIES,
@@ -22,6 +21,7 @@ import ItemArt, { hasItemArt } from '@components/item/item-art';
 import Celebration from '@components/game/celebration';
 import EquipPanel from '@components/pet/interactions/panels/equip';
 import PetPicker from '@components/ui/pet-picker';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import Icon, { MuscleIcon } from '@components/ui/icon';
 import RoundKey from '@components/ui/round-key';
 import InfoTooltip from '@components/ui/info-tooltip';
@@ -32,7 +32,10 @@ import ItemDetailModal from './item-detail-modal';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
 import { usePageFit } from '@hooks/usePageFit';
+import { useErrorAlert } from '@hooks/useErrorAlert';
+import { friendlyError } from '@components/ui/toast/friendly-error';
 import styles from './index.module.css';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 /**
  * The bag (roadmap §4).
@@ -134,7 +137,7 @@ const ItemTile: React.FC<{
 );
 
 const Inventory: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const back = () => navigate(DASHBOARD_HOME);
     // `activeKind` is the PetChain value (null when disconnected); `kind` is the adapter's
     // own discriminator and is not what these queries take.
@@ -244,7 +247,11 @@ const Inventory: React.FC = () => {
     const slotsRef = useRef<HTMLDivElement>(null);
     const paged = usePageFit(slotsRef, pouch?.cells ?? []);
 
-    const failure = (error ?? spendError ?? claimError) as Error | null;
+    // A bag that would not load says so in place; using or claiming an item that failed raises an
+    // alert, over whatever is open.
+    const failure = error as Error | null;
+    useErrorAlert(spendError, 'use-item');
+    useErrorAlert(claimError, 'claim-items');
 
     /**
      * The compact action in a slot's bottom-right corner.
@@ -390,7 +397,7 @@ const Inventory: React.FC = () => {
                     <>
                     {failure ? (
                         <p className={styles.error} role="alert">
-                            {failure.message}
+                            {friendlyError(failure, 'Your bag could not be opened. Try again in a moment.').message}
                         </p>
                     ) : null}
 
@@ -466,20 +473,20 @@ const Inventory: React.FC = () => {
                         </p>
                     ) : (
                         <>
-                            {/* Only with the consumables open: they are the items used on a pet,
-                                and on any other pouch the row is height the slots need. */}
+                            {/* Only with the consumables open: they are the items used on a pet. In
+                                the pets tray above the dock, the same place on every screen. */}
                             {pets.length > 0 && pouch.id === 'consumable' ? (
-                                <div className={styles.petPicker}>
-                                    <span className={styles.petPickerLabel}>Use items on</span>
-                                    <PetPicker
-                                        layout="strip"
-                                        compact
-                                        label="Use items on"
-                                        pets={pets.map((pet) => ({ id: String(pet.id), pet }))}
-                                        value={selectedPet ?? ''}
-                                        onChange={setPetId}
-                                    />
-                                </div>
+                                <PetTray label="Use items on">
+                                    <TrayList title="Use items on">
+                                        <PetPicker
+                                            layout="strip"
+                                            label="Use items on"
+                                            pets={pets.map((pet) => ({ id: String(pet.id), pet }))}
+                                            value={selectedPet ?? ''}
+                                            onChange={setPetId}
+                                        />
+                                    </TrayList>
+                                </PetTray>
                             ) : null}
 
                             {pouches.length > 1 ? (
@@ -555,7 +562,6 @@ const Inventory: React.FC = () => {
                     item={selected.item}
                     quantity={selected.quantity}
                     action={actionFor(selected)}
-                    error={spendError as Error | null}
                 />
             ) : null}
 

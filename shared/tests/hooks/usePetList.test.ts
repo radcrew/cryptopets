@@ -17,7 +17,7 @@ vi.mock('../../src/hooks/session/useActiveChain', () => ({
     useActiveChain: () => activeChain,
 }));
 
-const useBattleProgress = vi.fn((_chain: unknown, list: Pet[]) => list);
+const useBattleProgress = vi.fn((_chain: unknown, list: Pet[]) => ({ pets: list, settled: true }));
 vi.mock('../../src/hooks/battle/useBattleProgress', () => ({
     useBattleProgress: (chain: unknown, list: Pet[]) => useBattleProgress(chain, list),
 }));
@@ -45,7 +45,7 @@ beforeEach(() => {
     pets.refetch = vi.fn();
     activeChain.kind = 'evm';
     useBattleProgress.mockClear();
-    useBattleProgress.mockImplementation((_chain, list) => list);
+    useBattleProgress.mockImplementation((_chain, list) => ({ pets: list, settled: true }));
 });
 
 describe('usePetList', () => {
@@ -60,6 +60,7 @@ describe('usePetList', () => {
         expect(result).toEqual({
             pets: [pet],
             isLoading: true,
+            progressSettled: true,
             error,
             refetch: pets.refetch,
         });
@@ -78,9 +79,16 @@ describe('usePetList', () => {
         // adapter hands back is stale for any pet that has fought.
         pets.data = [pet];
         const levelled = { ...pet, level: 12, winCount: 25 };
-        useBattleProgress.mockReturnValue([levelled]);
+        useBattleProgress.mockReturnValue({ pets: [levelled], settled: true });
 
         expect(usePetList().pets).toEqual([levelled]);
+    });
+
+    it('says whether the levels are final, so nothing mistakes the frozen chain level for a real one', () => {
+        pets.data = [pet];
+        useBattleProgress.mockReturnValue({ pets: [pet], settled: false });
+
+        expect(usePetList().progressSettled).toBe(false);
     });
 
     it('passes the active chain through so progression is looked up on the right one', () => {

@@ -16,6 +16,11 @@
         gap: var(--cp-spacing-lg);
     }
 
+    /* The mint cost's coins, under the portal they pay for. */
+    .fee {
+        align-self: center;
+    }
+
     /* The summoning circle: a round portal glowing violet, a ring of gold runes turning
        inside it, and the new pet's art fading in over both once it is summoned. */
     .portrait {

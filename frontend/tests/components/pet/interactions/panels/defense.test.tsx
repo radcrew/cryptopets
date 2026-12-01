@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const consent = {
@@ -81,5 +81,31 @@ describe('DefensePanel, the guard post', () => {
         expect(rex).toHaveAttribute('aria-pressed', 'true');
         await userEvent.click(allow);
         expect(consent.grant).toHaveBeenCalledWith({ petIds: ['1'] });
+    });
+
+    it('writes the terms on a scroll, and keeps it sealed only for the terms that were signed', async () => {
+        render(<DefensePanel />);
+        expect(screen.getByRole('img', { name: 'Not sealed yet' })).toBeInTheDocument();
+        expect(screen.getByText(/now and later, may be challenged/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Allow Challenges' }));
+        expect(await screen.findByRole('img', { name: 'Sealed with your signature' })).toBeInTheDocument();
+
+        // Choosing pets makes a new document: unsealed, and naming them.
+        await userEvent.click(screen.getByRole('radio', { name: /Chosen pets/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Rex/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Blaze/ }));
+        expect(screen.getByRole('img', { name: 'Not sealed yet' })).toBeInTheDocument();
+        expect(screen.getByText('Rex and Blaze')).toBeInTheDocument();
+    });
+
+    it('drips the seal while the wallet asks for the signature', async () => {
+        let finish: (hash: string) => void = () => {};
+        consent.grant.mockImplementationOnce(() => new Promise<string>((resolve) => (finish = resolve)));
+        render(<DefensePanel />);
+        await userEvent.click(screen.getByRole('button', { name: 'Allow Challenges' }));
+        expect(screen.getByRole('img', { name: 'Sealing: confirm the signature in your wallet' })).toBeInTheDocument();
+
+        await act(async () => finish('0xhash'));
+        expect(screen.getByRole('img', { name: 'Sealed with your signature' })).toBeInTheDocument();
     });
 });

@@ -14,6 +14,7 @@ import {
 import TransactionStatus from '@components/common/transaction-status';
 import NeonButton from '@components/ui/neon-button';
 import PetPicker from '@components/ui/pet-picker';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import PetStage, { StageKicker } from '@components/game/pet-stage';
 import { useNotifyError } from '@hooks/useNotifyError';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
@@ -219,9 +220,9 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                     )}
                 </PetStage>
 
-                <div className={`picker ${styles.tray}`}>
-                    <div className="field">
-                        <span className="field-label">Your roster</span>
+                {/* In the pets tray, above the dock: the same place on every screen. */}
+                <PetTray label="Your roster">
+                    <TrayList title="Your roster">
                         <PetPicker
                             pets={pets.map((pet) => ({ id: String(pet.id), pet }))}
                             value={selectedPet}
@@ -230,8 +231,8 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                             emptyHint="You have no pets yet."
                             layout="strip"
                         />
-                    </div>
-                </div>
+                    </TrayList>
+                </PetTray>
 
 
                 {selectedPet && canEquip && slotsLoading && (

@@ -1,13 +1,95 @@
 /* CSS Module — class names are local; reference via `import styles from './shore-pet.module.css'`.
-   The pet moves by transitioning left/top; the duration is set inline per stroll. */
-.pet {
+   A walker is the point on the sand a pet, or a married pair, stands on. It moves by
+   transitioning left/top, with the duration set inline per stroll; its pets hang off it. */
+.walker {
+    --pet-size: clamp(44px, 5.5cqw, 64px);
+
     position: absolute;
     z-index: 3;
-    width: clamp(44px, 5.5cqw, 64px);
-    aspect-ratio: 1;
-    transform: translate(-50%, -50%);
+    width: 0;
+    height: 0;
     transition-property: left, top;
     transition-timing-function: ease-in-out;
+}
+
+.pet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--pet-size);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+}
+
+/* A pair stands either side of the point, a hand's width apart. */
+.pairLeft {
+    transform: translate(calc(-100% - 5px), -50%);
+}
+
+.pairRight {
+    transform: translate(5px, -50%);
+}
+
+/* The heart between a pair, high in the gap where the two round frames curve apart, so it
+   never sits on either rim. */
+.heart {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    transform: translate(-50%, calc(-50% - var(--pet-size) * 0.42));
+    font-size: 20px;
+    line-height: 0;
+    color: var(--isle-rose);
+    filter: drop-shadow(0 0 6px var(--isle-rose-glow)) drop-shadow(0 2px 2px rgb(0 0 0 / 60%));
+    pointer-events: none;
+    animation: heartbeat 2.4s ease-in-out infinite;
+}
+
+/* A married pet walking without its spouse wears its ring, low on the frame. */
+.ring {
+    position: absolute;
+    left: -6px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: linear-gradient(160deg, var(--isle-wood-hi), var(--isle-wood-lo));
+    box-shadow: inset 0 0 0 1.5px var(--isle-brass), 0 2px 4px rgb(0 0 0 / 50%);
+    color: var(--isle-brass-hi);
+    font-size: 12px;
+    pointer-events: none;
+}
+
+/* Levelled up since the player last saw it: a lantern-gold halo behind the frame, and the new
+   level above it, until it is tapped. The halo is its own element so the frame's animations
+   (bob, hop, the legendary ring's turn) are left alone. */
+.halo {
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--isle-lantern) 70%, transparent) 55%, transparent 72%);
+    box-shadow: 0 0 22px 4px color-mix(in srgb, var(--isle-lantern) 55%, transparent);
+    pointer-events: none;
+    animation: halo 2s ease-in-out infinite;
+}
+
+.levelUp {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    transform: translateX(-50%);
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--isle-brass-hi), var(--isle-lantern));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--isle-lantern) 70%, transparent), 0 2px 4px rgb(0 0 0 / 50%);
+    color: var(--isle-night);
+    font: 400 12px var(--cp-display-font);
+    white-space: nowrap;
+    pointer-events: none;
+    animation: float 2s ease-in-out infinite;
 }
 
 .token {
@@ -39,8 +121,9 @@
     place-items: center;
     border-radius: 50%;
     overflow: hidden;
-    border: 3px solid var(--rc);
-    background: #0b0f24;
+    /* The ring is the rarity's material (styles/rarity.css), the glow its colour. */
+    border: 3px solid transparent;
+    background: linear-gradient(#0b0f24, #0b0f24) padding-box, var(--ring, var(--rc)) border-box;
     box-shadow: 0 0 16px -2px var(--rc), 0 8px 14px rgb(0 0 0 / 45%);
     font-size: clamp(22px, 2.8cqw, 32px);
     animation: bob 1.9s ease-in-out infinite;
@@ -61,6 +144,56 @@
 
 .walking .frame {
     animation: hop 0.75s ease-in-out infinite;
+}
+
+/* A legendary frame's ring turns too, so its animation joins the frame's own (rarity.css).
+   This module keeps its own `holo-turn` keyframes, since a module renames the names it uses. */
+.frame[data-rarity='5'] {
+    animation: bob 1.9s ease-in-out infinite, holo-turn 6s linear infinite;
+}
+
+.walking .frame[data-rarity='5'] {
+    animation: hop 0.75s ease-in-out infinite, holo-turn 6s linear infinite;
+}
+
+/* Asleep: it breathes slowly where it lies, a little dimmer, its glow banked low. */
+.asleep .frame {
+    filter: saturate(0.7) brightness(0.82);
+    box-shadow: 0 0 8px -4px var(--rc), 0 6px 10px rgb(0 0 0 / 45%);
+    animation: breathe 3.6s ease-in-out infinite;
+}
+
+.asleep .frame[data-rarity='5'] {
+    animation: breathe 3.6s ease-in-out infinite, holo-turn 6s linear infinite;
+}
+
+/* Its "z"s drift up from it, one after another. */
+.zzz {
+    position: absolute;
+    right: -12px;
+    top: -14px;
+    display: flex;
+    gap: 1px;
+    font: 400 15px var(--cp-display-font);
+    color: #fff;
+    text-shadow: 0 0 10px rgb(125 214 255 / 90%), 0 2px 3px #000;
+    pointer-events: none;
+}
+
+.zzz i {
+    font-style: normal;
+    opacity: 0;
+    animation: snooze 2.4s ease-in-out infinite;
+}
+
+.zzz i:nth-child(2) {
+    font-size: 18px;
+    animation-delay: 0.5s;
+}
+
+.zzz i:nth-child(3) {
+    font-size: 22px;
+    animation-delay: 1s;
 }
 
 .emoji {
@@ -86,11 +219,21 @@
     left: 50%;
     top: calc(100% + 6px);
     transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
     color: #fff;
     text-shadow: 0 2px 4px #000, 0 0 10px var(--rc);
+}
+
+/* While it sleeps, how long until it can fight again. */
+.name small {
+    font-size: 10px;
+    font-weight: 500;
+    color: #c9d2ff;
 }
 
 @keyframes bob {
@@ -103,6 +246,74 @@
     }
 }
 
+@keyframes holo-turn {
+    to {
+        --holo-angle: 360deg;
+    }
+}
+
+@keyframes breathe {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.035, 0.97);
+    }
+}
+
+@keyframes snooze {
+    0% {
+        opacity: 0;
+        transform: translate(0, 4px);
+    }
+    30% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translate(6px, -12px);
+    }
+}
+
+@keyframes heartbeat {
+    0%,
+    100% {
+        scale: 1;
+    }
+    12% {
+        scale: 1.2;
+    }
+    24% {
+        scale: 1;
+    }
+    36% {
+        scale: 1.15;
+    }
+}
+
+@keyframes halo {
+    0%,
+    100% {
+        opacity: 0.55;
+        scale: 0.96;
+    }
+    50% {
+        opacity: 1;
+        scale: 1.06;
+    }
+}
+
+@keyframes float {
+    0%,
+    100% {
+        translate: 0 0;
+    }
+    50% {
+        translate: 0 -3px;
+    }
+}
+
 @keyframes hop {
     0%,
     100% {
@@ -110,5 +321,24 @@
     }
     50% {
         transform: translateY(-5px) rotate(3deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .frame,
+    .frame[data-rarity],
+    .walking .frame,
+    .walking .frame[data-rarity],
+    .asleep .frame,
+    .asleep .frame[data-rarity],
+    .zzz i,
+    .heart,
+    .halo,
+    .levelUp {
+        animation: none;
+    }
+
+    .zzz i {
+        opacity: 1;
     }
 }

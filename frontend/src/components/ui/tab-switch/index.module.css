@@ -69,9 +69,9 @@
         0 0 14px color-mix(in srgb, var(--tab-accent) 35%, transparent);
 }
 
-/* Tones. The only colour declarations in the file. */
+/* Tones, the Moonlit Isle's glows. The only colour declarations in the file. */
 .magenta {
-    --tab-accent: var(--cp-magenta);
+    --tab-accent: var(--isle-rose-glow);
 }
 
 .amber {
@@ -79,15 +79,15 @@
 }
 
 .cyan {
-    --tab-accent: var(--cp-cyan);
+    --tab-accent: var(--isle-sea-glow);
 }
 
 .violet {
-    --tab-accent: var(--cp-violet);
+    --tab-accent: var(--isle-arcane-glow);
 }
 
 .emerald {
-    --tab-accent: #9effd4;
+    --tab-accent: var(--isle-moss-glow);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -105,5 +105,13 @@
     .tab {
         padding: 6px 8px;
         font-size: 0.62rem;
+    }
+}
+
+/* A narrow phone (360 pixels): tighter still, so the arena's tabs and mode switch keep one row. */
+@media (max-width: 380px) {
+    .tab {
+        padding: 6px 6px;
+        font-size: 0.58rem;
     }
 }

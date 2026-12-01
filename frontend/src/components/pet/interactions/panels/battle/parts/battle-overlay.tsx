@@ -22,7 +22,9 @@ import PetArt from '@components/pet/pet-art';
 import LedgerStone, { type LedgerRecord } from '@components/game/ledger-stone';
 import PulseMoment from '@components/game/pulse-moment';
 import ResultStamp from '@components/game/result-stamp';
-import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
+import Icon, { BattleIcon, BrainIcon, ChatIcon, CrystalBallIcon, HomeIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
+import { SKILL_ICONS } from '@constants/skillIcons';
+import BattleArena, { type ArenaStrike } from './battle-arena';
 
 export type BattleOverlayProps = {
     open: boolean;
@@ -73,8 +75,9 @@ export type BattleOverlayProps = {
     onWatchReplay: () => void;
     /** Waiting on the committed drand round: the Pulse takes the centre of the arena. */
     awaitingPulse?: boolean;
-    /** The strike playing now, popped over whichever pet took it. Same fallback rule as liveLog. */
-    liveStrike?: (StrikeCue & { victim: 'fighter' | 'enemy' }) | null;
+    /** The strike playing now, staged in the arena and popped over whichever pet took it. Same
+     *  fallback rule as liveLog. */
+    liveStrike?: ArenaStrike | null;
     /** The verified receipt's checks, shown as the Ledger Stone on the result screen. */
     ledger?: LedgerRecord | null;
 };
@@ -91,7 +94,10 @@ const DialogueRail: React.FC<{
 }> = ({ turns, isLoading, attackerName, defenderName, onComplete, waiting, title }) => (
     <aside className={styles.sceneDialogueRail} aria-label="Pet banter">
         <div className={styles.log}>
-            <div className={styles.logTitle}>💬 {title}</div>
+            <div className={styles.logTitle}>
+                <Icon as={ChatIcon} glow="none" />
+                {title}
+            </div>
             <div className={styles.logBody}>
                 {isLoading || turns.length > 0 ? (
                     <BattleDialogue
@@ -113,11 +119,14 @@ const DialogueRail: React.FC<{
  *  persistent strip along the bottom of the scene by default (even before there's
  *  anything to show, e.g. no live-replay feature this deployment, or entropy
  *  hasn't revealed yet) — a waiting placeholder fills it until entries land. */
-const MechanicalLog: React.FC<{ lines: MechanicalLogLine[] | null | undefined }> = ({ lines }) => {
+export const MechanicalLog: React.FC<{ lines: MechanicalLogLine[] | null | undefined }> = ({ lines }) => {
     const entries = lines ?? [];
     return (
         <div className={styles.sceneMechLog}>
-            <div className={styles.mechLogTitle}>⚔ Battle Log</div>
+            <div className={styles.mechLogTitle}>
+                <Icon as={BattleIcon} glow="none" />
+                Battle Log
+            </div>
             <div className={styles.mechLogBody}>
                 {entries.length === 0 ? (
                     <p className={styles.mechLogWaiting}>The first blow hasn&rsquo;t landed yet…</p>
@@ -137,17 +146,6 @@ const MechanicalLog: React.FC<{ lines: MechanicalLogLine[] | null | undefined }>
 };
 
 /** Flavor icon per passive skill archetype (getPetSkill's name), shown on its pill. */
-const SKILL_EMOJI: Record<string, string> = {
-    Tank: '🐘',
-    Shell: '🐢',
-    Swift: '⚡',
-    Cunning: '🎯',
-    Fury: '🔥',
-    Sage: '🔮',
-    Rebirth: '🌀',
-    Bloodlust: '🩸',
-};
-
 /**
  * One fighter's HUD plate: name/level, a glowing HP gauge, rarity/skill-archetype
  * ("personality", the same terminology as the pet sheet)/record pills, and the
@@ -155,7 +153,7 @@ const SKILL_EMOJI: Record<string, string> = {
  * values the combat engine simulates from; no chain read needed). `pet` accepts an
  * OpponentPet too since it structurally extends Pet.
  */
-const FighterPlate: React.FC<{
+export const FighterPlate: React.FC<{
     side: 'isFighter' | 'isEnemy';
     name: string;
     hp: number;
@@ -192,7 +190,8 @@ const FighterPlate: React.FC<{
                     </span>
                     {skill ? (
                         <span className={styles.pill} title={skill.description}>
-                            {SKILL_EMOJI[skill.name] ?? '✨'} {skill.name}
+                            <Icon as={SKILL_ICONS[skill.name] ?? SparklesIcon} glow="none" />
+                            {skill.name}
                         </span>
                     ) : null}
                     <span className={clsx(styles.pill, styles.pillGhost)}>
@@ -203,10 +202,22 @@ const FighterPlate: React.FC<{
 
             {attrs ? (
                 <div className={styles.plateStats}>
-                    <span className={styles.statChip} title="Attack">⚔️ {attrs.atk.toString()}</span>
-                    <span className={styles.statChip} title="Defense">🛡️ {attrs.def.toString()}</span>
-                    <span className={styles.statChip} title="Intelligence">🧠 {attrs.int.toString()}</span>
-                    <span className={styles.statChip} title="Magic Defense">🔮 {attrs.mdef.toString()}</span>
+                    <span className={styles.statChip} title="Attack">
+                        <Icon as={BattleIcon} glow="none" />
+                        {attrs.atk.toString()}
+                    </span>
+                    <span className={styles.statChip} title="Defense">
+                        <Icon as={ShieldIcon} glow="none" />
+                        {attrs.def.toString()}
+                    </span>
+                    <span className={styles.statChip} title="Intelligence">
+                        <Icon as={BrainIcon} glow="none" />
+                        {attrs.int.toString()}
+                    </span>
+                    <span className={styles.statChip} title="Magic Defense">
+                        <Icon as={CrystalBallIcon} glow="none" />
+                        {attrs.mdef.toString()}
+                    </span>
                 </div>
             ) : null}
         </div>
@@ -257,14 +268,10 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
 
     const fighterHp = liveHp1Percent ?? (fighter ? getLifePercent(fighter) : 100);
     const enemyHp = liveHp2Percent ?? (opponent ? getLifePercent(opponent) : 100);
-    const fighterAvatar = fighter ? <PetArt pet={fighter} /> : '❓';
-    const enemyAvatar = opponent ? <PetArt pet={opponent} /> : '❓';
+    const fighterAvatar = fighter ? <PetArt pet={fighter} /> : <Icon as={UnknownIcon} glow="none" noGap />;
+    const enemyAvatar = opponent ? <PetArt pet={opponent} /> : <Icon as={UnknownIcon} glow="none" noGap />;
     const fighterAttrs = fighter ? extract(fighter.dna, fighter.rarity, fighter.level) : null;
     const enemyAttrs = opponent ? extract(opponent.dna, opponent.rarity, opponent.level) : null;
-    // The decorative attack flashes are ambient filler for "a fight is happening" — they
-    // shouldn't loop during the taunts/awaiting-randomness lead-up, only once the battle
-    // log has an actual strike to react to.
-    const battleStarted = Boolean(liveLog && liveLog.length > 0);
 
     // ── Fighting scene (taunts / battle underway) ──────────────────────────────
     if (!showResult) {
@@ -274,7 +281,10 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                 <div className={styles.sceneLayout}>
                     <div className={styles.sceneMain}>
                         <div className={styles.sceneArenaPanel}>
-                            <div className={styles.sceneBanner}>⚔ {preResultTitle} ⚔</div>
+                            <div className={styles.sceneBanner}>
+                                <Icon as={BattleIcon} glow="none" />
+                                {preResultTitle} <Icon as={BattleIcon} glow="none" noGap />
+                            </div>
 
                             <div className={styles.hud}>
                                 <FighterPlate side="isFighter" name={fighterName} hp={fighterHp} pet={fighter} attrs={fighterAttrs} />
@@ -284,39 +294,20 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                                 <FighterPlate side="isEnemy" name={opponentName} hp={enemyHp} pet={opponent} attrs={enemyAttrs} />
                             </div>
 
-                            <div className={styles.sceneArena}>
-                                <div className={styles.sceneFighter}>
-                                    <span
-                                        className={clsx(styles.sceneHit, styles.sceneHitIn, battleStarted && styles.isActive)}
-                                        aria-hidden
-                                    >
-                                        ⚡
-                                    </span>
-                                    <span className={clsx(styles.sceneAvatar, styles.isFighter)} aria-hidden>
-                                        {fighterAvatar}
-                                    </span>
-                                    {liveStrike?.victim === 'fighter' && <StrikePop key={liveStrike.id} cue={liveStrike} />}
-                                    <span className={clsx(styles.sceneLabel, styles.isFighter)}>{fighterName}</span>
-                                </div>
-                                {awaitingPulse ? (
-                                    <PulseMoment />
-                                ) : (
-                                    <img className={styles.sceneClash} src={vsClashImage} alt="" aria-hidden />
-                                )}
-                                <div className={styles.sceneFighter}>
-                                    <span
-                                        className={clsx(styles.sceneHit, styles.sceneHitOut, battleStarted && styles.isActive)}
-                                        aria-hidden
-                                    >
-                                        💥
-                                    </span>
-                                    <span className={clsx(styles.sceneAvatar, styles.isEnemy)} aria-hidden>
-                                        {enemyAvatar}
-                                    </span>
-                                    {liveStrike?.victim === 'enemy' && <StrikePop key={liveStrike.id} cue={liveStrike} />}
-                                    <span className={clsx(styles.sceneLabel, styles.isEnemy)}>{opponentName}</span>
-                                </div>
-                            </div>
+                            <BattleArena
+                                fighterAvatar={fighterAvatar}
+                                enemyAvatar={enemyAvatar}
+                                fighterName={fighterName}
+                                opponentName={opponentName}
+                                strike={liveStrike}
+                                center={
+                                    awaitingPulse ? (
+                                        <PulseMoment />
+                                    ) : (
+                                        <img className={styles.sceneClash} src={vsClashImage} alt="" aria-hidden />
+                                    )
+                                }
+                            />
 
                             {liveFlourish ? <p className={styles.sceneFlourish}>{liveFlourish}</p> : null}
                             {preResultStatus ? (
@@ -356,6 +347,16 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                         <div className={bannerClass}>
                             <div className={styles.sceneArt} aria-hidden>
                                 <BattleResultArt outcome={battleOutcome} />
+                                {/* Your fighter in front of the art, jumping for joy or slumped,
+                                    once the result is known. */}
+                                {fighter && battleOutcome !== null && (
+                                    <span
+                                        className={clsx(styles.resultPet, isVictory ? styles.cheer : styles.slump)}
+                                        style={{ '--rc': getRarityColor(fighter.rarity) } as React.CSSProperties}
+                                    >
+                                        <PetArt pet={fighter} fill />
+                                    </span>
+                                )}
                             </div>
                             {battleOutcome === null ? (
                                 <div className={styles.sceneResultTitle}>Resolving…</div>
@@ -386,7 +387,8 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                             <div className={styles.sceneActions}>
                                 {canReplay ? (
                                     <button type="button" className={styles.resultReplay} onClick={onWatchReplay}>
-                                        🔁 Watch Again
+                                        <Icon as={ReplayIcon} glow="none" />
+                                        Watch Again
                                     </button>
                                 ) : null}
                                 {ledger ? (
@@ -402,7 +404,8 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                                     onClick={onDone}
                                     disabled={!resultDialogueDone}
                                 >
-                                    🏠 Leave
+                                    <Icon as={HomeIcon} glow="none" />
+                                    Leave
                                 </button>
                             </div>
                         )}

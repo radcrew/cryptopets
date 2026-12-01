@@ -1,5 +1,4 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useChainCapabilities, usePetList } from '@shared/core';
 import type { InteractionAction } from '@constants/interactionRoutes';
 import { DASHBOARD_HOME, STANDALONE_INTERACTION_HEADERS } from '@constants/interactionRoutes';
@@ -10,6 +9,7 @@ import GateScene from '@components/game/gate-scene';
 import { useParty } from '@contexts/party';
 import DashboardPanel from '@components/common/dashboard-panel';
 import StateCard from '@components/pet/interactions/state-card';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import '@components/pet/interactions/interactions.css';
 
 export type InteractionStandaloneProps = {
@@ -30,7 +30,7 @@ const InteractionStandalone: React.FC<InteractionStandaloneProps> = ({
     showWhileLoading = false,
     children,
 }) => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { isConnected } = useChainCapabilities();
     const { pets, isLoading } = usePetList();
     const { openSummon } = useParty();

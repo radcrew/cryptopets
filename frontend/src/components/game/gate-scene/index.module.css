@@ -28,6 +28,8 @@
 }
 
 .emblem {
+    color: var(--isle-parchment);
+    filter: drop-shadow(0 0 14px rgb(255 180 90 / 45%));
     display: grid;
     place-items: center;
     width: 112px;
@@ -87,6 +89,8 @@
 
 @media (prefers-reduced-motion: reduce) {
     .emblem {
+    color: var(--isle-parchment);
+    filter: drop-shadow(0 0 14px rgb(255 180 90 / 45%));
         animation: none;
     }
 }

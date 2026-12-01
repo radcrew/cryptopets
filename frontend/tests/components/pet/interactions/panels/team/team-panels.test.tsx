@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,9 @@ vi.mock('@shared/core', async () => ({
     useDefensePlan: () => ({ plan: null, save, revoke, isPending: false, error: null }),
     useAuth: () => ({ isAuthenticated: true }),
 }));
+
+// The effects layer needs WebGL, which the test browser does not have.
+vi.mock('@components/game/battle-stage/fx', () => ({ createBattleFx: async () => null }));
 
 import TeamPetGrid from '@components/pet/interactions/panels/team/team-pet-grid';
 import TeamPlan from '@components/pet/interactions/panels/team/team-plan';
@@ -186,6 +189,63 @@ describe('TeamBattleScene', () => {
 
         await user.click(screen.getByRole('button', { name: /New Challenge/ }));
         expect(onDone).toHaveBeenCalled();
+    });
+
+    it("pops a strike's damage on the map when the blow lands, not as the striker sets off", () => {
+        // Two strikes, so the map is still up after the first.
+        const base = result as unknown as { playback: { frames: unknown[] } };
+        const twoStrikes = { ...base, playback: { ...base.playback, frames: [...base.playback.frames, ...base.playback.frames] } } as never;
+        vi.useFakeTimers();
+        try {
+            render(
+                <TeamBattleScene
+                    phase="result"
+                    status={null}
+                    lineup={[]}
+                    result={twoStrikes}
+                    name={name}
+                    rivalLabel="Their team"
+                    onDone={vi.fn()}
+                    stepMs={100000}
+                />,
+            );
+            // The first strike plays after one step.
+            act(() => {
+                vi.advanceTimersByTime(100000);
+            });
+            expect(screen.queryByText('100')).toBeNull();
+
+            act(() => {
+                vi.advanceTimersByTime(260);
+            });
+            expect(screen.getByText('100')).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("tells a replayed battle from the defenders' side when you defended", async () => {
+        const user = userEvent.setup();
+        render(
+            <TeamBattleScene
+                phase="running"
+                status={null}
+                lineup={[]}
+                result={result}
+                name={name}
+                rivalLabel="Their squad"
+                defending
+                onDone={vi.fn()}
+                doneLabel="Back to the stones"
+                stepMs={60000}
+            />,
+        );
+        expect(screen.getByText('Your team')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Skip to result' }));
+        // The attackers won, so your team fell.
+        expect(screen.getByRole('heading', { name: 'DEFEATED' })).toBeInTheDocument();
+        expect(screen.getByText('Your team fell in 1 round. Rearrange it and try again!')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Back to the stones/ })).toBeInTheDocument();
     });
 
     it('shows your squad lined up and the defenders hidden while the battle is not yet fought', () => {

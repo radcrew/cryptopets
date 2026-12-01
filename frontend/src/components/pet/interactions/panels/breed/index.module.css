@@ -83,6 +83,19 @@
         padding-bottom: 8px;
         gap: 8px;
     }
+
+    /* A laptop's height, with the pets tray under the page: the nest's rows close up a little. */
+    @media (max-height: 700px) {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+
+    /* A narrower window stacks each parent's stats under it, so the rows close up there too. */
+    @media (max-width: 1199px) and (min-width: 601px) {
+        padding-top: 6px;
+        padding-bottom: 6px;
+        gap: 8px;
+    }
 }
 
 .tabHint {
@@ -146,51 +159,8 @@
 /* Takes the slack inside the tab panel and centres the pair in it. `align-items: center`
    also keeps the DNA centre — which carries the breed action on this tab — level with the
    two parent cards rather than riding at their top edge. */
-/* The nest's rosters under the pedestals: one portrait strip per parent. */
-.parentRosters {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 12px;
-
-    @media (max-height: 820px) {
-        margin-top: 0;
-    }
-}
-
-.parentRoster {
-    min-width: 0;
-    padding: 10px 12px 6px;
-
-    @media (max-height: 760px) {
-        padding: 6px 12px 2px;
-    }
-    border-radius: var(--cp-r-tray);
-    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(255 207 112 / 9%), transparent 70%), var(--cp-soft-fill);
-    box-shadow: var(--cp-soft-rim), 0 0 40px -16px rgb(255 207 112 / 45%), var(--cp-soft-drop);
-}
-
-.parentRosterHead {
-    font-family: var(--cp-display-font);
-    font-size: 12px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--cp-amber);
-}
-
-@media (max-width: 760px) {
-    .parentRosters {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* The roster switch exists for a phone only. */
-.rosterSwitch {
-    display: none;
-}
-
-/* A phone: the two parent rosters take turns in one place, and the hint goes (the switch
-   says which parent the roster picks). */
+/* A phone: the hint goes, and the tabs tighten. The parents' rosters are in the pets tray,
+   where a switch takes them in turns. */
 @media (max-width: 600px) {
     .tabHint {
         display: none;
@@ -206,26 +176,16 @@
         font-size: 10.5px;
     }
 
-    .rosterSwitch {
-        display: flex;
-        justify-content: center;
+}
+
+/* A narrow phone (360 pixels): the tabs and the gaps between the nest's rows tighten a little
+   more, so the parent roster stays on screen. */
+@media (max-width: 380px) {
+    .tab {
+        padding: 6px 8px;
     }
 
-    .rosterSwitch > * {
-        margin-block-end: 0;
-    }
-
-    .parentRosters {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* The switch above already says which parent the roster picks. */
-    .parentRosterHead {
-        display: none;
-    }
-
-    .parentRosters[data-phone-roster='first'] > .parentRoster:last-child,
-    .parentRosters[data-phone-roster='second'] > .parentRoster:first-child {
-        display: none;
+    .tabPanel {
+        gap: 4px;
     }
 }

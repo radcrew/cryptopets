@@ -13,6 +13,7 @@ import {
     RENAME_PATH,
     TEAM_BATTLE_PATH,
     TRAIN_PATH,
+    TRAINER_PATH,
 } from '@constants/interactionRoutes';
 import battleIcon from '@assets/nav-icons/battle.svg';
 import teamBattleIcon from '@assets/nav-icons/team-battle.svg';
@@ -27,6 +28,7 @@ import leaderboardIcon from '@assets/nav-icons/leaderboard.svg';
 import towerIcon from '@assets/nav-icons/tower.svg';
 import ledgerIcon from '@assets/nav-icons/ledger.svg';
 import marketIcon from '@assets/nav-icons/market.svg';
+import lodgeIcon from '@assets/nav-icons/lodge.svg';
 
 export type NavItem = {
     id: string;
@@ -91,6 +93,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
         path: LEADERBOARD_PATH,
     },
     { id: 'ledger', label: 'Ledger Stones', iconSrc: ledgerIcon, tone: 'violet', path: LEDGER_PATH },
+    { id: 'lodge', label: "Trainer's Lodge", iconSrc: lodgeIcon, tone: 'amber', path: TRAINER_PATH },
     { id: 'tower', label: 'The Tower', iconSrc: towerIcon, tone: 'cyan', path: TOWER_PATH, soon: true },
     { id: 'market', label: 'Night Market', iconSrc: marketIcon, tone: 'amber', path: MARKET_PATH, soon: true },
 ];

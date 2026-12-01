@@ -3,6 +3,7 @@ import NeonButton from '@components/ui/neon-button';
 import NeonModal from '@components/ui/neon-modal';
 import type { PendingAccept } from '../types';
 import styles from '../index.module.css';
+import Icon, { RingIcon } from '@components/ui/icon';
 
 export type AcceptConfirmDialogProps = {
     pending: PendingAccept;
@@ -25,7 +26,7 @@ const AcceptConfirmDialog: React.FC<AcceptConfirmDialogProps> = ({
     <NeonModal
         isOpen
         onRequestClose={onCancel}
-        title="💒 Accept Proposal?"
+        title="Accept Proposal?"
         contentClassName="marriage-confirm-body"
     >
         <p className={styles.confirmBody}>
@@ -37,7 +38,14 @@ const AcceptConfirmDialog: React.FC<AcceptConfirmDialogProps> = ({
                 Cancel
             </NeonButton>
             <NeonButton tone="emerald" size="sm" onClick={onConfirm} disabled={busy}>
-                {isAccepting ? 'Accepting...' : '💒 Confirm'}
+                {isAccepting ? (
+                    'Accepting...'
+                ) : (
+                    <>
+                        <Icon as={RingIcon} glow="none" />
+                        Confirm
+                    </>
+                )}
             </NeonButton>
         </div>
     </NeonModal>

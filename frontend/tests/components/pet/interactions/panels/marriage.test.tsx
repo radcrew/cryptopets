@@ -16,7 +16,16 @@ vi.mock('@tanstack/react-query', () => ({
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
 vi.mock('@constants/interactionRoutes', () => ({ DASHBOARD_HOME: '/dashboard' }));
 vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => mocks.notifyError }));
-vi.mock('@components/ui/icon', () => ({ default: () => null, CheckIcon: () => null }));
+vi.mock('@components/ui/icon', () => ({
+    default: () => null,
+    CheckIcon: () => null,
+    EggIcon: () => null,
+    HeartIcon: () => null,
+    LetterIcon: () => null,
+    LockIcon: () => null,
+    RingIcon: () => null,
+    WalletIcon: () => null,
+}));
 vi.mock('@constants/tones', () => ({ Tones: { Emerald: 'emerald' } }));
 // PetSearchDropdown uses useSearchPets (not tested here) — stub it as a plain text input.
 vi.mock('@components/ui/pet-search-dropdown', () => ({
@@ -155,7 +164,7 @@ describe('MarriagePanel', () => {
             expiry: Math.floor(Date.now() / 1000) + 3600,
         }];
         const { container } = render(<MarriagePanel />);
-        await userEvent.click(screen.getByRole('button', { name: /💒 Proposals/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Proposals/ }));
 
         expect(screen.getByText(/Tiger/)).toBeInTheDocument();
         expect(screen.getByText(/your Rex/)).toBeInTheDocument();
@@ -172,7 +181,7 @@ describe('MarriagePanel', () => {
             expiry: Math.floor(Date.now() / 1000) + 3600,
         }];
         const { container } = render(<MarriagePanel />);
-        await userEvent.click(screen.getByRole('button', { name: /💒 Proposals/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Proposals/ }));
 
         // Still named and numbered — the row degrades to what it rendered before.
         expect(screen.getByText(/Ghost/)).toBeInTheDocument();
@@ -184,14 +193,14 @@ describe('MarriagePanel', () => {
         Object.assign(marriageInfo, { isMarried: true, spouseId: '9' });
         render(<MarriagePanel />);
         expect(screen.queryByRole('button', { name: 'Divorce' })).toBeNull();
-        await userEvent.click(screen.getByRole('button', { name: /❤ Married/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Married/ }));
         expect(screen.getAllByRole('button', { name: 'Divorce' })).toHaveLength(2);
     });
 
     it('shows Cancel button for own outgoing proposals, on the Proposals tab', async () => {
         Object.assign(marriageInfo, { hasProposal: true, proposer: '0xwallet', proposalPetIdB: '7' });
         render(<MarriagePanel />);
-        await userEvent.click(screen.getByRole('button', { name: /💒 Proposals/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Proposals/ }));
         expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(2);
     });
 
@@ -212,7 +221,7 @@ describe('MarriagePanel', () => {
         }];
         render(<MarriagePanel />);
         // Switch to Accept tab (the tab button has emoji prefix)
-        await userEvent.click(screen.getByRole('button', { name: /💒 Proposals/ }));
+        await userEvent.click(screen.getByRole('button', { name: /Proposals/ }));
         // Click Accept on the proposal row
         await userEvent.click(screen.getByRole('button', { name: 'Accept' }));
         // Confirm dialog appears

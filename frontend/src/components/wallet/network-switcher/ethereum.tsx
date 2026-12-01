@@ -4,6 +4,7 @@ import { useAccount, useSwitchChain } from 'wagmi';
 import { CHAINS, getChainConfig } from '@constants/chains/ethereum';
 import { Tones } from '@constants/tones';
 import { NeonButton, NeonModal } from '@components/ui';
+import { useErrorAlert } from '@hooks/useErrorAlert';
 import Icon, { CheckIcon } from '@components/ui/icon';
 import styles from './index.module.css';
 
@@ -18,6 +19,7 @@ const EthereumNetworkSwitcher: React.FC<EthereumNetworkSwitcherProps> = ({ class
     // back to a supported network.
     const { chainId, isConnected } = useAccount();
     const { switchChain, isPending, error: switchError } = useSwitchChain();
+    useErrorAlert(switchError, 'network-switch');
     const [isOpen, setIsOpen] = useState(false);
 
     if (!isConnected) return null;
@@ -34,7 +36,6 @@ const EthereumNetworkSwitcher: React.FC<EthereumNetworkSwitcherProps> = ({ class
 
     return (
         <div className={clsx(styles.networkSwitcher, className)}>
-            {switchError && <div className={styles.error}>Error: {switchError.message}</div>}
 
             <NeonButton
                 className={styles.trigger}

@@ -20,6 +20,9 @@ vi.mock('@constants/interactionRoutes', () => ({
 vi.mock('@components/ui/icon', () => ({
     default: () => null,
     BattleIcon: () => null,
+    EggIcon: () => null,
+    LockIcon: () => null,
+    WalletIcon: () => null,
 }));
 vi.mock('@components/common/dashboard-panel', () => ({
     default: ({ children, title }: { children: React.ReactNode; title: React.ReactNode }) => (

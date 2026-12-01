@@ -28,6 +28,15 @@
     --tone: 255 123 203;
 }
 
+/* The Moonlit Isle's two sides in the arena: the sea's glow and a brazier's flame. */
+.sea {
+    --tone: 63 214 200;
+}
+
+.flame {
+    --tone: 255 138 92;
+}
+
 .spot {
     position: relative;
     display: flex;
@@ -59,7 +68,7 @@
     display: grid;
     place-items: center;
     /* Scales with the screen's height as well as its width: on a laptop the stage would
-       otherwise push the roster and the page's main key below the fold. */
+       otherwise push the page's main key below the fold. A wide screen grows it further, below. */
     width: min(52vw, clamp(104px, 16vh, 190px));
     aspect-ratio: 1;
     overflow: hidden;
@@ -67,6 +76,29 @@
     background: radial-gradient(circle at 50% 38%, #262c66, #0a0d24 72%);
     box-shadow: 0 0 0 4px var(--rc), 0 0 40px -6px var(--rc), 0 16px 30px rgb(0 0 0 / 50%);
     animation: float 3.2s ease-in-out infinite;
+}
+
+/* A wide screen, where a page's stages stand beside their cards rather than over them: the pet
+   is sized from the height the page actually has (the shell's `--stage-room`, the window less
+   the HUD, the dock and the pets tray). That is the size a laptop has always had at its height,
+   growing faster on a tall screen, up to 360px, so the stage fills the height rather than
+   leaving a band above the tray. A page with more beside the pet sets a lower `--stage-max`, and
+   `--stage-rush: 0` to keep to the gentler growth.
+   Narrower screens stack a page's parts, so there the height is not the stage's to take. */
+@media (min-width: 1200px) {
+    .figure {
+        width: min(
+            52vw,
+            clamp(
+                104px,
+                max(
+                    (var(--stage-room, 60vh) - 184px) * 0.515,
+                    (var(--stage-room, 60vh) - 300px) * var(--stage-rush, 0.8)
+                ),
+                var(--stage-max, 360px)
+            )
+        );
+    }
 }
 
 .emoji {

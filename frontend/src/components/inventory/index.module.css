@@ -404,24 +404,6 @@
 
 /* ─── chrome ─────────────────────────────────────────────────────────────────── */
 
-/* Who the bag's tonics go to: the same strip of portraits every page picks pets from. */
-.petPicker {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    flex-shrink: 0;
-    padding: 8px 12px 2px;
-    border-radius: 18px;
-    background: rgb(0 0 0 / 25%);
-}
-
-.petPickerLabel {
-    font: 400 11px var(--cp-display-font);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #ffe9b3;
-}
-
 
 .muted {
     margin: 12px 0;
@@ -440,7 +422,7 @@
 }
 
 /* A short window (a laptop): the bag's chrome tightens so a page of slots keeps at least a
-   full row under it. The pet row's label stands beside the pets rather than above them. */
+   full row under it. */
 @media (max-height: 820px) {
     .backpack {
         gap: 6px;
@@ -450,23 +432,6 @@
 
     .pending {
         padding-block: 5px;
-    }
-
-    .petPicker {
-        flex-direction: row;
-        align-items: center;
-        gap: 10px;
-        padding: 2px 10px;
-    }
-
-    .petPickerLabel {
-        flex: 0 0 4.5rem;
-        line-height: 1.25;
-    }
-
-    .petPicker > :last-child {
-        flex: 1 1 auto;
-        min-width: 0;
     }
 }
 

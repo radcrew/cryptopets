@@ -5,7 +5,7 @@ import { getPetClass, getRarityColor, type Pet } from '@shared/core';
 import PetArt from '@components/pet/pet-art';
 import styles from './index.module.css';
 
-export type StageTone = 'cyan' | 'violet' | 'amber' | 'magenta';
+export type StageTone = 'cyan' | 'violet' | 'amber' | 'magenta' | 'sea' | 'flame';
 
 type PetStageProps = {
     pet: Pet | null;

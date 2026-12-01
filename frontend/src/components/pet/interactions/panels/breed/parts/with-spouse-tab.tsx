@@ -6,6 +6,7 @@ import PendingBreedNotice from './pending-breed-notice';
 import SpouseLabel from './spouse-label';
 import styles from '../index.module.css';
 import nest from '../nest.module.css';
+import Icon, { RingIcon } from '@components/ui/icon';
 
 export type WithSpouseTabProps = {
     allPets: { id: string; pet: Pet }[];
@@ -92,7 +93,7 @@ const WithSpouseTab: React.FC<WithSpouseTabProps> = ({
                 </Nest>
                 <div className={nest.partner}>
                     <span className={nest.ring} aria-hidden>
-                        💍
+                        <Icon as={RingIcon} glow="none" noGap />
                     </span>
                     <span className={nest.partnerLabel}>
                         {!spousePetId ? (

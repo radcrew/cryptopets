@@ -149,7 +149,7 @@ describe('LedgerStone', () => {
 
     it('carves the receipt and lights every passed check when read', async () => {
         render(withSound(<LedgerStone record={record(passing)} caption="Rex vs Blaze · won in 7 rounds" />));
-        await userEvent.click(screen.getByRole('button', { name: '📜 Ledger Stone' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Ledger Stone' }));
 
         const stone = screen.getByRole('dialog', { name: 'Ledger Stone #12' });
         expect(stone).toHaveTextContent('drand round #4,242');
@@ -166,7 +166,7 @@ describe('LedgerStone', () => {
     it('shows why a check failed, and says the stone is cracked', async () => {
         const failing = [...passing, { check: 'progression', ok: false, detail: 'xp 40 should be 32' }];
         render(withSound(<LedgerStone record={record(failing)} caption="Rex vs Blaze" />));
-        await userEvent.click(screen.getByRole('button', { name: '📜 Ledger Stone' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Ledger Stone' }));
         await userEvent.click(screen.getByRole('button', { name: 'Read the stone' }));
 
         expect(screen.getByText('xp 40 should be 32')).toBeInTheDocument();
@@ -176,7 +176,7 @@ describe('LedgerStone', () => {
 
     it('closes on Escape', async () => {
         render(withSound(<LedgerStone record={record(passing)} caption="Rex vs Blaze" />));
-        await userEvent.click(screen.getByRole('button', { name: '📜 Ledger Stone' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Ledger Stone' }));
         await userEvent.keyboard('{Escape}');
         expect(screen.queryByRole('dialog')).toBeNull();
     });

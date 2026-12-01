@@ -79,7 +79,17 @@ export function battleProgressQueryKey(baseURL: string, chain: PetChain | null, 
     return [...battleProgressQueryPrefix(baseURL, chain), petIds];
 }
 
-export const useBattleProgress = (chain: PetChain | null, pets: Pet[]): Pet[] => {
+export interface BattleProgressResult {
+    pets: Pet[];
+    /**
+     * True once the levels shown are final: progression has loaded, or there is nothing to
+     * load. False while it is in flight, signed out, or failed, when the levels are the
+     * chain's frozen ones and a real level is about to replace them.
+     */
+    settled: boolean;
+}
+
+export const useBattleProgress = (chain: PetChain | null, pets: Pet[]): BattleProgressResult => {
     const apiClient = useApiClient();
     const { isAuthenticated } = useAuth();
     const baseURL = apiClient.defaults.baseURL ?? '';
@@ -102,11 +112,13 @@ export const useBattleProgress = (chain: PetChain | null, pets: Pet[]): Pet[] =>
         },
     });
 
-    return useMemo(() => {
+    const merged = useMemo(() => {
         if (!query.data?.length) {
             return pets;
         }
         const byPetId = new Map(query.data.map((row) => [row.id, row]));
         return pets.map((pet) => mergeBattleProgress(pet, byPetId.get(pet.id)));
     }, [pets, query.data]);
+
+    return { pets: merged, settled: chain == null || petIds.length === 0 || query.isSuccess };
 };

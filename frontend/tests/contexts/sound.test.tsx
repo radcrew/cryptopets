@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 // jsdom has no Web Audio, so the synth is replaced by a spy: these tests are about when a
 // sound is asked for, not what it sounds like.
 const play = vi.fn();
 vi.mock('@contexts/sound/synth', () => ({ createSynth: () => ({ play }) }));
+// Nor is the ambience heard: these tests check which place it is asked to sound, and when.
+const ambience = { set: vi.fn(), wake: vi.fn() };
+vi.mock('@contexts/sound/ambience', () => ({ createAmbience: () => ambience }));
 
 import { SoundProvider, useSound } from '@contexts/sound';
 
@@ -18,10 +21,26 @@ const MuteSwitch = () => {
     );
 };
 
+/** Stands the player somewhere, and lands a critical hit, through the context. */
+const Stage = () => {
+    const { setPlace, play: cue } = useSound();
+    return (
+        <>
+            <button type="button" onClick={() => setPlace('arena')}>
+                To the arena
+            </button>
+            <button type="button" onClick={() => cue('crit')}>
+                Strike
+            </button>
+        </>
+    );
+};
+
 const renderWithSound = () =>
     render(
         <SoundProvider>
             <MuteSwitch />
+            <Stage />
             <button type="button">Train</button>
             <button type="button" disabled>
                 Breed
@@ -29,9 +48,15 @@ const renderWithSound = () =>
         </SoundProvider>,
     );
 
+const vibrate = vi.fn();
+
 beforeEach(() => {
     localStorage.clear();
     play.mockClear();
+    ambience.set.mockClear();
+    ambience.wake.mockClear();
+    vibrate.mockClear();
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
 });
 
 describe('SoundProvider', () => {
@@ -63,5 +88,48 @@ describe('SoundProvider', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Train' }));
         expect(screen.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'false');
         expect(play).not.toHaveBeenCalled();
+    });
+
+    it("sounds the player's place while sound is on, and nothing once muted", async () => {
+        renderWithSound();
+        await userEvent.click(screen.getByRole('button', { name: 'To the arena' }));
+        expect(ambience.set).toHaveBeenLastCalledWith('arena');
+        // The tap that moved there is also what lets audio start.
+        expect(ambience.wake).toHaveBeenCalled();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Sound' }));
+        expect(ambience.set).toHaveBeenLastCalledWith(null);
+    });
+
+    it('goes quiet while the tab is out of view, and returns with it', async () => {
+        renderWithSound();
+        await userEvent.click(screen.getByRole('button', { name: 'To the arena' }));
+        const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+        try {
+            act(() => {
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            expect(ambience.set).toHaveBeenLastCalledWith(null);
+
+            visibility.mockReturnValue('visible');
+            act(() => {
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            expect(ambience.set).toHaveBeenLastCalledWith('arena');
+        } finally {
+            visibility.mockRestore();
+        }
+    });
+
+    it('buzzes a phone for a blow that lands, but not for a tap, and not once muted', async () => {
+        renderWithSound();
+        await userEvent.click(screen.getByRole('button', { name: 'Strike' }));
+        expect(vibrate).toHaveBeenCalledTimes(1);
+        expect(vibrate).toHaveBeenCalledWith([25, 30, 45]);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Sound' }));
+        vibrate.mockClear();
+        await userEvent.click(screen.getByRole('button', { name: 'Strike' }));
+        expect(vibrate).not.toHaveBeenCalled();
     });
 });

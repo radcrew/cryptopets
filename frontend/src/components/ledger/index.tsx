@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useNavigate } from 'react-router-dom';
 import {
     getRarityColor,
     useAuth,
@@ -22,12 +21,14 @@ import PetArt from '@components/pet/pet-art';
 import Pager from '@components/ui/pager';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { usePageFit } from '@hooks/usePageFit';
+import LedgerReplay from './replay';
 import styles from './index.module.css';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 /** The newest this many. The public corpus keeps every stone for anyone who wants the rest. */
 const SHOWN = 24;
 
-const TITLE = '📜 Ledger Stones';
+const TITLE = 'Ledger Stones';
 
 const roundsText = (rounds: number) => `${rounds} ${rounds === 1 ? 'round' : 'rounds'}`;
 
@@ -100,14 +101,17 @@ const StoneCard: React.FC<{
  * The list comes from the public receipt corpus, the same export anyone can download, so it
  * needs a wallet but no sign-in. Opening a stone fetches its receipt again and runs the
  * browser's checks on it (`useLedgerStone`), for duels and team battles alike; the list's
- * own summary is for display only and is never what a rune reports.
+ * own summary is for display only and is never what a rune reports. A stone that holds true
+ * offers its fight again (`LedgerReplay`), played from the receipt it was checked from.
  */
 const LedgerStones: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { isConnected, walletAddress } = useChainCapabilities();
     const { pets } = usePetList();
     const stones = useLedgerStones(isConnected ? walletAddress : null, SHOWN);
     const [openId, setOpenId] = useState<string | null>(null);
+    // Watching the open stone's fight again; the stone waits behind and returns afterwards.
+    const [watching, setWatching] = useState(false);
     const reading = useLedgerStone(openId);
     const back = () => navigate(DASHBOARD_HOME);
     // A page of stones at a time, as many as the window holds, rather than a scrolling wall.
@@ -177,7 +181,8 @@ const LedgerStones: React.FC = () => {
                     </button>
                 </p>
             )}
-            {open && checked && (
+            {open && watching && <LedgerReplay stone={open} names={names} onClose={() => setWatching(false)} />}
+            {open && checked && !watching && (
                 <LedgerTablet
                     // Everything carved here is read off the receipt that was just checked, not
                     // off the list's unchecked summary.
@@ -190,6 +195,7 @@ const LedgerStones: React.FC = () => {
                     }}
                     caption={`${open.kind === 'duel' ? 'Duel' : 'Team 3v3'} · ${open.won ? 'won' : 'lost'} in ${roundsText(checked.receipt.result.rounds)}`}
                     onClose={() => setOpenId(null)}
+                    onWatch={() => setWatching(true)}
                 />
             )}
         </DashboardPanel>

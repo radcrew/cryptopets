@@ -9,6 +9,7 @@ import {
 import { AuthActionButton } from '@components/common';
 import PetArt from '@components/pet/pet-art';
 import styles from '../index.module.css';
+import Icon, { HeartIcon } from '@components/ui/icon';
 
 type MarriageCardProps = {
     pet: Pet;
@@ -50,7 +51,7 @@ const MarriageCard: React.FC<MarriageCardProps> = ({ pet, chain, petById, onDivo
                     </div>
                 </div>
                 <span className={styles.heart} aria-hidden>
-                    ❤
+                    <Icon as={HeartIcon} glow="none" noGap />
                 </span>
                 <div className={styles.partnerSide}>
                     {/* Only the roster carries the spouse's dna, and so its art. The

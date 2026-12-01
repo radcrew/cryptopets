@@ -71,6 +71,14 @@
     gap: 6px;
 }
 
+/* Two parents and the nest share the row, with each parent's stats under it, so each parent's
+   pet grows more gently and stops sooner than a single stage's does (PetStage's `--stage-rush`
+   and `--stage-max`). */
+.carouselStage {
+    --stage-rush: 0;
+    --stage-max: 240px;
+}
+
 /* Its stats and how often it has bred, on one row. */
 .facts {
     display: flex;

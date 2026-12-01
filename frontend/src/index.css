@@ -1,6 +1,8 @@
 @import './styles/variables.css';
 @import './styles/animations.css';
 @import './styles/messages.css';
+@import './styles/rarity.css';
+@import './styles/drag-scroll.css';
 
 :root {
     font-family: var(--cp-content-font);
@@ -109,6 +111,26 @@ h1 {
     * {
         scrollbar-width: thin;
         scrollbar-color: rgb(125 214 255 / 30%) transparent;
+    }
+}
+
+/* Moving between places (useIsleNavigate): the screen cross-fades, and a building on the Shore
+   grows into its page or the page shrinks back into it, on an easing that settles gently. */
+::view-transition-group(*) {
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
     }
 }
 

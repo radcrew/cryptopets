@@ -99,6 +99,13 @@ Each package's `package.json` / `go.mod` directory points at the license that
 applies to it. For commercial licensing of the app layer, contact
 [code@radcrew.org](mailto:code@radcrew.org).
 
+### Third-party art
+
+The web app's icons are [Game Icons](https://game-icons.net) by Lorc, Delapouite and
+other contributors, used through `react-icons` under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The app credits them too, at
+the foot of the More sheet.
+
 ---
 
 **Built with ❤️ by the radcrew team**

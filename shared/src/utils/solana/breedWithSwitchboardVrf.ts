@@ -1,6 +1,5 @@
 import type { AnchorProvider, Program , Idl } from '@coral-xyz/anchor';
 import { Keypair, PublicKey, SystemProgram } from '@solana/web3.js';
-import * as sb from '@switchboard-xyz/on-demand';
 import {
     breedRequestPda,
     feeVaultPda,
@@ -17,6 +16,7 @@ import {
 } from './switchboardVrfTx';
 import { MPL_CORE_PROGRAM_ID } from './constants';
 import { sleep } from '../common';
+import { loadSwitchboard } from './switchboard';
 
 // `program.methods.<name>!(...)` below: `program: Program<Idl>` (untyped generic IDL, not
 // a generated `Program<Cryptopets>`) makes `.methods` an index signature, so consumers with
@@ -64,6 +64,7 @@ export type BreedWithVrfArgs = {
 
 /** Completes a breed whose commit phase succeeded but settle was never submitted. */
 const trySettlePendingBreed = async (args: BreedWithVrfArgs): Promise<string | null> => {
+    const sb = await loadSwitchboard();
     const { program, provider, programId, owner, onCommitted } = args;
     const connection = provider.connection;
     const [breedRequestKey] = breedRequestPda(programId, owner);
@@ -141,6 +142,7 @@ const trySettlePendingBreed = async (args: BreedWithVrfArgs): Promise<string | n
 export const breedWithSwitchboardVrf = async (args: BreedWithVrfArgs): Promise<string> => {
     const resumed = await trySettlePendingBreed(args);
     if (resumed) return resumed;
+    const sb = await loadSwitchboard();
 
     const {
         program,

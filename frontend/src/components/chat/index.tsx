@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useNavigate } from 'react-router-dom';
 import {
     CHAT_REACTIONS,
     sameAccount,
@@ -22,6 +21,9 @@ import { CHAT_WS_URL } from '../../config';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
 import styles from './index.module.css';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
+import { useErrorAlert } from '@hooks/useErrorAlert';
+import { friendlyError } from '@components/ui/toast/friendly-error';
 
 /** The married pets behind a thread, as a one-line reason it exists. */
 function marriageLine(thread: ChatThread): string {
@@ -321,6 +323,7 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
         threadId: thread.threadId,
         socketUrl: CHAT_WS_URL,
     });
+    useErrorAlert(sendError, 'chat-send');
 
     // Only a live channel can say anyone is present. While it is down every dot would
     // otherwise read grey, which is indistinguishable from "they left" — so the header
@@ -457,7 +460,9 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
             </header>
 
             {error ? (
-                <p className={`${styles.placeholder} ${styles.error}`}>{error.message}</p>
+                <p className={`${styles.placeholder} ${styles.error}`}>
+                    {friendlyError(error, 'This conversation could not be opened. Try again in a moment.').message}
+                </p>
             ) : isLoading ? (
                 <div className="loading-container">
                     <div className="loading-spinner" />
@@ -569,7 +574,6 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
                     {isSending ? 'Sending…' : 'Send'}
                 </button>
             </form>
-            {sendError && <p className={styles.error}>{sendError.message}</p>}
         </div>
     );
 };
@@ -586,7 +590,7 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
  * like a failed load.
  */
 const Chat: React.FC = () => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { walletAddress } = useChainCapabilities();
     const { threads, isLoading, error } = useChatThreads();
     const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -619,7 +623,9 @@ const Chat: React.FC = () => {
                 back={goBack}
             >
                 {error ? (
-                    <p className={styles.error}>{error.message}</p>
+                    <p className={styles.error}>
+                        {friendlyError(error, 'Your conversations could not be opened. Try again in a moment.').message}
+                    </p>
                 ) : isLoading ? (
                     <div className="loading-container">
                         <div className="loading-spinner" />

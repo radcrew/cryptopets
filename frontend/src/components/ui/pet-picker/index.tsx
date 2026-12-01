@@ -1,8 +1,9 @@
-import React, { useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 import clsx from 'clsx';
 import type { Pet } from '@shared/core';
 
 import PetArt from '@components/pet/pet-art';
+import { attachDragScroll } from '@hooks/useDragScroll';
 import styles from './index.module.css';
 
 export type PetPickerOption = {
@@ -39,7 +40,8 @@ export type PetPickerProps = {
  * Semantics are a radio group rather than a listbox: exactly one pet is chosen, the
  * options are always visible, and there is no popup. That gives arrow-key navigation and
  * a single tab stop for free, which is the behaviour a keyboard user expects from a set
- * of visible choices.
+ * of visible choices. A mouse can scroll the roster by holding and dragging it, as a finger
+ * does (`useDragScroll`).
  */
 const PetPicker: React.FC<PetPickerProps> = ({
     pets,
@@ -52,6 +54,11 @@ const PetPicker: React.FC<PetPickerProps> = ({
     compact = false,
 }) => {
     const groupRef = useRef<HTMLDivElement>(null);
+    // The group is also what a mouse drags to scroll; attached whenever it appears.
+    const setGroup = useCallback((el: HTMLDivElement | null) => {
+        groupRef.current = el;
+        return el ? attachDragScroll(el) : undefined;
+    }, []);
 
     // Roving focus: arrows move between tiles and select as they go, matching how a
     // native radio group behaves. Bound to the tiles rather than the group, because the
@@ -82,7 +89,7 @@ const PetPicker: React.FC<PetPickerProps> = ({
 
     return (
         <div
-            ref={groupRef}
+            ref={setGroup}
             className={clsx(
                 styles.grid,
                 layout === 'strip' && styles.strip,

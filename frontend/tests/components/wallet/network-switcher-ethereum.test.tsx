@@ -30,6 +30,7 @@ vi.mock('@constants/chains/ethereum', () => {
 });
 
 import { EthereumNetworkSwitcher } from '@components/wallet/network-switcher';
+import { ToastProvider } from '@components/ui/toast';
 
 beforeEach(() => {
     document.body.innerHTML = '<div id="root"></div>';
@@ -72,10 +73,14 @@ describe('EthereumNetworkSwitcher', () => {
         expect(screen.getByRole('button', { name: /Switching/ })).toBeDisabled();
     });
 
-    it('surfaces a switch error', () => {
+    it('raises a switch error as an alert, in plain words', () => {
         wagmi.switchError = { message: 'user rejected' };
-        render(<EthereumNetworkSwitcher />);
-        expect(screen.getByText(/Error: user rejected/)).toBeInTheDocument();
+        render(
+            <ToastProvider>
+                <EthereumNetworkSwitcher />
+            </ToastProvider>,
+        );
+        expect(screen.getByRole('status')).toHaveTextContent('You declined the request in your wallet, so nothing happened.');
     });
 
     it('opens the modal and switches chain on selection', async () => {

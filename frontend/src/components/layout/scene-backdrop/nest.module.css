@@ -1,0 +1,80 @@
+/* CSS Module — class names are local; reference via `import styles from './nest.module.css'`.
+   What moves in the nest: the lanterns' glow breathes, the blossoms pulse, fireflies wander. */
+.lantern {
+    animation: lantern 2.8s ease-in-out infinite;
+}
+
+.blossom {
+    opacity: 0.18;
+    animation: blossom 3.2s ease-in-out infinite;
+}
+
+.firefly {
+    opacity: 0;
+    animation: firefly 8s ease-in-out infinite;
+}
+
+@keyframes lantern {
+    0%,
+    100% {
+        opacity: 0.75;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+@keyframes blossom {
+    0%,
+    100% {
+        opacity: 0.1;
+    }
+
+    50% {
+        opacity: 0.35;
+    }
+}
+
+/* A slow loop with a blink in it, so no two fireflies seem to move together. */
+@keyframes firefly {
+    0% {
+        opacity: 0;
+        transform: translate(0, 0);
+    }
+
+    20% {
+        opacity: 0.9;
+    }
+
+    45% {
+        opacity: 0.2;
+        transform: translate(30px, -24px);
+    }
+
+    60% {
+        opacity: 0.85;
+    }
+
+    85% {
+        opacity: 0.1;
+        transform: translate(-18px, -46px);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(0, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lantern,
+    .blossom {
+        animation: none;
+    }
+
+    .firefly {
+        animation: none;
+        opacity: 0.5;
+    }
+}

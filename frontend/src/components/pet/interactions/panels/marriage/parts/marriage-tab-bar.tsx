@@ -2,6 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import type { MarriageTab } from '../types';
 import styles from '../index.module.css';
+import Icon, { HeartIcon, LetterIcon, RingIcon } from '@components/ui/icon';
 
 export type MarriageTabBarProps = {
     tab: MarriageTab;
@@ -17,14 +18,16 @@ const MarriageTabBar: React.FC<MarriageTabBarProps> = ({ tab, onChange, proposal
             className={clsx(styles.tab, tab === 'propose' && styles.active)}
             onClick={() => onChange('propose')}
         >
-            💍 Propose
+            <Icon as={RingIcon} glow="none" />
+            Propose
         </button>
         <button
             type="button"
             className={clsx(styles.tab, tab === 'accept' && styles.active)}
             onClick={() => onChange('accept')}
         >
-            💒 Proposals
+            <Icon as={LetterIcon} glow="none" />
+            Proposals
             {proposalCount > 0 && <span className={styles.tabBadge}>{proposalCount}</span>}
         </button>
         <button
@@ -32,7 +35,8 @@ const MarriageTabBar: React.FC<MarriageTabBarProps> = ({ tab, onChange, proposal
             className={clsx(styles.tab, tab === 'married' && styles.active)}
             onClick={() => onChange('married')}
         >
-            ❤ Married
+            <Icon as={HeartIcon} glow="none" />
+            Married
         </button>
     </div>
 );

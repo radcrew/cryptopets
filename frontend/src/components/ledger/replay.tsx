@@ -1,0 +1,213 @@
+import React, { useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import clsx from 'clsx';
+import {
+    describeMechanicalLogEntry,
+    extract,
+    useLiveBattleAnimation,
+    useTeamBattleResult,
+    useVerifiedBattleReceipt,
+    type LedgerStoneSummary,
+    type StrikeLogEntry,
+} from '@shared/core';
+
+import vsClashImage from '@assets/images/background/vs.png';
+import ResultStamp from '@components/game/result-stamp';
+import { strikeLabel } from '@components/game/strike-pop/label';
+import PetArt from '@components/pet/pet-art';
+import duel from '@components/pet/interactions/panels/battle/index.module.css';
+import BattleArena, { type ArenaStrike } from '@components/pet/interactions/panels/battle/parts/battle-arena';
+import { FighterPlate, MechanicalLog } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
+import TeamBattleScene from '@components/pet/interactions/panels/team/team-battle-scene';
+import Icon, { BattleIcon, ReplayIcon, ScrollIcon } from '@components/ui/icon';
+import RoundKey from '@components/ui/round-key';
+import { useDialogFocus } from '@hooks/useDialogFocus';
+import styles from './index.module.css';
+
+type ReplayProps = {
+    stone: LedgerStoneSummary;
+    /** The player's own pets' names; a receipt carries no names. */
+    names: ReadonlyMap<string, string>;
+    onClose: () => void;
+};
+
+/** A duel's strike told from the other side: the log's pet 1 becomes pet 2 and the reverse. */
+const turnAround = (entry: StrikeLogEntry): StrikeLogEntry => ({
+    ...entry,
+    attacker: entry.attacker === 1 ? 2 : 1,
+    hp1After: entry.hp2After,
+    hp2After: entry.hp1After,
+});
+
+/** What the replay says while there is no fight to show. */
+const Waiting: React.FC<{ text: string; onClose: () => void }> = ({ text, onClose }) => {
+    const dialog = useRef<HTMLDivElement>(null);
+    useDialogFocus(dialog);
+    return (
+        <div ref={dialog} className={clsx(duel.scene, styles.replayWait)} role="dialog" aria-modal="true" aria-label="Battle replay">
+            <RoundKey icon="close" className={duel.sceneBack} onClick={onClose} aria-label="Close the replay" />
+            <p role="status">{text}</p>
+        </div>
+    );
+};
+
+/**
+ * A past duel, played again from its stone. The fight is this browser's own re-run of the
+ * signed receipt (`useVerifiedBattleReceipt`), shown only when every check passes, so what
+ * plays is what the receipt commits to and nothing else. The player's pet stands on the left
+ * whichever side it fought on.
+ */
+const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
+    const verified = useVerifiedBattleReceipt(stone.battleId);
+    const outcome = verified.data?.outcome ?? null;
+    const receipt = verified.data?.receipt;
+    const mine = stone.mine[0];
+    const theirs = stone.theirs[0];
+    const attacked = !receipt || String(receipt.snapshot.attacker.petId) === mine?.petId;
+
+    const log = useMemo(
+        () => (outcome ? (attacked ? outcome.log : outcome.log.map(turnAround)) : null),
+        [outcome, attacked],
+    );
+    const [startMine, startTheirs] = outcome
+        ? attacked
+            ? [outcome.startHp1, outcome.startHp2]
+            : [outcome.startHp2, outcome.startHp1]
+        : [null, null];
+    const animation = useLiveBattleAnimation(log, startMine, startTheirs, Boolean(log));
+
+    const mineName = (mine && names.get(mine.petId)) ?? `Pet #${mine?.petId}`;
+    const theirName = `Pet #${theirs?.petId}`;
+    const last = animation.history[animation.history.length - 1];
+    const count = animation.history.length;
+    const strike = useMemo<ArenaStrike | null>(
+        () =>
+            last
+                ? {
+                      id: count,
+                      victim: last.attacker === 1 ? 'enemy' : 'fighter',
+                      damage: last.damage.toString(),
+                      crit: last.crit,
+                      magic: last.isMagic,
+                      label: strikeLabel(last),
+                      entry: last,
+                  }
+                : null,
+        [last, count],
+    );
+
+    const dialog = useRef<HTMLDivElement>(null);
+    useDialogFocus(dialog);
+    const closeRef = useRef(onClose);
+    closeRef.current = onClose;
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') closeRef.current();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
+    if (verified.isLoading) return <Waiting text="Replaying the fight from its stone…" onClose={onClose} />;
+    if (!outcome || !mine || !theirs) {
+        return <Waiting text="This fight cannot be replayed: its stone did not hold." onClose={onClose} />;
+    }
+
+    const art = (pet: typeof mine, name: string) => (
+        <PetArt pet={{ id: pet.petId, chain: stone.chain, dna: BigInt(pet.dna), name }} />
+    );
+    const attrs = (pet: typeof mine) => extract(BigInt(pet.dna), pet.rarity, pet.level);
+    const lines = animation.history.map((entry) => ({
+        text: describeMechanicalLogEntry(entry, mineName, theirName),
+        isFighter: entry.attacker === 1,
+    }));
+
+    return (
+        <div ref={dialog} className={duel.scene} role="dialog" aria-modal="true" aria-label="Battle replay">
+            <RoundKey icon="close" className={duel.sceneBack} onClick={onClose} aria-label="Close the replay" />
+            <div className={duel.sceneLayout}>
+                <div className={duel.sceneMain}>
+                    <div className={duel.sceneArenaPanel}>
+                        <div className={duel.sceneBanner}>
+                            <Icon as={ScrollIcon} glow="none" />
+                            Stone #{stone.sequence.toLocaleString()} · Replay
+                        </div>
+                        <div className={duel.hud}>
+                            <FighterPlate side="isFighter" name={mineName} hp={animation.hp1Percent} attrs={attrs(mine)} />
+                            <div className={duel.hudDivider} aria-hidden>
+                                <span className={duel.hudVsBadge}>VS</span>
+                            </div>
+                            <FighterPlate side="isEnemy" name={theirName} hp={animation.hp2Percent} attrs={attrs(theirs)} />
+                        </div>
+                        <BattleArena
+                            fighterAvatar={art(mine, mineName)}
+                            enemyAvatar={art(theirs, theirName)}
+                            fighterName={mineName}
+                            opponentName={theirName}
+                            strike={strike}
+                            center={<img className={duel.sceneClash} src={vsClashImage} alt="" aria-hidden />}
+                        />
+                        <div className={styles.replayEnd} aria-live="polite">
+                            {animation.done && (
+                                <>
+                                    <ResultStamp won={stone.won} className={styles.replayStamp}>
+                                        {stone.won ? 'VICTORY!' : 'DEFEATED'}
+                                    </ResultStamp>
+                                    <button type="button" className={duel.resultReplay} onClick={animation.replay}>
+                                        <Icon as={ReplayIcon} glow="none" />
+                                        Watch Again
+                                    </button>
+                                    <button type="button" className={duel.resultDone} onClick={onClose}>
+                                        <Icon as={BattleIcon} glow="none" />
+                                        Back to the stones
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                    <MechanicalLog lines={lines} />
+                </div>
+            </div>
+        </div>
+    );
+};
+
+/**
+ * A past team battle, played again from its stone on the team map. Its combat log is checked
+ * against the signed receipt's hash before anything plays (`useTeamBattleResult`), and the
+ * result is told from the player's side, attacker or defender.
+ */
+const TeamReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
+    const team = useTeamBattleResult(stone.battleId, true);
+    if (team.isLoading) return <Waiting text="Replaying the fight from its stone…" onClose={onClose} />;
+    if (!team.data) return <Waiting text="This fight cannot be replayed: its log did not match its stone." onClose={onClose} />;
+    const { playback } = team.data;
+    const attacked = playback.fighters[0].some((f) => f.petId === stone.mine[0]?.petId);
+    const name = (side: 0 | 1, slot: number) => {
+        const id = playback.fighters[side][slot]?.petId ?? '';
+        return names.get(id) ?? `Pet #${id}`;
+    };
+    return (
+        <TeamBattleScene
+            phase="running"
+            status={null}
+            lineup={[]}
+            result={team.data}
+            name={name}
+            rivalLabel="Their squad"
+            defending={!attacked}
+            onHide={onClose}
+            onDone={onClose}
+            doneLabel="Back to the stones"
+        />
+    );
+};
+
+/**
+ * A battle from the Ledger, played again in full: the same show as a live fight, from the
+ * stone's own receipt. Over the whole page, so nothing on the Ledger can sit above it.
+ */
+const LedgerReplay: React.FC<ReplayProps> = (props) =>
+    createPortal(props.stone.kind === 'duel' ? <DuelReplay {...props} /> : <TeamReplay {...props} />, document.body);
+
+export default LedgerReplay;

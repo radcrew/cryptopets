@@ -1,6 +1,7 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   The same pills as TabSwitch's magenta tone at its phone size, so a page's tabs and this
-   switch under them read as one family. Shown on a phone only. */
+   The same pills as TabSwitch's at its phone size, so a page's tabs and this switch under
+   them read as one family: rose, or the page's accent through `--switch-accent`. Shown on
+   a phone only. */
 .switch {
     display: none;
     gap: 4px;
@@ -54,15 +55,18 @@
     background: rgb(255 255 255 / 5%);
 }
 
+/* `--switch-accent` lets a place match the switch to its page's tabs. */
 .input:checked + .pill {
+    --accent: var(--switch-accent, var(--isle-rose-glow));
+
     opacity: 1;
     color: #12081f;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--cp-magenta) 55%, white), var(--cp-magenta));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 55%, white), var(--accent));
     transform: translateY(-1px);
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 45%),
-        0 3px 0 color-mix(in srgb, var(--cp-magenta) 40%, black),
-        0 0 14px color-mix(in srgb, var(--cp-magenta) 35%, transparent);
+        0 3px 0 color-mix(in srgb, var(--accent) 40%, black),
+        0 0 14px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 /* The app's one keyboard focus ring (index.css), drawn on the pill, since the radio it belongs

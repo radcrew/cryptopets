@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import TransactionStatus from '@components/common/transaction-status';
 import NeonButton from '@components/ui/neon-button';
 import PetPicker from '@components/ui/pet-picker';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import {
     getRarityColor,
     getReadyPetsUnified,
@@ -16,12 +17,14 @@ import {
 import { useNotifyError } from '@hooks/useNotifyError';
 import { usePetChoice } from '@hooks/usePetChoice';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
-import Icon, { CheckIcon } from '@components/ui/icon';
+import Icon, { CheckIcon, MuscleIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import styles from './index.module.css';
 import PetArt from '@components/pet/pet-art';
 import Celebration from '@components/game/celebration';
+import FeeCoins from '@components/game/fee-coins';
 import PetStage, { StageBar, StageKicker } from '@components/game/pet-stage';
+import Dummy from './dummy';
 import XpGain from './xp-gain';
 
 export type TrainPanelProps = {
@@ -96,7 +99,10 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
             <div className="interface">
                 {!isStandaloneView && (
                     <>
-                        <h4>💪 Train Pet</h4>
+                        <h4>
+                            <Icon as={MuscleIcon} glow="none" />
+                            Train Pet
+                        </h4>
                         <p>Pay a level-scaled fee for an instant XP boost.</p>
                     </>
                 )}
@@ -110,19 +116,23 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                     emptyHint="Pick a pet from your roster below."
                 >
                     <StageKicker>Training session</StageKicker>
-                    {selectedPetObj && selectedXp ? (
-                        <>
-                            <StageBar
-                                label="XP"
-                                value={`${selectedXp.xpCurrent} / ${selectedXp.xpMax}`}
-                                percent={getXpPercent(selectedPetObj)}
-                            />
-                            <p className={styles.note}>One session adds XP at once. The fee rises with level.</p>
-                            {trainCost && <p className={styles.cost}>🪙 Cost: {trainCost}</p>}
-                        </>
-                    ) : (
-                        <p className={styles.note}>Choose a pet from your roster to see its XP and the fee.</p>
-                    )}
+                    {/* The dummy stands in both states, so choosing a pet only fills in its XP. */}
+                    <div className={styles.session}>
+                        <Dummy training={isPending} />
+                        {selectedPetObj && selectedXp ? (
+                            <div className={styles.sessionBody}>
+                                <StageBar
+                                    label="XP"
+                                    value={`${selectedXp.xpCurrent} / ${selectedXp.xpMax}`}
+                                    percent={getXpPercent(selectedPetObj)}
+                                />
+                                <p className={styles.note}>One session adds XP at once. The fee rises with level.</p>
+                            </div>
+                        ) : (
+                            <p className={styles.note}>Choose a pet from your roster to see its XP and the fee.</p>
+                        )}
+                    </div>
+                    {selectedPetObj && trainCost && <FeeCoins amount={trainCost} spending={isPending} />}
                     <div className="action-controls">
                         <NeonButton
                             tone="emerald"
@@ -134,9 +144,9 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                     </div>
                 </PetStage>
 
-                <div className="picker">
-                    <div className="field">
-                        <span className="field-label">Your roster</span>
+                {/* In the pets tray, above the dock: the same place on every screen. */}
+                <PetTray label="Your roster">
+                    <TrayList title="Your roster">
                         <PetPicker
                             pets={readyPets}
                             value={selectedPet}
@@ -145,8 +155,8 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                             emptyHint="No pets are ready right now."
                             layout="strip"
                         />
-                    </div>
-                </div>
+                    </TrayList>
+                </PetTray>
             </div>
 
             {success && (

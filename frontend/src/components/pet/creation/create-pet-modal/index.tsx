@@ -6,6 +6,7 @@ import Icon, { CheckIcon, PawIcon } from '@components/ui/icon';
 import NeonButton from '@components/ui/neon-button';
 import NeonModal from '@components/ui/neon-modal';
 import TransactionStatus from '@components/common/transaction-status';
+import FeeCoins from '@components/game/fee-coins';
 import { useNotifyError } from '@hooks/useNotifyError';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
 import MintedPetArt from './parts/minted-pet-art';
@@ -144,7 +145,7 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
                     />
                 </div>
 
-                {!success && mintCost && <p className="mint-cost">Mint cost: {mintCost}</p>}
+                {!success && mintCost && <FeeCoins label="Mint cost" amount={mintCost} spending={isInProgress} className={styles.fee} />}
 
                 {success ? (
                     <NeonButton tone="cyan" onClick={handleClose}>

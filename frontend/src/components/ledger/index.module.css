@@ -4,6 +4,29 @@
 /* A page of stones, as many as the window holds (usePageFit reads the columns and rows off
    this grid), turned with the pager under it. It fills the space the page gives it and never
    scrolls. It reaches into the body's padding so a hovered stone's lift and glow have room. */
+/* A replay's waiting card, and its end: the result, then the keys to watch again or leave. */
+.replayWait {
+    justify-content: center;
+    align-items: center;
+    color: #d6d8ea;
+    font-size: 14px;
+}
+
+.replayEnd {
+    flex-shrink: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 20px 14px;
+}
+
+.replayStamp {
+    font-size: 26px;
+}
+
 .grid {
     flex: 1 1 0;
     min-height: 0;

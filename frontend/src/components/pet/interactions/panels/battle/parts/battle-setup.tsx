@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import clsx from 'clsx';
+import { m } from 'motion/react';
 import {
     getLifePercent,
     getPetProperties,
@@ -20,10 +21,11 @@ import {
 import TabSwitch from '@components/ui/tab-switch';
 import { Tones } from '@constants/tones';
 import { AuthActionButton } from '@components/common';
-import Icon, { BattleIcon } from '@components/ui/icon';
+import Icon, { BattleIcon, DiceIcon } from '@components/ui/icon';
 import styles from '../index.module.css';
 import EquippedBadges from '@components/pet/equipped-badges';
 import PetPicker from '@components/ui/pet-picker';
+import PetTray, { TrayList } from '@components/layout/pet-tray';
 import PetStage from '@components/game/pet-stage';
 import NeonButton from '@components/ui/neon-button';
 
@@ -62,6 +64,16 @@ const STAT_KEYS = [
     { label: 'VIT', key: 'life' },
 ] as const;
 
+// The arena's entrance: each side steps in from its own edge on a spring. Reduced motion keeps
+// the fade and drops the movement (MotionConfig and the light `m` components through
+// LazyMotion, both in AppProviders).
+const ENTER_SPRING = { type: 'spring', stiffness: 260, damping: 24 } as const;
+const enterFrom = (x: number) => ({
+    initial: { opacity: 0, x },
+    animate: { opacity: 1, x: 0 },
+    transition: ENTER_SPRING,
+});
+
 type PhoneRoster = 'fighters' | 'rivals';
 
 const PHONE_ROSTERS = [
@@ -94,7 +106,7 @@ const CombatantCard: React.FC<{
         <div className={clsx(styles.combatant, rival && styles.combatantRival)}>
             <div className={styles.combatantColLabel}>{label}</div>
             <div className={styles.combatantStage}>
-                <PetStage pet={pet} tone={rival ? 'magenta' : 'cyan'} emptyHint={emptyLabel} paired />
+                <PetStage pet={pet} tone={rival ? 'flame' : 'sea'} emptyHint={emptyLabel} paired />
                 {pet && (
                     <EquippedBadges equipped={equipped} rarity={pet.rarity} size="md" corner="top-right" />
                 )}
@@ -224,7 +236,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
 
             <div className={styles.showdown}>
                 {/* Your fighter */}
-                <div className={clsx(styles.combatantCol, styles.combatantColFighter)}>
+                <m.div {...enterFrom(-48)} className={clsx(styles.combatantCol, styles.combatantColFighter)}>
                     <CombatantCard
                         label="Your Fighter"
                         pet={selectedFighter}
@@ -238,7 +250,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         }
                         equipped={selectedFighter ? equippedByPet.get(String(selectedFighter.id)) : undefined}
                     />
-                </div>
+                </m.div>
 
                 {/* The spine. One rail spanning both bays, rather than a VS floating between
                     two hairlines that joined nothing and a win-rate box off to itself. */}
@@ -260,7 +272,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         on a row of their own below everything, where a laptop had to scroll. */}
                     <div className={styles.vsActions}>
                         <AuthActionButton tone="magenta" onClick={onBattle} disabled={battleDisabled}>
-                            ⚔ {battleButtonLabel}
+                            <Icon as={BattleIcon} /> {battleButtonLabel}
                         </AuthActionButton>
                         <NeonButton tone="ghost" size="sm" onClick={onCancel}>
                             Cancel
@@ -269,7 +281,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                 </div>
 
                 {/* On-chain rival */}
-                <div className={clsx(styles.combatantCol, styles.combatantColRival)}>
+                <m.div {...enterFrom(48)} className={clsx(styles.combatantCol, styles.combatantColRival)}>
                     <CombatantCard
                         label="On-Chain Rival"
                         pet={opponent ?? null}
@@ -278,27 +290,24 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         owner={opponent ? shortAddress(opponent.owner) : undefined}
                         equipped={opponent ? equippedByPet.get(String(opponent.id)) : undefined}
                     />
-                </div>
+                </m.div>
             </div>
 
-            {/* On a phone the two rosters share one place, switched here; elsewhere this is
-                hidden and both stand side by side. */}
-            <div className={styles.rosterSwitch}>
-                <TabSwitch
-                    options={PHONE_ROSTERS}
-                    value={phoneRoster}
-                    onChange={setPhoneRoster}
-                    label="Roster"
-                    tone="magenta"
-                />
-            </div>
-
-            {/* The rosters: your ready pets, and the rivals open to a challenge. */}
-            <div className={styles.rosters} data-phone-roster={phoneRoster}>
-                <section className={styles.roster} aria-label="Your fighters">
-                    <div className={styles.rosterHead}>
-                        <span>Pick your fighter</span>
-                    </div>
+            {/* The rosters, in the pets tray above the dock: your ready pets and the rivals open to
+                a challenge, side by side, or taking turns behind a switch on a phone. */}
+            <PetTray
+                label="Rosters"
+                phoneSwitch={
+                    <TabSwitch
+                        options={PHONE_ROSTERS}
+                        value={phoneRoster}
+                        onChange={setPhoneRoster}
+                        label="Roster"
+                        tone="amber"
+                    />
+                }
+            >
+                <TrayList title="Pick your fighter" phoneHidden={phoneRoster !== 'fighters'}>
                     <PetPicker
                         layout="strip"
                         label="Choose your fighter"
@@ -307,10 +316,12 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         onChange={pickFighter}
                         emptyHint={petsLoading ? 'Loading your pets…' : 'No ready fighters'}
                     />
-                </section>
-                <section className={clsx(styles.roster, styles.rosterRival)} aria-label="Rivals">
-                    <div className={styles.rosterHead}>
-                        <span>Pick a rival</span>
+                </TrayList>
+                <TrayList
+                    title="Pick a rival"
+                    phoneHidden={phoneRoster !== 'rivals'}
+                    actions={
+                        <>
                         <button
                             type="button"
                             className={styles.rosterKey}
@@ -322,7 +333,8 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                                     : 'Select your fighter first'
                             }
                         >
-                            🎲 Random
+                            <Icon as={DiceIcon} glow="none" />
+                            Random
                         </button>
                         <button
                             type="button"
@@ -332,7 +344,9 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         >
                             {opponentsLoading ? '…' : 'Refresh'}
                         </button>
-                    </div>
+                        </>
+                    }
+                >
                     <PetPicker
                         layout="strip"
                         label="Select an opponent"
@@ -341,8 +355,8 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         onChange={onSelectOpponent}
                         emptyHint={opponentEmpty}
                     />
-                </section>
-            </div>
+                </TrayList>
+            </PetTray>
 
         </div>
     );

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+<linearGradient id="col" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#4a4482"/><stop offset=".45" stop-color="#6a64aa"/><stop offset="1" stop-color="#3a3468"/>
+</linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#e2b24a"/><stop offset="1" stop-color="#9a6a1c"/>
+</linearGradient>
+<linearGradient id="cloth" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".35"/>
+</linearGradient>
+</defs>
+<g>
+  <rect x="125" y="300" width="90" height="540" fill="url(#col)"/>
+  <rect x="145.5" y="300" width="4" height="540" fill="#1c1838" opacity=".35"/><rect x="168" y="300" width="4" height="540" fill="#1c1838" opacity=".35"/><rect x="190.5" y="300" width="4" height="540" fill="#1c1838" opacity=".35"/>
+  <rect x="205" y="300" width="10" height="540" fill="#c9c2ff" opacity=".18"/>
+  <rect x="111" y="276" width="118" height="24" rx="3" fill="url(#col)"/>
+  <rect x="111" y="276" width="118" height="5" fill="url(#gold)"/>
+  <rect x="107" y="840" width="126" height="22" rx="3" fill="url(#col)"/>
+  <rect x="107" y="840" width="126" height="4" fill="url(#gold)" opacity=".8"/>
+</g>
+<g>
+  <rect x="1385" y="300" width="90" height="540" fill="url(#col)"/>
+  <rect x="1405.5" y="300" width="4" height="540" fill="#1c1838" opacity=".35"/><rect x="1428" y="300" width="4" height="540" fill="#1c1838" opacity=".35"/><rect x="1450.5" y="300" width="4" height="540" fill="#1c1838" opacity=".35"/>
+  <rect x="1385" y="300" width="10" height="540" fill="#c9c2ff" opacity=".18"/>
+  <rect x="1371" y="276" width="118" height="24" rx="3" fill="url(#col)"/>
+  <rect x="1371" y="276" width="118" height="5" fill="url(#gold)"/>
+  <rect x="1367" y="840" width="126" height="22" rx="3" fill="url(#col)"/>
+  <rect x="1367" y="840" width="126" height="4" fill="url(#gold)" opacity=".8"/>
+</g>
+<g>
+  <rect x="388" y="360" width="64" height="400" fill="url(#col)"/>
+  <rect x="402" y="360" width="4" height="400" fill="#1c1838" opacity=".35"/><rect x="418" y="360" width="4" height="400" fill="#1c1838" opacity=".35"/><rect x="434" y="360" width="4" height="400" fill="#1c1838" opacity=".35"/>
+  <rect x="442" y="360" width="10" height="400" fill="#c9c2ff" opacity=".18"/>
+  <rect x="374" y="336" width="92" height="24" rx="3" fill="url(#col)"/>
+  <rect x="374" y="336" width="92" height="5" fill="url(#gold)"/>
+  <rect x="370" y="760" width="100" height="22" rx="3" fill="url(#col)"/>
+  <rect x="370" y="760" width="100" height="4" fill="url(#gold)" opacity=".8"/>
+</g>
+<g>
+  <rect x="1148" y="360" width="64" height="400" fill="url(#col)"/>
+  <rect x="1162" y="360" width="4" height="400" fill="#1c1838" opacity=".35"/><rect x="1178" y="360" width="4" height="400" fill="#1c1838" opacity=".35"/><rect x="1194" y="360" width="4" height="400" fill="#1c1838" opacity=".35"/>
+  <rect x="1148" y="360" width="10" height="400" fill="#c9c2ff" opacity=".18"/>
+  <rect x="1134" y="336" width="92" height="24" rx="3" fill="url(#col)"/>
+  <rect x="1134" y="336" width="92" height="5" fill="url(#gold)"/>
+  <rect x="1130" y="760" width="100" height="22" rx="3" fill="url(#col)"/>
+  <rect x="1130" y="760" width="100" height="4" fill="url(#gold)" opacity=".8"/>
+</g>
+<g>
+  <rect x="297" y="352" width="6" height="16" fill="#6a5020"/>
+  <path d="M254 368H346V560L300 600L254 560Z" fill="#8a2f4e"/>
+  <path d="M254 368H346V560L300 600L254 560Z" fill="url(#cloth)"/>
+  <path d="M254 380H346M254 548H346" stroke="url(#gold)" stroke-width="4"/>
+  <path d="M-24 18L-28 -10L-12 4L0 -18L12 4L28 -10L24 18Z" transform="translate(300 466)" fill="#ffe7a6" opacity=".9"/>
+</g>
+<g>
+  <rect x="1297" y="352" width="6" height="16" fill="#6a5020"/>
+  <path d="M1254 368H1346V560L1300 600L1254 560Z" fill="#2f5a8a"/>
+  <path d="M1254 368H1346V560L1300 600L1254 560Z" fill="url(#cloth)"/>
+  <path d="M1254 380H1346M1254 548H1346" stroke="url(#gold)" stroke-width="4"/>
+  <path d="M0 -24L7 -8 24 -7 11 4 15 22 0 12-15 22-11 4-24-7-7-8Z" transform="translate(1300 466)" fill="#ffe7a6" opacity=".9"/>
+</g>
+<g>
+  <rect x="547" y="352" width="6" height="16" fill="#6a5020"/>
+  <path d="M504 368H596V560L550 600L504 560Z" fill="#6a3a8a"/>
+  <path d="M504 368H596V560L550 600L504 560Z" fill="url(#cloth)"/>
+  <path d="M504 380H596M504 548H596" stroke="url(#gold)" stroke-width="4"/>
+  <path d="M-18 -20H18V2C18 14 0 22 0 22S-18 14-18 2Z" transform="translate(550 466)" fill="#ffe7a6" opacity=".9"/>
+</g>
+<g>
+  <rect x="1047" y="352" width="6" height="16" fill="#6a5020"/>
+  <path d="M1004 368H1096V560L1050 600L1004 560Z" fill="#8a6a2f"/>
+  <path d="M1004 368H1096V560L1050 600L1004 560Z" fill="url(#cloth)"/>
+  <path d="M1004 380H1096M1004 548H1096" stroke="url(#gold)" stroke-width="4"/>
+  <path d="M-24 18L-28 -10L-12 4L0 -18L12 4L28 -10L24 18Z" transform="translate(1050 466)" fill="#ffe7a6" opacity=".9"/>
+</g>
+</svg>

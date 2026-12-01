@@ -1,0 +1,160 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   A parchment scroll between two rolled ends, its terms in ink, a wax seal at its right end. */
+.scroll {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.sheet {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 5px 60px 5px 14px;
+    background: linear-gradient(180deg, #fff3dc, var(--isle-parchment) 35%, #e8cd9b);
+    box-shadow: inset 0 0 16px rgb(120 80 30 / 35%);
+    color: #3b2a17;
+    font-size: 12.5px;
+    line-height: 1.5;
+    text-align: left;
+}
+
+/* The ink: the sheet's own size, colour and alignment, whatever the page's paragraphs use. */
+.sheet p {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+    text-align: inherit;
+}
+
+.sheet b {
+    color: #241505;
+}
+
+/* The rolled ends: a little taller than the sheet, reaching into the gap around the scroll,
+   lit from the left. */
+.roll {
+    flex: none;
+    width: 10px;
+    margin-block: -4px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #a77a3a, #f3dcae 45%, #9a6d30);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 40%);
+}
+
+.seal {
+    position: absolute;
+    right: 20px;
+    top: 50%;
+    width: 42px;
+    height: 42px;
+    overflow: visible;
+    transform: translateY(-50%);
+}
+
+/* Where the seal will go: a dashed ring pressed faintly into the paper. */
+.ring {
+    fill: none;
+    stroke: rgb(110 70 30 / 55%);
+    stroke-width: 1.4;
+    stroke-dasharray: 3 3;
+    transition: opacity 0.2s ease;
+}
+
+.wax {
+    opacity: 0;
+    transform: scale(0.4);
+    transform-box: view-box;
+    transform-origin: 20px 20px;
+    filter: drop-shadow(0 2px 2px rgb(0 0 0 / 45%));
+}
+
+.pool {
+    fill: #a3243a;
+    stroke: #d9566c;
+    stroke-width: 0.8;
+}
+
+.stamp {
+    fill: none;
+    stroke: rgb(0 0 0 / 25%);
+    stroke-width: 1.4;
+}
+
+.mark {
+    fill: rgb(0 0 0 / 28%);
+}
+
+.sealing .ring,
+.sealed .ring {
+    opacity: 0;
+}
+
+/* Signing: a drop of wax swells and settles while the wallet asks. */
+.sealing .wax {
+    opacity: 1;
+    animation: drip 1.2s ease-in-out infinite;
+}
+
+.sealing .stamp,
+.sealing .mark {
+    opacity: 0;
+}
+
+/* Signed: the seal is pressed into the wax, once. */
+.sealed .wax {
+    opacity: 1;
+    transform: none;
+    animation: press 0.45s var(--cp-ease-spring);
+}
+
+@keyframes drip {
+    0%,
+    100% {
+        transform: scale(0.55);
+    }
+    50% {
+        transform: scale(0.75);
+    }
+}
+
+@keyframes press {
+    0% {
+        opacity: 0;
+        transform: scale(1.5) rotate(-12deg);
+    }
+    60% {
+        opacity: 1;
+        transform: scale(0.94) rotate(2deg);
+    }
+    100% {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sealing .wax {
+        animation: none;
+        transform: scale(0.65);
+    }
+
+    .sealed .wax {
+        animation: none;
+    }
+}
+
+/* A phone: a smaller seal and smaller ink, so the terms keep to four lines. */
+@media (max-width: 600px) {
+    .sheet {
+        padding: 5px 42px 5px 10px;
+        font-size: 11.5px;
+        line-height: 1.45;
+    }
+
+    .seal {
+        right: 15px;
+        width: 30px;
+        height: 30px;
+    }
+}

@@ -1,10 +1,11 @@
 import React from 'react';
 import clsx from 'clsx';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useBattleConfig } from '@shared/core';
 
 import { BATTLE_PATH, TEAM_BATTLE_PATH } from '@constants/interactionRoutes';
 import styles from './index.module.css';
+import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 const MODES = [
     { path: BATTLE_PATH, label: 'Duel' },
@@ -17,7 +18,7 @@ const MODES = [
  * there is only one mode to be in. Anything passed as children sits on the same row.
  */
 const ArenaModes: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
-    const navigate = useNavigate();
+    const navigate = useIsleNavigate();
     const { pathname } = useLocation();
     const { data: config } = useBattleConfig();
 

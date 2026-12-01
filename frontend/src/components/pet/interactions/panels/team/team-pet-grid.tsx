@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import React from 'react';
 
 import PetArt from '@components/pet/pet-art';
+import { useDragScroll } from '@hooks/useDragScroll';
 import type { Pet } from '@shared/core';
 
 import styles from './index.module.css';
@@ -24,9 +25,11 @@ export interface TeamPetGridProps {
 /**
  * The player's pets as tiles with their art, for building a team: tap a pet to add it, tap it
  * again to take it out. Toggle buttons rather than `PetPicker`'s radio group, because a team
- * holds several pets at once; the tiles follow `PetPicker`'s look so the two choosers match.
+ * holds several pets at once; the tiles follow `PetPicker`'s look so the two choosers match. A
+ * mouse can scroll the row by holding and dragging it (`useDragScroll`).
  */
 const TeamPetGrid: React.FC<TeamPetGridProps> = ({ pets, selected, max, onToggle, blockResting = false, loading = false, disabled = false, label }) => {
+    const dragRef = useDragScroll<HTMLDivElement>();
     if (loading && pets.length === 0) {
         return (
             <p className={styles.muted} role="status">
@@ -37,7 +40,7 @@ const TeamPetGrid: React.FC<TeamPetGridProps> = ({ pets, selected, max, onToggle
     const nowSeconds = Math.floor(Date.now() / 1000);
     const full = selected.length >= max;
     return (
-        <div className={styles.petGrid} role="group" aria-label={label}>
+        <div ref={dragRef} className={styles.petGrid} role="group" aria-label={label}>
             {pets.map((pet) => {
                 const position = selected.indexOf(pet.id);
                 const chosen = position >= 0;
