@@ -20,16 +20,17 @@ export type StageMoods = {
 const canDraw = () => typeof globalThis.WebGLRenderingContext !== 'undefined';
 
 /**
- * Rigged pets (docs/plan-pet-rigs.md), asked for in the address while they are tried out:
- * `?rigs` brings each pet's own painting to life (`rigs/painted.ts`), `?rigs=fox` draws every pet
- * as the fox drawn in code (`rigs/kit.ts`), and `?rigs=spine` tries Esoteric's example Spine
- * character (`rig-eval.ts`). The Spine
+ * Rigged pets (docs/plan-pet-rigs.md). Every pet's own picture is brought to life on the stage
+ * (`rigs/painted.ts`); a pet with no picture the canvas can read stays its token. The address
+ * can ask for something else while the alternatives are kept: `?rigs=off` for tokens only,
+ * `?rigs=fox` for the fox drawn in code (`rigs/kit.ts`), and `?rigs=spine` for Esoteric's
+ * example Spine character (`rig-eval.ts`). The Spine
  * trial is behind `import.meta.env.DEV` as well, so a production build drops it and never contains
  * the Spine runtime, which may not ship until a Spine licence is bought.
  */
 const rigKit = (): Promise<RigKit | undefined> => {
     const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('rigs');
-    if (wanted === null) return Promise.resolve(undefined);
+    if (wanted === 'off') return Promise.resolve(undefined);
     if (wanted === 'spine') {
         return import.meta.env.DEV
             ? import('./rig-eval').then((trial) => trial.createEvalRigKit()).catch(() => undefined)

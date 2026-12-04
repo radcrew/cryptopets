@@ -267,3 +267,20 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   toes; larger eyes with a shaded iris, two highlights and a lash line. Legs take less rim and
   fade out at the top, so they join the body instead of standing as outlined shapes. Seen in a
   showcase of all six elements and in a Ledger duel replay, with no console errors.
+- Art version 2 and living pictures, decided on 2026-12-04 after the code-drawn fox was judged
+  not pet-like: the pets' own AI pictures are the characters. The image service now paints each
+  pet alone, as a baby creature, on a flat white ground (`prompt.ts`), cuts the ground away
+  itself (`cutout.ts`, pure byte work; it decodes JPEG as well as PNG, because Leonardo's
+  Phoenix answers with JPEG whatever is asked), and stores a transparent PNG under `art/v2/`.
+  Items keep their own epoch. Clients ask under `?v=2` (`PET_ART_VERSION` in `@shared/core`,
+  and the metadata's image link), because version 1 was cached as immutable under the bare
+  address. On the stage, `rigs/painted.ts` is the default rig for every pet: the picture,
+  cropped, with a rim of its side's neon, on a Phaser Rope that bends, so the pet sways,
+  breathes, leans into a blow, rears to cast and recoils. `?rigs=off`, `?rigs=fox` and
+  `?rigs=spine` remain. Seen on a team map: five cut-out baby pets rigged on their tiles, and
+  one pet without version 2 art yet shown as its emoji token. Elemental effects are no longer
+  painted, so the stage should add them as particles; not done yet.
+- A cost to know: generating test sprites used up the account's free daily Workers AI
+  allowance (10,000 neurons), after which every new picture answers 429 until the next day. A
+  version bump regenerates every pet on first view, so a full roster needs the paid plan or
+  several days.

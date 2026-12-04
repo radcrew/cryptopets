@@ -19,6 +19,7 @@ import type { Limiter } from './retry.js';
 import type { ArtManifest, ImageStore, StoredObject } from './store.js';
 import { ART_VERSION, encodeManifest, petImageKey, petManifestKey } from './store.js';
 import { derivePetVisualTraits, type PetArtInput } from './traits.js';
+import { cutOutPet, CutoutError } from './cutout.js';
 import { generateImage } from './workersAi.js';
 
 export interface PipelineDeps {
@@ -89,9 +90,20 @@ const generateAndStore = async (
 
     // Queued rather than shed when the limiter is full: a caller waiting a few
     // seconds beats telling them their pet has no image.
-    const bytes = deps.limiter
+    const painted = deps.limiter
         ? await deps.limiter.run(() => generate(deps.config, spec))
         : await generate(deps.config, spec);
+    // The pet alone, on a transparent picture (cutout.ts). A painting the cut-out cannot read,
+    // because the model ignored the flat ground it was asked for, is kept as painted: a pet on
+    // a white card beats a pet with no art, and the manifest records which it is.
+    let bytes = painted;
+    let cutOut = true;
+    try {
+        bytes = cutOutPet(painted);
+    } catch (error) {
+        if (!(error instanceof CutoutError)) throw error;
+        cutOut = false;
+    }
     const object: StoredObject = { bytes, contentType: 'image/png' };
 
     const manifest: ArtManifest = {
@@ -105,6 +117,7 @@ const generateAndStore = async (
         negativePrompt: spec.negativePrompt,
         seed: spec.seed,
         bytes: bytes.length,
+        cutOut,
         generatedAt: (deps.now?.() ?? new Date()).toISOString(),
     };
 

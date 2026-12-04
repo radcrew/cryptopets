@@ -26,11 +26,14 @@
     },
     "dependencies": {
         "@aws-sdk/client-s3": "^3.1098.0",
+        "jpeg-js": "^0.4.4",
+        "pngjs": "^7.0.0",
         "viem": "^2.55.10"
     },
     "devDependencies": {
         "@eslint/js": "^9.36.0",
         "@types/node": "^22.10.0",
+        "@types/pngjs": "^6.0.5",
         "@vitest/coverage-v8": "^4.1.8",
         "eslint": "^9.36.0",
         "globals": "^16.4.0",

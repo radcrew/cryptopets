@@ -30,7 +30,7 @@ import { findItem, type ItemDefinition } from './items.js';
 import { buildItemMetadata } from './itemMetadata.js';
 import { buildPetMetadata } from './metadata.js';
 import { getOrCreatePetImage, type PipelineDeps } from './pipeline.js';
-import { itemImageKey, petImageKey } from './store.js';
+import { ART_VERSION, itemImageKey, petImageKey } from './store.js';
 import { checkReadiness } from './readiness.js';
 import { DeadlineExceeded, withDeadline } from './retry.js';
 import { ChainNotConfiguredError } from './readerRouter.js';
@@ -310,7 +310,9 @@ const serveMetadata = async (deps: RouteDeps, chain: string, tokenId: string): P
         const pet = await deps.reader.read(chain, tokenId);
         const base = deps.publicBaseUrl.replace(/\/+$/, '');
         const metadata = buildPetMetadata(pet, {
-            imageUrl: `${base}/image/${chain}/${tokenId}.png`,
+            // The art version as a query this service ignores: a marketplace that cached version
+            // 1's picture under the bare address fetches the new one under a new address.
+            imageUrl: `${base}/image/${chain}/${tokenId}.png?v=${ART_VERSION}`,
             ...(deps.externalUrlTemplate
                 ? {
                     externalUrl: deps.externalUrlTemplate
