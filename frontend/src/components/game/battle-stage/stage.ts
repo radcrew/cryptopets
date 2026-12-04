@@ -31,6 +31,9 @@ export type StagePet = {
     team: 0 | 1;
     /** What its DNA says it looks like, for a rig to dress itself from; a token does without. */
     traits?: PetVisualTraits;
+    /** Its painting once loaded, filled in by the stage for a rig made from the painting itself;
+     *  null when it has none or the canvas may not read it. */
+    painting?: HTMLImageElement | null;
 };
 
 /** Where a pet stands: the middle and size of its placeholder in the page, in CSS pixels from
@@ -773,12 +776,15 @@ export async function createBattleStage(
 ): Promise<BattleStage | null> {
     const k = Math.min(globalThis.devicePixelRatio || 1, 2);
     const tokens = await Promise.all(
-        pets.map(async (pet) => ({
-            key: pet.key,
-            team: pet.team,
-            canvas: drawToken(await loadPainting(pet.art), pet.emoji, RIM[pet.team]),
-            pet,
-        })),
+        pets.map(async (pet) => {
+            const painting = await loadPainting(pet.art);
+            return {
+                key: pet.key,
+                team: pet.team,
+                canvas: drawToken(painting, pet.emoji, RIM[pet.team]),
+                pet: { ...pet, painting },
+            };
+        }),
     );
     const scene = new StageScene(k, tokens, kit);
     let timer: ReturnType<typeof setTimeout> | undefined;
