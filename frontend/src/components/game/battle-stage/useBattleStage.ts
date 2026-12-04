@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { IMPACT_MS, type StrikeShow } from './choreography';
-import type { BattleStage, Spot, StagePet } from './stage';
+import type { BattleStage, RigKit, Spot, StagePet } from './stage';
 import { landOnPage, lungeOnPage, prefersStill, strikeLine } from './page-strike';
 
 /** A strike to stage, between two pets named by key: `id` changes with every strike, so each
@@ -19,13 +19,23 @@ export type StageMoods = {
 /** Whether this browser could draw the stage at all; the test browser cannot. */
 const canDraw = () => typeof globalThis.WebGLRenderingContext !== 'undefined';
 
-/** The development trial of rigged pets (`rig-eval.ts`, docs/plan-pet-rigs.md), asked for with
- *  `?rigs` in the address. Behind `import.meta.env.DEV`, so a production build drops it and never
- *  contains the Spine runtime, which may not ship until a Spine licence is bought. */
-const trialRigs = () =>
-    import.meta.env.DEV && new URLSearchParams(globalThis.location?.search ?? '').has('rigs')
-        ? import('./rig-eval').then((trial) => trial.createEvalRigKit()).catch(() => undefined)
-        : Promise.resolve(undefined);
+/**
+ * Rigged pets (docs/plan-pet-rigs.md), asked for in the address while they are tried out:
+ * `?rigs` draws the bodies drawn so far in code (`rigs/`), `?rigs=all` draws every pet as one of
+ * them, and `?rigs=spine` tries Esoteric's example Spine character (`rig-eval.ts`). The Spine
+ * trial is behind `import.meta.env.DEV` as well, so a production build drops it and never contains
+ * the Spine runtime, which may not ship until a Spine licence is bought.
+ */
+const rigKit = (): Promise<RigKit | undefined> => {
+    const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('rigs');
+    if (wanted === null) return Promise.resolve(undefined);
+    if (wanted === 'spine') {
+        return import.meta.env.DEV
+            ? import('./rig-eval').then((trial) => trial.createEvalRigKit()).catch(() => undefined)
+            : Promise.resolve(undefined);
+    }
+    return import('./rigs/kit').then((rigs) => rigs.createCodeRigKit({ everyPet: wanted === 'all' })).catch(() => undefined);
+};
 
 /** Whether the browser asks pages to save data, where it says. */
 const savingData = () =>
@@ -120,7 +130,7 @@ export function useBattleStage(
             }
             made?.place(spots);
         };
-        Promise.all([import('./stage'), trialRigs()])
+        Promise.all([import('./stage'), rigKit()])
             .then(([{ createBattleStage }, kit]) => createBattleStage(el, pets, kit))
             .then((created) => {
                 if (cancelled) {

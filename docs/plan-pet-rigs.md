@@ -57,6 +57,31 @@ and element in words, which is the art brief's starting point:
   violet and cyan.
 - **Style:** cute chibi collectible creature, clean stylised game art, crisp bold outlines.
 
+## Without an artist: rigs drawn in code
+
+Decided on 2026-12-04, when it turned out there is no artist. Spine's value is its editor, which
+an artist uses; without one, and with the trial unable to save or export, the rigs are drawn and
+animated in code instead, and Spine stays available for any body an artist later draws, through
+the same `RigKit`.
+
+- **Drawn per pet, not tinted.** Each part (tail, four legs, body, head, two ears, the eyes in
+  four states, the mouth open and shut) is painted on a canvas from the pet's traits when its
+  battle opens: the element's palette, the coat pattern clipped to each part, the eye shape and
+  its glow, the marking, a rarity aura and a Legendary collar, the build as body width. Every pet
+  is drawn from its own DNA, the way its painting is.
+- **Posed on Phaser containers.** The parts hang on containers that act as bones (tail, body,
+  head, eyes, ears, legs), and tweens pose them: breathing, a head bob, a tail sway, random
+  blinks and ear twitches while idle; a crouch and forepaw swipe for a weapon blow; rearing up
+  with raised forepaws for a spell; eyes shut, ears pinned and head thrown back when hurt; X
+  eyes when out; happy eyes, a grin and a wagging tail when it wins. The stage still moves,
+  squashes and flattens the whole pet around them.
+- **The cost.** No licence, no editor, and 4.3 kB gzipped for the fox, loaded only when asked for.
+  The ceiling is lower than an artist's: clean bold-outline vector cartoons, not illustration,
+  and a different look from the paintings beside them.
+- **Each body is its own drawing.** The fox lives in `rigs/fox.ts`; the other seven bodies need
+  drawings of their own on the same pattern. The four-legged ones can share the leg drawing and
+  most of the animation.
+
 ## Two skeleton families
 
 - **Four-legged:** Bulwark, Shelled, Sleek, Sly and Fanged, and Brute if it stays on four legs.
@@ -222,3 +247,23 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   `public/`, which every build copies (the first attempt put them there, and a local build
   copied them into its output). Checked: a production build contains no Spine code, no trial
   module and no example files.
+- Code-drawn pilot: the Sleek body is drawn and animated in code (`rigs/look.ts` for the traits'
+  look, `rigs/fox.ts` for the drawing and the bones, `rigs/kit.ts` for the moods), behind
+  `?rigs` (only foxes drawn) and `?rigs=all` (every pet drawn as a fox, for looking). Seen in
+  Ledger replays: a Water fox with spots, a mask and round eyes against a Fire fox with blazing
+  eyes and an aura, facing each other; crouching and swiping, rearing to cast, wincing when hit;
+  the loser flattened and the winner grinning with its tail wagging; and six foxes on the team
+  map. On a team map the fox is wider than the token it replaces and overhangs its tile a little;
+  sizing per board is open. Awaiting the user's call on the look before drawing the other seven
+  bodies.
+- Second pass on the fox, after the first read as a flat cartoon beside the arena's neon: every
+  part is now lit rather than filled. A shaded fill, fur strokes seeded from the traits, soft
+  shadow inside each edge and a highlight; a neon rim along the back and top edges in the side's
+  colour (cyan for yours, magenta for the rival's), as if lit by the arena behind it; the
+  element's marks (flames, waves, bolts, leaves, wisps or stars) drawn twice, as a dark ground in
+  the part and as a glow on an additive layer over it that pulses, so they read on a bright coat
+  too; the element's particles rising from the tail tip; a pool of the element's light on the
+  ground, stronger with rarity; fur tufts on the cheeks, chest and tail; haunches, hocks and
+  toes; larger eyes with a shaded iris, two highlights and a lash line. Legs take less rim and
+  fade out at the top, so they join the body instead of standing as outlined shapes. Seen in a
+  showcase of all six elements and in a Ledger duel replay, with no console errors.
