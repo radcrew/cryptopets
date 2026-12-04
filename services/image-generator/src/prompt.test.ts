@@ -13,13 +13,15 @@ describe('buildPetPrompt', () => {
     it('renders every trait into the prompt', () => {
         const { prompt } = buildPetPrompt(derivePetVisualTraits({ dna: DNA, rarity: 3 }), DNA);
 
-        expect(prompt).toContain('baby squirrel'); // body 2 (Sleek), animal 5
+        expect(prompt).toContain('a squirrel-like creature with a huge bushy curled tail'); // body 2 (Sleek), animal 5
+        expect(prompt).toContain('slender and built for speed'); // its archetype's character
         expect(prompt).toContain('dappled gradient coat'); // pattern 4
-        expect(prompt).toContain('huge shining eyes'); // eyes 3
+        expect(prompt).toContain('fierce blazing eyes with an intense inner glow'); // eyes 3 + spark 61
         expect(prompt).toContain('blush patches on the cheeks'); // marking 3
         expect(prompt).toContain('water elemental creature'); // element 1
         expect(prompt).toContain('sturdy frame'); // build 42
-        expect(prompt).toContain('adorable kawaii chibi baby creature'); // shared style
+        expect(prompt).toContain('softly glowing markings'); // aura 2, Rare
+        expect(prompt).toContain('cute chibi collectible creature character'); // version 1's style
         expect(prompt).toContain('plain flat pure white background'); // the ground cutout.ts removes
         expect(prompt).toContain('side view facing right'); // so a battle can mirror the rival
     });
@@ -32,8 +34,7 @@ describe('buildPetPrompt', () => {
         expect(negativePrompt).toContain('photorealistic');
         // What the cut-out cannot tell from the pet, and what would stop it being cute.
         expect(negativePrompt).toContain('cast shadow');
-        expect(negativePrompt).toContain('flames');
-        expect(negativePrompt).toContain('snarling');
+        expect(negativePrompt).toContain('loose embers');
     });
 
     it('gives different pets different prompts', () => {
@@ -47,8 +48,7 @@ describe('buildPetPrompt', () => {
 
     it('varies the prompt across every trait axis independently', () => {
         const base = derivePetVisualTraits({ dna: DNA, rarity: 3 });
-        // Rarity (aura) is no longer painted: version 2 leaves its glow to the game.
-        const axes = ['element', 'body', 'animal', 'pattern', 'eyes', 'marking'] as const;
+        const axes = ['element', 'body', 'animal', 'pattern', 'eyes', 'marking', 'aura'] as const;
 
         for (const axis of axes) {
             const shifted = { ...base, [axis]: base[axis] === 0 ? 1 : 0 };
