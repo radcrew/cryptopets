@@ -236,7 +236,7 @@ describe('GET /metadata/:chain/:tokenId', () => {
 
         expect(response.status).toBe(200);
         expect(metadata.name).toBe('Sparky');
-        expect(metadata.image).toBe('https://art.example.com/image/evm/7.png?v=2');
+        expect(metadata.image).toBe('https://art.example.com/image/evm/7.png?v=4');
         expect(metadata.description).toContain('Rare Water Hummingbird (Phoenix)');
         expect(metadata.attributes).toEqual(
             expect.arrayContaining([
@@ -265,7 +265,7 @@ describe('GET /metadata/:chain/:tokenId', () => {
             'GET',
             '/metadata/evm/7',
         );
-        expect(parse<PetMetadata>(response.body).image).toBe('https://art.example.com/image/evm/7.png?v=2');
+        expect(parse<PetMetadata>(response.body).image).toBe('https://art.example.com/image/evm/7.png?v=4');
     });
 
     it('fills the external URL template when one is configured', async () => {

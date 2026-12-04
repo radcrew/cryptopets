@@ -12,15 +12,15 @@
  * No LLM writes the prompt. An LLM would reintroduce nondeterminism and a
  * second inference cost for something a lookup table does exactly.
  *
- * Art version 2 (docs/plan-pet-rigs.md). Version 1 painted each pet in a scene: a dark
- * vignette, its element's embers or splashes around it, an aura by rarity. Version 2 paints the
- * pet alone on a flat white ground, which cutout.ts removes, so the art is a transparent picture
- * of the pet that can stand in a battle and be rigged. Two things follow. An element gives the
- * pet its colours only, and rarity no aura, because anything painted around the pet cannot be
- * told from it when the ground is cut away; the game draws those effects live instead. And the
- * creatures are told as babies: a pet is something to be fond of, so nothing here snarls,
- * flexes or looms. Each of the eight body archetypes is one of fifteen animals, picked by DNA
- * (traits.ts), and every pet faces right.
+ * Art version 4 (docs/plan-pet-rigs.md). It is version 1's style, the one the collection is
+ * known by: a stylised creature with bold outlines, glowing eyes, its element's colours and a
+ * finish by rarity. Three things differ from version 1, all so the pet can stand in a battle
+ * and be rigged. It is painted on a flat white ground with nothing around it, which cutout.ts
+ * removes, so what version 1 painted around the pet (embers, mist, an aura) is told as light
+ * and marks on the pet itself, since anything loose around it would be cut away or be mistaken
+ * for it. It faces right, so a battle can mirror the rival to face it. And each of the eight
+ * body archetypes is one of fifteen animals, picked by DNA (traits.ts). Versions 2 and 3 tried
+ * the same cut-out with baby and then merely young animals, and both lost the collection's look.
  */
 
 import {
@@ -33,155 +33,167 @@ import {
     type PetVisualTraits,
 } from './traits.js';
 
-/** Palette per element, indexed like ELEMENT_NAMES. */
+/** Palette and mood per element, indexed like ELEMENT_NAMES. The mood is on the creature:
+ *  version 1 let it drift around the pet, which a cut-out cannot keep. */
 const ELEMENT_PROMPTS = [
-    'molten orange and ember red colours',
-    'deep teal and aqua colours',
-    'electric yellow and violet colours',
-    'verdant green and moss colours',
-    'indigo and charcoal colours',
-    'starlit violet and cyan colours',
+    'molten orange and ember red colours, glowing ember cracks and small flames along its body',
+    'deep teal and aqua colours, glistening wet sheen and flowing water markings on its body',
+    'electric yellow and violet colours, crackling lightning markings across its body',
+    'verdant green and moss colours, leaves and curling vines growing on its body',
+    'indigo and charcoal colours, smoky dark wisps trailing from its body',
+    'starlit violet and cyan colours, glowing star specks and nebula markings on its body',
 ] as const;
 
-/** The creature, indexed [body][animal] like ANIMAL_NAMES. Each row keeps its archetype's
- *  character (sturdy, shelled, quick, sly, headstrong, wise, bright-feathered, fanged), told as
- *  a baby animal. */
+/** What each body archetype is like, indexed like BODY_NAMES (= skill archetype): version 1's
+ *  eight creatures, as the character every animal of the archetype shares. */
+const BODY_PROMPTS = [
+    'stocky and armour-plated with a broad shielded back',
+    'carrying thick ridged armour',
+    'slender and built for speed',
+    'lithe with a sly narrow face',
+    'muscular with heavy shoulders and clenched claws',
+    'mystic with glowing arcane sigils on its body',
+    'radiant with long trailing plumes',
+    'predatory with bared fangs and a bristling ruff',
+] as const;
+
+/** The creature, indexed [body][animal] like ANIMAL_NAMES. */
 const ANIMAL_PROMPTS = [
     [
-        'a baby bear with little armour plates on its back and stubby legs',
-        'a baby ox with tiny horns, a broad back and stubby legs',
-        'a baby rhino with a small rounded horn and thick little legs',
-        'a baby elephant with big floppy ears and a short curled trunk',
-        'a baby hippo with a round snout and a barrel tummy',
-        'a baby bison with a shaggy hump and tiny horns',
-        'a baby yak with a long shaggy coat and small horns',
-        'a baby buffalo with wide curved little horns and a broad chest',
-        'a baby gorilla with big round arms and a gentle face',
-        'a baby walrus with tiny tusks, whiskers and round flippers',
-        'a baby moose with small velvety antlers and long legs',
-        'a baby camel with a soft round hump and long lashes',
-        'a baby panda with round black ears and eye patches',
-        'a baby mammoth with woolly fur, tiny tusks and a curled trunk',
-        'a baby polar bear with thick fluffy fur and round ears',
+        'a bear-like creature with little armour plates on its back and stubby legs',
+        'a ox-like creature with tiny horns, a broad back and stubby legs',
+        'a rhino-like creature with a small rounded horn and thick little legs',
+        'a elephant-like creature with big floppy ears and a short curled trunk',
+        'a hippo-like creature with a round snout and a barrel tummy',
+        'a bison-like creature with a shaggy hump and tiny horns',
+        'a yak-like creature with a long shaggy coat and small horns',
+        'a buffalo-like creature with wide curved little horns and a broad chest',
+        'a gorilla-like creature with big round arms and a gentle face',
+        'a walrus-like creature with tiny tusks, whiskers and round flippers',
+        'a moose-like creature with small velvety antlers and long legs',
+        'a camel-like creature with a soft round hump and long lashes',
+        'a panda-like creature with round black ears and eye patches',
+        'a mammoth-like creature with woolly fur, tiny tusks and a curled trunk',
+        'a polar bear-like creature with thick fluffy fur and round ears',
     ],
     [
-        'a baby turtle with a big round ridged shell and tiny feet',
-        'a baby crocodile with a short snout, bumpy back and a stubby tail',
-        'a baby armadillo with a rounded banded shell and tiny paws',
-        'a baby tortoise with a tall domed shell and stumpy legs',
-        'a baby crab with a round shell and two small claws',
-        'a baby snail with a spiral shell and little eye stalks',
-        'a baby pangolin with overlapping scales and a curled tail',
-        'a baby hedgehog with soft rounded spines and a tiny nose',
-        'a baby lobster with a segmented shell and small claws',
-        'a baby beetle with a shiny rounded wing case and little feelers',
-        'a baby alligator with a wide snout and a ridged tail',
-        'a baby porcupine with a fan of soft quills',
-        'a baby ankylosaurus with a plated back and a small club tail',
-        'a baby hermit crab with a borrowed spiral shell and tiny claws',
-        'a baby iguana with a row of soft back spikes and a long tail',
+        'a turtle-like creature with a big round ridged shell and tiny feet',
+        'a crocodile-like creature with a short snout, bumpy back and a stubby tail',
+        'a armadillo-like creature with a rounded banded shell and tiny paws',
+        'a tortoise-like creature with a tall domed shell and stumpy legs',
+        'a crab-like creature with a round shell and two small claws',
+        'a snail-like creature with a spiral shell and little eye stalks',
+        'a pangolin-like creature with overlapping scales and a curled tail',
+        'a hedgehog-like creature with soft rounded spines and a tiny nose',
+        'a lobster-like creature with a segmented shell and small claws',
+        'a beetle-like creature with a shiny rounded wing case and little feelers',
+        'a alligator-like creature with a wide snout and a ridged tail',
+        'a porcupine-like creature with a fan of soft quills',
+        'a ankylosaurus-like creature with a plated back and a small club tail',
+        'a hermit crab-like creature with a borrowed spiral shell and tiny claws',
+        'a iguana-like creature with a row of soft back spikes and a long tail',
     ],
     [
-        'a baby fox with a huge fluffy tapered tail and big ears',
-        'a baby horse with a fluffy mane, long legs and a swishing tail',
-        'a baby rabbit with long ears, a round fluffy tail and big hind feet',
-        'a baby deer with slender legs, big ears and tiny antler buds',
-        'a baby cheetah with a slim spotted body and a long tail',
-        'a baby squirrel with a huge bushy curled tail',
-        'a baby antelope with slender legs and small curved horns',
-        'a baby greyhound with a slim body, long legs and folded ears',
-        'a baby hare with very long ears and long hind legs',
-        'a baby zebra with bold stripes and a short upright mane',
-        'a baby kangaroo with big hind feet, a strong tail and a pouch',
-        'a baby gazelle with slender legs and small ringed horns',
-        'a baby otter with a sleek body, tiny ears and a thick tail',
-        'a baby ferret with a long slim body and a masked face',
-        'a baby chipmunk with striped back, puffy cheeks and a fluffy tail',
+        'a fox-like creature with a huge fluffy tapered tail and big ears',
+        'a horse-like creature with a fluffy mane, long legs and a swishing tail',
+        'a rabbit-like creature with long ears, a round fluffy tail and big hind feet',
+        'a deer-like creature with slender legs, big ears and tiny antler buds',
+        'a cheetah-like creature with a slim spotted body and a long tail',
+        'a squirrel-like creature with a huge bushy curled tail',
+        'a antelope-like creature with slender legs and small curved horns',
+        'a greyhound-like creature with a slim body, long legs and folded ears',
+        'a hare-like creature with very long ears and long hind legs',
+        'a zebra-like creature with bold stripes and a short upright mane',
+        'a kangaroo-like creature with big hind feet, a strong tail and a pouch',
+        'a gazelle-like creature with slender legs and small ringed horns',
+        'a otter-like creature with a sleek body, tiny ears and a thick tail',
+        'a ferret-like creature with a long slim body and a masked face',
+        'a chipmunk-like creature with striped back, puffy cheeks and a fluffy tail',
     ],
     [
-        'a baby cat with tufted ears, a round face and a curled tail',
-        'a baby tiger with soft stripes, round ears and big paws',
-        'a baby monkey with round ears, a curled tail and tiny hands',
-        'a baby raccoon with a masked face and a ringed tail',
-        'a baby lynx with tufted ears and a short bobbed tail',
-        'a baby weasel with a long slim body and bright eyes',
-        'a baby lemur with a long ringed tail and wide eyes',
-        'a baby leopard with a spotted coat and a long tail',
-        'a baby mouse with big round ears and a thin tail',
-        'a baby chameleon with a curled tail and a crested head',
-        'a baby meerkat with an upright pose and dark eye patches',
-        'a baby mongoose with a slim body and a bushy tail',
-        'a baby red panda with a ringed fluffy tail and white face markings',
-        'a baby jackal with big pointed ears and a slim muzzle',
-        'a baby gecko with big round toes and a plump tail',
+        'a cat-like creature with tufted ears, a round face and a curled tail',
+        'a tiger-like creature with soft stripes, round ears and big paws',
+        'a monkey-like creature with round ears, a curled tail and tiny hands',
+        'a raccoon-like creature with a masked face and a ringed tail',
+        'a lynx-like creature with tufted ears and a short bobbed tail',
+        'a weasel-like creature with a long slim body and bright eyes',
+        'a lemur-like creature with a long ringed tail and wide eyes',
+        'a leopard-like creature with a spotted coat and a long tail',
+        'a mouse-like creature with big round ears and a thin tail',
+        'a chameleon-like creature with a curled tail and a crested head',
+        'a meerkat-like creature with an upright pose and dark eye patches',
+        'a mongoose-like creature with a slim body and a bushy tail',
+        'a red panda-like creature with a ringed fluffy tail and white face markings',
+        'a jackal-like creature with big pointed ears and a slim muzzle',
+        'a gecko-like creature with big round toes and a plump tail',
     ],
     [
-        'a baby bull with tiny horns, round tummy and little hooves',
-        'a baby pig with a round snout, floppy ears and a curly tail',
-        'a baby ram with small curled horns and a woolly coat',
-        'a baby boar with tiny tusks and a bristly back',
-        'a baby goat with small horns and a little beard',
-        'a baby lion with a fluffy starting mane and a tufted tail',
-        'a baby badger with a striped face and stout little legs',
-        'a baby wolverine with a stocky furry body and a bushy tail',
-        'a baby tasmanian devil with round ears and a stout dark body',
-        'a baby hyena with round ears and a spotted coat',
-        'a baby bulldog with a wrinkled face and a stocky chest',
-        'a baby warthog with tiny tusks and a tufted tail',
-        'a baby baboon with a long muzzle and a fluffy cape of fur',
-        'a baby komodo dragon with a long body, scaly skin and a thick tail',
-        'a baby donkey with long ears and a fluffy forelock',
+        'a bull-like creature with tiny horns, round tummy and little hooves',
+        'a pig-like creature with a round snout, floppy ears and a curly tail',
+        'a ram-like creature with small curled horns and a woolly coat',
+        'a boar-like creature with tiny tusks and a bristly back',
+        'a goat-like creature with small horns and a little beard',
+        'a lion-like creature with a fluffy starting mane and a tufted tail',
+        'a badger-like creature with a striped face and stout little legs',
+        'a wolverine-like creature with a stocky furry body and a bushy tail',
+        'a tasmanian devil-like creature with round ears and a stout dark body',
+        'a hyena-like creature with round ears and a spotted coat',
+        'a bulldog-like creature with a wrinkled face and a stocky chest',
+        'a warthog-like creature with tiny tusks and a tufted tail',
+        'a baboon-like creature with a long muzzle and a fluffy cape of fur',
+        'a komodo dragon-like creature with a long body, scaly skin and a thick tail',
+        'a donkey-like creature with long ears and a fluffy forelock',
     ],
     [
-        'a baby owl with fluffy plumage and big ear tufts',
-        'a baby eagle with fluffy feathers, a small hooked beak and little wings',
-        'a baby crane with long legs, a slender neck and fluffy down',
-        'a baby raven with glossy feathers and a strong little beak',
-        'a baby parrot with a curved beak and bright wing feathers',
-        'a baby heron with long legs and a head plume',
-        'a baby falcon with sharp little wings and a small hooked beak',
-        'a baby swan with a long curved neck and fluffy down',
-        'a baby stork with long legs and a long straight beak',
-        'a baby pelican with a big pouched beak',
-        'a baby hawk with broad little wings and a banded tail',
-        'a baby toucan with a huge colourful beak',
-        'a baby penguin with a round tummy and tiny flippers',
-        'a baby peacock with a small fan of eyed tail feathers and a crest',
-        'a baby ibis with a long curved beak and slender legs',
+        'a owl-like creature with fluffy plumage and big ear tufts',
+        'a eagle-like creature with fluffy feathers, a small hooked beak and little wings',
+        'a crane-like creature with long legs, a slender neck and fluffy down',
+        'a raven-like creature with glossy feathers and a strong little beak',
+        'a parrot-like creature with a curved beak and bright wing feathers',
+        'a heron-like creature with long legs and a head plume',
+        'a falcon-like creature with sharp little wings and a small hooked beak',
+        'a swan-like creature with a long curved neck and fluffy down',
+        'a stork-like creature with long legs and a long straight beak',
+        'a pelican-like creature with a big pouched beak',
+        'a hawk-like creature with broad little wings and a banded tail',
+        'a toucan-like creature with a huge colourful beak',
+        'a penguin-like creature with a round tummy and tiny flippers',
+        'a peacock-like creature with a small fan of eyed tail feathers and a crest',
+        'a ibis-like creature with a long curved beak and slender legs',
     ],
     [
-        'a baby phoenix with small fluffy wings and long tail feathers',
-        'a baby rooster with a small red comb, fluffy chest and tail feathers',
-        'a baby duck with a flat beak, tiny wings and webbed feet',
-        'a baby butterfly with big patterned wings and curled feelers',
-        'a baby frog with big round eyes and springy legs',
-        'a baby hummingbird with a long thin beak and tiny blurred wings',
-        'a baby chicken with a fluffy round body and a tiny comb',
-        'a baby goose with a long neck and wide webbed feet',
-        'a baby robin with a round bright chest',
-        'a baby canary with a small round fluffy body',
-        'a baby flamingo with long thin legs and a curved neck',
-        'a baby dove with soft folded wings and a small beak',
-        'a baby sparrow with a round streaked body and a tiny beak',
-        'a baby axolotl with feathery gills and a wide smile',
-        'a baby dragonfly with four clear wings and a long slim tail',
+        'a phoenix-like creature with small fluffy wings and long tail feathers',
+        'a rooster-like creature with a small red comb, fluffy chest and tail feathers',
+        'a duck-like creature with a flat beak, tiny wings and webbed feet',
+        'a butterfly-like creature with big patterned wings and curled feelers',
+        'a frog-like creature with big round eyes and springy legs',
+        'a hummingbird-like creature with a long thin beak and tiny blurred wings',
+        'a chicken-like creature with a fluffy round body and a tiny comb',
+        'a goose-like creature with a long neck and wide webbed feet',
+        'a robin-like creature with a round bright chest',
+        'a canary-like creature with a small round fluffy body',
+        'a flamingo-like creature with long thin legs and a curved neck',
+        'a dove-like creature with soft folded wings and a small beak',
+        'a sparrow-like creature with a round streaked body and a tiny beak',
+        'a axolotl-like creature with feathery gills and a wide smile',
+        'a dragonfly-like creature with four clear wings and a long slim tail',
     ],
     [
-        'a baby wolf with a big neck ruff and a tiny fang peeking out',
-        'a baby panther with a sleek coat, round ears and a long tail',
-        'a baby bat with big ears, fluffy chest and small folded wings',
-        'a baby husky with a masked face and a curled fluffy tail',
-        'a baby coyote with big pointed ears and a bushy tail',
-        'a baby jaguar with a rosette-spotted coat and big paws',
-        'a baby snake with a coiled body and a tiny forked tongue',
-        'a baby vulture with a fluffy neck ruff and broad little wings',
-        'a baby dingo with upright ears and a sandy coat',
-        'a baby puma with a plain sleek coat and a long thick tail',
-        'a baby velociraptor with a feathered crest and a long tail',
-        'a baby stoat with a long slim body and a dark tail tip',
-        'a baby spider with eight short legs and big round eyes',
-        'a baby shark with a tall back fin and a wide smile',
-        'a baby crow with glossy feathers and a sturdy beak',
+        'a wolf-like creature with a big neck ruff and a tiny fang peeking out',
+        'a panther-like creature with a sleek coat, round ears and a long tail',
+        'a bat-like creature with big ears, fluffy chest and small folded wings',
+        'a husky-like creature with a masked face and a curled fluffy tail',
+        'a coyote-like creature with big pointed ears and a bushy tail',
+        'a jaguar-like creature with a rosette-spotted coat and big paws',
+        'a snake-like creature with a coiled body and a tiny forked tongue',
+        'a vulture-like creature with a fluffy neck ruff and broad little wings',
+        'a dingo-like creature with upright ears and a sandy coat',
+        'a puma-like creature with a plain sleek coat and a long thick tail',
+        'a velociraptor-like creature with a feathered crest and a long tail',
+        'a stoat-like creature with a long slim body and a dark tail tip',
+        'a spider-like creature with eight short legs and big round eyes',
+        'a shark-like creature with a tall back fin and a wide smile',
+        'a crow-like creature with glossy feathers and a sturdy beak',
     ],
 ] as const;
 
@@ -193,12 +205,11 @@ const PATTERN_PROMPTS = [
     'a dappled gradient coat',
 ] as const;
 
-/** Four different looks, all of them friendly. Indexed like EYE_NAMES. */
 const EYE_PROMPTS = [
-    'huge round sparkling eyes',
-    'big bright almond-shaped eyes with a playful look',
-    'big sleepy half-closed eyes',
-    'huge shining eyes with a warm glow',
+    'large round friendly eyes',
+    'sharp narrowed eyes',
+    'heavy-lidded sleepy eyes',
+    'fierce blazing eyes',
 ] as const;
 
 const MARKING_PROMPTS = [
@@ -209,16 +220,24 @@ const MARKING_PROMPTS = [
     'a crown-shaped marking on the brow',
 ] as const;
 
+/** Finish per rarity tier, indexed like RARITY_NAMES (aura). On the creature, not around it. */
+const AURA_PROMPTS = [
+    'plain matte finish',
+    'a faint rim light along its edges',
+    'softly glowing markings',
+    'ornate luminous markings and small glowing gems',
+    'brilliant glowing markings, gilded ornamental armour pieces and glowing runes on its body',
+] as const;
+
 /** Fixed style contract. Every pet shares it so a collection reads as one set
  *  instead of eight unrelated art styles. The flat white ground is what cutout.ts
  *  cuts away; "sticker" is deliberately absent, because it draws a white border
  *  round the pet that the cut-out cannot tell from fur. */
 const STYLE = [
-    'adorable kawaii chibi baby creature, mascot character, collectible pet',
-    'oversized head, small round body, short limbs, happy friendly expression, gentle smile',
+    'cute chibi collectible creature character',
     // Facing right, so a battle can stand two pets face to face by mirroring the rival's.
     'full body, standing, side view facing right, body and head turned to the right, looking to the right, single subject',
-    'clean stylised game art, crisp bold dark outlines, soft even lighting',
+    'clean stylised game art, crisp bold outlines, dramatic neon rim lighting, rich saturated colours',
     'isolated on a plain flat pure white background, game sprite, character art',
     'high detail, 1:1 square composition',
 ].join(', ');
@@ -233,9 +252,9 @@ const NEGATIVE_PROMPT = [
     'photorealistic, photograph, 3d render',
     'sticker, white border, white outline, die-cut border, frame',
     'facing left, looking left, front view, facing the viewer, back view',
-    'scary, angry, snarling, growling, menacing, aggressive, muscular, abs, realistic anatomy, adult proportions, sharp teeth',
-    'background scenery, ground, floor, cast shadow, drop shadow, reflection',
-    'fire, flames, water splash, smoke, sparks, particles, glow, aura, halo, vignette, gradient background, dark background',
+    'background scenery, ground, floor, cast shadow, drop shadow, reflection, vignette, gradient background, dark background',
+    'floating particles, detached sparks, loose embers, smoke cloud, halo behind the creature',
+    'baby, infant, toddler, plush toy, nursery',
 ].join(', ');
 
 /** SDXL takes a uint32-ish seed; DNA is 16 digits, so fold it down. */
@@ -250,19 +269,19 @@ export interface PetPromptSpec {
 
 const buildDescriptor = (value: number, options: readonly string[]): string => options[value]!;
 
-/** Body girth from the HP gene (0-99). Rarity (aura) and the INT gene's glow (spark) are
- *  not in the prompt any more: both were light around the pet, which version 2 leaves to
- *  the game. They still key the art (store.ts) and reach metadata and the rig. */
+/** Body girth from the HP gene (0-99) and eye glow from the INT gene (0-99). */
 const buildPrompt = (traits: PetVisualTraits): string => {
     const girth = traits.build < 33 ? 'slight wiry frame' : traits.build < 67 ? 'sturdy frame' : 'heavyset frame';
+    const glow = traits.spark < 50 ? 'a soft inner glow' : 'an intense inner glow';
 
     return [
-        ANIMAL_PROMPTS[traits.body]![traits.animal]!,
+        `${ANIMAL_PROMPTS[traits.body]![traits.animal]!}, ${buildDescriptor(traits.body, BODY_PROMPTS)}`,
         `a ${girth}`,
         buildDescriptor(traits.pattern, PATTERN_PROMPTS),
-        buildDescriptor(traits.eyes, EYE_PROMPTS),
+        `${buildDescriptor(traits.eyes, EYE_PROMPTS)} with ${glow}`,
         buildDescriptor(traits.marking, MARKING_PROMPTS),
         `${ELEMENT_NAMES[traits.element]!.toLowerCase()} elemental creature, ${buildDescriptor(traits.element, ELEMENT_PROMPTS)}`,
+        buildDescriptor(traits.aura, AURA_PROMPTS),
         STYLE,
     ].join(', ');
 };

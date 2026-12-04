@@ -25,7 +25,7 @@ describe('MintedPetArt', () => {
     it('requests the new pet art once its id is known', () => {
         render(<MintedPetArt petId="42" chain="evm" />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/42.png?v=2`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/42.png?v=4`);
     });
 
     it('keeps the placeholder up while the art is still generating', () => {
@@ -79,7 +79,7 @@ describe('MintedPetArt', () => {
 
         // Not still showing the previous pet while the new one generates.
         expect(screen.getByText('?')).toBeInTheDocument();
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/43.png?v=2`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/43.png?v=4`);
     });
 
     it('leaves no timer behind when the dialog closes mid-generation', () => {

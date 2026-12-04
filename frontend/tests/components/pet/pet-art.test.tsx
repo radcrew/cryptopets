@@ -38,7 +38,7 @@ describe('PetArt', () => {
         const PetArt = await loadPetArt();
         render(<PetArt pet={pet()} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=2`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=4`);
     });
 
     it('addresses a Solana pet by its Core asset pubkey, as the service expects', async () => {
@@ -46,7 +46,7 @@ describe('PetArt', () => {
         const asset = 'So11111111111111111111111111111111111111112';
         render(<PetArt pet={pet({ chain: 'solana', assetKey: asset })} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/solana/${asset}.png?v=2`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/solana/${asset}.png?v=4`);
     });
 
     // Progressive enhancement: nothing configured means nothing changes.
@@ -149,7 +149,7 @@ describe('PetArt', () => {
         const PetArt = await loadPetArt();
         render(<PetArt pet={pet()} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=2`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=4`);
     });
 
     it('labels the image with the pet name, so the card is readable to a screen reader', async () => {

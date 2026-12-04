@@ -28,13 +28,13 @@ const PET = { dna: DNA, rarity: 3 };
  *
  * If a change here is deliberate, it is an ART_VERSION bump, not a fixture edit.
  *
- * These are version 2's keys: the bump to the cut-out baby art (see ART_VERSION) moved every
- * key on purpose, and version 1's images stay where they were under `art/v1/`.
+ * These are version 3's keys: the bump to young animals instead of babies (see ART_VERSION)
+ * moved every key on purpose, and older images stay where they were under `art/v1/` and `art/v2/`.
  */
 const GOLDEN_KEYS = [
-    { label: 'evm pet with a species', input: { dna: DNA, rarity: 3, speciesId: 6 }, digest: '44779965cd67842ea8e25b69510cceb7' },
-    { label: 'pet with no species', input: { dna: DNA, rarity: 3 }, digest: '57cb10e98f93bb2190a4b58e8e5bbc93' },
-    { label: 'rarity 0 clamped to 1', input: { dna: 1n, rarity: 0 }, digest: '63a40959481e34982e0acabf1c95a715' },
+    { label: 'evm pet with a species', input: { dna: DNA, rarity: 3, speciesId: 6 }, digest: 'c16a7b451567c7bd94bf20e80a196c2c' },
+    { label: 'pet with no species', input: { dna: DNA, rarity: 3 }, digest: '370bae8dc0adde9889f7beb8909f0aaa' },
+    { label: 'rarity 0 clamped to 1', input: { dna: 1n, rarity: 0 }, digest: '32d98d00ca4aaf15302760a256172619' },
 ] as const;
 
 describe('petArtDigest', () => {
@@ -43,8 +43,8 @@ describe('petArtDigest', () => {
     });
 
     it('puts the image and its manifest at the same digest', () => {
-        expect(petImageKey(GOLDEN_KEYS[0].input)).toBe(`art/v2/${GOLDEN_KEYS[0].digest}.png`);
-        expect(petManifestKey(GOLDEN_KEYS[0].input)).toBe(`art/v2/${GOLDEN_KEYS[0].digest}.json`);
+        expect(petImageKey(GOLDEN_KEYS[0].input)).toBe(`art/v4/${GOLDEN_KEYS[0].digest}.png`);
+        expect(petManifestKey(GOLDEN_KEYS[0].input)).toBe(`art/v4/${GOLDEN_KEYS[0].digest}.json`);
     });
 
     // The prompt is deliberately absent from the key: any wording tweak in

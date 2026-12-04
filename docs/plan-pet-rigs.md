@@ -280,6 +280,9 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   `?rigs=spine` remain. Seen on a team map: five cut-out baby pets rigged on their tiles, and
   one pet without version 2 art yet shown as its emoji token. Elemental effects are no longer
   painted, so the stage should add them as particles; not done yet.
+- Art version 3, the same day: the baby pictures read as nursery art, so `prompt.ts` now asks
+  for young animals with natural proportions, and "childish" joined the negative prompt. The
+  cut-out is unchanged. Pictures live under `art/v3/` and clients ask under `?v=3`.
 - A cost to know: generating test sprites used up the account's free daily Workers AI
   allowance (10,000 neurons), after which every new picture answers 429 until the next day. A
   version bump regenerates every pet on first view, so a full roster needs the paid plan or
@@ -296,3 +299,13 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   allowance was spent, so how reliably the model obeys "facing right", and how each animal
   comes out, is the first thing to check when it returns. The nine test pictures stored locally
   under the earlier prompt were removed so they are not served as the final art.
+- Art version 4, decided on seeing versions 2 and 3: both lost the collection's look, and the
+  user asked for version 1's prompt back with everything added since. So version 4 is version
+  1's style (bold outlines, glowing eyes by the spark gene, the element's mood, a finish by
+  rarity), with the 120 animals, each told as "a <animal>-like creature" in its archetype's
+  version 1 character, facing right, on the flat ground that is cut away. What version 1 painted
+  around the pet (embers, mist, an aura) is told as light and marks on the pet, because a
+  cut-out cannot keep what floats loose. Clients ask under `?v=4`. Not yet seen generated: the
+  account ran out of free allowance again, and the user means to generate on a new Cloudflare
+  account. First check when it can run: the look against version 1, how often pets face right,
+  and how cleanly glowing pets cut out of white.

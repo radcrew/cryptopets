@@ -75,7 +75,7 @@ describe('getOrCreatePetImage', () => {
         expect(manifest.rarity).toBe(3);
         expect(manifest.speciesId).toBe(6);
         expect(manifest.model).toBe(CONFIG.model);
-        expect(manifest.prompt).toContain('baby hummingbird'); // speciesId 6 (Phoenix), animal 5 by its DNA
+        expect(manifest.prompt).toContain('a hummingbird-like creature'); // speciesId 6 (Phoenix), animal 5 by its DNA
         expect(manifest.seed).toBeGreaterThan(0);
         expect(manifest.bytes).toBe('image-1'.length);
         expect(manifest.generatedAt).toBe('2026-07-29T00:00:00.000Z');

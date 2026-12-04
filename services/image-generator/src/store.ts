@@ -32,8 +32,15 @@ import { clampRarity } from './traits.js';
  * transparent picture that can stand in a battle and be rigged (docs/plan-pet-rigs.md). Clients
  * ask for it under `?v=2`, because version 1 was served as immutable for a year under the same
  * address and a browser that has it cached would never ask again.
+ *
+ * 3: the same cut-out pictures, but young animals with natural proportions rather than babies
+ * (prompt.ts), since the baby pictures read as nursery art. Clients ask for it under `?v=3`.
+ *
+ * 4: version 1's style again (bold outlines, glowing eyes, the element's mood, a finish by
+ * rarity), which 2 and 3 had lost, kept with what they added: the cut-out, pets facing right,
+ * and fifteen animals per body. Clients ask for it under `?v=4`.
  */
-export const ART_VERSION = 2;
+export const ART_VERSION = 4;
 
 export interface StoredObject {
     bytes: Buffer;
