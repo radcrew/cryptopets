@@ -6,7 +6,7 @@ const SERVICE = 'https://art.example.com';
 describe('petArtUrl', () => {
     it('addresses an EVM pet by its numeric id', () => {
         expect(petArtUrl({ id: '42', chain: 'evm' }, SERVICE)).toBe(
-            'https://art.example.com/image/evm/42.png',
+            'https://art.example.com/image/evm/42.png?v=2',
         );
     });
 
@@ -16,7 +16,7 @@ describe('petArtUrl', () => {
             SERVICE,
         );
         expect(url).toBe(
-            'https://art.example.com/image/solana/Bfp1ZjoYJ8pSgWbVrpxPYMRYe7x2SxQovc821gB2Yq3w.png',
+            'https://art.example.com/image/solana/Bfp1ZjoYJ8pSgWbVrpxPYMRYe7x2SxQovc821gB2Yq3w.png?v=2',
         );
     });
 
@@ -31,7 +31,7 @@ describe('petArtUrl', () => {
 
     it('does not double the separator on a service URL with a trailing slash', () => {
         expect(petArtUrl({ id: '42', chain: 'evm' }, `${SERVICE}/`)).toBe(
-            'https://art.example.com/image/evm/42.png',
+            'https://art.example.com/image/evm/42.png?v=2',
         );
     });
 });

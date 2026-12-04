@@ -22,7 +22,7 @@ import { findItem, type ItemDefinition } from './items.js';
 import { buildItemPrompt, summariseItem } from './itemPrompt.js';
 import type { PipelineDeps } from './pipeline.js';
 import type { StoredObject } from './store.js';
-import { ART_VERSION, itemImageKey, itemManifestKey } from './store.js';
+import { ITEM_ART_VERSION, itemImageKey, itemManifestKey } from './store.js';
 import { generateImage } from './workersAi.js';
 
 export class UnknownItemError extends Error {
@@ -103,7 +103,7 @@ const generateAndStore = async (
     const object: StoredObject = { bytes, contentType: 'image/png' };
 
     const manifest: ItemArtManifest = {
-        artVersion: ART_VERSION,
+        artVersion: ITEM_ART_VERSION,
         itemType: item.itemType,
         key: item.key,
         rarity: item.rarity,

@@ -27,8 +27,13 @@ import { clampRarity } from './traits.js';
  * (a prompt overhaul, a model migration whose output is clearly better). Every
  * pet gets new art on the next request after a bump, and every owner sees their
  * pet change, so this is a product decision and not a refactor.
+ *
+ * 2: pets painted alone, as babies, on a flat ground that is cut away, so the art is a
+ * transparent picture that can stand in a battle and be rigged (docs/plan-pet-rigs.md). Clients
+ * ask for it under `?v=2`, because version 1 was served as immutable for a year under the same
+ * address and a browser that has it cached would never ask again.
  */
-export const ART_VERSION = 1;
+export const ART_VERSION = 2;
 
 export interface StoredObject {
     bytes: Buffer;
@@ -69,12 +74,15 @@ export const petManifestKey = (input: PetArtInput): string =>
  * image; an item's token id *is* its type, so the id already is the identity and a digest
  * would only obscure which object a key belongs to when reading a bucket listing.
  *
- * Under the same `art/v<ART_VERSION>/` prefix, so bumping the epoch regenerates items and
- * pets together — a prompt overhaul that changes one usually changes both.
+ * Items keep an epoch of their own. They used to share the pets', but pet art version 2
+ * changed only how pets are painted (prompt.ts), and regenerating every item's icon for that
+ * would have changed art nobody asked to change.
  */
-export const itemImageKey = (itemType: string): string => `art/v${ART_VERSION}/item-${itemType}.png`;
+export const ITEM_ART_VERSION = 1;
 
-export const itemManifestKey = (itemType: string): string => `art/v${ART_VERSION}/item-${itemType}.json`;
+export const itemImageKey = (itemType: string): string => `art/v${ITEM_ART_VERSION}/item-${itemType}.png`;
+
+export const itemManifestKey = (itemType: string): string => `art/v${ITEM_ART_VERSION}/item-${itemType}.json`;
 
 export interface ArtManifest {
     artVersion: number;
@@ -87,6 +95,9 @@ export interface ArtManifest {
     negativePrompt: string;
     seed: number;
     bytes: number;
+    /** Version 2 on: whether the pet was cut out of its ground (cutout.ts), or kept as painted
+     *  because the cut-out could not read the picture. Absent on version 1 paintings. */
+    cutOut?: boolean;
     generatedAt: string;
 }
 

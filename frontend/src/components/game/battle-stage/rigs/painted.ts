@@ -19,10 +19,12 @@ const PAD = 14;
 const RIM = ['#7dd6ff', '#ff7bcb'] as const;
 
 /**
- * Cuts a pet out of its painting. The paintings are prompted with a "plain dark vignette
- * background", so the background is whatever dark, smoothly changing colour can be reached from
- * the picture's edges; what is left is the pet, and of that only the largest piece is kept, which
- * drops stars and embers floating apart from it. Returns null when nothing sensible is left.
+ * Readies a pet's picture for the stage: the pet alone, cropped to its bounds, with a rim of
+ * its side's neon. Art version 2 is served already cut out, on a transparent picture, and is
+ * used as it is. Older pictures are cut out here: a flat light ground by its colour, and version
+ * 1's "plain dark vignette background" as whatever dark, smoothly changing colour can be reached
+ * from the picture's edges. Only the largest piece left is kept, which drops anything floating
+ * apart from the pet. Returns null when nothing sensible is left.
  */
 export const cutOut = (painting: CanvasImageSource, rim: string): HTMLCanvasElement | null => {
     const work = document.createElement('canvas');
@@ -61,9 +63,16 @@ export const cutOut = (painting: CanvasImageSource, rim: string): HTMLCanvasElem
     const step = (a: number, b: number) =>
         Math.max(Math.abs(d[a * 4]! - d[b * 4]!), Math.abs(d[a * 4 + 1]! - d[b * 4 + 1]!), Math.abs(d[a * 4 + 2]! - d[b * 4 + 2]!));
 
+    // Art version 2 arrives already cut out, on a transparent picture: its ground is whatever is
+    // transparent, and nothing needs guessing. The rest of this handles older pictures.
+    let borderAlpha = 0;
+    for (let k = 0; k < WORK; k++) borderAlpha += d[k * 4 + 3]! + d[(n - WORK + k) * 4 + 3]!;
+    const clear = borderAlpha / (WORK * 2) < 24;
+    const solid = (i: number) => d[i * 4 + 3]! >= 128;
+
     // A battle sprite stands on a flat, light ground, which is cut away by its colour alone; a
     // painting's dark vignette changes smoothly, so it is followed step by step instead.
-    const flat = (br * 3 + bg * 6 + bb) / 10 > 170;
+    const flat = !clear && (br * 3 + bg * 6 + bb) / 10 > 170;
 
     const grey = (i: number) =>
         Math.max(d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!) - Math.min(d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!);
@@ -74,7 +83,7 @@ export const cutOut = (painting: CanvasImageSource, rim: string): HTMLCanvasElem
     let head = 0;
     let tail = 0;
     const seed = (i: number) => {
-        if (!gone[i] && (flat ? far(i) < 70 : lum(i) < 90 && far(i) < 90)) {
+        if (!gone[i] && (clear ? !solid(i) : flat ? far(i) < 70 : lum(i) < 90 && far(i) < 90)) {
             gone[i] = 1;
             queue[tail++] = i;
         }
@@ -87,7 +96,9 @@ export const cutOut = (painting: CanvasImageSource, rim: string): HTMLCanvasElem
     }
     const spread = (from: number, to: number) => {
         if (gone[to]) return;
-        if (flat) {
+        if (clear) {
+            if (solid(to)) return;
+        } else if (flat) {
             // The ground, or the pale grey shadow the model likes to lay under a sprite's feet.
             const shadow = lum(to) > 120 && grey(to) < 16 && step(from, to) <= 10;
             if (!shadow && (far(to) > 80 || step(from, to) > 14)) return;
@@ -176,7 +187,7 @@ export const cutOut = (painting: CanvasImageSource, rim: string): HTMLCanvasElem
         scan(n - WORK + k, -WORK, 8);
     }
     // (A sprite's gaps are real gaps, so nothing is given back to it.)
-    if (!flat) for (let i = 0; i < n; i++) if (near[i] === 15) piece[i] = best;
+    if (!flat && !clear) for (let i = 0; i < n; i++) if (near[i] === 15) piece[i] = best;
 
     // Soften the edge, and find the pet's bounds.
     const kept = (i: number) => (piece[i] === best ? 1 : 0);
@@ -199,7 +210,7 @@ export const cutOut = (painting: CanvasImageSource, rim: string): HTMLCanvasElem
                 }
             }
             const alpha = kept(i) ? sum / cells : 0;
-            d[i * 4 + 3] = Math.round(255 * alpha * alpha);
+            d[i * 4 + 3] = Math.round((clear ? d[i * 4 + 3]! : 255) * alpha * alpha);
             if (alpha > 0.5) {
                 if (x < x0) x0 = x;
                 if (x > x1) x1 = x;

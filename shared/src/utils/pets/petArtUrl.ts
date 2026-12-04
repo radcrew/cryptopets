@@ -17,11 +17,20 @@ export type PetArtIdentity = Pick<Pet, 'id' | 'chain' | 'assetKey'>;
  * numeric id on EVM, the Metaplex Core asset pubkey on Solana. A Solana pet
  * without an `assetKey` has nothing to look up, so it gets no URL.
  */
+/**
+ * The image service's art version, sent as a query the service itself ignores. Art is served as
+ * immutable for a year, so when the service starts painting pets differently (its ART_VERSION),
+ * a browser that cached a pet's old picture would never ask again; a new query is a new address,
+ * and so a fresh fetch. Bump it together with the service's ART_VERSION. Version 2 is each pet
+ * painted alone and cut out of its ground, on a transparent picture (docs/plan-pet-rigs.md).
+ */
+export const PET_ART_VERSION = 2;
+
 export const petArtUrl = (pet: PetArtIdentity, serviceUrl: string | undefined): string | null => {
     if (!serviceUrl) return null;
 
     const identifier = pet.chain === 'solana' ? pet.assetKey : pet.id;
     if (!identifier) return null;
 
-    return `${serviceUrl.replace(/\/+$/, '')}/image/${pet.chain}/${identifier}.png`;
+    return `${serviceUrl.replace(/\/+$/, '')}/image/${pet.chain}/${identifier}.png?v=${PET_ART_VERSION}`;
 };
