@@ -12,6 +12,8 @@ export interface PetVisualTraits {
     element: number;
     /** 0-7, the body archetype, which is also the pet's skill archetype. */
     body: number;
+    /** 0-2, which animal of its archetype: see `PET_ANIMALS`. */
+    animal: number;
     /** 0-4: Solid, Spotted, Striped, Patched, Dappled. */
     pattern: number;
     /** 0-3: Round, Sharp, Sleepy, Blazing. */
@@ -25,6 +27,19 @@ export interface PetVisualTraits {
     /** 0-99 eye and aura intensity, from the INT gene. */
     spark: number;
 }
+
+/** The animals of each body archetype, indexed [body][animal], named as the image service
+ *  names them (its ANIMAL_NAMES). */
+export const PET_ANIMALS = [
+    ['Bear', 'Ox', 'Rhino'],
+    ['Turtle', 'Crocodile', 'Armadillo'],
+    ['Fox', 'Horse', 'Rabbit'],
+    ['Cat', 'Tiger', 'Monkey'],
+    ['Bull', 'Pig', 'Ram'],
+    ['Owl', 'Eagle', 'Crane'],
+    ['Phoenix', 'Rooster', 'Duck'],
+    ['Wolf', 'Panther', 'Bat'],
+] as const;
 
 export interface PetVisualInput {
     dna: bigint;
@@ -42,9 +57,11 @@ const clampRarity = (rarity: number): number => Math.min(5, Math.max(1, Math.tru
 
 export const petVisualTraits = ({ dna, rarity, speciesId }: PetVisualInput): PetVisualTraits => {
     const cosmetic = digitPair(dna, 7);
+    const species = digitPair(dna, 6);
     return {
         element: digitPair(dna, 0) % 6,
-        body: mod(speciesId ?? digitPair(dna, 6), 8),
+        body: mod(speciesId ?? species, 8),
+        animal: Math.floor(species / 8) % 3,
         pattern: cosmetic % 5,
         eyes: Math.floor(cosmetic / 5) % 4,
         marking: Math.floor(cosmetic / 20) % 5,

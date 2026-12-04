@@ -12,7 +12,8 @@
  *
  *   pair 0     element gene  -> palette family (element = pair0 % 6)
  *   pairs 1-5  combat genes  -> proportions only (build, spark)
- *   pair 6     species pair  -> body archetype when speciesId is absent (v1/Solana)
+ *   pair 6     species pair  -> body archetype when speciesId is absent (v1/Solana),
+ *                               and which animal of the archetype (pair / 8 % 3)
  *   pair 7     cosmetic pair -> pattern / eyes / marking, decomposed 5 x 4 x 5 = 100
  *
  * Traits are plain indices; palette and geometry live elsewhere so this
@@ -35,6 +36,26 @@ export const BODY_NAMES = [
     'Phoenix',
     'Fanged',
 ] as const;
+
+/**
+ * The animals of each body archetype, indexed [body][animal]. A body is a pet's skill archetype,
+ * so there can only be eight; which animal of its archetype a pet is comes from its DNA, which
+ * widens the collection without touching the skill. The first of each row is the animal the
+ * archetype was before animals existed.
+ */
+export const ANIMAL_NAMES = [
+    ['Bear', 'Ox', 'Rhino'],
+    ['Turtle', 'Crocodile', 'Armadillo'],
+    ['Fox', 'Horse', 'Rabbit'],
+    ['Cat', 'Tiger', 'Monkey'],
+    ['Bull', 'Pig', 'Ram'],
+    ['Owl', 'Eagle', 'Crane'],
+    ['Phoenix', 'Rooster', 'Duck'],
+    ['Wolf', 'Panther', 'Bat'],
+] as const;
+
+/** Animals per archetype. */
+export const ANIMALS_PER_BODY = 3;
 
 export const PATTERN_NAMES = ['Solid', 'Spotted', 'Striped', 'Patched', 'Dappled'] as const;
 
@@ -63,6 +84,8 @@ export interface PetVisualTraits {
     element: number;
     /** 0-7, silhouette (see BODY_NAMES). */
     body: number;
+    /** 0-2, which animal of its body's archetype (see ANIMAL_NAMES). */
+    animal: number;
     /** 0-4, coat pattern. */
     pattern: number;
     /** 0-3, eye style. */
@@ -85,10 +108,14 @@ const mod = (value: number, m: number): number => ((Math.trunc(value) % m) + m) 
 
 export const derivePetVisualTraits = ({ dna, rarity, speciesId }: PetArtInput): PetVisualTraits => {
     const cosmetic = Number(digitPair(dna, 7));
+    // The species pair's tens-of-eights: independent of the body it gives a pet with no
+    // speciesId (pair % 8), and otherwise unused by a pet that has one.
+    const species = Number(digitPair(dna, 6));
 
     return {
         element: Number(digitPair(dna, 0) % 6n),
-        body: mod(speciesId ?? Number(digitPair(dna, 6)), BODY_NAMES.length),
+        body: mod(speciesId ?? species, BODY_NAMES.length),
+        animal: Math.floor(species / BODY_NAMES.length) % ANIMALS_PER_BODY,
         pattern: cosmetic % PATTERN_NAMES.length,
         eyes: Math.floor(cosmetic / 5) % EYE_NAMES.length,
         marking: Math.floor(cosmetic / 20) % MARKING_NAMES.length,
@@ -106,6 +133,7 @@ export const clampRarity = (rarity: number): number => Math.min(5, Math.max(1, M
 export const describePetVisualTraits = (traits: PetVisualTraits): { trait: string; value: string }[] => [
     { trait: 'Element', value: ELEMENT_NAMES[traits.element]! },
     { trait: 'Body', value: BODY_NAMES[traits.body]! },
+    { trait: 'Animal', value: ANIMAL_NAMES[traits.body]![traits.animal]! },
     { trait: 'Pattern', value: PATTERN_NAMES[traits.pattern]! },
     { trait: 'Eyes', value: EYE_NAMES[traits.eyes]! },
     { trait: 'Marking', value: MARKING_NAMES[traits.marking]! },

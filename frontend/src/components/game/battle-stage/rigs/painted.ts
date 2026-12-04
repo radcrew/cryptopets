@@ -250,7 +250,6 @@ const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetR
     const view = scene.add.container(0, 0, [rope]);
 
     let mood: RigClip = 'idle';
-    let facing = 1;
     let time = Math.random() * 10;
     // A lean, toward (positive) or away from the rival, eased toward its target like a spring.
     let lean = 0;
@@ -274,7 +273,7 @@ const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetR
             const up = 1 - i / SEGMENTS;
             const bend = up * up;
             points[i]!.x =
-                (Math.sin(time * speed + up * 1.6) * sway * bend + lean * facing * bend * 0.22) * h +
+                (Math.sin(time * speed + up * 1.6) * sway * bend + lean * bend * 0.22) * h +
                 Math.sin(time * 70 + i) * shake * up * 3;
         }
         rope.setDirty();
@@ -301,8 +300,10 @@ const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetR
         view,
         fit(size, team) {
             // A little taller than the token it stands in for.
-            view.setScale((size * 1.35) / (h - PAD * 2));
-            facing = team === 0 ? 1 : -1;
+            // Pets are painted facing right (art version 2); the rival is mirrored to face yours.
+            // The mirror turns its leans round with it, so "toward the rival" stays positive.
+            const scale = (size * 1.35) / (h - PAD * 2);
+            view.setScale(team === 0 ? scale : -scale, scale);
         },
         play(clip) {
             mood = clip;
