@@ -955,8 +955,8 @@
     display: inline-block;
 }
 
-/* The canvas over the pets: the duel's Phaser stage (game/battle-stage/duel-stage.ts), or the
-   team battle's PixiJS effects (fx.ts). Never in the way of a tap. */
+/* The canvas the Phaser stage draws the pets on (game/battle-stage/stage.ts), over the duel's
+   arena and the team battle's map. Never in the way of a tap. */
 .sceneFx {
     position: absolute;
     inset: 0;
@@ -970,8 +970,7 @@
 
 /* The duel's stage reaches past the arena, so a pet that bobs, rears up or glows is never cut
    off at the arena's edge on a short window. The stage measures each pet against its own box,
-   so the overhang moves nothing. (The team battle's effects keep the board's box exactly: they
-   are placed in the board's coordinates.) */
+   so the overhang moves nothing. */
 .sceneFx.sceneStage {
     inset: -48px 0 -24px;
 }

@@ -9,9 +9,9 @@ vi.mock('@components/pet/interactions/panels/battle/battle-dialogue', () => ({
     ),
 }));
 
-// The duel's Phaser stage needs WebGL, which the test browser does not have.
-const duelStage = vi.hoisted(() => ({ createDuelStage: vi.fn(async (..._args: unknown[]) => null) }));
-vi.mock('@components/game/battle-stage/duel-stage', () => duelStage);
+// The Phaser stage needs WebGL, which the test browser does not have.
+const stageModule = vi.hoisted(() => ({ createBattleStage: vi.fn(async (..._args: unknown[]) => null) }));
+vi.mock('@components/game/battle-stage/stage', () => stageModule);
 
 import BattleOverlay, {
     type BattleOverlayProps,
@@ -183,18 +183,20 @@ describe('BattleOverlay', () => {
     });
 
     it('starts the Phaser stage as the arena opens with both pets, where WebGL exists', async () => {
-        duelStage.createDuelStage.mockClear();
+        stageModule.createBattleStage.mockClear();
         render(<BattleOverlay {...baseProps({ showResult: false, fighter, liveLog: [] })} />);
         await act(async () => {});
-        expect(duelStage.createDuelStage).not.toHaveBeenCalled();
+        expect(stageModule.createBattleStage).not.toHaveBeenCalled();
 
         vi.stubGlobal('WebGLRenderingContext', class {});
         try {
             render(<BattleOverlay {...baseProps({ showResult: false, fighter, liveLog: [] })} />);
-            await vi.waitFor(() => expect(duelStage.createDuelStage).toHaveBeenCalledOnce());
-            const pets = duelStage.createDuelStage.mock.calls[0][1] as Record<string, { emoji: string }>;
-            expect(pets.fighter.emoji).toBe(getPetAvatar(fighter.dna));
-            expect(pets.enemy.emoji).toBe(getPetAvatar(opponent.dna));
+            await vi.waitFor(() => expect(stageModule.createBattleStage).toHaveBeenCalledOnce());
+            const cast = stageModule.createBattleStage.mock.calls[0][1] as { key: string; emoji: string }[];
+            expect(cast).toEqual([
+                expect.objectContaining({ key: 'fighter', emoji: getPetAvatar(fighter.dna), team: 0 }),
+                expect.objectContaining({ key: 'enemy', emoji: getPetAvatar(opponent.dna), team: 1 }),
+            ]);
         } finally {
             vi.unstubAllGlobals();
         }

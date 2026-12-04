@@ -1712,6 +1712,12 @@ button.lineupWho:focus-visible {
     padding: 12px 24px;
 }
 
+/* Once the Phaser stage draws the pets, the map's own pictures stay only as the places it
+   stands them, so every name, health bar and damage pop stays where it was. */
+.sceneBoard[data-stage='live'] .tokenArt {
+    opacity: 0;
+}
+
 .sceneBoard .board {
     width: min(100%, 50rem, calc((100vh - 26rem) * 2));
 }

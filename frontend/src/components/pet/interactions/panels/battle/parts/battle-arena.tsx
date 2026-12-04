@@ -1,10 +1,10 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { getPetAvatar, type Pet, type StrikeLogEntry } from '@shared/core';
 
-import { choreograph } from '@components/game/battle-stage/choreography';
-import type { StagePet } from '@components/game/battle-stage/duel-stage';
-import { useDuelStage } from '@components/game/battle-stage/useDuelStage';
+import { choreograph, type Side } from '@components/game/battle-stage/choreography';
+import type { StagePet } from '@components/game/battle-stage/stage';
+import { useBattleStage } from '@components/game/battle-stage/useBattleStage';
 import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
 import { petArtUrl } from '@components/pet/pet-art';
 import styles from '../index.module.css';
@@ -14,10 +14,12 @@ export type ArenaStrike = StrikeCue & { victim: 'fighter' | 'enemy'; entry: Stri
 /** What the stage needs to draw a pet: who it is, for its painting, and its DNA, for its emoji. */
 type ArenaPet = Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna'>;
 
-const stagePet = (pet: ArenaPet): StagePet => ({
-    key: `${pet.chain}-${pet.id}`,
+/** A pet on the stage, keyed by the side it stands on, the way the arena names its two pets. */
+const stagePet = (side: Side, pet: ArenaPet): StagePet => ({
+    key: side,
     art: petArtUrl(pet),
     emoji: getPetAvatar(pet.dna),
+    team: side === 'fighter' ? 0 : 1,
 });
 
 type BattleArenaProps = {
@@ -36,7 +38,7 @@ type BattleArenaProps = {
 
 /**
  * The duel itself: the two pets facing off, each strike from the combat log staged by
- * `choreograph` and played on the Phaser stage by `useDuelStage` (the wind-up and lunge, the
+ * `choreograph` and played on the Phaser stage by `useBattleStage` (the wind-up and lunge, the
  * hold on a critical hit, the knockback, the camera, and the sparks). The page keeps the
  * layout, the names and the damage numbers; each pet's picture stays as the placeholder the
  * stage stands it on, and plays the fight itself wherever the stage cannot start. The damage
@@ -52,24 +54,29 @@ const BattleArena: React.FC<BattleArenaProps> = ({
     strike,
     center,
 }) => {
-    const arena = useRef<HTMLDivElement>(null);
-    const stageHost = useRef<HTMLDivElement>(null);
+    // Elements rather than refs, so a remounted arena starts a stage of its own.
+    const [arena, setArena] = useState<HTMLDivElement | null>(null);
+    const [stageHost, setStageHost] = useState<HTMLDivElement | null>(null);
     const fighterRef = useRef<HTMLSpanElement>(null);
     const enemyRef = useRef<HTMLSpanElement>(null);
 
-    const pets = useMemo(
-        () => (fighterPet && enemyPet ? { fighter: stagePet(fighterPet), enemy: stagePet(enemyPet) } : null),
+    const cast = useMemo(
+        () => (fighterPet && enemyPet ? [stagePet('fighter', fighterPet), stagePet('enemy', enemyPet)] : null),
         [fighterPet, enemyPet],
     );
-    const staged = useMemo(() => (strike ? { id: strike.id, show: choreograph(strike.entry) } : null), [strike]);
-    const { landed, live } = useDuelStage(arena, stageHost, pets, staged, (side) =>
-        side === 'fighter' ? fighterRef.current : enemyRef.current,
+    const staged = useMemo(() => {
+        if (!strike) return null;
+        const show = choreograph(strike.entry);
+        return { id: strike.id, attacker: show.attacker, victim: show.victim, show };
+    }, [strike]);
+    const { landed, live } = useBattleStage(arena, stageHost, cast, staged, (key) =>
+        key === 'fighter' ? fighterRef.current : enemyRef.current,
     );
 
     const pop = strike && landed === strike.id ? <StrikePop key={strike.id} cue={strike} /> : null;
 
     return (
-        <div ref={arena} className={styles.sceneArena} data-stage={live ? 'live' : undefined}>
+        <div ref={setArena} className={styles.sceneArena} data-stage={live ? 'live' : undefined}>
             <div className={styles.sceneFighter}>
                 <span ref={fighterRef} className={styles.sceneActor}>
                     <span className={clsx(styles.sceneAvatar, styles.isFighter)} aria-hidden>
@@ -89,7 +96,7 @@ const BattleArena: React.FC<BattleArenaProps> = ({
                 {strike?.victim === 'enemy' && pop}
                 <span className={clsx(styles.sceneLabel, styles.isEnemy)}>{opponentName}</span>
             </div>
-            <div ref={stageHost} className={clsx(styles.sceneFx, styles.sceneStage)} aria-hidden />
+            <div ref={setStageHost} className={clsx(styles.sceneFx, styles.sceneStage)} aria-hidden />
         </div>
     );
 };

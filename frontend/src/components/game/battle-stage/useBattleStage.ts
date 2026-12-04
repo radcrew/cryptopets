@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { IMPACT_MS, type StrikeShow } from './choreography';
+import type { BattleStage, Spot, StagePet } from './stage';
+import { landOnPage, lungeOnPage, prefersStill, strikeLine } from './page-strike';
+
+/** A strike to stage, between two pets named by key: `id` changes with every strike, so each
+ *  one plays once. */
+export type StagedStrike = { id: number; attacker: string; victim: string; show: StrikeShow };
+
+/** Whether this browser could draw the stage at all; the test browser cannot. */
+const canDraw = () => typeof globalThis.WebGLRenderingContext !== 'undefined';
+
+/** A placeholder's middle and size, in the host's coordinates. */
+const spotIn = (el: Element | null, host: Element): Spot | null => {
+    if (!el) return null;
+    const a = el.getBoundingClientRect();
+    const h = host.getBoundingClientRect();
+    return { x: a.left + a.width / 2 - h.left, y: a.top + a.height / 2 - h.top, size: Math.min(a.width, a.height) };
+};
+
+/**
+ * Plays a battle on a Phaser stage (`stage.ts`), started in `host` as soon as there is a cast,
+ * so the pets are already breathing before the first blow. The page keeps the layout: `find`
+ * names each pet's placeholder by key, whose place and size the stage copies, and follows as
+ * `frame` resizes. `down` names the pets knocked out of the fight; each lies down once the blow
+ * that put it there has landed, and stands again if the fight is replayed.
+ *
+ * `live` turns true once the stage draws the pets, and the page then hides its own pictures.
+ * Until then, and for good where the stage cannot start (no WebGL), the page's pictures play
+ * each strike themselves, with `frame` as the camera (`page-strike.ts`). Under reduced motion no
+ * stage is started, nothing moves and each blow lands at once.
+ *
+ * `landed` is the id of the strike whose blow has landed, `IMPACT_MS` after it began, timed
+ * here rather than by the stage so a damage number and its sound wait for the impact
+ * whichever way the strike is drawn.
+ *
+ * `frame` and `host` are the elements themselves, not refs (pass a callback ref's state): a
+ * stage lives in its host, so a host that is replaced, as the team scene's map is when its result
+ * shows and again on a replay, must start a new stage. A ref object stays the same across that,
+ * and the old stage would go on drawing into a detached canvas.
+ */
+export function useBattleStage(
+    frame: HTMLElement | null,
+    host: HTMLElement | null,
+    cast: readonly StagePet[] | null,
+    strike: StagedStrike | null,
+    find: (key: string) => HTMLElement | null,
+    down?: ReadonlySet<string>,
+): { landed: number | null; live: boolean } {
+    const stage = useRef<BattleStage | null>(null);
+    const findRef = useRef(find);
+    findRef.current = find;
+    const castRef = useRef(cast);
+    castRef.current = cast;
+    const strikeRef = useRef(strike);
+    strikeRef.current = strike;
+    const downRef = useRef(down);
+    downRef.current = down;
+    const [live, setLive] = useState(false);
+    const [landed, setLanded] = useState<number | null>(null);
+    const landedRef = useRef(landed);
+    landedRef.current = landed;
+
+    // The stage is rebuilt only when a different pet steps in, not on every render.
+    const signature = cast ? cast.map((p) => `${p.key}:${p.team}:${p.art ?? ''}:${p.emoji}`).join('|') : null;
+    useEffect(() => {
+        const el = host;
+        const box = frame;
+        const pets = castRef.current;
+        if (!signature || !el || !box || !pets || prefersStill() || !canDraw()) return undefined;
+        let cancelled = false;
+        let made: BattleStage | null = null;
+        let watcher: ResizeObserver | null = null;
+        const place = () => {
+            const spots: Record<string, Spot> = {};
+            for (const pet of pets) {
+                const spot = spotIn(findRef.current(pet.key), el);
+                if (spot) spots[pet.key] = spot;
+            }
+            made?.place(spots);
+        };
+        import('./stage')
+            .then(({ createBattleStage }) => createBattleStage(el, pets))
+            .then((created) => {
+                if (cancelled) {
+                    created?.destroy();
+                    return;
+                }
+                if (!created) return;
+                made = created;
+                stage.current = created;
+                place();
+                watcher = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+                watcher?.observe(box);
+                setLive(true);
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+            watcher?.disconnect();
+            made?.destroy();
+            stage.current = null;
+            setLive(false);
+        };
+    }, [frame, host, signature]);
+
+    useEffect(() => {
+        if (!strike) return undefined;
+        if (prefersStill()) {
+            setLanded(strike.id);
+            return undefined;
+        }
+        const { show } = strike;
+        let land: (() => void) | null = null;
+        if (stage.current) {
+            stage.current.strike(strike.attacker, strike.victim, show);
+        } else {
+            const box = frame;
+            const attackerEl = findRef.current(strike.attacker);
+            const victimEl = findRef.current(strike.victim);
+            const line = strikeLine(box, attackerEl, victimEl);
+            lungeOnPage(attackerEl, line, show);
+            land = () => landOnPage(box, victimEl, line, show);
+        }
+        const impact = setTimeout(() => {
+            setLanded(strike.id);
+            land?.();
+        }, IMPACT_MS);
+        return () => clearTimeout(impact);
+    }, [strike, frame]);
+
+    // Who is out of the fight. A pet put out by the strike playing now falls only once that
+    // blow has landed and knocked it back; any other change (a replay, the stage starting
+    // mid-fight) shows at once.
+    const downKey = down ? [...down].sort().join('|') : '';
+    useEffect(() => {
+        const drawn = stage.current;
+        if (!drawn || !live) return;
+        const playing = strikeRef.current;
+        for (const pet of castRef.current ?? []) {
+            const out = downRef.current?.has(pet.key) ?? false;
+            const falling = out && playing?.victim === pet.key && landedRef.current !== playing.id;
+            drawn.setDown(pet.key, out, falling && playing ? IMPACT_MS + playing.show.freezeMs + 120 : 0);
+        }
+    }, [downKey, live]);
+
+    return { landed, live };
+}

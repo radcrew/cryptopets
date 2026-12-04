@@ -51,8 +51,8 @@ vi.mock('@shared/core', () => ({
         entry.attacker === 1 ? `${fighter} strikes ${opponent}` : `${opponent} strikes ${fighter}`,
     extract: () => ({ hp: 10n, atk: 1n, def: 1n, int: 1n, mdef: 1n }),
 }));
-// The effects layer needs WebGL, which the test browser does not have.
-vi.mock('@components/game/battle-stage/fx', () => ({ createBattleFx: async () => null }));
+// The Phaser stage needs WebGL, which the test browser does not have.
+vi.mock('@components/game/battle-stage/stage', () => ({ createBattleStage: async () => null }));
 // The art is not what these cases are about, and it reads an image service.
 vi.mock('@components/pet/pet-art', () => ({ default: () => <span>art</span>, petArtUrl: () => null }));
 

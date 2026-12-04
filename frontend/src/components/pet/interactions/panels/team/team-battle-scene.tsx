@@ -1,15 +1,16 @@
 import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import PetArt from '@components/pet/pet-art';
+import PetArt, { petArtUrl } from '@components/pet/pet-art';
 import { choreographTeam } from '@components/game/battle-stage/choreography';
-import { useStrikeShow } from '@components/game/battle-stage/useStrikeShow';
+import type { StagePet } from '@components/game/battle-stage/stage';
+import { useBattleStage } from '@components/game/battle-stage/useBattleStage';
 import PulseMoment from '@components/game/pulse-moment';
 import ResultStamp from '@components/game/result-stamp';
 import StrikePop from '@components/game/strike-pop';
 import { strikeLabel } from '@components/game/strike-pop/label';
 import NeonButton from '@components/ui/neon-button';
-import { describeStrike, type TeamBattleResult } from '@shared/core';
+import { describeStrike, getPetAvatar, type TeamBattleResult } from '@shared/core';
 
 import BattleResultArt from '../battle/battle-result-art';
 import duel from '../battle/index.module.css';
@@ -56,9 +57,11 @@ const SIDE_NAMES = ['Your squad', 'Rival team'] as const;
  * Until the result arrives only your squad is on the map. The defenders' half stays unknown, as
  * it does on the challenge screen, and the verified result is what reveals them.
  *
- * Each strike is staged as the duel's are (`choreographTeam`, `useStrikeShow`): the striker's
- * pet lunges toward its victim's tile, the victim flashes, the map pushes in or shakes, and the
- * PixiJS effects layer draws the sparks. The damage pops on the impact.
+ * Each strike is staged as the duel's are (`choreographTeam`, `useBattleStage`): once the verified
+ * result reveals both teams, the Phaser stage draws every pet over its tile, the striker lunges
+ * toward its victim's tile, the victim is knocked back and flashes, the camera shakes, and a pet
+ * knocked out flops over and stays down. The map, names and health stay in the page, and the
+ * damage pops on the impact.
  *
  * Everything drawn after the fight comes from the verified receipt and its combat log
  * (`useTeamBattleResult`); this component computes nothing about the fight itself. It borrows
@@ -130,15 +133,46 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
         [strike, shown],
     );
 
-    // The strike staged on the map. The map is the camera; the effects layer sits over it.
-    const board = useRef<HTMLDivElement>(null);
-    const fxHost = useRef<HTMLDivElement>(null);
-    const staged = useMemo(() => (strike ? { id: shown, show: choreographTeam(strike) } : null), [strike, shown]);
-    const landed = useStrikeShow(board, fxHost, staged, (who) => {
-        if (!strike) return null;
-        const at = who === 'attacker' ? `${strike.side}-${strike.actor}` : `${enemy}-${strike.victim}`;
-        return board.current?.querySelector<HTMLElement>(`[data-fighter="${at}"] [data-art]`) ?? null;
-    });
+    // The pets the stage draws over the map once the result reveals them, keyed by tile as the
+    // map's `data-fighter` names them; the strike staged now; and who is out of the fight.
+    // Elements rather than refs: the map is remounted when the result shows and again on a
+    // replay, and each new map needs a stage of its own.
+    const [board, setBoard] = useState<HTMLDivElement | null>(null);
+    const [stageHost, setStageHost] = useState<HTMLDivElement | null>(null);
+    const cast = useMemo<StagePet[] | null>(
+        () =>
+            result?.playback.fighters.flat().map((f) => ({
+                key: `${f.side}-${f.slot}`,
+                art: petArtUrl(teamPetArt(f.petId, f.dna, '')),
+                emoji: getPetAvatar(BigInt(f.dna)),
+                team: f.side,
+            })) ?? null,
+        [result],
+    );
+    const staged = useMemo(
+        () =>
+            strike
+                ? {
+                      id: shown,
+                      attacker: `${strike.side}-${strike.actor}`,
+                      victim: `${enemy}-${strike.victim}`,
+                      show: choreographTeam(strike),
+                  }
+                : null,
+        [strike, shown, enemy],
+    );
+    const down = useMemo(
+        () => new Set(result ? fighters.filter((f) => f.hp <= 0).map((f) => `${f.side}-${f.slot}`) : []),
+        [fighters, result],
+    );
+    const { landed, live } = useBattleStage(
+        board,
+        stageHost,
+        cast,
+        staged,
+        (key) => board?.querySelector<HTMLElement>(`[data-fighter="${key}"] [data-art]`) ?? null,
+        down,
+    );
 
     // The newest strike stays in view as the log grows.
     const logRef = useRef<HTMLDivElement>(null);
@@ -357,7 +391,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                             ))}
                         </div>
 
-                        <div ref={board} className={styles.sceneBoard}>
+                        <div ref={setBoard} className={styles.sceneBoard} data-stage={live ? 'live' : undefined}>
                             <BattleBoard
                                 fighters={fighters}
                                 actor={strike ? { side: strike.side, slot: strike.actor } : null}
@@ -365,7 +399,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                 concealedSide={result ? undefined : 1}
                                 victimPop={cue && landed === cue.id && <StrikePop key={cue.id} cue={cue} />}
                             />
-                            <div ref={fxHost} className={duel.sceneFx} aria-hidden />
+                            <div ref={setStageHost} className={duel.sceneFx} aria-hidden />
                         </div>
 
                         {result ? (

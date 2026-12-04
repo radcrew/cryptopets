@@ -13,8 +13,8 @@ vi.mock('@shared/core', async () => ({
     useAuth: () => ({ isAuthenticated: true }),
 }));
 
-// The effects layer needs WebGL, which the test browser does not have.
-vi.mock('@components/game/battle-stage/fx', () => ({ createBattleFx: async () => null }));
+// The Phaser stage needs WebGL, which the test browser does not have.
+vi.mock('@components/game/battle-stage/stage', () => ({ createBattleStage: async () => null }));
 
 import TeamPetGrid from '@components/pet/interactions/panels/team/team-pet-grid';
 import TeamPlan from '@components/pet/interactions/panels/team/team-plan';

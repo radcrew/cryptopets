@@ -1,8 +1,9 @@
-// The duel's stage, drawn by Phaser on a transparent canvas over the arena: the two pets as
-// round tokens that breathe while they wait, and each strike from the combat log played on
-// them, with the camera, sparks, shockwaves, heals, Fury and Rebirth. Names, damage numbers and
-// the clash badge stay in the page. This module is only ever imported dynamically
-// (`useDuelStage`), so Phaser sits in a chunk of its own that only a duel loads.
+// A battle's stage, drawn by Phaser on a transparent canvas over the page's arena or map: the
+// pets as round tokens that breathe while they wait, each strike from the combat log played on
+// them, with the camera, sparks, shockwaves, heals, Fury and Rebirth, and a pet knocked out of a
+// team battle lying down. Names, health and damage numbers stay in the page. This module is only
+// ever imported dynamically (`useBattleStage`), so Phaser sits in a chunk of its own that only
+// a battle loads.
 import Phaser from 'phaser';
 
 import {
@@ -12,8 +13,7 @@ import {
     RECOVER_MS,
     REBIRTH_COLORS,
     WIND_UP_MS,
-    type DuelShow,
-    type Side,
+    type StrikeShow,
 } from './choreography';
 
 /** A pet as the stage draws it. */
@@ -24,21 +24,24 @@ export type StagePet = {
     art: string | null;
     /** Its emoji, drawn when there is no painting or the painting will not load. */
     emoji: string;
+    /** The side it fights for: 0 is ringed in the sea's cyan (your pet in a duel, the attackers in
+     *  a team battle), 1 in the rival's pink, as the page colours their names. */
+    team: 0 | 1;
 };
 
 /** Where a pet stands: the middle and size of its placeholder in the page, in CSS pixels from
  *  the stage's top left. */
 export type Spot = { x: number; y: number; size: number };
 
-export interface DuelStage {
-    /** Sizes the canvas to its host and stands each pet on its spot. */
-    place(spots: Record<Side, Spot>): void;
+export interface BattleStage {
+    /** Sizes the canvas to its host and stands each pet on its spot, by key. */
+    place(spots: Readonly<Record<string, Spot>>): void;
     /** Plays one strike; its blow lands `IMPACT_MS` after the call. */
-    strike(show: DuelShow): void;
+    strike(attacker: string, victim: string, show: StrikeShow): void;
+    /** A pet out of the fight flops over and greys, `delayMs` from now; out of it, it stands up. */
+    setDown(key: string, down: boolean, delayMs?: number): void;
     destroy(): void;
 }
-
-const SIDES: readonly Side[] = ['fighter', 'enemy'];
 
 /** The token's disc and the margin left around it for its glow, in texture pixels. */
 const DISC = 256;
@@ -48,7 +51,14 @@ const TOKEN = DISC + MARGIN * 2;
 const FEET = (TOKEN / 2 + DISC / 2) / TOKEN;
 
 /** Each side's rim and glow, the colours the page gives each pet's name and glow. */
-const RIM: Record<Side, string> = { fighter: 'rgb(125, 214, 255)', enemy: 'rgb(255, 123, 203)' };
+const RIM = ['rgb(125, 214, 255)', 'rgb(255, 123, 203)'] as const;
+
+/** A pet knocked out is squashed flat where it stood, tipped back a little, dimmed and greyed.
+ *  (A round token tipped right over would look much as it does standing.) */
+const DOWN_SCALE = { scaleX: 1.2, scaleY: 0.45 };
+const DOWN_ANGLE = 12;
+const DOWN_ALPHA = 0.6;
+const DOWN_TINT = 0x707070;
 
 /** A painting that has not arrived by then is drawn as the pet's emoji instead. */
 const ART_TIMEOUT_MS = 4000;
@@ -207,7 +217,11 @@ const drawShadow = () => {
 };
 
 type Actor = {
-    side: Side;
+    team: 0 | 1;
+    /** Its place in the cast, so neighbours breathe out of step. */
+    index: number;
+    /** Knocked out of the fight, lying down. */
+    down: boolean;
     /** Stands at the pet's feet. A strike moves, squashes and tilts this. */
     root: Phaser.GameObjects.Container;
     /** The token, which breathes and bobs while idle and flashes white when struck. */
@@ -225,18 +239,20 @@ type Burst = Phaser.Types.GameObjects.Particles.ParticleEmitterConfig;
  * The scene. Its world is in device pixels (`k` per CSS pixel, so the art stays sharp on a
  * dense screen), and every distance below is written in CSS pixels times `k`.
  */
-class DuelScene extends Phaser.Scene {
+type Token = { key: string; team: 0 | 1; canvas: HTMLCanvasElement };
+
+class StageScene extends Phaser.Scene {
     private readonly k: number;
-    private readonly tokens: Record<Side, HTMLCanvasElement>;
-    private actors!: Record<Side, Actor>;
-    /** Both pets, faded in together once they first have a place. Placing and striking stop
+    private readonly tokens: readonly Token[];
+    private readonly actors = new Map<string, Actor>();
+    /** Every pet, faded in together once they first have a place. Placing and striking stop
      *  the pets' own tweens, so the fade lives here, out of their way. */
     private cast!: Phaser.GameObjects.Container;
     private shown = false;
     onReady: () => void = () => undefined;
 
-    constructor(k: number, tokens: Record<Side, HTMLCanvasElement>) {
-        super({ key: 'duel' });
+    constructor(k: number, tokens: readonly Token[]) {
+        super({ key: 'battle' });
         this.k = k;
         this.tokens = tokens;
     }
@@ -246,30 +262,28 @@ class DuelScene extends Phaser.Scene {
         this.textures.addCanvas('cp-shard', drawShard());
         this.textures.addCanvas('cp-ring', drawRing());
         this.textures.addCanvas('cp-shadow', drawShadow());
-        const make = (side: Side): Actor => {
-            this.textures.addCanvas(`cp-token-${side}`, this.tokens[side]);
+        this.tokens.forEach(({ key, team, canvas }, index) => {
+            this.textures.addCanvas(`cp-token-${index}`, canvas);
             const shadow = this.add.image(0, 0, 'cp-shadow');
-            const body = this.add.image(0, 0, `cp-token-${side}`).setOrigin(0.5, FEET);
+            const body = this.add.image(0, 0, `cp-token-${index}`).setOrigin(0.5, FEET);
             const root = this.add.container(0, 0, [shadow, body]);
-            return { side, root, body, shadow, home: { x: 0, y: 0 }, size: 1 };
-        };
-        this.actors = { fighter: make('fighter'), enemy: make('enemy') };
-        this.cast = this.add.container(0, 0, [this.actors.fighter.root, this.actors.enemy.root]).setDepth(1).setAlpha(0);
+            this.actors.set(key, { team, index, down: false, root, body, shadow, home: { x: 0, y: 0 }, size: 1 });
+        });
+        this.cast = this.add
+            .container(0, 0, [...this.actors.values()].map((a) => a.root))
+            .setDepth(1)
+            .setAlpha(0);
         this.onReady();
     }
 
-    place(spots: Record<Side, Spot>) {
+    place(spots: Readonly<Record<string, Spot>>) {
         const { k } = this;
-        for (const side of SIDES) {
-            const actor = this.actors[side];
-            const spot = spots[side];
+        for (const [key, actor] of this.actors) {
+            const spot = spots[key];
+            if (!spot) continue;
             actor.size = Math.max(8, spot.size * k);
             actor.home = { x: spot.x * k, y: (spot.y + spot.size / 2) * k };
-            this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
-            actor.root.setPosition(actor.home.x, actor.home.y).setScale(1).setAngle(0);
-            actor.body.setY(0).setScale(actor.size / DISC);
-            actor.shadow.setY(0).setDisplaySize(actor.size * 0.85, actor.size * 0.22);
-            this.idle(actor);
+            this.pose(actor);
         }
         if (!this.shown) {
             this.shown = true;
@@ -277,12 +291,75 @@ class DuelScene extends Phaser.Scene {
         }
     }
 
-    /** Breathing and a slow bob, the fighter and the rival out of step. */
+    /** Stands a pet at home, at rest: on its feet and breathing, or lying down if it is out. */
+    private pose(actor: Actor) {
+        this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
+        actor.root
+            .setPosition(actor.home.x, actor.home.y)
+            .setScale(actor.down ? DOWN_SCALE.scaleX : 1, actor.down ? DOWN_SCALE.scaleY : 1)
+            .setAngle(actor.down ? this.fall(actor) : 0)
+            .setAlpha(actor.down ? DOWN_ALPHA : 1);
+        actor.body.setY(0).setScale(actor.size / DISC);
+        if (actor.down) actor.body.setTint(DOWN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
+        else actor.body.clearTint();
+        actor.shadow
+            .setY(0)
+            .setDisplaySize(actor.size * 0.85, actor.size * 0.22)
+            .setAlpha(actor.down ? 0.4 : 1);
+        if (!actor.down) this.idle(actor);
+    }
+
+    /** Which way a pet tips as it goes down: back toward its own side's edge, away from the fight. */
+    private fall(actor: Actor) {
+        return actor.team === 0 ? -DOWN_ANGLE : DOWN_ANGLE;
+    }
+
+    setDown(key: string, down: boolean, delayMs = 0) {
+        const actor = this.actors.get(key);
+        if (!actor || actor.down === down) return;
+        actor.down = down;
+        this.time.delayedCall(delayMs, () => {
+            if (actor.down !== down) return;
+            this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
+            actor.body.setY(0).setScale(actor.size / DISC);
+            const home = { x: actor.home.x, y: actor.home.y, scaleX: 1, scaleY: 1 };
+            if (down) {
+                actor.body.setTint(DOWN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
+                // A flop flat onto the ground that bounces on landing, and a puff where it lands.
+                this.tweens.add({
+                    targets: actor.root,
+                    ...home,
+                    ...DOWN_SCALE,
+                    angle: this.fall(actor),
+                    alpha: DOWN_ALPHA,
+                    duration: 520,
+                    ease: 'Bounce.Out',
+                });
+                this.tweens.add({ targets: actor.shadow, alpha: 0.4, duration: 300 });
+                this.time.delayedCall(260, () => this.dust(actor.home.x, actor.home.y, actor.team === 0 ? -1 : 1));
+            } else {
+                actor.body.clearTint();
+                this.tweens.add({
+                    targets: actor.root,
+                    ...home,
+                    angle: 0,
+                    alpha: 1,
+                    duration: 320,
+                    ease: 'Back.Out',
+                    onComplete: () => this.idle(actor),
+                });
+                this.tweens.add({ targets: actor.shadow, alpha: 1, duration: 200 });
+            }
+        });
+    }
+
+    /** Breathing and a slow bob, each pet out of step with its neighbours. */
     private idle(actor: Actor) {
         const { body, shadow, size } = actor;
         const scale = size / DISC;
-        const late = actor.side === 'enemy';
-        const bob = { duration: late ? 2000 : 1800, delay: late ? 700 : 0, yoyo: true, repeat: -1, ease: 'Sine.InOut' };
+        const late = actor.team === 1;
+        const offset = (actor.index * 330) % 1800;
+        const bob = { duration: late ? 2000 : 1800, delay: offset, yoyo: true, repeat: -1, ease: 'Sine.InOut' };
         this.tweens.add({ targets: body, y: -size * 0.07, ...bob });
         this.tweens.add({ targets: shadow, scaleX: shadow.scaleX * 0.82, alpha: 0.55, ...bob });
         this.tweens.add({
@@ -290,6 +367,7 @@ class DuelScene extends Phaser.Scene {
             scaleX: scale * 0.98,
             scaleY: scale * 1.04,
             duration: late ? 900 : 820,
+            delay: offset / 2,
             yoyo: true,
             repeat: -1,
             ease: 'Sine.InOut',
@@ -301,11 +379,11 @@ class DuelScene extends Phaser.Scene {
         return { x: actor.home.x + ux * push, y: actor.home.y - actor.size / 2 + uy * push };
     }
 
-    strike(show: DuelShow) {
-        if (!this.actors) return;
+    strike(attacker: string, victim: string, show: StrikeShow) {
         const { k } = this;
-        const a = this.actors[show.attacker];
-        const v = this.actors[show.victim];
+        const a = this.actors.get(attacker);
+        const v = this.actors.get(victim);
+        if (!a || !v) return;
         // A strike that arrives while the last one is settling starts from home.
         for (const actor of [a, v]) {
             this.tweens.killTweensOf(actor.root);
@@ -348,7 +426,7 @@ class DuelScene extends Phaser.Scene {
         this.time.delayedCall(IMPACT_MS, () => this.impact(show, a, v, ux, uy));
     }
 
-    private impact(show: DuelShow, a: Actor, v: Actor, ux: number, uy: number) {
+    private impact(show: StrikeShow, a: Actor, v: Actor, ux: number, uy: number) {
         const { k } = this;
         const hold = Math.max(show.freezeMs, 70);
         const push = (show.landed ? 18 : 6) * k;
@@ -405,7 +483,7 @@ class DuelScene extends Phaser.Scene {
 
     /** The camera: a nudge on every landed blow, a shake and a push toward the victim on a
      *  hard one. */
-    private camera(show: DuelShow, at: { x: number; y: number }) {
+    private camera(show: StrikeShow, at: { x: number; y: number }) {
         const cam = this.cameras.main;
         const px = Math.max(show.shake, 2) * this.k;
         cam.shake(show.freezeMs + 140, px / Math.max(cam.width, 1), true);
@@ -447,7 +525,7 @@ class DuelScene extends Phaser.Scene {
 
     /** A blow landing: sparks for a spell, sparks and falling shards for a weapon, and a
      *  shockwave; a blow that did no damage only puffs. */
-    private burst(at: { x: number; y: number }, show: DuelShow) {
+    private burst(at: { x: number; y: number }, show: StrikeShow) {
         const { k } = this;
         const hard = show.shake > 0;
         const physical = show.style === 'physical';
@@ -567,16 +645,19 @@ class DuelScene extends Phaser.Scene {
 }
 
 /**
- * Starts the duel's stage inside `host`, sized to it. Resolves to null where it cannot start
- * (no WebGL), and the page then plays the fight with its own pictures.
+ * Starts a battle's stage inside `host`, sized to it, with `pets` on it. Resolves to null where
+ * it cannot start (no WebGL), and the page then plays the fight with its own pictures.
  */
-export async function createDuelStage(host: HTMLElement, pets: Record<Side, StagePet>): Promise<DuelStage | null> {
+export async function createBattleStage(host: HTMLElement, pets: readonly StagePet[]): Promise<BattleStage | null> {
     const k = Math.min(globalThis.devicePixelRatio || 1, 2);
-    const [fighterArt, enemyArt] = await Promise.all([loadPainting(pets.fighter.art), loadPainting(pets.enemy.art)]);
-    const scene = new DuelScene(k, {
-        fighter: drawToken(fighterArt, pets.fighter.emoji, RIM.fighter),
-        enemy: drawToken(enemyArt, pets.enemy.emoji, RIM.enemy),
-    });
+    const tokens = await Promise.all(
+        pets.map(async (pet) => ({
+            key: pet.key,
+            team: pet.team,
+            canvas: drawToken(await loadPainting(pet.art), pet.emoji, RIM[pet.team]),
+        })),
+    );
+    const scene = new StageScene(k, tokens);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const started = new Promise<boolean>((resolve) => {
         scene.onReady = () => resolve(true);
@@ -617,8 +698,11 @@ export async function createDuelStage(host: HTMLElement, pets: Record<Side, Stag
             }
             scene.place(spots);
         },
-        strike(show) {
-            scene.strike(show);
+        strike(attacker, victim, show) {
+            scene.strike(attacker, victim, show);
+        },
+        setDown(key, down, delayMs) {
+            scene.setDown(key, down, delayMs);
         },
         destroy() {
             game.destroy(true);

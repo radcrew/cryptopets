@@ -22,8 +22,8 @@ Made on 2026-12-04, before any work started.
   uses it.
 - **Phaser 4.2.1, the full build.** It is 345 kB gzipped against PixiJS's 126 kB, and it is
   one prebuilt file, so the bundler cannot drop the parts we do not use. It is imported only
-  dynamically, from `game/battle-stage/duel-stage.ts`, so no page but a running duel pays
-  for it. A custom build is phase 3's question.
+  dynamically, from `game/battle-stage/stage.ts`, so no page but a running battle pays for
+  it. A custom build is phase 3's question.
 
 ## How the duel stage works
 
@@ -74,8 +74,8 @@ look in a browser at 390 by 740, 1366 by 657 and 1920 by 945.
 
 - Phase 1, duel stage: built, awaiting the phone frame-rate check and the user's call on
   the feel. The duel (`battle-arena.tsx`, live and replayed from the Ledger) is drawn by
-  `duel-stage.ts` through `useDuelStage`. Each pet is a token that breathes and bobs out of
-  step with its rival. A strike is a crouch, a lunge stretched along the line, a squash against
+  `stage.ts` through `useBattleStage` (named `duel-stage.ts` and `useDuelStage` until phase 2
+  made them general). Each pet is a token that breathes and bobs out of step with its rival. A strike is a crouch, a lunge stretched along the line, a squash against
   the blow and a spring home; the victim is knocked back, squashed and brightened, then wobbles
   back into place. Dust kicks up at both pets' feet, and the camera nudges on every landed blow
   and shakes and pushes in on a hard one. Sparks, shards, shockwaves, heals, Fury and Rebirth
@@ -88,3 +88,19 @@ look in a browser at 390 by 740, 1366 by 657 and 1920 by 945.
   camera effects take an easing function, not a name (a name throws inside the game loop and
   stops it), and stopping a pet's tweens to re-place it also stopped its fade-in, so the fade
   lives on a container of its own.
+- Phase 2, team stage: built. The stage and its hook are general now: `stage.ts` draws any
+  number of pets addressed by key, and `useBattleStage` takes a cast, the strike between two
+  keys, and who is out of the fight. The team battle (`team-battle-scene.tsx`, live and
+  replayed) keys its six pets by tile, as the map's `data-fighter` names them, and starts the
+  stage once the verified result reveals both teams. A pet knocked out is squashed flat where it
+  stood, tipped back a little, greyed and dimmed, and lands with a bounce and a puff once the
+  blow that put it there has landed; on a replay it springs back up. Tipping a round token right
+  over was tried first and looked much like standing. PixiJS, `fx.ts` and `useStrikeShow` are
+  gone, and `pixi.js` left the lockfile by hand with the ten packages only it used
+  (`eventemitter3`, which Phaser shares, stays). Checked in a Ledger replay at 1920 by 889 and
+  390 by 740: every token stands on its tile when paused, the knocked-out ones lie flat, and
+  "Watch again" draws on the new map. That last one was a real bug: the hook took refs, the
+  scene remounts its map for the result and again on a replay, and the old stage went on
+  drawing into a detached canvas while the page hid its own pictures, so the map showed no
+  pets at all. The hook now takes the elements, and a test replaces the host. Six pets hold
+  60 frames a second on a desktop with no long tasks. The battle chunk is 372 kB gzipped.

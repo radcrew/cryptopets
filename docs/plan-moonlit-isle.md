@@ -75,7 +75,8 @@ as state.
   entrances, flip cards, the tactics board, numbers that count up, pets' reactions.
 - **PixiJS** (`pixi.js`, MIT). A WebGL 2D renderer for the battle show and dense particle
   effects, where the DOM is too slow. Added in the battle phase and loaded only on battle
-  pages, so no other page pays for it.
+  pages, so no other page pays for it. Since replaced by Phaser, which draws the pets as well
+  as their effects (`docs/plan-phaser-battle.md`).
 - **Not adopted.** Rive and Lottie need animations authored in their own editors, which this
   repository has no pipeline for. GSAP overlaps Motion, and its licence is not open source.
 - **Rules.** Both libraries respect `prefers-reduced-motion` (Motion through
