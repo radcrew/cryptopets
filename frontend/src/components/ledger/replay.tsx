@@ -113,7 +113,8 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
         return <Waiting text="This fight cannot be replayed: its stone did not hold." onClose={onClose} />;
     }
 
-    const pet = (p: typeof mine) => ({ id: p.petId, chain: stone.chain, dna: BigInt(p.dna) });
+    // A stone carries no species, so a rig falls back to the DNA's for the body (docs/plan-pet-rigs.md).
+    const pet = (p: typeof mine) => ({ id: p.petId, chain: stone.chain, dna: BigInt(p.dna), rarity: p.rarity });
     const art = (p: typeof mine, name: string) => <PetArt pet={{ ...pet(p), name }} />;
     const attrs = (pet: typeof mine) => extract(BigInt(pet.dna), pet.rarity, pet.level);
     const lines = animation.history.map((entry) => ({
