@@ -5,7 +5,7 @@ import type { PetVisualTraits } from '@shared/core';
 import { createCodeRigKit, DRAWN_BODIES } from '@components/game/battle-stage/rigs/kit';
 import { PALETTES, rigLook } from '@components/game/battle-stage/rigs/look';
 
-const traits: PetVisualTraits = { element: 1, body: 2, pattern: 1, eyes: 3, marking: 1, aura: 2, build: 0, spark: 99 };
+const traits: PetVisualTraits = { element: 1, body: 2, animal: 0, pattern: 1, eyes: 3, marking: 1, aura: 2, build: 0, spark: 99 };
 
 describe('rigLook', () => {
     it("takes the element's palette, and draws the same traits the same way every time", () => {

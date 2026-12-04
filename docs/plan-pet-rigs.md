@@ -284,3 +284,15 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   allowance (10,000 neurons), after which every new picture answers 429 until the next day. A
   version bump regenerates every pet on first view, so a full roster needs the paid plan or
   several days.
+- Animals and facing, settled before any roster is generated, because a pet's storage key does
+  not include its prompt and a later change would leave old pictures served. Each of the eight
+  body archetypes (which are the eight skills) is now one of three animals, 24 in all: Bear, Ox,
+  Rhino; Turtle, Crocodile, Armadillo; Fox, Horse, Rabbit; Cat, Tiger, Monkey; Bull, Pig, Ram;
+  Owl, Eagle, Crane; Phoenix, Rooster, Duck; Wolf, Panther, Bat. The animal is DNA pair 6 / 8 % 3,
+  which is independent of the body that pair gives a pet with no species, and unused by a pet
+  that has one; it is a new `animal` trait in both trait ports and their shared vectors, and an
+  "Animal" attribute in the metadata. Every pet is painted in side view facing right, and the rig
+  mirrors the rival's picture so the two face each other. Not yet seen generated: the free
+  allowance was spent, so how reliably the model obeys "facing right", and how each animal
+  comes out, is the first thing to check when it returns. The nine test pictures stored locally
+  under the earlier prompt were removed so they are not served as the final art.

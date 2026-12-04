@@ -237,7 +237,7 @@ describe('GET /metadata/:chain/:tokenId', () => {
         expect(response.status).toBe(200);
         expect(metadata.name).toBe('Sparky');
         expect(metadata.image).toBe('https://art.example.com/image/evm/7.png?v=2');
-        expect(metadata.description).toContain('Rare Water Phoenix');
+        expect(metadata.description).toContain('Rare Water Rooster (Phoenix)');
         expect(metadata.attributes).toEqual(
             expect.arrayContaining([
                 { trait_type: 'Element', value: 'Water' },

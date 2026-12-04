@@ -13,7 +13,7 @@ describe('buildPetPrompt', () => {
     it('renders every trait into the prompt', () => {
         const { prompt } = buildPetPrompt(derivePetVisualTraits({ dna: DNA, rarity: 3 }), DNA);
 
-        expect(prompt).toContain('baby fox creature'); // body 2, Sleek
+        expect(prompt).toContain('baby horse foal'); // body 2 (Sleek), animal 1
         expect(prompt).toContain('dappled gradient coat'); // pattern 4
         expect(prompt).toContain('huge shining eyes'); // eyes 3
         expect(prompt).toContain('blush patches on the cheeks'); // marking 3
@@ -21,6 +21,7 @@ describe('buildPetPrompt', () => {
         expect(prompt).toContain('sturdy frame'); // build 42
         expect(prompt).toContain('adorable kawaii chibi baby creature'); // shared style
         expect(prompt).toContain('plain flat pure white background'); // the ground cutout.ts removes
+        expect(prompt).toContain('side view facing right'); // so a battle can mirror the rival
     });
 
     it('forbids in the negative prompt what the style promises', () => {
@@ -47,7 +48,7 @@ describe('buildPetPrompt', () => {
     it('varies the prompt across every trait axis independently', () => {
         const base = derivePetVisualTraits({ dna: DNA, rarity: 3 });
         // Rarity (aura) is no longer painted: version 2 leaves its glow to the game.
-        const axes = ['element', 'body', 'pattern', 'eyes', 'marking'] as const;
+        const axes = ['element', 'body', 'animal', 'pattern', 'eyes', 'marking'] as const;
 
         for (const axis of axes) {
             const shifted = { ...base, [axis]: base[axis] === 0 ? 1 : 0 };
@@ -74,7 +75,7 @@ describe('seedFromDna', () => {
 describe('summarisePet', () => {
     it('summarises a pet in one sentence', () => {
         expect(summarisePet(derivePetVisualTraits({ dna: DNA, rarity: 3 }))).toBe(
-            'Rare Water Sleek with dappled gradient coat, blazing eyes, and a cheeks marking.',
+            'Rare Water Horse (Sleek) with dappled gradient coat, blazing eyes, and a cheeks marking.',
         );
     });
 

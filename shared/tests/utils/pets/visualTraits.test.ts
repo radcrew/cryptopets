@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { petVisualTraits, type PetVisualTraits } from '../../../src/utils/pets/visualTraits';
+import { PET_ANIMALS, petVisualTraits, type PetVisualTraits } from '../../../src/utils/pets/visualTraits';
 
 // The vectors were generated from the image service's own derivation, the one every painting was
 // drawn from; this port must give every case the same traits.
@@ -17,6 +17,14 @@ describe('petVisualTraits', () => {
             const input = { dna: BigInt(dna), rarity, ...(speciesId === null ? {} : { speciesId }) };
             expect(petVisualTraits(input), `dna=${dna} rarity=${rarity} speciesId=${speciesId}`).toEqual(traits);
         }
+    });
+
+    it("picks one of its archetype's three animals from the DNA, whatever gives the body", () => {
+        const dna = 34_00_00_00_00_00_00n; // DNA pair 6 is 34: 34 / 8 = 4, and 4 % 3 = 1
+        expect(petVisualTraits({ dna, rarity: 1, speciesId: 6 })).toMatchObject({ body: 6, animal: 1 });
+        expect(PET_ANIMALS[6][1]).toBe('Rooster');
+        expect(petVisualTraits({ dna, rarity: 1 })).toMatchObject({ body: 2, animal: 1 });
+        expect(PET_ANIMALS[2][1]).toBe('Horse');
     });
 
     it('takes the body from the species when there is one, and from the DNA when there is not', () => {
