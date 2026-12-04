@@ -8,6 +8,14 @@ import { landOnPage, lungeOnPage, prefersStill, strikeLine } from './page-strike
  *  one plays once. */
 export type StagedStrike = { id: number; attacker: string; victim: string; show: StrikeShow };
 
+/** How the pets are faring, by key. */
+export type StageMoods = {
+    /** The pets knocked out of the fight. */
+    down?: ReadonlySet<string>;
+    /** The pets that have won it. */
+    cheering?: ReadonlySet<string>;
+};
+
 /** Whether this browser could draw the stage at all; the test browser cannot. */
 const canDraw = () => typeof globalThis.WebGLRenderingContext !== 'undefined';
 
@@ -46,8 +54,9 @@ const spotIn = (el: Element | null, host: Element): Spot | null => {
  * Plays a battle on a Phaser stage (`stage.ts`), started in `host` as soon as there is a cast,
  * so the pets are already breathing before the first blow. The page keeps the layout: `find`
  * names each pet's placeholder by key, whose place and size the stage copies, and follows as
- * `frame` resizes. `down` names the pets knocked out of the fight; each lies down once the blow
- * that put it there has landed, and stands again if the fight is replayed.
+ * `frame` resizes. `moods.down` names the pets knocked out of the fight, each of which lies down
+ * once the blow that put it there has landed, and `moods.cheering` the pets that have won it,
+ * which hop for joy once the loser has fallen. Both undo themselves if the fight is replayed.
  *
  * `live` turns true once the stage draws the pets, and the page then hides its own pictures.
  * Until then, and for good where the stage cannot start (no WebGL), the page's pictures play
@@ -69,7 +78,7 @@ export function useBattleStage(
     cast: readonly StagePet[] | null,
     strike: StagedStrike | null,
     find: (key: string) => HTMLElement | null,
-    down?: ReadonlySet<string>,
+    moods: StageMoods = {},
 ): { landed: number | null; live: boolean } {
     const stage = useRef<BattleStage | null>(null);
     const findRef = useRef(find);
@@ -78,8 +87,8 @@ export function useBattleStage(
     castRef.current = cast;
     const strikeRef = useRef(strike);
     strikeRef.current = strike;
-    const downRef = useRef(down);
-    downRef.current = down;
+    const moodsRef = useRef(moods);
+    moodsRef.current = moods;
     const [live, setLive] = useState(false);
     const [landed, setLanded] = useState<number | null>(null);
     const landedRef = useRef(landed);
@@ -153,20 +162,25 @@ export function useBattleStage(
         return () => clearTimeout(impact);
     }, [strike, frame]);
 
-    // Who is out of the fight. A pet put out by the strike playing now falls only once that
-    // blow has landed and knocked it back; any other change (a replay, the stage starting
+    // Who is out of the fight and who has won it. A pet put out by the strike playing now falls
+    // only once that blow has landed and knocked it back, and a winner it makes starts cheering
+    // once the fall (about 600 ms) is over; any other change (a replay, the stage starting
     // mid-fight) shows at once.
-    const downKey = down ? [...down].sort().join('|') : '';
+    const keyOf = (set?: ReadonlySet<string>) => (set ? [...set].sort().join('|') : '');
+    const downKey = keyOf(moods.down);
+    const cheerKey = keyOf(moods.cheering);
     useEffect(() => {
         const drawn = stage.current;
         if (!drawn || !live) return;
         const playing = strikeRef.current;
+        const settling = playing && landedRef.current !== playing.id ? IMPACT_MS + playing.show.freezeMs + 120 : 0;
         for (const pet of castRef.current ?? []) {
-            const out = downRef.current?.has(pet.key) ?? false;
-            const falling = out && playing?.victim === pet.key && landedRef.current !== playing.id;
-            drawn.setDown(pet.key, out, falling && playing ? IMPACT_MS + playing.show.freezeMs + 120 : 0);
+            const out = moodsRef.current.down?.has(pet.key) ?? false;
+            drawn.setDown(pet.key, out, out && playing?.victim === pet.key ? settling : 0);
+            const won = moodsRef.current.cheering?.has(pet.key) ?? false;
+            drawn.setCheer(pet.key, won, won && settling ? settling + 600 : 0);
         }
-    }, [downKey, live]);
+    }, [downKey, cheerKey, live]);
 
     return { landed, live };
 }

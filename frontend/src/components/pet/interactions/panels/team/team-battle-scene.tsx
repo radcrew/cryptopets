@@ -171,7 +171,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
         cast,
         staged,
         (key) => board?.querySelector<HTMLElement>(`[data-fighter="${key}"] [data-art]`) ?? null,
-        down,
+        { down },
     );
 
     // The newest strike stays in view as the log grows.

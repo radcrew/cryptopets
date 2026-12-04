@@ -39,7 +39,8 @@ type BattleArenaProps = {
 /**
  * The duel itself: the two pets facing off, each strike from the combat log staged by
  * `choreograph` and played on the Phaser stage by `useBattleStage` (the wind-up and lunge, the
- * hold on a critical hit, the knockback, the camera, and the sparks). The page keeps the
+ * hold on a critical hit, the knockback, the camera, and the sparks), and at the end the loser
+ * lies flat and the winner hops for joy. The page keeps the
  * layout, the names and the damage numbers; each pet's picture stays as the placeholder the
  * stage stands it on, and plays the fight itself wherever the stage cannot start. The damage
  * number and its sound land on the impact rather than as the attacker sets off.
@@ -69,8 +70,21 @@ const BattleArena: React.FC<BattleArenaProps> = ({
         const show = choreograph(strike.entry);
         return { id: strike.id, attacker: show.attacker, victim: show.victim, show };
     }, [strike]);
-    const { landed, live } = useBattleStage(arena, stageHost, cast, staged, (key) =>
-        key === 'fighter' ? fighterRef.current : enemyRef.current,
+    // The fight's ending, read off the log: a pet left with no HP is out, and the other has won.
+    const moods = useMemo(() => {
+        const down = new Set<Side>();
+        if (strike && Number(strike.entry.hp1After) <= 0) down.add('fighter');
+        if (strike && Number(strike.entry.hp2After) <= 0) down.add('enemy');
+        const cheering = new Set<Side>(down.size === 1 ? [down.has('fighter') ? 'enemy' : 'fighter'] : []);
+        return { down, cheering };
+    }, [strike]);
+    const { landed, live } = useBattleStage(
+        arena,
+        stageHost,
+        cast,
+        staged,
+        (key) => (key === 'fighter' ? fighterRef.current : enemyRef.current),
+        moods,
     );
 
     const pop = strike && landed === strike.id ? <StrikePop key={strike.id} cue={strike} /> : null;

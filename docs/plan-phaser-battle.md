@@ -119,3 +119,10 @@ look in a browser at 390 by 740, 1366 by 657 and 1920 by 945.
   under reduced motion, without WebGL and when the browser asks to save data, and pages that do
   not lead to a fight (the Shore) fetch nothing. Revisit the custom build if battle pages'
   data use becomes a complaint.
+- After phase 3, endings: a duel's ending is drawn too. The pet the log leaves at 0 HP lies flat
+  like a team battle's knocked-out pets, and once it has fallen the other hops for joy on the
+  spot with a wiggle and a burst of confetti, until the fight is replayed (`StageMoods` on
+  `useBattleStage`, `setCheer` on the stage). A Rebirth that holds a killing blow at 1 HP is
+  not an ending, so nobody falls. It shows in Ledger replays, where the arena stays up under
+  the result stamp; a live duel moves on to its result screen. Team battles do not cheer,
+  because their map gives way to the result screen as the last blow lands.

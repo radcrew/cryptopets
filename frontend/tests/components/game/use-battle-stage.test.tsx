@@ -30,7 +30,13 @@ const show: StrikeShow = {
 
 const strikeOf = (id: number): StagedStrike => ({ id, attacker: 'fighter', victim: 'enemy', show });
 
-const fakeStage = (): BattleStage => ({ place: vi.fn(), strike: vi.fn(), setDown: vi.fn(), destroy: vi.fn() });
+const fakeStage = (): BattleStage => ({
+    place: vi.fn(),
+    strike: vi.fn(),
+    setDown: vi.fn(),
+    setCheer: vi.fn(),
+    destroy: vi.fn(),
+});
 
 /** The frame, the stage's host and each pet's placeholder, as the page lays them out. */
 const layout = () => {
@@ -98,7 +104,7 @@ describe('useBattleStage', () => {
         const { frame, host, find } = layout();
         const { result, rerender } = renderHook(
             ({ strike, down }: { strike: StagedStrike | null; down: Set<string> }) =>
-                useBattleStage(frame, host, cast, strike, find, down),
+                useBattleStage(frame, host, cast, strike, find, { down }),
             { initialProps: { strike: null as StagedStrike | null, down: new Set<string>() } },
         );
         await waitFor(() => expect(result.current.live).toBe(true));
@@ -111,6 +117,30 @@ describe('useBattleStage', () => {
         // A replay from the start: everyone stands at once.
         rerender({ strike: null, down: new Set<string>() });
         expect(stage.setDown).toHaveBeenLastCalledWith('enemy', false, 0);
+    });
+
+    it('sets the winner cheering once the loser has fallen, and stops it on a replay', async () => {
+        vi.stubGlobal('WebGLRenderingContext', class {});
+        const stage = fakeStage();
+        stageModule.createBattleStage.mockResolvedValue(stage);
+        const { frame, host, find } = layout();
+        const none = { down: new Set<string>(), cheering: new Set<string>() };
+        const { result, rerender } = renderHook(
+            ({ strike, moods }: { strike: StagedStrike | null; moods: typeof none }) =>
+                useBattleStage(frame, host, cast, strike, find, moods),
+            { initialProps: { strike: null as StagedStrike | null, moods: none } },
+        );
+        await waitFor(() => expect(result.current.live).toBe(true));
+
+        rerender({ strike: strikeOf(4), moods: { down: new Set(['enemy']), cheering: new Set(['fighter']) } });
+        const fall = IMPACT_MS + show.freezeMs + 120;
+        expect(stage.setDown).toHaveBeenCalledWith('enemy', true, fall);
+        expect(stage.setCheer).toHaveBeenCalledWith('fighter', true, fall + 600);
+        expect(stage.setCheer).toHaveBeenCalledWith('enemy', false, 0);
+
+        rerender({ strike: null, moods: none });
+        expect(stage.setCheer).toHaveBeenLastCalledWith('enemy', false, 0);
+        expect(stage.setCheer).toHaveBeenCalledWith('fighter', false, 0);
     });
 
     it('starts a fresh stage when its host is replaced, as a remounted map is', async () => {

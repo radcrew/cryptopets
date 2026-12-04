@@ -40,6 +40,8 @@ export interface BattleStage {
     strike(attacker: string, victim: string, show: StrikeShow): void;
     /** A pet out of the fight flops over and greys, `delayMs` from now; out of it, it stands up. */
     setDown(key: string, down: boolean, delayMs?: number): void;
+    /** A pet that has won hops for joy, `delayMs` from now, until it is told to stop. */
+    setCheer(key: string, cheering: boolean, delayMs?: number): void;
     destroy(): void;
 }
 
@@ -222,6 +224,8 @@ type Actor = {
     index: number;
     /** Knocked out of the fight, lying down. */
     down: boolean;
+    /** Has won the fight, and hops for joy. */
+    cheering: boolean;
     /** Stands at the pet's feet. A strike moves, squashes and tilts this. */
     root: Phaser.GameObjects.Container;
     /** The token, which breathes and bobs while idle and flashes white when struck. */
@@ -235,12 +239,12 @@ type Actor = {
 
 type Burst = Phaser.Types.GameObjects.Particles.ParticleEmitterConfig;
 
+type Token = { key: string; team: 0 | 1; canvas: HTMLCanvasElement };
+
 /**
  * The scene. Its world is in device pixels (`k` per CSS pixel, so the art stays sharp on a
  * dense screen), and every distance below is written in CSS pixels times `k`.
  */
-type Token = { key: string; team: 0 | 1; canvas: HTMLCanvasElement };
-
 class StageScene extends Phaser.Scene {
     private readonly k: number;
     private readonly tokens: readonly Token[];
@@ -267,7 +271,17 @@ class StageScene extends Phaser.Scene {
             const shadow = this.add.image(0, 0, 'cp-shadow');
             const body = this.add.image(0, 0, `cp-token-${index}`).setOrigin(0.5, FEET);
             const root = this.add.container(0, 0, [shadow, body]);
-            this.actors.set(key, { team, index, down: false, root, body, shadow, home: { x: 0, y: 0 }, size: 1 });
+            this.actors.set(key, {
+                team,
+                index,
+                down: false,
+                cheering: false,
+                root,
+                body,
+                shadow,
+                home: { x: 0, y: 0 },
+                size: 1,
+            });
         });
         this.cast = this.add
             .container(0, 0, [...this.actors.values()].map((a) => a.root))
@@ -291,7 +305,8 @@ class StageScene extends Phaser.Scene {
         }
     }
 
-    /** Stands a pet at home, at rest: on its feet and breathing, or lying down if it is out. */
+    /** Stands a pet at home, at rest: on its feet and breathing (hopping, if it has won), or
+     *  lying down if it is out. */
     private pose(actor: Actor) {
         this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
         actor.root
@@ -307,6 +322,7 @@ class StageScene extends Phaser.Scene {
             .setDisplaySize(actor.size * 0.85, actor.size * 0.22)
             .setAlpha(actor.down ? 0.4 : 1);
         if (!actor.down) this.idle(actor);
+        if (actor.cheering && !actor.down) this.hop(actor);
     }
 
     /** Which way a pet tips as it goes down: back toward its own side's edge, away from the fight. */
@@ -351,6 +367,50 @@ class StageScene extends Phaser.Scene {
                 this.tweens.add({ targets: actor.shadow, alpha: 1, duration: 200 });
             }
         });
+    }
+
+    setCheer(key: string, cheering: boolean, delayMs = 0) {
+        const actor = this.actors.get(key);
+        if (!actor || actor.cheering === cheering) return;
+        actor.cheering = cheering;
+        this.time.delayedCall(delayMs, () => {
+            if (actor.cheering !== cheering || actor.down) return;
+            this.pose(actor);
+            if (cheering) this.confetti(actor);
+        });
+    }
+
+    /** A winner's hops: up off the ground and down again with a happy wiggle, over and over. */
+    private hop(actor: Actor) {
+        const { root, home, size } = actor;
+        this.tweens.add({
+            targets: root,
+            y: home.y - size * 0.28,
+            duration: 240,
+            ease: 'Quad.Out',
+            yoyo: true,
+            repeat: -1,
+            repeatDelay: 120,
+        });
+        this.tweens.add({ targets: root, angle: { from: -8, to: 8 }, duration: 360, ease: 'Sine.InOut', yoyo: true, repeat: -1 });
+    }
+
+    /** A burst of sparkles and coloured flecks over a winner, thrown up and falling. */
+    private confetti(actor: Actor) {
+        const { k } = this;
+        const at = this.centre(actor);
+        const config: Burst = {
+            lifespan: { min: 700, max: 1200 },
+            speed: { min: 140 * k, max: 300 * k },
+            angle: { min: -150, max: -30 },
+            gravityY: 340 * k,
+            alpha: { start: 1, end: 0 },
+            rotate: { min: 0, max: 360 },
+            tint: [...REBIRTH_COLORS, HEAL_COLOR, 0x7dd6ff, 0xff7bcb],
+        };
+        const y = at.y - actor.size * 0.3;
+        this.emit(at.x, y, 'cp-spark', 16, { ...config, scale: { start: 0.5 * k, end: 0 }, blendMode: Phaser.BlendModes.ADD }, 1200);
+        this.emit(at.x, y, 'cp-shard', 14, { ...config, scale: { start: 0.6 * k, end: 0.3 * k } }, 1200);
     }
 
     /** Breathing and a slow bob, each pet out of step with its neighbours. */
@@ -703,6 +763,9 @@ export async function createBattleStage(host: HTMLElement, pets: readonly StageP
         },
         setDown(key, down, delayMs) {
             scene.setDown(key, down, delayMs);
+        },
+        setCheer(key, cheering, delayMs) {
+            scene.setCheer(key, cheering, delayMs);
         },
         destroy() {
             game.destroy(true);
