@@ -12,7 +12,7 @@ export interface PetVisualTraits {
     element: number;
     /** 0-7, the body archetype, which is also the pet's skill archetype. */
     body: number;
-    /** 0-2, which animal of its archetype: see `PET_ANIMALS`. */
+    /** 0-14, which animal of its archetype: see `PET_ANIMALS`. */
     animal: number;
     /** 0-4: Solid, Spotted, Striped, Patched, Dappled. */
     pattern: number;
@@ -31,14 +31,14 @@ export interface PetVisualTraits {
 /** The animals of each body archetype, indexed [body][animal], named as the image service
  *  names them (its ANIMAL_NAMES). */
 export const PET_ANIMALS = [
-    ['Bear', 'Ox', 'Rhino'],
-    ['Turtle', 'Crocodile', 'Armadillo'],
-    ['Fox', 'Horse', 'Rabbit'],
-    ['Cat', 'Tiger', 'Monkey'],
-    ['Bull', 'Pig', 'Ram'],
-    ['Owl', 'Eagle', 'Crane'],
-    ['Phoenix', 'Rooster', 'Duck'],
-    ['Wolf', 'Panther', 'Bat'],
+    ['Bear', 'Ox', 'Rhino', 'Elephant', 'Hippo', 'Bison', 'Yak', 'Buffalo', 'Gorilla', 'Walrus', 'Moose', 'Camel', 'Panda', 'Mammoth', 'Polar Bear'],
+    ['Turtle', 'Crocodile', 'Armadillo', 'Tortoise', 'Crab', 'Snail', 'Pangolin', 'Hedgehog', 'Lobster', 'Beetle', 'Alligator', 'Porcupine', 'Ankylosaurus', 'Hermit Crab', 'Iguana'],
+    ['Fox', 'Horse', 'Rabbit', 'Deer', 'Cheetah', 'Squirrel', 'Antelope', 'Greyhound', 'Hare', 'Zebra', 'Kangaroo', 'Gazelle', 'Otter', 'Ferret', 'Chipmunk'],
+    ['Cat', 'Tiger', 'Monkey', 'Raccoon', 'Lynx', 'Weasel', 'Lemur', 'Leopard', 'Mouse', 'Chameleon', 'Meerkat', 'Mongoose', 'Red Panda', 'Jackal', 'Gecko'],
+    ['Bull', 'Pig', 'Ram', 'Boar', 'Goat', 'Lion', 'Badger', 'Wolverine', 'Tasmanian Devil', 'Hyena', 'Bulldog', 'Warthog', 'Baboon', 'Komodo Dragon', 'Donkey'],
+    ['Owl', 'Eagle', 'Crane', 'Raven', 'Parrot', 'Heron', 'Falcon', 'Swan', 'Stork', 'Pelican', 'Hawk', 'Toucan', 'Penguin', 'Peacock', 'Ibis'],
+    ['Phoenix', 'Rooster', 'Duck', 'Butterfly', 'Frog', 'Hummingbird', 'Chicken', 'Goose', 'Robin', 'Canary', 'Flamingo', 'Dove', 'Sparrow', 'Axolotl', 'Dragonfly'],
+    ['Wolf', 'Panther', 'Bat', 'Husky', 'Coyote', 'Jaguar', 'Snake', 'Vulture', 'Dingo', 'Puma', 'Velociraptor', 'Stoat', 'Spider', 'Shark', 'Crow'],
 ] as const;
 
 export interface PetVisualInput {
@@ -61,7 +61,7 @@ export const petVisualTraits = ({ dna, rarity, speciesId }: PetVisualInput): Pet
     return {
         element: digitPair(dna, 0) % 6,
         body: mod(speciesId ?? species, 8),
-        animal: Math.floor(species / 8) % 3,
+        animal: (species * 7 + digitPair(dna, 3) * 3 + digitPair(dna, 2)) % 15,
         pattern: cosmetic % 5,
         eyes: Math.floor(cosmetic / 5) % 4,
         marking: Math.floor(cosmetic / 20) % 5,

@@ -13,7 +13,7 @@
  *   pair 0     element gene  -> palette family (element = pair0 % 6)
  *   pairs 1-5  combat genes  -> proportions only (build, spark)
  *   pair 6     species pair  -> body archetype when speciesId is absent (v1/Solana),
- *                               and which animal of the archetype (pair / 8 % 3)
+ *                               and, mixed with pairs 2 and 3, which of its fifteen animals
  *   pair 7     cosmetic pair -> pattern / eyes / marking, decomposed 5 x 4 x 5 = 100
  *
  * Traits are plain indices; palette and geometry live elsewhere so this
@@ -40,22 +40,23 @@ export const BODY_NAMES = [
 /**
  * The animals of each body archetype, indexed [body][animal]. A body is a pet's skill archetype,
  * so there can only be eight; which animal of its archetype a pet is comes from its DNA, which
- * widens the collection without touching the skill. The first of each row is the animal the
- * archetype was before animals existed.
+ * widens the collection without touching the skill: 120 animals in all. Each row keeps its
+ * archetype's character (sturdy, armoured, quick, clever, headstrong, wise birds, bright and
+ * changing, hunters). A name appears once, so an animal always means one skill.
  */
 export const ANIMAL_NAMES = [
-    ['Bear', 'Ox', 'Rhino'],
-    ['Turtle', 'Crocodile', 'Armadillo'],
-    ['Fox', 'Horse', 'Rabbit'],
-    ['Cat', 'Tiger', 'Monkey'],
-    ['Bull', 'Pig', 'Ram'],
-    ['Owl', 'Eagle', 'Crane'],
-    ['Phoenix', 'Rooster', 'Duck'],
-    ['Wolf', 'Panther', 'Bat'],
+    ['Bear', 'Ox', 'Rhino', 'Elephant', 'Hippo', 'Bison', 'Yak', 'Buffalo', 'Gorilla', 'Walrus', 'Moose', 'Camel', 'Panda', 'Mammoth', 'Polar Bear'],
+    ['Turtle', 'Crocodile', 'Armadillo', 'Tortoise', 'Crab', 'Snail', 'Pangolin', 'Hedgehog', 'Lobster', 'Beetle', 'Alligator', 'Porcupine', 'Ankylosaurus', 'Hermit Crab', 'Iguana'],
+    ['Fox', 'Horse', 'Rabbit', 'Deer', 'Cheetah', 'Squirrel', 'Antelope', 'Greyhound', 'Hare', 'Zebra', 'Kangaroo', 'Gazelle', 'Otter', 'Ferret', 'Chipmunk'],
+    ['Cat', 'Tiger', 'Monkey', 'Raccoon', 'Lynx', 'Weasel', 'Lemur', 'Leopard', 'Mouse', 'Chameleon', 'Meerkat', 'Mongoose', 'Red Panda', 'Jackal', 'Gecko'],
+    ['Bull', 'Pig', 'Ram', 'Boar', 'Goat', 'Lion', 'Badger', 'Wolverine', 'Tasmanian Devil', 'Hyena', 'Bulldog', 'Warthog', 'Baboon', 'Komodo Dragon', 'Donkey'],
+    ['Owl', 'Eagle', 'Crane', 'Raven', 'Parrot', 'Heron', 'Falcon', 'Swan', 'Stork', 'Pelican', 'Hawk', 'Toucan', 'Penguin', 'Peacock', 'Ibis'],
+    ['Phoenix', 'Rooster', 'Duck', 'Butterfly', 'Frog', 'Hummingbird', 'Chicken', 'Goose', 'Robin', 'Canary', 'Flamingo', 'Dove', 'Sparrow', 'Axolotl', 'Dragonfly'],
+    ['Wolf', 'Panther', 'Bat', 'Husky', 'Coyote', 'Jaguar', 'Snake', 'Vulture', 'Dingo', 'Puma', 'Velociraptor', 'Stoat', 'Spider', 'Shark', 'Crow'],
 ] as const;
 
 /** Animals per archetype. */
-export const ANIMALS_PER_BODY = 3;
+export const ANIMALS_PER_BODY = 15;
 
 export const PATTERN_NAMES = ['Solid', 'Spotted', 'Striped', 'Patched', 'Dappled'] as const;
 
@@ -84,7 +85,7 @@ export interface PetVisualTraits {
     element: number;
     /** 0-7, silhouette (see BODY_NAMES). */
     body: number;
-    /** 0-2, which animal of its body's archetype (see ANIMAL_NAMES). */
+    /** 0-14, which animal of its body's archetype (see ANIMAL_NAMES). */
     animal: number;
     /** 0-4, coat pattern. */
     pattern: number;
@@ -108,14 +109,15 @@ const mod = (value: number, m: number): number => ((Math.trunc(value) % m) + m) 
 
 export const derivePetVisualTraits = ({ dna, rarity, speciesId }: PetArtInput): PetVisualTraits => {
     const cosmetic = Number(digitPair(dna, 7));
-    // The species pair's tens-of-eights: independent of the body it gives a pet with no
-    // speciesId (pair % 8), and otherwise unused by a pet that has one.
     const species = Number(digitPair(dna, 6));
+    // Which of its archetype's fifteen animals: one pair holds only a hundred values, too few to
+    // spread over fifteen evenly beside the body it also gives, so three pairs are mixed.
+    const animal = (species * 7 + Number(digitPair(dna, 3)) * 3 + Number(digitPair(dna, 2))) % ANIMALS_PER_BODY;
 
     return {
         element: Number(digitPair(dna, 0) % 6n),
         body: mod(speciesId ?? species, BODY_NAMES.length),
-        animal: Math.floor(species / BODY_NAMES.length) % ANIMALS_PER_BODY,
+        animal,
         pattern: cosmetic % PATTERN_NAMES.length,
         eyes: Math.floor(cosmetic / 5) % EYE_NAMES.length,
         marking: Math.floor(cosmetic / 20) % MARKING_NAMES.length,
