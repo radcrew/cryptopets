@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { extract, type DialogueTurn, type OpponentPet, type Pet } from '@shared/core';
+import { extract, getPetAvatar, type DialogueTurn, type OpponentPet, type Pet } from '@shared/core';
 
 vi.mock('@components/pet/interactions/panels/battle/battle-dialogue', () => ({
     default: ({ turns }: { turns: DialogueTurn[] }) => (
@@ -9,9 +9,9 @@ vi.mock('@components/pet/interactions/panels/battle/battle-dialogue', () => ({
     ),
 }));
 
-// The effects layer needs WebGL, which the test browser does not have.
-const fx = vi.hoisted(() => ({ createBattleFx: vi.fn(async () => null) }));
-vi.mock('@components/game/battle-stage/fx', () => fx);
+// The duel's Phaser stage needs WebGL, which the test browser does not have.
+const duelStage = vi.hoisted(() => ({ createDuelStage: vi.fn(async (..._args: unknown[]) => null) }));
+vi.mock('@components/game/battle-stage/duel-stage', () => duelStage);
 
 import BattleOverlay, {
     type BattleOverlayProps,
@@ -182,14 +182,22 @@ describe('BattleOverlay', () => {
         expect(screen.getByText(/first blow hasn.t landed yet/)).toBeInTheDocument();
     });
 
-    it('loads the effects layer only once the first strike plays', async () => {
-        fx.createBattleFx.mockClear();
-        const { rerender } = render(<BattleOverlay {...baseProps({ showResult: false, liveLog: [] })} />);
+    it('starts the Phaser stage as the arena opens with both pets, where WebGL exists', async () => {
+        duelStage.createDuelStage.mockClear();
+        render(<BattleOverlay {...baseProps({ showResult: false, fighter, liveLog: [] })} />);
         await act(async () => {});
-        expect(fx.createBattleFx).not.toHaveBeenCalled();
+        expect(duelStage.createDuelStage).not.toHaveBeenCalled();
 
-        rerender(<BattleOverlay {...baseProps({ showResult: false, liveStrike: strike() })} />);
-        await vi.waitFor(() => expect(fx.createBattleFx).toHaveBeenCalledOnce());
+        vi.stubGlobal('WebGLRenderingContext', class {});
+        try {
+            render(<BattleOverlay {...baseProps({ showResult: false, fighter, liveLog: [] })} />);
+            await vi.waitFor(() => expect(duelStage.createDuelStage).toHaveBeenCalledOnce());
+            const pets = duelStage.createDuelStage.mock.calls[0][1] as Record<string, { emoji: string }>;
+            expect(pets.fighter.emoji).toBe(getPetAvatar(fighter.dna));
+            expect(pets.enemy.emoji).toBe(getPetAvatar(opponent.dna));
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it('shows each fighter\'s DNA-derived combat stats in the top HP bar', () => {

@@ -113,9 +113,8 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
         return <Waiting text="This fight cannot be replayed: its stone did not hold." onClose={onClose} />;
     }
 
-    const art = (pet: typeof mine, name: string) => (
-        <PetArt pet={{ id: pet.petId, chain: stone.chain, dna: BigInt(pet.dna), name }} />
-    );
+    const pet = (p: typeof mine) => ({ id: p.petId, chain: stone.chain, dna: BigInt(p.dna) });
+    const art = (p: typeof mine, name: string) => <PetArt pet={{ ...pet(p), name }} />;
     const attrs = (pet: typeof mine) => extract(BigInt(pet.dna), pet.rarity, pet.level);
     const lines = animation.history.map((entry) => ({
         text: describeMechanicalLogEntry(entry, mineName, theirName),
@@ -142,6 +141,8 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
                         <BattleArena
                             fighterAvatar={art(mine, mineName)}
                             enemyAvatar={art(theirs, theirName)}
+                            fighterPet={pet(mine)}
+                            enemyPet={pet(theirs)}
                             fighterName={mineName}
                             opponentName={theirName}
                             strike={strike}

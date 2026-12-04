@@ -925,8 +925,9 @@
     animation: cp-vs-pulse 2.4s ease-in-out infinite;
 }
 
-/* Arena: the camera. Each strike pushes it toward the victim, and a hard one shakes it
-   (battle-arena.tsx); the effects canvas sits over it, so the sparks move with the camera. */
+/* Arena: the duel's pets stand here, drawn by the Phaser stage on the canvas over it
+   (battle-arena.tsx). Where the stage cannot start, the arena is the camera instead: each
+   strike pushes it toward the victim, and a hard one shakes it. */
 .sceneArena {
     position: relative;
     flex: 1;
@@ -954,7 +955,8 @@
     display: inline-block;
 }
 
-/* The PixiJS effects layer (game/battle-stage/fx.ts): over the pets, never in the way. */
+/* The canvas over the pets: the duel's Phaser stage (game/battle-stage/duel-stage.ts), or the
+   team battle's PixiJS effects (fx.ts). Never in the way of a tap. */
 .sceneFx {
     position: absolute;
     inset: 0;
@@ -966,6 +968,14 @@
     display: block;
 }
 
+/* The duel's stage reaches past the arena, so a pet that bobs, rears up or glows is never cut
+   off at the arena's edge on a short window. The stage measures each pet against its own box,
+   so the overhang moves nothing. (The team battle's effects keep the board's box exactly: they
+   are placed in the board's coordinates.) */
+.sceneFx.sceneStage {
+    inset: -48px 0 -24px;
+}
+
 /* Clamped rather than fixed: the arena puts two of these plus the 110px clash
    badge on one row, so a flat 8rem would overflow on a narrow window. The vw
    term lets them shrink together instead. */
@@ -973,6 +983,14 @@
     font-size: clamp(4.5rem, 15vw, 8rem);
     line-height: 1;
     animation: cp-float 3.6s ease-in-out infinite;
+    transition: opacity 0.2s ease;
+}
+
+/* Once the stage draws the pets, the page's pictures stay only as the places it stands them,
+   so the layout (and with it every name and damage number) does not move. */
+.sceneArena[data-stage='live'] .sceneAvatar {
+    opacity: 0;
+    animation: none;
 }
 
 .sceneAvatar.isFighter {

@@ -297,6 +297,8 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                             <BattleArena
                                 fighterAvatar={fighterAvatar}
                                 enemyAvatar={enemyAvatar}
+                                fighterPet={fighter}
+                                enemyPet={opponent}
                                 fighterName={fighterName}
                                 opponentName={opponentName}
                                 strike={liveStrike}

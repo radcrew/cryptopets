@@ -6,8 +6,7 @@
 import { Application, Container, Graphics, Sprite, type Texture } from 'pixi.js';
 
 import { FURY_COLORS, HEAL_COLOR, REBIRTH_COLORS, type StrikeShow } from './choreography';
-
-export type Point = { x: number; y: number };
+import type { Point } from './page-strike';
 
 export interface BattleFx {
     /** A blow landing at a point: a burst of sparks or shards and a shockwave. */

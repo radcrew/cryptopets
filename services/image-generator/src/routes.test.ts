@@ -109,6 +109,12 @@ describe('GET /image/:chain/:tokenId.png', () => {
         expect(response.body.toString()).toBe('png-bytes');
     });
 
+    it('lets any page draw the art into a canvas', async () => {
+        const response = await handleRequest(deps(), 'GET', '/image/evm/7.png');
+
+        expect(response.headers['access-control-allow-origin']).toBe('*');
+    });
+
     it('reports a cache hit on the second request without regenerating', async () => {
         const generate = vi.fn(async () => Buffer.from('png-bytes'));
         const d = deps({ generate: generate as unknown as NonNullable<PipelineDeps['generate']> });
@@ -130,6 +136,7 @@ describe('GET /image/:chain/:tokenId.png', () => {
 
         expect(response.status).toBe(302);
         expect(response.headers.location).toBe(`https://cdn.example/${petImageKey(PET)}`);
+        expect(response.headers['access-control-allow-origin']).toBe('*');
         expect(response.body).toHaveLength(0);
     });
 

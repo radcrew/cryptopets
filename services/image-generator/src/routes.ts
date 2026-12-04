@@ -71,6 +71,11 @@ const IMMUTABLE = 'public, max-age=31536000, immutable';
  */
 const DEFAULT_RESPONSE_TIMEOUT_MS = 25_000;
 const SHORT_LIVED = 'public, max-age=60';
+
+/** Art is public, so any page may draw it into a canvas, which a browser allows only when the
+ *  response says so. The web app's battle stage draws pets this way. A redirect to a public
+ *  bucket carries it too, and the bucket needs a CORS rule of its own for the final response. */
+const OPEN_TO_CANVAS = { 'access-control-allow-origin': '*' } as const;
 const NO_STORE = 'no-store';
 
 const json = (status: number, value: unknown, cacheControl = NO_STORE): RouteResponse => ({
@@ -84,6 +89,7 @@ const png = (bytes: Buffer, cached: boolean): RouteResponse => ({
     headers: {
         'content-type': 'image/png',
         'cache-control': IMMUTABLE,
+        ...OPEN_TO_CANVAS,
         'content-length': String(bytes.length),
         // Lets a deploy be checked for cache effectiveness without extra tooling.
         'x-art-cache': cached ? 'hit' : 'miss',
@@ -134,6 +140,7 @@ const svg = (body: string): RouteResponse => {
         status: 200,
         headers: {
             'content-type': 'image/svg+xml; charset=utf-8',
+            ...OPEN_TO_CANVAS,
             // Safe to cache hard: the art is a pure function of the catalog entry, so the
             // only thing that changes it is a deploy, which changes nothing already minted.
             'cache-control': IMMUTABLE,
@@ -182,7 +189,7 @@ const serveItemImage = async (
         if (result.url) {
             return {
                 status: 302,
-                headers: { location: result.url, 'cache-control': IMMUTABLE },
+                headers: { location: result.url, 'cache-control': IMMUTABLE, ...OPEN_TO_CANVAS },
                 body: Buffer.alloc(0),
             };
         }
@@ -288,7 +295,7 @@ const serveImage = async (
         if (result.url) {
             return {
                 status: 302,
-                headers: { location: result.url, 'cache-control': IMMUTABLE },
+                headers: { location: result.url, 'cache-control': IMMUTABLE, ...OPEN_TO_CANVAS },
                 body: Buffer.alloc(0),
             };
         }

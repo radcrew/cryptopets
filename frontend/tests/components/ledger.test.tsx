@@ -32,6 +32,7 @@ const checked = (ok: boolean) => ({
 });
 
 vi.mock('@shared/core', () => ({
+    getPetAvatar: () => '🦊',
     getRarityColor: () => '#ffd700',
     useAuth: () => ({ isAuthenticated: false }),
     useChainCapabilities: () => session,
@@ -53,7 +54,7 @@ vi.mock('@shared/core', () => ({
 // The effects layer needs WebGL, which the test browser does not have.
 vi.mock('@components/game/battle-stage/fx', () => ({ createBattleFx: async () => null }));
 // The art is not what these cases are about, and it reads an image service.
-vi.mock('@components/pet/pet-art', () => ({ default: () => <span>art</span> }));
+vi.mock('@components/pet/pet-art', () => ({ default: () => <span>art</span>, petArtUrl: () => null }));
 
 import LedgerStones from '@components/ledger';
 
