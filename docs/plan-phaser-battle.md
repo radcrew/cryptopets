@@ -104,3 +104,18 @@ look in a browser at 390 by 740, 1366 by 657 and 1920 by 945.
   drawing into a detached canvas while the page hid its own pictures, so the map showed no
   pets at all. The hook now takes the elements, and a test replaces the host. Six pets hold
   60 frames a second on a desktop with no long tasks. The battle chunk is 372 kB gzipped.
+- Phase 3, size: measured, and no custom build for now. Phaser as shipped is 347 kB gzipped.
+  Built from its source in a scratch bundle, with the canvas renderer, sound and the plugins
+  switched off and only what the stage uses (Phaser's core set plus containers, particles and
+  the easing curves), it is 232 kB, against 377 kB for the whole source built the same way, so
+  about 215 kB with Phaser's own minifier: some 130 kB saved, on battle pages only. Getting it
+  means tooling of our own: Phaser switches parts off with `if (typeof CANVAS_RENDERER)`,
+  which neither esbuild's nor Vite's `define` can replace, its package exports block
+  importing its source, and the dev server would need the CommonJS source prepared separately.
+  That would break quietly on a Phaser update. What a player feels is the wait when a fight
+  opens, so instead the pages a fight starts from (the arena, team battles, the Ledger) fetch
+  the stage while the browser is idle (`usePrefetchBattleStage`), and a battle opens with it
+  ready: in a Ledger replay the stage was drawing 219 ms after the click. The fetch is skipped
+  under reduced motion, without WebGL and when the browser asks to save data, and pages that do
+  not lead to a fight (the Shore) fetch nothing. Revisit the custom build if battle pages'
+  data use becomes a complaint.

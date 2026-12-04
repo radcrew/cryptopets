@@ -6,6 +6,7 @@ import ArenaModes from '@components/game/arena-modes';
 import { BATTLE_PATH } from '@constants/interactionRoutes';
 import { useBattleConfig } from '@shared/core';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
+import { usePrefetchBattleStage } from '@components/game/battle-stage/useBattleStage';
 
 /**
  * Top-level `/team-battle` page: challenging another player's team of three, and setting up
@@ -18,6 +19,7 @@ import { useIsleNavigate } from '@hooks/useIsleNavigate';
  */
 const TeamBattlePage: React.FC = () => {
     const navigate = useIsleNavigate();
+    usePrefetchBattleStage();
     const { data: config, isLoading, isError, refetch } = useBattleConfig();
 
     return (

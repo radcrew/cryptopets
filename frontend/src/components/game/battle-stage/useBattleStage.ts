@@ -11,6 +11,29 @@ export type StagedStrike = { id: number; attacker: string; victim: string; show:
 /** Whether this browser could draw the stage at all; the test browser cannot. */
 const canDraw = () => typeof globalThis.WebGLRenderingContext !== 'undefined';
 
+/** Whether the browser asks pages to save data, where it says. */
+const savingData = () =>
+    Boolean((globalThis.navigator as (Navigator & { connection?: { saveData?: boolean } }) | undefined)?.connection?.saveData);
+
+/**
+ * Fetches the stage (Phaser, most of what a battle downloads) in the background while the
+ * player is on a page a battle starts from, so it is ready when the fight opens rather than
+ * the first strikes playing on the page while it arrives. Skipped where the stage would never
+ * start (reduced motion, no WebGL), and where the browser asks to save data.
+ */
+export function usePrefetchBattleStage(): void {
+    useEffect(() => {
+        if (prefersStill() || !canDraw() || savingData()) return undefined;
+        const fetchStage = () => void import('./stage').catch(() => undefined);
+        if (typeof globalThis.requestIdleCallback === 'function') {
+            const id = globalThis.requestIdleCallback(fetchStage, { timeout: 4000 });
+            return () => globalThis.cancelIdleCallback(id);
+        }
+        const timer = setTimeout(fetchStage, 1500);
+        return () => clearTimeout(timer);
+    }, []);
+}
+
 /** A placeholder's middle and size, in the host's coordinates. */
 const spotIn = (el: Element | null, host: Element): Spot | null => {
     if (!el) return null;
