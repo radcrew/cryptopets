@@ -87,7 +87,7 @@ describe('describePetVisualTraits', () => {
             'Rarity',
         ]);
         expect(labels[0]!.value).toBe('Water');
-        expect(labels[2]!.value).toBe('Horse'); // Sleek, DNA pair 6 = 34: its second animal
+        expect(labels[2]!.value).toBe('Squirrel'); // Sleek, animal 5 by its DNA
         expect(labels[5]!.value).toBe('Cheeks');
         expect(labels[6]!.value).toBe('Rare');
     });

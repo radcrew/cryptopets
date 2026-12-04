@@ -8,7 +8,7 @@ import { PET_ANIMALS, petVisualTraits, type PetVisualTraits } from '../../../src
 // drawn from; this port must give every case the same traits.
 const vectors = JSON.parse(
     readFileSync(join(__dirname, '../../../../contracts/test-vectors/pet-visual-traits.json'), 'utf8'),
-) as { cases: { dna: string; rarity: number; speciesId: number | null; traits: PetVisualTraits }[] };
+) as { animals: string[][]; cases: { dna: string; rarity: number; speciesId: number | null; traits: PetVisualTraits }[] };
 
 describe('petVisualTraits', () => {
     it("matches the image service's traits for every vector", () => {
@@ -19,12 +19,17 @@ describe('petVisualTraits', () => {
         }
     });
 
-    it("picks one of its archetype's three animals from the DNA, whatever gives the body", () => {
-        const dna = 34_00_00_00_00_00_00n; // DNA pair 6 is 34: 34 / 8 = 4, and 4 % 3 = 1
-        expect(petVisualTraits({ dna, rarity: 1, speciesId: 6 })).toMatchObject({ body: 6, animal: 1 });
-        expect(PET_ANIMALS[6][1]).toBe('Rooster');
-        expect(petVisualTraits({ dna, rarity: 1 })).toMatchObject({ body: 2, animal: 1 });
-        expect(PET_ANIMALS[2][1]).toBe('Horse');
+    it("picks one of its archetype's fifteen animals from the DNA, whatever gives the body", () => {
+        const dna = 34_00_00_88_13_00_00n; // pairs 6, 3, 2 are 34, 88, 13: (238 + 264 + 13) % 15 = 5
+        expect(petVisualTraits({ dna, rarity: 1, speciesId: 6 })).toMatchObject({ body: 6, animal: 5 });
+        expect(PET_ANIMALS[6][5]).toBe('Hummingbird');
+        expect(petVisualTraits({ dna, rarity: 1 })).toMatchObject({ body: 2, animal: 5 });
+        expect(PET_ANIMALS[2][5]).toBe('Squirrel');
+    });
+
+    it("names the same 120 animals the image service does", () => {
+        expect(PET_ANIMALS).toEqual(vectors.animals);
+        expect(new Set(PET_ANIMALS.flat()).size).toBe(120);
     });
 
     it('takes the body from the species when there is one, and from the DNA when there is not', () => {

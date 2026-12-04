@@ -66,7 +66,7 @@ describe('buildPetMetadata', () => {
 
     it('describes the pet in one sentence for the description field', () => {
         expect(buildPetMetadata(PET, OPTIONS).description).toBe(
-            'Rare Water Rooster (Phoenix) with dappled gradient coat, blazing eyes, and a cheeks marking.',
+            'Rare Water Hummingbird (Phoenix) with dappled gradient coat, blazing eyes, and a cheeks marking.',
         );
     });
 });

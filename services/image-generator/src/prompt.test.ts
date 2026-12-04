@@ -13,7 +13,7 @@ describe('buildPetPrompt', () => {
     it('renders every trait into the prompt', () => {
         const { prompt } = buildPetPrompt(derivePetVisualTraits({ dna: DNA, rarity: 3 }), DNA);
 
-        expect(prompt).toContain('baby horse foal'); // body 2 (Sleek), animal 1
+        expect(prompt).toContain('baby squirrel'); // body 2 (Sleek), animal 5
         expect(prompt).toContain('dappled gradient coat'); // pattern 4
         expect(prompt).toContain('huge shining eyes'); // eyes 3
         expect(prompt).toContain('blush patches on the cheeks'); // marking 3
@@ -75,7 +75,7 @@ describe('seedFromDna', () => {
 describe('summarisePet', () => {
     it('summarises a pet in one sentence', () => {
         expect(summarisePet(derivePetVisualTraits({ dna: DNA, rarity: 3 }))).toBe(
-            'Rare Water Horse (Sleek) with dappled gradient coat, blazing eyes, and a cheeks marking.',
+            'Rare Water Squirrel (Sleek) with dappled gradient coat, blazing eyes, and a cheeks marking.',
         );
     });
 
