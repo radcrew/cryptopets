@@ -63,10 +63,10 @@ export interface PetRig {
     tint(colour: number | null): void;
 }
 
-/** Makes rigged bodies: the scene plugin they need, the files to load, and a rig per pet, or
+/** Makes rigged bodies: any scene plugin they need, the files to load, and a rig per pet, or
  *  null for a pet it cannot dress, which then stays a token. */
 export interface RigKit {
-    plugin: Phaser.Types.Core.PluginObjectItem;
+    plugin?: Phaser.Types.Core.PluginObjectItem;
     preload(scene: Phaser.Scene): void;
     make(scene: Phaser.Scene, pet: StagePet): PetRig | null;
 }
@@ -798,7 +798,7 @@ export async function createBattleStage(
             autoFocus: false,
             input: false,
             audio: { noAudio: true },
-            ...(kit ? { plugins: { scene: [kit.plugin] } } : {}),
+            ...(kit?.plugin ? { plugins: { scene: [kit.plugin] } } : {}),
             scale: { mode: Phaser.Scale.NONE, ...size(), zoom: 1 / k },
             scene,
         });
