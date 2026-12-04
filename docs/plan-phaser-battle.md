@@ -126,3 +126,10 @@ look in a browser at 390 by 740, 1366 by 657 and 1920 by 945.
   not an ending, so nobody falls. It shows in Ledger replays, where the arena stays up under
   the result stamp; a live duel moves on to its result screen. Team battles do not cheer,
   because their map gives way to the result screen as the last blow lands.
+- WebGL contexts: a stage now closes its WebGL context when it ends. Phaser 4 lets go of the
+  context without closing it, and a browser keeps only about sixteen open, force-closing the
+  oldest when another opens; until an ended stage's canvas is garbage collected it still counts.
+  A team battle starts a new stage on every replay, so a long session could cost a live fight
+  its context and leave its map empty. Measured before the fix: twenty stages started and ended
+  beside a live one, and the live one lost its context. After it: thirty ended stages each
+  closed theirs, and the live one kept its own and went on playing.

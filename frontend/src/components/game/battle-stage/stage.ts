@@ -742,10 +742,24 @@ export async function createBattleStage(host: HTMLElement, pets: readonly StageP
         clearTimeout(timer);
         return null;
     }
+    /**
+     * Brings the game down and closes its WebGL context. Phaser lets go of the context without
+     * closing it, and a browser keeps only about sixteen open, force-closing the oldest when
+     * another opens, so with a stage started on every replay the old ones count until they are
+     * garbage collected. Measured: twenty stages started and ended beside a live one cost that
+     * live one its context, and its pets vanished. Closed here, they cost nothing.
+     */
+    const shutDown = () => {
+        const { renderer } = game;
+        const gl = renderer && 'gl' in renderer ? renderer.gl : null;
+        if (gl) game.events.once(Phaser.Core.Events.DESTROY, () => gl.getExtension('WEBGL_lose_context')?.loseContext());
+        game.destroy(true);
+    };
+
     const ok = await started;
     clearTimeout(timer);
     if (!ok) {
-        game.destroy(true);
+        shutDown();
         return null;
     }
 
@@ -768,7 +782,7 @@ export async function createBattleStage(host: HTMLElement, pets: readonly StageP
             scene.setCheer(key, cheering, delayMs);
         },
         destroy() {
-            game.destroy(true);
+            shutDown();
         },
     };
 }
