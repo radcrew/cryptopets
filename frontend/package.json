@@ -25,6 +25,7 @@
         "@dynamic-labs/sdk-react-core": "^4.37.1",
         "@dynamic-labs/solana": "^4.37.1",
         "@dynamic-labs/wagmi-connector": "^4.37.1",
+        "@esotericsoftware/spine-phaser-v4": "^4.3.13",
         "@shared/core": "workspace:*",
         "@solana/wallet-adapter-react": "^0.15.35",
         "@solana/wallet-adapter-react-ui": "^0.9.35",

@@ -1,0 +1,3335 @@
+{
+  "description": "A pet's visual traits from (dna, rarity, speciesId), as services/image-generator/src/traits.ts derivePetVisualTraits gives them: the derivation every painting was drawn from. Generated from it; any other port (shared/src/utils/pets/visualTraits.ts) must match every case. speciesId null means absent, as for v1 and Solana pets. Not a combat vector.",
+  "cases": [
+    {
+      "dna": "0",
+      "rarity": 0,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "0",
+      "rarity": 1,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "0",
+      "rarity": 3,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 2,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "0",
+      "rarity": 5,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "0",
+      "rarity": 7,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "0",
+      "rarity": 0,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1",
+      "rarity": 1,
+      "speciesId": null,
+      "traits": {
+        "element": 1,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1",
+      "rarity": 3,
+      "speciesId": 0,
+      "traits": {
+        "element": 1,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 2,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1",
+      "rarity": 5,
+      "speciesId": 3,
+      "traits": {
+        "element": 1,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1",
+      "rarity": 7,
+      "speciesId": 7,
+      "traits": {
+        "element": 1,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1",
+      "rarity": 0,
+      "speciesId": 8,
+      "traits": {
+        "element": 1,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1",
+      "rarity": 1,
+      "speciesId": 13,
+      "traits": {
+        "element": 1,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "99",
+      "rarity": 3,
+      "speciesId": null,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 2,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "99",
+      "rarity": 5,
+      "speciesId": 0,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "99",
+      "rarity": 7,
+      "speciesId": 3,
+      "traits": {
+        "element": 3,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "99",
+      "rarity": 0,
+      "speciesId": 7,
+      "traits": {
+        "element": 3,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "99",
+      "rarity": 1,
+      "speciesId": 8,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "99",
+      "rarity": 3,
+      "speciesId": 13,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 2,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "100",
+      "rarity": 5,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 1,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "100",
+      "rarity": 7,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 1,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "100",
+      "rarity": 0,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 1,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "100",
+      "rarity": 1,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 1,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "100",
+      "rarity": 3,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 2,
+        "build": 1,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "100",
+      "rarity": 5,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 1,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1000000000000000",
+      "rarity": 7,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1000000000000000",
+      "rarity": 0,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1000000000000000",
+      "rarity": 1,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1000000000000000",
+      "rarity": 3,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 2,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1000000000000000",
+      "rarity": 5,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1000000000000000",
+      "rarity": 7,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "1234567890123456",
+      "rarity": 0,
+      "speciesId": null,
+      "traits": {
+        "element": 2,
+        "body": 2,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 0,
+        "build": 34,
+        "spark": 78
+      }
+    },
+    {
+      "dna": "1234567890123456",
+      "rarity": 1,
+      "speciesId": 0,
+      "traits": {
+        "element": 2,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 0,
+        "build": 34,
+        "spark": 78
+      }
+    },
+    {
+      "dna": "1234567890123456",
+      "rarity": 3,
+      "speciesId": 3,
+      "traits": {
+        "element": 2,
+        "body": 3,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 2,
+        "build": 34,
+        "spark": 78
+      }
+    },
+    {
+      "dna": "1234567890123456",
+      "rarity": 5,
+      "speciesId": 7,
+      "traits": {
+        "element": 2,
+        "body": 7,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 4,
+        "build": 34,
+        "spark": 78
+      }
+    },
+    {
+      "dna": "1234567890123456",
+      "rarity": 7,
+      "speciesId": 8,
+      "traits": {
+        "element": 2,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 4,
+        "build": 34,
+        "spark": 78
+      }
+    },
+    {
+      "dna": "1234567890123456",
+      "rarity": 0,
+      "speciesId": 13,
+      "traits": {
+        "element": 2,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 0,
+        "build": 34,
+        "spark": 78
+      }
+    },
+    {
+      "dna": "5050505050505050",
+      "rarity": 1,
+      "speciesId": null,
+      "traits": {
+        "element": 2,
+        "body": 2,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 50,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "5050505050505050",
+      "rarity": 3,
+      "speciesId": 0,
+      "traits": {
+        "element": 2,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 2,
+        "build": 50,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "5050505050505050",
+      "rarity": 5,
+      "speciesId": 3,
+      "traits": {
+        "element": 2,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 4,
+        "build": 50,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "5050505050505050",
+      "rarity": 7,
+      "speciesId": 7,
+      "traits": {
+        "element": 2,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 4,
+        "build": 50,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "5050505050505050",
+      "rarity": 0,
+      "speciesId": 8,
+      "traits": {
+        "element": 2,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 50,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "5050505050505050",
+      "rarity": 1,
+      "speciesId": 13,
+      "traits": {
+        "element": 2,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 50,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "7934056188134207",
+      "rarity": 3,
+      "speciesId": null,
+      "traits": {
+        "element": 1,
+        "body": 2,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 3,
+        "aura": 2,
+        "build": 42,
+        "spark": 61
+      }
+    },
+    {
+      "dna": "7934056188134207",
+      "rarity": 5,
+      "speciesId": 0,
+      "traits": {
+        "element": 1,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 3,
+        "aura": 4,
+        "build": 42,
+        "spark": 61
+      }
+    },
+    {
+      "dna": "7934056188134207",
+      "rarity": 7,
+      "speciesId": 3,
+      "traits": {
+        "element": 1,
+        "body": 3,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 3,
+        "aura": 4,
+        "build": 42,
+        "spark": 61
+      }
+    },
+    {
+      "dna": "7934056188134207",
+      "rarity": 0,
+      "speciesId": 7,
+      "traits": {
+        "element": 1,
+        "body": 7,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 3,
+        "aura": 0,
+        "build": 42,
+        "spark": 61
+      }
+    },
+    {
+      "dna": "7934056188134207",
+      "rarity": 1,
+      "speciesId": 8,
+      "traits": {
+        "element": 1,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 3,
+        "aura": 0,
+        "build": 42,
+        "spark": 61
+      }
+    },
+    {
+      "dna": "7934056188134207",
+      "rarity": 3,
+      "speciesId": 13,
+      "traits": {
+        "element": 1,
+        "body": 5,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 3,
+        "aura": 2,
+        "build": 42,
+        "spark": 61
+      }
+    },
+    {
+      "dna": "9999999999999999",
+      "rarity": 5,
+      "speciesId": null,
+      "traits": {
+        "element": 3,
+        "body": 3,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 4,
+        "aura": 4,
+        "build": 99,
+        "spark": 99
+      }
+    },
+    {
+      "dna": "9999999999999999",
+      "rarity": 7,
+      "speciesId": 0,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 4,
+        "aura": 4,
+        "build": 99,
+        "spark": 99
+      }
+    },
+    {
+      "dna": "9999999999999999",
+      "rarity": 0,
+      "speciesId": 3,
+      "traits": {
+        "element": 3,
+        "body": 3,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 4,
+        "aura": 0,
+        "build": 99,
+        "spark": 99
+      }
+    },
+    {
+      "dna": "9999999999999999",
+      "rarity": 1,
+      "speciesId": 7,
+      "traits": {
+        "element": 3,
+        "body": 7,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 4,
+        "aura": 0,
+        "build": 99,
+        "spark": 99
+      }
+    },
+    {
+      "dna": "9999999999999999",
+      "rarity": 3,
+      "speciesId": 8,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 4,
+        "aura": 2,
+        "build": 99,
+        "spark": 99
+      }
+    },
+    {
+      "dna": "9999999999999999",
+      "rarity": 5,
+      "speciesId": 13,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 4,
+        "aura": 4,
+        "build": 99,
+        "spark": 99
+      }
+    },
+    {
+      "dna": "4000000000000000",
+      "rarity": 7,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "4000000000000000",
+      "rarity": 0,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "4000000000000000",
+      "rarity": 1,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "4000000000000000",
+      "rarity": 3,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 2,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "4000000000000000",
+      "rarity": 5,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "4000000000000000",
+      "rarity": 7,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "19000000000000000",
+      "rarity": 0,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 4,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "19000000000000000",
+      "rarity": 1,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 4,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "19000000000000000",
+      "rarity": 3,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 4,
+        "aura": 2,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "19000000000000000",
+      "rarity": 5,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 4,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "19000000000000000",
+      "rarity": 7,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 4,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "19000000000000000",
+      "rarity": 0,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 4,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "20000000000000000",
+      "rarity": 1,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "20000000000000000",
+      "rarity": 3,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 2,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "20000000000000000",
+      "rarity": 5,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "20000000000000000",
+      "rarity": 7,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "20000000000000000",
+      "rarity": 0,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "20000000000000000",
+      "rarity": 1,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 0,
+        "spark": 0
+      }
+    },
+    {
+      "dna": "12345678901234567890",
+      "rarity": 3,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 6,
+        "pattern": 1,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 2,
+        "build": 78,
+        "spark": 12
+      }
+    },
+    {
+      "dna": "12345678901234567890",
+      "rarity": 5,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 1,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 4,
+        "build": 78,
+        "spark": 12
+      }
+    },
+    {
+      "dna": "12345678901234567890",
+      "rarity": 7,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 1,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 4,
+        "build": 78,
+        "spark": 12
+      }
+    },
+    {
+      "dna": "12345678901234567890",
+      "rarity": 0,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 1,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 0,
+        "build": 78,
+        "spark": 12
+      }
+    },
+    {
+      "dna": "12345678901234567890",
+      "rarity": 1,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 1,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 0,
+        "build": 78,
+        "spark": 12
+      }
+    },
+    {
+      "dna": "12345678901234567890",
+      "rarity": 3,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 1,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 2,
+        "build": 78,
+        "spark": 12
+      }
+    },
+    {
+      "dna": "831935390333704",
+      "rarity": 5,
+      "speciesId": null,
+      "traits": {
+        "element": 4,
+        "body": 7,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 0,
+        "aura": 4,
+        "build": 37,
+        "spark": 53
+      }
+    },
+    {
+      "dna": "831935390333704",
+      "rarity": 7,
+      "speciesId": 0,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 0,
+        "aura": 4,
+        "build": 37,
+        "spark": 53
+      }
+    },
+    {
+      "dna": "831935390333704",
+      "rarity": 0,
+      "speciesId": 3,
+      "traits": {
+        "element": 4,
+        "body": 3,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 0,
+        "aura": 0,
+        "build": 37,
+        "spark": 53
+      }
+    },
+    {
+      "dna": "831935390333704",
+      "rarity": 1,
+      "speciesId": 7,
+      "traits": {
+        "element": 4,
+        "body": 7,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 0,
+        "aura": 0,
+        "build": 37,
+        "spark": 53
+      }
+    },
+    {
+      "dna": "831935390333704",
+      "rarity": 3,
+      "speciesId": 8,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 0,
+        "aura": 2,
+        "build": 37,
+        "spark": 53
+      }
+    },
+    {
+      "dna": "831935390333704",
+      "rarity": 5,
+      "speciesId": 13,
+      "traits": {
+        "element": 4,
+        "body": 5,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 0,
+        "aura": 4,
+        "build": 37,
+        "spark": 53
+      }
+    },
+    {
+      "dna": "4831575026457015",
+      "rarity": 7,
+      "speciesId": null,
+      "traits": {
+        "element": 3,
+        "body": 7,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 4,
+        "build": 70,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "4831575026457015",
+      "rarity": 0,
+      "speciesId": 0,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 0,
+        "build": 70,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "4831575026457015",
+      "rarity": 1,
+      "speciesId": 3,
+      "traits": {
+        "element": 3,
+        "body": 3,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 0,
+        "build": 70,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "4831575026457015",
+      "rarity": 3,
+      "speciesId": 7,
+      "traits": {
+        "element": 3,
+        "body": 7,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 2,
+        "build": 70,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "4831575026457015",
+      "rarity": 5,
+      "speciesId": 8,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 4,
+        "build": 70,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "4831575026457015",
+      "rarity": 7,
+      "speciesId": 13,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 4,
+        "build": 70,
+        "spark": 50
+      }
+    },
+    {
+      "dna": "3244368800649082",
+      "rarity": 0,
+      "speciesId": null,
+      "traits": {
+        "element": 4,
+        "body": 4,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 0,
+        "build": 90,
+        "spark": 88
+      }
+    },
+    {
+      "dna": "3244368800649082",
+      "rarity": 1,
+      "speciesId": 0,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 0,
+        "build": 90,
+        "spark": 88
+      }
+    },
+    {
+      "dna": "3244368800649082",
+      "rarity": 3,
+      "speciesId": 3,
+      "traits": {
+        "element": 4,
+        "body": 3,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 2,
+        "build": 90,
+        "spark": 88
+      }
+    },
+    {
+      "dna": "3244368800649082",
+      "rarity": 5,
+      "speciesId": 7,
+      "traits": {
+        "element": 4,
+        "body": 7,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 4,
+        "build": 90,
+        "spark": 88
+      }
+    },
+    {
+      "dna": "3244368800649082",
+      "rarity": 7,
+      "speciesId": 8,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 4,
+        "build": 90,
+        "spark": 88
+      }
+    },
+    {
+      "dna": "3244368800649082",
+      "rarity": 0,
+      "speciesId": 13,
+      "traits": {
+        "element": 4,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 0,
+        "build": 90,
+        "spark": 88
+      }
+    },
+    {
+      "dna": "4122109512630209",
+      "rarity": 1,
+      "speciesId": null,
+      "traits": {
+        "element": 3,
+        "body": 6,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 0,
+        "build": 2,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "4122109512630209",
+      "rarity": 3,
+      "speciesId": 0,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 2,
+        "build": 2,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "4122109512630209",
+      "rarity": 5,
+      "speciesId": 3,
+      "traits": {
+        "element": 3,
+        "body": 3,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 4,
+        "build": 2,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "4122109512630209",
+      "rarity": 7,
+      "speciesId": 7,
+      "traits": {
+        "element": 3,
+        "body": 7,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 4,
+        "build": 2,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "4122109512630209",
+      "rarity": 0,
+      "speciesId": 8,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 0,
+        "build": 2,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "4122109512630209",
+      "rarity": 1,
+      "speciesId": 13,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 0,
+        "build": 2,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "5850691583145276",
+      "rarity": 3,
+      "speciesId": null,
+      "traits": {
+        "element": 4,
+        "body": 2,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 2,
+        "build": 52,
+        "spark": 15
+      }
+    },
+    {
+      "dna": "5850691583145276",
+      "rarity": 5,
+      "speciesId": 0,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 4,
+        "build": 52,
+        "spark": 15
+      }
+    },
+    {
+      "dna": "5850691583145276",
+      "rarity": 7,
+      "speciesId": 3,
+      "traits": {
+        "element": 4,
+        "body": 3,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 4,
+        "build": 52,
+        "spark": 15
+      }
+    },
+    {
+      "dna": "5850691583145276",
+      "rarity": 0,
+      "speciesId": 7,
+      "traits": {
+        "element": 4,
+        "body": 7,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 0,
+        "build": 52,
+        "spark": 15
+      }
+    },
+    {
+      "dna": "5850691583145276",
+      "rarity": 1,
+      "speciesId": 8,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 0,
+        "build": 52,
+        "spark": 15
+      }
+    },
+    {
+      "dna": "5850691583145276",
+      "rarity": 3,
+      "speciesId": 13,
+      "traits": {
+        "element": 4,
+        "body": 5,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 2,
+        "build": 52,
+        "spark": 15
+      }
+    },
+    {
+      "dna": "3406111774367963",
+      "rarity": 5,
+      "speciesId": null,
+      "traits": {
+        "element": 3,
+        "body": 6,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 4,
+        "build": 79,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "3406111774367963",
+      "rarity": 7,
+      "speciesId": 0,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 4,
+        "build": 79,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "3406111774367963",
+      "rarity": 0,
+      "speciesId": 3,
+      "traits": {
+        "element": 3,
+        "body": 3,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 0,
+        "build": 79,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "3406111774367963",
+      "rarity": 1,
+      "speciesId": 7,
+      "traits": {
+        "element": 3,
+        "body": 7,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 0,
+        "build": 79,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "3406111774367963",
+      "rarity": 3,
+      "speciesId": 8,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 2,
+        "build": 79,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "3406111774367963",
+      "rarity": 5,
+      "speciesId": 13,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 4,
+        "build": 79,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "8107510964301006",
+      "rarity": 7,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 4,
+        "build": 10,
+        "spark": 9
+      }
+    },
+    {
+      "dna": "8107510964301006",
+      "rarity": 0,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 0,
+        "build": 10,
+        "spark": 9
+      }
+    },
+    {
+      "dna": "8107510964301006",
+      "rarity": 1,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 0,
+        "build": 10,
+        "spark": 9
+      }
+    },
+    {
+      "dna": "8107510964301006",
+      "rarity": 3,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 2,
+        "build": 10,
+        "spark": 9
+      }
+    },
+    {
+      "dna": "8107510964301006",
+      "rarity": 5,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 4,
+        "build": 10,
+        "spark": 9
+      }
+    },
+    {
+      "dna": "8107510964301006",
+      "rarity": 7,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 4,
+        "build": 10,
+        "spark": 9
+      }
+    },
+    {
+      "dna": "5999507109811077",
+      "rarity": 0,
+      "speciesId": null,
+      "traits": {
+        "element": 5,
+        "body": 3,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 0,
+        "build": 10,
+        "spark": 71
+      }
+    },
+    {
+      "dna": "5999507109811077",
+      "rarity": 1,
+      "speciesId": 0,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 0,
+        "build": 10,
+        "spark": 71
+      }
+    },
+    {
+      "dna": "5999507109811077",
+      "rarity": 3,
+      "speciesId": 3,
+      "traits": {
+        "element": 5,
+        "body": 3,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 2,
+        "build": 10,
+        "spark": 71
+      }
+    },
+    {
+      "dna": "5999507109811077",
+      "rarity": 5,
+      "speciesId": 7,
+      "traits": {
+        "element": 5,
+        "body": 7,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 4,
+        "build": 10,
+        "spark": 71
+      }
+    },
+    {
+      "dna": "5999507109811077",
+      "rarity": 7,
+      "speciesId": 8,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 4,
+        "build": 10,
+        "spark": 71
+      }
+    },
+    {
+      "dna": "5999507109811077",
+      "rarity": 0,
+      "speciesId": 13,
+      "traits": {
+        "element": 5,
+        "body": 5,
+        "pattern": 4,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 0,
+        "build": 10,
+        "spark": 71
+      }
+    },
+    {
+      "dna": "6237170664499888",
+      "rarity": 1,
+      "speciesId": null,
+      "traits": {
+        "element": 4,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 0,
+        "build": 98,
+        "spark": 6
+      }
+    },
+    {
+      "dna": "6237170664499888",
+      "rarity": 3,
+      "speciesId": 0,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 2,
+        "build": 98,
+        "spark": 6
+      }
+    },
+    {
+      "dna": "6237170664499888",
+      "rarity": 5,
+      "speciesId": 3,
+      "traits": {
+        "element": 4,
+        "body": 3,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 4,
+        "build": 98,
+        "spark": 6
+      }
+    },
+    {
+      "dna": "6237170664499888",
+      "rarity": 7,
+      "speciesId": 7,
+      "traits": {
+        "element": 4,
+        "body": 7,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 4,
+        "build": 98,
+        "spark": 6
+      }
+    },
+    {
+      "dna": "6237170664499888",
+      "rarity": 0,
+      "speciesId": 8,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 0,
+        "build": 98,
+        "spark": 6
+      }
+    },
+    {
+      "dna": "6237170664499888",
+      "rarity": 1,
+      "speciesId": 13,
+      "traits": {
+        "element": 4,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 0,
+        "build": 98,
+        "spark": 6
+      }
+    },
+    {
+      "dna": "2835240249758271",
+      "rarity": 3,
+      "speciesId": null,
+      "traits": {
+        "element": 5,
+        "body": 3,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 2,
+        "build": 82,
+        "spark": 2
+      }
+    },
+    {
+      "dna": "2835240249758271",
+      "rarity": 5,
+      "speciesId": 0,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 4,
+        "build": 82,
+        "spark": 2
+      }
+    },
+    {
+      "dna": "2835240249758271",
+      "rarity": 7,
+      "speciesId": 3,
+      "traits": {
+        "element": 5,
+        "body": 3,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 4,
+        "build": 82,
+        "spark": 2
+      }
+    },
+    {
+      "dna": "2835240249758271",
+      "rarity": 0,
+      "speciesId": 7,
+      "traits": {
+        "element": 5,
+        "body": 7,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 0,
+        "build": 82,
+        "spark": 2
+      }
+    },
+    {
+      "dna": "2835240249758271",
+      "rarity": 1,
+      "speciesId": 8,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 0,
+        "build": 82,
+        "spark": 2
+      }
+    },
+    {
+      "dna": "2835240249758271",
+      "rarity": 3,
+      "speciesId": 13,
+      "traits": {
+        "element": 5,
+        "body": 5,
+        "pattern": 3,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 2,
+        "build": 82,
+        "spark": 2
+      }
+    },
+    {
+      "dna": "3215442525452130",
+      "rarity": 5,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 4,
+        "build": 21,
+        "spark": 25
+      }
+    },
+    {
+      "dna": "3215442525452130",
+      "rarity": 7,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 4,
+        "build": 21,
+        "spark": 25
+      }
+    },
+    {
+      "dna": "3215442525452130",
+      "rarity": 0,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 0,
+        "build": 21,
+        "spark": 25
+      }
+    },
+    {
+      "dna": "3215442525452130",
+      "rarity": 1,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 0,
+        "build": 21,
+        "spark": 25
+      }
+    },
+    {
+      "dna": "3215442525452130",
+      "rarity": 3,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 2,
+        "build": 21,
+        "spark": 25
+      }
+    },
+    {
+      "dna": "3215442525452130",
+      "rarity": 5,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 1,
+        "aura": 4,
+        "build": 21,
+        "spark": 25
+      }
+    },
+    {
+      "dna": "4572376602844041",
+      "rarity": 7,
+      "speciesId": null,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 4,
+        "build": 40,
+        "spark": 66
+      }
+    },
+    {
+      "dna": "4572376602844041",
+      "rarity": 0,
+      "speciesId": 0,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 0,
+        "build": 40,
+        "spark": 66
+      }
+    },
+    {
+      "dna": "4572376602844041",
+      "rarity": 1,
+      "speciesId": 3,
+      "traits": {
+        "element": 5,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 0,
+        "build": 40,
+        "spark": 66
+      }
+    },
+    {
+      "dna": "4572376602844041",
+      "rarity": 3,
+      "speciesId": 7,
+      "traits": {
+        "element": 5,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 2,
+        "build": 40,
+        "spark": 66
+      }
+    },
+    {
+      "dna": "4572376602844041",
+      "rarity": 5,
+      "speciesId": 8,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 4,
+        "build": 40,
+        "spark": 66
+      }
+    },
+    {
+      "dna": "4572376602844041",
+      "rarity": 7,
+      "speciesId": 13,
+      "traits": {
+        "element": 5,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 2,
+        "aura": 4,
+        "build": 40,
+        "spark": 66
+      }
+    },
+    {
+      "dna": "2557574174494564",
+      "rarity": 0,
+      "speciesId": null,
+      "traits": {
+        "element": 4,
+        "body": 1,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 0,
+        "build": 45,
+        "spark": 41
+      }
+    },
+    {
+      "dna": "2557574174494564",
+      "rarity": 1,
+      "speciesId": 0,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 0,
+        "build": 45,
+        "spark": 41
+      }
+    },
+    {
+      "dna": "2557574174494564",
+      "rarity": 3,
+      "speciesId": 3,
+      "traits": {
+        "element": 4,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 2,
+        "build": 45,
+        "spark": 41
+      }
+    },
+    {
+      "dna": "2557574174494564",
+      "rarity": 5,
+      "speciesId": 7,
+      "traits": {
+        "element": 4,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 4,
+        "build": 45,
+        "spark": 41
+      }
+    },
+    {
+      "dna": "2557574174494564",
+      "rarity": 7,
+      "speciesId": 8,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 4,
+        "build": 45,
+        "spark": 41
+      }
+    },
+    {
+      "dna": "2557574174494564",
+      "rarity": 0,
+      "speciesId": 13,
+      "traits": {
+        "element": 4,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 1,
+        "aura": 0,
+        "build": 45,
+        "spark": 41
+      }
+    },
+    {
+      "dna": "5285132685087203",
+      "rarity": 1,
+      "speciesId": null,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 72,
+        "spark": 26
+      }
+    },
+    {
+      "dna": "5285132685087203",
+      "rarity": 3,
+      "speciesId": 0,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 2,
+        "build": 72,
+        "spark": 26
+      }
+    },
+    {
+      "dna": "5285132685087203",
+      "rarity": 5,
+      "speciesId": 3,
+      "traits": {
+        "element": 3,
+        "body": 3,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 4,
+        "build": 72,
+        "spark": 26
+      }
+    },
+    {
+      "dna": "5285132685087203",
+      "rarity": 7,
+      "speciesId": 7,
+      "traits": {
+        "element": 3,
+        "body": 7,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 4,
+        "build": 72,
+        "spark": 26
+      }
+    },
+    {
+      "dna": "5285132685087203",
+      "rarity": 0,
+      "speciesId": 8,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 72,
+        "spark": 26
+      }
+    },
+    {
+      "dna": "5285132685087203",
+      "rarity": 1,
+      "speciesId": 13,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 72,
+        "spark": 26
+      }
+    },
+    {
+      "dna": "8202901797159734",
+      "rarity": 3,
+      "speciesId": null,
+      "traits": {
+        "element": 4,
+        "body": 2,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 2,
+        "build": 97,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "8202901797159734",
+      "rarity": 5,
+      "speciesId": 0,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 4,
+        "build": 97,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "8202901797159734",
+      "rarity": 7,
+      "speciesId": 3,
+      "traits": {
+        "element": 4,
+        "body": 3,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 4,
+        "build": 97,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "8202901797159734",
+      "rarity": 0,
+      "speciesId": 7,
+      "traits": {
+        "element": 4,
+        "body": 7,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 0,
+        "build": 97,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "8202901797159734",
+      "rarity": 1,
+      "speciesId": 8,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 0,
+        "build": 97,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "8202901797159734",
+      "rarity": 3,
+      "speciesId": 13,
+      "traits": {
+        "element": 4,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 4,
+        "aura": 2,
+        "build": 97,
+        "spark": 17
+      }
+    },
+    {
+      "dna": "5826198206749645",
+      "rarity": 5,
+      "speciesId": null,
+      "traits": {
+        "element": 3,
+        "body": 2,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 4,
+        "build": 96,
+        "spark": 82
+      }
+    },
+    {
+      "dna": "5826198206749645",
+      "rarity": 7,
+      "speciesId": 0,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 4,
+        "build": 96,
+        "spark": 82
+      }
+    },
+    {
+      "dna": "5826198206749645",
+      "rarity": 0,
+      "speciesId": 3,
+      "traits": {
+        "element": 3,
+        "body": 3,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 0,
+        "build": 96,
+        "spark": 82
+      }
+    },
+    {
+      "dna": "5826198206749645",
+      "rarity": 1,
+      "speciesId": 7,
+      "traits": {
+        "element": 3,
+        "body": 7,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 0,
+        "build": 96,
+        "spark": 82
+      }
+    },
+    {
+      "dna": "5826198206749645",
+      "rarity": 3,
+      "speciesId": 8,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 2,
+        "build": 96,
+        "spark": 82
+      }
+    },
+    {
+      "dna": "5826198206749645",
+      "rarity": 5,
+      "speciesId": 13,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 3,
+        "eyes": 3,
+        "marking": 2,
+        "aura": 4,
+        "build": 96,
+        "spark": 82
+      }
+    },
+    {
+      "dna": "6331118529222488",
+      "rarity": 7,
+      "speciesId": null,
+      "traits": {
+        "element": 4,
+        "body": 7,
+        "pattern": 3,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 4,
+        "build": 24,
+        "spark": 85
+      }
+    },
+    {
+      "dna": "6331118529222488",
+      "rarity": 0,
+      "speciesId": 0,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 0,
+        "build": 24,
+        "spark": 85
+      }
+    },
+    {
+      "dna": "6331118529222488",
+      "rarity": 1,
+      "speciesId": 3,
+      "traits": {
+        "element": 4,
+        "body": 3,
+        "pattern": 3,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 0,
+        "build": 24,
+        "spark": 85
+      }
+    },
+    {
+      "dna": "6331118529222488",
+      "rarity": 3,
+      "speciesId": 7,
+      "traits": {
+        "element": 4,
+        "body": 7,
+        "pattern": 3,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 2,
+        "build": 24,
+        "spark": 85
+      }
+    },
+    {
+      "dna": "6331118529222488",
+      "rarity": 5,
+      "speciesId": 8,
+      "traits": {
+        "element": 4,
+        "body": 0,
+        "pattern": 3,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 4,
+        "build": 24,
+        "spark": 85
+      }
+    },
+    {
+      "dna": "6331118529222488",
+      "rarity": 7,
+      "speciesId": 13,
+      "traits": {
+        "element": 4,
+        "body": 5,
+        "pattern": 3,
+        "eyes": 0,
+        "marking": 3,
+        "aura": 4,
+        "build": 24,
+        "spark": 85
+      }
+    },
+    {
+      "dna": "1464368681731015",
+      "rarity": 0,
+      "speciesId": null,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 0,
+        "build": 10,
+        "spark": 86
+      }
+    },
+    {
+      "dna": "1464368681731015",
+      "rarity": 1,
+      "speciesId": 0,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 0,
+        "build": 10,
+        "spark": 86
+      }
+    },
+    {
+      "dna": "1464368681731015",
+      "rarity": 3,
+      "speciesId": 3,
+      "traits": {
+        "element": 3,
+        "body": 3,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 2,
+        "build": 10,
+        "spark": 86
+      }
+    },
+    {
+      "dna": "1464368681731015",
+      "rarity": 5,
+      "speciesId": 7,
+      "traits": {
+        "element": 3,
+        "body": 7,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 4,
+        "build": 10,
+        "spark": 86
+      }
+    },
+    {
+      "dna": "1464368681731015",
+      "rarity": 7,
+      "speciesId": 8,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 4,
+        "build": 10,
+        "spark": 86
+      }
+    },
+    {
+      "dna": "1464368681731015",
+      "rarity": 0,
+      "speciesId": 13,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 4,
+        "eyes": 2,
+        "marking": 0,
+        "aura": 0,
+        "build": 10,
+        "spark": 86
+      }
+    },
+    {
+      "dna": "144090491003978",
+      "rarity": 1,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 4,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 39,
+        "spark": 4
+      }
+    },
+    {
+      "dna": "144090491003978",
+      "rarity": 3,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 2,
+        "build": 39,
+        "spark": 4
+      }
+    },
+    {
+      "dna": "144090491003978",
+      "rarity": 5,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 39,
+        "spark": 4
+      }
+    },
+    {
+      "dna": "144090491003978",
+      "rarity": 7,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 4,
+        "build": 39,
+        "spark": 4
+      }
+    },
+    {
+      "dna": "144090491003978",
+      "rarity": 0,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 39,
+        "spark": 4
+      }
+    },
+    {
+      "dna": "144090491003978",
+      "rarity": 1,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 1,
+        "eyes": 0,
+        "marking": 0,
+        "aura": 0,
+        "build": 39,
+        "spark": 4
+      }
+    },
+    {
+      "dna": "4261523173120081",
+      "rarity": 3,
+      "speciesId": null,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 2,
+        "build": 0,
+        "spark": 31
+      }
+    },
+    {
+      "dna": "4261523173120081",
+      "rarity": 5,
+      "speciesId": 0,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 4,
+        "build": 0,
+        "spark": 31
+      }
+    },
+    {
+      "dna": "4261523173120081",
+      "rarity": 7,
+      "speciesId": 3,
+      "traits": {
+        "element": 3,
+        "body": 3,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 4,
+        "build": 0,
+        "spark": 31
+      }
+    },
+    {
+      "dna": "4261523173120081",
+      "rarity": 0,
+      "speciesId": 7,
+      "traits": {
+        "element": 3,
+        "body": 7,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 0,
+        "build": 0,
+        "spark": 31
+      }
+    },
+    {
+      "dna": "4261523173120081",
+      "rarity": 1,
+      "speciesId": 8,
+      "traits": {
+        "element": 3,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 0,
+        "build": 0,
+        "spark": 31
+      }
+    },
+    {
+      "dna": "4261523173120081",
+      "rarity": 3,
+      "speciesId": 13,
+      "traits": {
+        "element": 3,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 0,
+        "marking": 2,
+        "aura": 2,
+        "build": 0,
+        "spark": 31
+      }
+    },
+    {
+      "dna": "6593796761417356",
+      "rarity": 5,
+      "speciesId": null,
+      "traits": {
+        "element": 2,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 4,
+        "build": 73,
+        "spark": 67
+      }
+    },
+    {
+      "dna": "6593796761417356",
+      "rarity": 7,
+      "speciesId": 0,
+      "traits": {
+        "element": 2,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 4,
+        "build": 73,
+        "spark": 67
+      }
+    },
+    {
+      "dna": "6593796761417356",
+      "rarity": 0,
+      "speciesId": 3,
+      "traits": {
+        "element": 2,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 0,
+        "build": 73,
+        "spark": 67
+      }
+    },
+    {
+      "dna": "6593796761417356",
+      "rarity": 1,
+      "speciesId": 7,
+      "traits": {
+        "element": 2,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 0,
+        "build": 73,
+        "spark": 67
+      }
+    },
+    {
+      "dna": "6593796761417356",
+      "rarity": 3,
+      "speciesId": 8,
+      "traits": {
+        "element": 2,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 2,
+        "build": 73,
+        "spark": 67
+      }
+    },
+    {
+      "dna": "6593796761417356",
+      "rarity": 5,
+      "speciesId": 13,
+      "traits": {
+        "element": 2,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 4,
+        "build": 73,
+        "spark": 67
+      }
+    },
+    {
+      "dna": "6571237385554923",
+      "rarity": 7,
+      "speciesId": null,
+      "traits": {
+        "element": 5,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 4,
+        "build": 49,
+        "spark": 73
+      }
+    },
+    {
+      "dna": "6571237385554923",
+      "rarity": 0,
+      "speciesId": 0,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 0,
+        "build": 49,
+        "spark": 73
+      }
+    },
+    {
+      "dna": "6571237385554923",
+      "rarity": 1,
+      "speciesId": 3,
+      "traits": {
+        "element": 5,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 0,
+        "build": 49,
+        "spark": 73
+      }
+    },
+    {
+      "dna": "6571237385554923",
+      "rarity": 3,
+      "speciesId": 7,
+      "traits": {
+        "element": 5,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 2,
+        "build": 49,
+        "spark": 73
+      }
+    },
+    {
+      "dna": "6571237385554923",
+      "rarity": 5,
+      "speciesId": 8,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 4,
+        "build": 49,
+        "spark": 73
+      }
+    },
+    {
+      "dna": "6571237385554923",
+      "rarity": 7,
+      "speciesId": 13,
+      "traits": {
+        "element": 5,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 1,
+        "marking": 3,
+        "aura": 4,
+        "build": 49,
+        "spark": 73
+      }
+    },
+    {
+      "dna": "5086061137948318",
+      "rarity": 0,
+      "speciesId": null,
+      "traits": {
+        "element": 0,
+        "body": 6,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 83,
+        "spark": 11
+      }
+    },
+    {
+      "dna": "5086061137948318",
+      "rarity": 1,
+      "speciesId": 0,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 83,
+        "spark": 11
+      }
+    },
+    {
+      "dna": "5086061137948318",
+      "rarity": 3,
+      "speciesId": 3,
+      "traits": {
+        "element": 0,
+        "body": 3,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 2,
+        "build": 83,
+        "spark": 11
+      }
+    },
+    {
+      "dna": "5086061137948318",
+      "rarity": 5,
+      "speciesId": 7,
+      "traits": {
+        "element": 0,
+        "body": 7,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 4,
+        "build": 83,
+        "spark": 11
+      }
+    },
+    {
+      "dna": "5086061137948318",
+      "rarity": 7,
+      "speciesId": 8,
+      "traits": {
+        "element": 0,
+        "body": 0,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 4,
+        "build": 83,
+        "spark": 11
+      }
+    },
+    {
+      "dna": "5086061137948318",
+      "rarity": 0,
+      "speciesId": 13,
+      "traits": {
+        "element": 0,
+        "body": 5,
+        "pattern": 0,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 83,
+        "spark": 11
+      }
+    },
+    {
+      "dna": "5262099598464277",
+      "rarity": 1,
+      "speciesId": null,
+      "traits": {
+        "element": 5,
+        "body": 6,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 42,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "5262099598464277",
+      "rarity": 3,
+      "speciesId": 0,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 2,
+        "build": 42,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "5262099598464277",
+      "rarity": 5,
+      "speciesId": 3,
+      "traits": {
+        "element": 5,
+        "body": 3,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 4,
+        "build": 42,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "5262099598464277",
+      "rarity": 7,
+      "speciesId": 7,
+      "traits": {
+        "element": 5,
+        "body": 7,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 4,
+        "build": 42,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "5262099598464277",
+      "rarity": 0,
+      "speciesId": 8,
+      "traits": {
+        "element": 5,
+        "body": 0,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 42,
+        "spark": 95
+      }
+    },
+    {
+      "dna": "5262099598464277",
+      "rarity": 1,
+      "speciesId": 13,
+      "traits": {
+        "element": 5,
+        "body": 5,
+        "pattern": 2,
+        "eyes": 2,
+        "marking": 2,
+        "aura": 0,
+        "build": 42,
+        "spark": 95
+      }
+    }
+  ]
+}

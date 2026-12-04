@@ -33,6 +33,7 @@ const checked = (ok: boolean) => ({
 
 vi.mock('@shared/core', () => ({
     getPetAvatar: () => '🦊',
+    petVisualTraits: () => ({ element: 0, body: 0, pattern: 0, eyes: 0, marking: 0, aura: 0, build: 0, spark: 0 }),
     getRarityColor: () => '#ffd700',
     useAuth: () => ({ isAuthenticated: false }),
     useChainCapabilities: () => session,

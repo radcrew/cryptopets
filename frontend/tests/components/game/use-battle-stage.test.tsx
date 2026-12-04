@@ -83,7 +83,8 @@ describe('useBattleStage', () => {
         );
 
         await waitFor(() => expect(result.current.live).toBe(true));
-        expect(stageModule.createBattleStage).toHaveBeenCalledWith(host, cast);
+        // No rig kit outside the development trial (`?rigs`).
+        expect(stageModule.createBattleStage).toHaveBeenCalledWith(host, cast, undefined);
         expect(stage.place).toHaveBeenCalledWith({
             fighter: expect.objectContaining({ size: expect.any(Number) }),
             enemy: expect.objectContaining({ size: expect.any(Number) }),
@@ -159,7 +160,7 @@ describe('useBattleStage', () => {
         frame.append(replaced);
         rerender({ el: replaced });
         expect(first.destroy).toHaveBeenCalledOnce();
-        await waitFor(() => expect(stageModule.createBattleStage).toHaveBeenLastCalledWith(replaced, cast));
+        await waitFor(() => expect(stageModule.createBattleStage).toHaveBeenLastCalledWith(replaced, cast, undefined));
         await waitFor(() => expect(result.current.live).toBe(true));
     });
 

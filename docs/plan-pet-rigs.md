@@ -1,0 +1,224 @@
+# Rigged pets
+
+A pet is drawn today as one painted picture, so on the battle stage it can only move as a
+whole: squash, lunge, flop. This plan investigates option 2 from the discussion on 2026-12-04:
+2.5D rigged characters, built from parts on a skeleton, so pets have legs that step, heads that
+turn, mouths that bite and tails that sway, while every pet still looks the way its DNA says.
+Work happens on `feat/frontend-pet-rigs`, branched from the Phaser battle stage
+(`docs/plan-phaser-battle.md`), which the rigs plug into.
+
+## Summary
+
+- **It fits.** A pet's look is already a pure function of its DNA: `derivePetVisualTraits`
+  (`services/image-generator/src/traits.ts`) turns `(dna, rarity, speciesId)` into eight trait
+  indices, and the painting is one way of drawing them. A rig is a second way, fed the same
+  traits, so the NFT logic does not change: the chain's DNA stays the source of truth, and the
+  NFT's `image` can stay the painting.
+- **Spine is the tool.** Its official Phaser 4 runtime (`@esotericsoftware/spine-phaser-v4`
+  4.3.13) needs Phaser 4.2.1 or later, which the stage uses, and adds 67 kB gzipped to the
+  battle chunk (measured), which the background fetch already covers.
+- **Two skeletons cover all eight bodies.** Animations belong to a skeleton and a body is a
+  skin on it, so animations are made twice, not eight times.
+- **The cost is art, not code.** Someone has to draw eight bodies in parts and animate two
+  skeletons. The code can be built and tested against Spine's own example skeletons before any
+  of our art exists.
+- **Recommendation:** buy one Spine Professional seat, commission a pilot of one body on the
+  four-legged skeleton with every trait layer and the battle animations, and wire it into the
+  stage behind the token fallback. Decide on the other seven bodies after seeing it.
+
+## What the DNA decides
+
+From `derivePetVisualTraits`, each value a small index:
+
+| Trait | Source | Values | How a rig shows it |
+|---|---|---|---|
+| Body | `speciesId % 8` (DNA pair 6 for v1 and Solana pets) | Bulwark, Shelled, Sleek, Sly, Brute, Mystic, Phoenix, Fanged | A body skin: the parts of that creature on its family's skeleton |
+| Element | DNA pair 0 % 6 | Fire, Water, Electric, Nature, Shadow, Cosmic | A palette: each coloured slot tinted at runtime with a light and a dark colour (two-colour tint) |
+| Pattern | cosmetic pair % 5 | Solid, Spotted, Striped, Patched, Dappled | Overlay parts on the torso and head (Solid draws none) |
+| Eyes | cosmetic pair / 5 % 4 | Round, Sharp, Sleepy, Blazing | Eye parts swapped in the eye slots |
+| Marking | cosmetic pair / 20 % 5 | None, Mask, Blaze, Cheeks, Crown | An overlay part on the head |
+| Rarity (aura) | stored rarity | Common to Legendary | Code: a rim light, glow and motes by tier on the stage; Legendary may add an ornament part |
+| Build | DNA pair 1 (0 to 99) | Slight, sturdy, heavyset | Bone scale on the torso and legs, roughly 0.9 to 1.15 |
+| Spark | DNA pair 4 (0 to 99) | Glow intensity | The eye glow slot's brightness, and the aura's strength |
+
+The painting's prompt (`services/image-generator/src/prompt.ts`) already describes each body
+and element in words, which is the art brief's starting point:
+
+- **Bulwark:** a stocky armour-plated beast with a broad shielded back.
+- **Shelled:** a turtle-like creature carrying a thick ridged shell.
+- **Sleek:** a slender fox-like creature built for speed, long tapered tail.
+- **Sly:** a lithe cat-like creature with a sly narrow face and tufted ears.
+- **Brute:** a muscular horned brute with heavy shoulders and clenched claws.
+- **Mystic:** an owl-like mystic creature with glowing arcane sigils in its plumage.
+- **Phoenix:** a winged phoenix-like bird with long trailing tail feathers.
+- **Fanged:** a wolf-like predator with bared fangs and a bristling ruff.
+- **Element palettes:** Fire molten orange and ember red; Water deep teal and aqua; Electric
+  yellow and violet; Nature verdant green and moss; Shadow indigo and charcoal; Cosmic starlit
+  violet and cyan.
+- **Style:** cute chibi collectible creature, clean stylised game art, crisp bold outlines.
+
+## Two skeleton families
+
+- **Four-legged:** Bulwark, Shelled, Sleek, Sly and Fanged, and Brute if it stays on four legs.
+  Bones: root, hips, torso, chest, neck, head, jaw, two ears, two eyes, brow, a three-bone tail,
+  and four legs of upper, lower and paw. Body skins add their own parts on extra bones where
+  needed: a back plate, a shell, horns, a ruff, ear tufts.
+- **Bird:** Mystic and Phoenix. Bones: root, body, chest, neck, head, beak, eyes, crest, two
+  three-segment wings, tail feathers, two legs.
+- **Open question: Brute.** "Clenched claws" reads as a creature that rears onto its hind legs.
+  On the four-legged skeleton it can rear in its attack; a third, two-legged skeleton would cost
+  a third set of animations.
+
+## Animations
+
+Made once per skeleton. The stage moves the whole pet along the strike line in code (the lunge,
+the knockback, the camera), so the clips only pose the body, and they must keep the stage's
+timing (`frontend/src/components/game/battle-stage/choreography.ts`): a strike's wind-up is
+110 ms, its blow lands 260 ms after it starts, the frame may hold up to 140 ms on a hard blow,
+and recovery takes 240 ms. A duel strikes every 700 ms and a team battle every 650 ms, so a
+strike's clips must finish within about 600 ms.
+
+| Clip | Use | Timing |
+|---|---|---|
+| idle | Standing and breathing, tail and ears swaying | Loop, about 1.6 to 2 s |
+| blink | On a second track, at random intervals from code | About 120 ms |
+| attack | A weapon blow (`StrikeShow.style` physical): crouch, then bite or swipe | Contact pose at 260 ms, settled by 600 ms |
+| cast | A spell (`style` magic): rear or raise the head, glow | Release pose at 260 ms, settled by 600 ms |
+| hurt | Struck: recoil and wince | About 300 ms |
+| ko | Knocked out: collapse, ending lying down | About 500 ms, holding its last frame |
+| victory | Won: hops and cheers | Loop |
+| walk, sleep, happy | Later, for the Shore (walking, a cooldown nap, a tap) | Loops |
+
+## Tooling and licence
+
+Checked on 2026-12-04 against Esoteric Software's own pages.
+
+- **Spine Professional, not Essential.** Essential "is unable to save or export projects
+  containing Spine Professional features, such as meshes or IK". Meshes let a part bend
+  (breathing, squash) and IK plants feet, so Professional is the working tier. Its listed price
+  is $379, shown against $449; Essential is $69 against $99.
+- **The revenue line.** Businesses above $500,000 a year in revenue, which the licence counts as
+  including investment income and venture capital, need Spine Enterprise: $2,499 plus $379 per
+  user, renewed yearly. This has to be answered before buying.
+- **Players need nothing.** The runtimes licence (updated 2026-11-14) allows integrating the
+  runtimes when we hold an editor licence and comply with its Section 2, and requires the
+  licence and copyright notice to travel with the runtime. It is not open source, so it stays in
+  `frontend` and never reaches the MIT packages. A licence that lapses still lets us keep
+  shipping what was already integrated. The licence lets anyone integrate the runtimes to
+  evaluate them, so the stage plumbing can be built before buying, but it must not ship until
+  the editor licence is held.
+- **Version lock.** Skeletons must be exported from Spine 4.3 to match the 4.3 runtime.
+- **Not chosen.** Rive renders into a canvas of its own with no Phaser runtime, so six pets
+  would mean six canvases or copying frames into textures. A paper doll drawn in code (vector
+  parts, tween-driven, no editor) needs no licence and could even render the NFT picture on the
+  server as SVG, but has no mesh bending and depends on someone designing every part in code;
+  it is the fallback if Spine is ruled out.
+
+## How it plugs into the stage
+
+- **Loading.** `SpinePlugin` is registered on the Phaser game in `stage.ts`, and each family's
+  skeleton (`.skel` binary) and atlas load with `this.load.spineBinary` and
+  `this.load.spineAtlas`, only for the families on stage. Budget: one atlas of up to 2048 by
+  2048 per family, compressed, about 600 kB or less (a budget, not yet measured).
+- **A pet's look.** For each pet, a skin is built at runtime from its body, eyes, marking and
+  pattern skins (`new Skin(...)`, `addSkin`, then `skeleton.setSkin` and
+  `setSlotsToSetupPose`), named uniquely per pet, because skins with the same name are shared
+  between instances. Coloured slots take the element's palette as a light and a dark colour
+  (`color` and `darkColor`); build scales the torso and leg bones; spark sets the eye glow.
+- **Facing.** Parts are drawn facing right; the rival is mirrored with a negative
+  `skeleton.scaleX`.
+- **Strikes.** The stage keeps moving the pet in code and plays clips over it: attack or cast for
+  the attacker, hurt for the victim, ko for a pet that is out, victory for a winner. This
+  replaces the token's squash and stretch, and keeps `StageMoods` and the hook unchanged.
+- **Fallback.** A pet whose family is not drawn yet, or whose rig fails to load, stays the
+  painted token it is today, so the pilot can ship with one body while the rest stay tokens.
+- **Spine 4.3's API.** Per-frame values moved into pose objects in 4.3 (a slot's colour is
+  `slot.pose.color`), and some calls were renamed: `setupPoseSlots`, not `setSlotsToSetupPose`;
+  `getTrack`, not `getCurrent`. Code must follow 4.3 rather than older examples. A forum report
+  of combined skins mapping textures wrongly in spine-webgl 4.2.4 did not show in the trial.
+
+## Keeping the trait derivation in one place
+
+The client needs the same traits the art service computes. `derivePetVisualTraits` is a few
+lines of pure integer maths, but the art service deliberately imports no monorepo package, so
+it cannot be shared directly. Port it to `@shared/core`, and hold the two copies together with
+a vector file both test against, the pattern the combat ports use: a list of
+`(dna, rarity, speciesId)` inputs and the traits each must give. A rig built from traits that
+disagree with the painting's would draw a different pet than the NFT shows.
+
+**A data gap to close first.** Body is `speciesId % 8`, falling back to DNA pair 6 only for
+pets that have no species. Pets in duels carry `speciesId`, and team battle fighters carry
+`skill`, which is the same index. The Ledger's stone summary does not: it gives each pet only
+`petId`, DNA, rarity and level (`shared/src/hooks/battle/useLedgerStones.ts`), so a replayed
+duel would fall back to the DNA and could draw a v2 pet with the wrong body. The summary needs
+the skill, or the replay must read it from the verified receipt.
+
+## The NFT side
+
+- **Unchanged in the first phases.** The chain, the DNA, the metadata route and the painted
+  `image` all stay as they are; rigs appear in the game only.
+- **Marketplaces later.** NFT metadata's `animation_url` may point to an HTML page, which
+  OpenSea and Magic Eden show in place of the picture. The art service could serve one per pet
+  that draws its rig from its DNA, the same way the game does, at a new versioned route.
+- **Never overwrite art.** Pet art is served as immutable for a year, so any new kind of art
+  gets a new address; replacing bytes at an existing one would leave every cache showing the
+  old picture.
+- **Open question: one look or two.** In battle a pet would be a rig, while the tray, the pet
+  sheet, the Lodge and marketplaces show its painting. Many games pair card art with an in-game
+  model, but if the two should match, the NFT picture would have to become a render of the rig,
+  which needs a server that can draw WebGL (the canvas runtime cannot draw meshes). Decide after
+  the pilot.
+
+## Phases
+
+| Phase | Scope | Who |
+|---|---|---|
+| 0. Decisions | Spine tier against the revenue line; an artist; Brute's skeleton; the art brief signed off | You |
+| 1. Trait parity | Port `derivePetVisualTraits` to `@shared/core` with shared vectors (done); add the skill to the Ledger stone summary (open) | Code |
+| 2. Stage plumbing | `SpinePlugin` in `stage.ts`, per-pet skins, palettes and bone scales, clips on strikes and moods, the token fallback; tested against one of Spine's example skeletons, kept out of the repository; not shipped until the licence is bought (trial done, see Status) | Code |
+| 3. Pilot rig | One body (Sleek, the fox) on the four-legged skeleton: every eye, marking and pattern part, palettes checked in all six elements, and the battle clips | Artist |
+| 4. The rest | The other four-legged bodies, then the bird skeleton and its two bodies | Artist |
+| 5. Beyond battles | Rigs on the Shore (walk, sleep, happy), portraits, the `animation_url` page | Decided after phase 4 |
+
+Each code phase is verified with `pnpm --filter frontend lint:check`, `test` and `build`, the
+trait vectors in both packages, and a look at a Ledger replay in a browser at 390 by 740,
+1366 by 657 and 1920 wide.
+
+## Open questions
+
+1. Does the company's revenue, counting investment, cross $500,000 a year? That decides
+   Professional ($379 a seat) or Enterprise ($2,499 plus $379 a seat, yearly).
+2. Who draws and animates: an artist on the team, a contractor, or a studio? The parts list and
+   clip table above are the brief.
+3. Should rigs match the paintings' chibi style closely, or is this the moment to settle one
+   house style that later replaces the paintings too?
+4. Brute on four legs, or a third skeleton?
+
+## Status
+
+- Investigation: done. Facts checked: the runtime's version, peer range and size; the skin,
+  two-colour tint and animation calls in its type definitions; Spine's tiers, prices and
+  licence terms on Esoteric's site; which battle data carries each pet's body.
+- Phase 1, trait parity: the derivation is ported to `@shared/core` as `petVisualTraits`, and
+  `contracts/test-vectors/pet-visual-traits.json` (222 cases, generated from the art service's
+  `derivePetVisualTraits`) holds both: the art service tests against it when the monorepo is
+  present, and `@shared/core` always does. Still open: the Ledger stone summary's missing skill.
+- Phase 2, the trial: done on the Spine trial, which can open and use Esoteric's exported
+  examples but cannot save or export. `stage.ts` takes a `RigKit` (a scene plugin, files to
+  load, and a `PetRig` per pet with `fit`, `play` and `tint`), and draws a pet the kit cannot
+  dress as its token. `rig-eval.ts` is the trial kit: Esoteric's "mix-and-match" character
+  stands in for every pet, its skin combined at runtime from the pet's traits (eyes pick the
+  eyes, marking the hair, pattern the clothes, element the legs and the clothing's tint, rarity
+  an accessory, build the width), facing its rival, idling, playing "aware" for a blow and
+  dancing when it wins, while the stage's own lunge, knockback, flatten and hop still move it.
+  Seen in a Ledger duel replay with `?rigs`: both pets dressed differently from their DNA, the
+  loser flattened and the winner dancing. It answers the plan's risks: the runtime works with
+  Phaser 4.2.1 in our transparent, device-pixel stage; combined skins draw correctly; slot tints
+  apply; mirroring works. Two findings for the art brief: none of the example's slots enable
+  two-colour tint, so ours must switch it on for every coloured slot, and a rig only multiplies
+  its tint, so a struck rig flushes red where a token brightens.
+- Not shipped: the trial loads only in a development build with `?rigs`, behind
+  `import.meta.env.DEV`, and its files live in the git-ignored `trial-rig/` beside it, not in
+  `public/`, which every build copies (the first attempt put them there, and a local build
+  copied them into its output). Checked: a production build contains no Spine code, no trial
+  module and no example files.

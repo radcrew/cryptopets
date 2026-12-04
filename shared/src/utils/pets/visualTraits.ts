@@ -1,0 +1,55 @@
+/**
+ * A pet's visual traits, from its DNA, rarity and species: the same eight indices the image
+ * service paints a pet's art from (`services/image-generator/src/traits.ts`,
+ * `derivePetVisualTraits`), so the game can build a pet's rig from exactly what its painting
+ * shows. That service imports nothing from the monorepo, so this is a port rather than a shared
+ * import; the two are held together by `contracts/test-vectors/pet-visual-traits.json`, which
+ * both test against. Change neither alone: a pet whose rig and painting disagree is two pets.
+ */
+
+export interface PetVisualTraits {
+    /** 0-5, the palette family: Fire, Water, Electric, Nature, Shadow, Cosmic. */
+    element: number;
+    /** 0-7, the body archetype, which is also the pet's skill archetype. */
+    body: number;
+    /** 0-4: Solid, Spotted, Striped, Patched, Dappled. */
+    pattern: number;
+    /** 0-3: Round, Sharp, Sleepy, Blazing. */
+    eyes: number;
+    /** 0-4: None, Mask, Blaze, Cheeks, Crown. */
+    marking: number;
+    /** 0-4, rarity: Common to Legendary. */
+    aura: number;
+    /** 0-99 body girth, from the HP gene. */
+    build: number;
+    /** 0-99 eye and aura intensity, from the INT gene. */
+    spark: number;
+}
+
+export interface PetVisualInput {
+    dna: bigint;
+    rarity: number;
+    /** v2 EVM pets only; v1 and Solana pets fall back to DNA pair 6. */
+    speciesId?: number;
+}
+
+/** The two-digit value at `pairIdx`, least significant first. */
+const digitPair = (dna: bigint, pairIdx: number): number => Number((dna / 100n ** BigInt(pairIdx)) % 100n);
+
+const mod = (value: number, m: number): number => ((Math.trunc(value) % m) + m) % m;
+
+const clampRarity = (rarity: number): number => Math.min(5, Math.max(1, Math.trunc(rarity) || 1));
+
+export const petVisualTraits = ({ dna, rarity, speciesId }: PetVisualInput): PetVisualTraits => {
+    const cosmetic = digitPair(dna, 7);
+    return {
+        element: digitPair(dna, 0) % 6,
+        body: mod(speciesId ?? digitPair(dna, 6), 8),
+        pattern: cosmetic % 5,
+        eyes: Math.floor(cosmetic / 5) % 4,
+        marking: Math.floor(cosmetic / 20) % 5,
+        aura: clampRarity(rarity) - 1,
+        build: digitPair(dna, 1),
+        spark: digitPair(dna, 4),
+    };
+};

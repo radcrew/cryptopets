@@ -19,6 +19,14 @@ export type StageMoods = {
 /** Whether this browser could draw the stage at all; the test browser cannot. */
 const canDraw = () => typeof globalThis.WebGLRenderingContext !== 'undefined';
 
+/** The development trial of rigged pets (`rig-eval.ts`, docs/plan-pet-rigs.md), asked for with
+ *  `?rigs` in the address. Behind `import.meta.env.DEV`, so a production build drops it and never
+ *  contains the Spine runtime, which may not ship until a Spine licence is bought. */
+const trialRigs = () =>
+    import.meta.env.DEV && new URLSearchParams(globalThis.location?.search ?? '').has('rigs')
+        ? import('./rig-eval').then((trial) => trial.createEvalRigKit()).catch(() => undefined)
+        : Promise.resolve(undefined);
+
 /** Whether the browser asks pages to save data, where it says. */
 const savingData = () =>
     Boolean((globalThis.navigator as (Navigator & { connection?: { saveData?: boolean } }) | undefined)?.connection?.saveData);
@@ -112,8 +120,8 @@ export function useBattleStage(
             }
             made?.place(spots);
         };
-        import('./stage')
-            .then(({ createBattleStage }) => createBattleStage(el, pets))
+        Promise.all([import('./stage'), trialRigs()])
+            .then(([{ createBattleStage }, kit]) => createBattleStage(el, pets, kit))
             .then((created) => {
                 if (cancelled) {
                     created?.destroy();

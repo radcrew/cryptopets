@@ -10,7 +10,7 @@ import ResultStamp from '@components/game/result-stamp';
 import StrikePop from '@components/game/strike-pop';
 import { strikeLabel } from '@components/game/strike-pop/label';
 import NeonButton from '@components/ui/neon-button';
-import { describeStrike, getPetAvatar, type TeamBattleResult } from '@shared/core';
+import { describeStrike, getPetAvatar, petVisualTraits, type TeamBattleResult } from '@shared/core';
 
 import BattleResultArt from '../battle/battle-result-art';
 import duel from '../battle/index.module.css';
@@ -146,6 +146,8 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                 art: petArtUrl(teamPetArt(f.petId, f.dna, '')),
                 emoji: getPetAvatar(BigInt(f.dna)),
                 team: f.side,
+                // A fighter's skill is its species' archetype (speciesId % 8), which is its body.
+                traits: petVisualTraits({ dna: BigInt(f.dna), rarity: f.rarity, speciesId: f.skill }),
             })) ?? null,
         [result],
     );

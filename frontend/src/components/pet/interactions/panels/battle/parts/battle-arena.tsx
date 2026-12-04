@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { getPetAvatar, type Pet, type StrikeLogEntry } from '@shared/core';
+import { getPetAvatar, petVisualTraits, type Pet, type StrikeLogEntry } from '@shared/core';
 
 import { choreograph, type Side } from '@components/game/battle-stage/choreography';
 import type { StagePet } from '@components/game/battle-stage/stage';
@@ -11,8 +11,9 @@ import styles from '../index.module.css';
 
 export type ArenaStrike = StrikeCue & { victim: 'fighter' | 'enemy'; entry: StrikeLogEntry };
 
-/** What the stage needs to draw a pet: who it is, for its painting, and its DNA, for its emoji. */
-type ArenaPet = Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna'>;
+/** What the stage needs to draw a pet: who it is, for its painting, and its DNA, rarity and
+ *  species, for its emoji and the traits a rig dresses itself from. */
+type ArenaPet = Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'rarity' | 'speciesId'>;
 
 /** A pet on the stage, keyed by the side it stands on, the way the arena names its two pets. */
 const stagePet = (side: Side, pet: ArenaPet): StagePet => ({
@@ -20,6 +21,7 @@ const stagePet = (side: Side, pet: ArenaPet): StagePet => ({
     art: petArtUrl(pet),
     emoji: getPetAvatar(pet.dna),
     team: side === 'fighter' ? 0 : 1,
+    traits: petVisualTraits({ dna: pet.dna, rarity: pet.rarity, speciesId: pet.speciesId }),
 });
 
 type BattleArenaProps = {

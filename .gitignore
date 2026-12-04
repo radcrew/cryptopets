@@ -197,3 +197,7 @@ test-ledger
 
 .deps/
 contracts/ethereum/remix-slither-report.json
+
+# Esoteric Software's example Spine skeleton, fetched locally to try the runtime (docs/plan-pet-rigs.md); not ours to commit.
+# It sits beside the trial module rather than in public/, so a production build never copies it.
+frontend/src/components/game/battle-stage/trial-rig/

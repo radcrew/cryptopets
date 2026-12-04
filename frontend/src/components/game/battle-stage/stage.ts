@@ -1,10 +1,12 @@
 // A battle's stage, drawn by Phaser on a transparent canvas over the page's arena or map: the
 // pets as round tokens that breathe while they wait, each strike from the combat log played on
 // them, with the camera, sparks, shockwaves, heals, Fury and Rebirth, and a pet knocked out of a
-// team battle lying down. Names, health and damage numbers stay in the page. This module is only
+// team battle lying down. A pet can also be a rigged body from a `RigKit` instead of a token
+// (docs/plan-pet-rigs.md). Names, health and damage numbers stay in the page. This module is only
 // ever imported dynamically (`useBattleStage`), so Phaser sits in a chunk of its own that only
 // a battle loads.
 import Phaser from 'phaser';
+import type { PetVisualTraits } from '@shared/core';
 
 import {
     FURY_COLORS,
@@ -27,6 +29,8 @@ export type StagePet = {
     /** The side it fights for: 0 is ringed in the sea's cyan (your pet in a duel, the attackers in
      *  a team battle), 1 in the rival's pink, as the page colours their names. */
     team: 0 | 1;
+    /** What its DNA says it looks like, for a rig to dress itself from; a token does without. */
+    traits?: PetVisualTraits;
 };
 
 /** Where a pet stands: the middle and size of its placeholder in the page, in CSS pixels from
@@ -43,6 +47,28 @@ export interface BattleStage {
     /** A pet that has won hops for joy, `delayMs` from now, until it is told to stop. */
     setCheer(key: string, cheering: boolean, delayMs?: number): void;
     destroy(): void;
+}
+
+/** What a rigged body is asked to play. */
+export type RigClip = 'idle' | 'attack' | 'cast' | 'hurt' | 'ko' | 'victory';
+
+/** A pet's rigged body, standing in for its token in the pet's group, at its feet. The stage
+ *  still moves, squashes and tips the group; the rig poses the body inside it. */
+export interface PetRig {
+    view: Phaser.GameObjects.GameObject;
+    /** Sizes the rig for a token `size` stage pixels across, facing the other team. */
+    fit(size: number, team: 0 | 1): void;
+    play(clip: RigClip): void;
+    /** Tints the whole rig, or clears the tint with null. */
+    tint(colour: number | null): void;
+}
+
+/** Makes rigged bodies: the scene plugin they need, the files to load, and a rig per pet, or
+ *  null for a pet it cannot dress, which then stays a token. */
+export interface RigKit {
+    plugin: Phaser.Types.Core.PluginObjectItem;
+    preload(scene: Phaser.Scene): void;
+    make(scene: Phaser.Scene, pet: StagePet): PetRig | null;
 }
 
 /** The token's disc and the margin left around it for its glow, in texture pixels. */
@@ -226,6 +252,8 @@ type Actor = {
     down: boolean;
     /** Has won the fight, and hops for joy. */
     cheering: boolean;
+    /** Its rigged body, when it has one; its token is then hidden. */
+    rig: PetRig | null;
     /** Stands at the pet's feet. A strike moves, squashes and tilts this. */
     root: Phaser.GameObjects.Container;
     /** The token, which breathes and bobs while idle and flashes white when struck. */
@@ -239,7 +267,7 @@ type Actor = {
 
 type Burst = Phaser.Types.GameObjects.Particles.ParticleEmitterConfig;
 
-type Token = { key: string; team: 0 | 1; canvas: HTMLCanvasElement };
+type Token = { key: string; team: 0 | 1; canvas: HTMLCanvasElement; pet: StagePet };
 
 /**
  * The scene. Its world is in device pixels (`k` per CSS pixel, so the art stays sharp on a
@@ -248,6 +276,7 @@ type Token = { key: string; team: 0 | 1; canvas: HTMLCanvasElement };
 class StageScene extends Phaser.Scene {
     private readonly k: number;
     private readonly tokens: readonly Token[];
+    private readonly kit: RigKit | undefined;
     private readonly actors = new Map<string, Actor>();
     /** Every pet, faded in together once they first have a place. Placing and striking stop
      *  the pets' own tweens, so the fade lives here, out of their way. */
@@ -255,10 +284,15 @@ class StageScene extends Phaser.Scene {
     private shown = false;
     onReady: () => void = () => undefined;
 
-    constructor(k: number, tokens: readonly Token[]) {
+    constructor(k: number, tokens: readonly Token[], kit?: RigKit) {
         super({ key: 'battle' });
         this.k = k;
         this.tokens = tokens;
+        this.kit = kit;
+    }
+
+    preload() {
+        this.kit?.preload(this);
     }
 
     create() {
@@ -266,12 +300,18 @@ class StageScene extends Phaser.Scene {
         this.textures.addCanvas('cp-shard', drawShard());
         this.textures.addCanvas('cp-ring', drawRing());
         this.textures.addCanvas('cp-shadow', drawShadow());
-        this.tokens.forEach(({ key, team, canvas }, index) => {
+        this.tokens.forEach(({ key, team, canvas, pet }, index) => {
             this.textures.addCanvas(`cp-token-${index}`, canvas);
             const shadow = this.add.image(0, 0, 'cp-shadow');
             const body = this.add.image(0, 0, `cp-token-${index}`).setOrigin(0.5, FEET);
             const root = this.add.container(0, 0, [shadow, body]);
+            const rig = this.kit?.make(this, pet) ?? null;
+            if (rig) {
+                root.add(rig.view);
+                body.setVisible(false);
+            }
             this.actors.set(key, {
+                rig,
                 team,
                 index,
                 down: false,
@@ -321,6 +361,11 @@ class StageScene extends Phaser.Scene {
             .setY(0)
             .setDisplaySize(actor.size * 0.85, actor.size * 0.22)
             .setAlpha(actor.down ? 0.4 : 1);
+        if (actor.rig) {
+            actor.rig.fit(actor.size, actor.team);
+            actor.rig.tint(actor.down ? DOWN_TINT : null);
+            actor.rig.play(actor.down ? 'ko' : actor.cheering ? 'victory' : 'idle');
+        }
         if (!actor.down) this.idle(actor);
         if (actor.cheering && !actor.down) this.hop(actor);
     }
@@ -339,6 +384,8 @@ class StageScene extends Phaser.Scene {
             this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
             actor.body.setY(0).setScale(actor.size / DISC);
             const home = { x: actor.home.x, y: actor.home.y, scaleX: 1, scaleY: 1 };
+            actor.rig?.tint(down ? DOWN_TINT : null);
+            actor.rig?.play(down ? 'ko' : 'idle');
             if (down) {
                 actor.body.setTint(DOWN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
                 // A flop flat onto the ground that bounces on landing, and a puff where it lands.
@@ -420,8 +467,10 @@ class StageScene extends Phaser.Scene {
         const late = actor.team === 1;
         const offset = (actor.index * 330) % 1800;
         const bob = { duration: late ? 2000 : 1800, delay: offset, yoyo: true, repeat: -1, ease: 'Sine.InOut' };
-        this.tweens.add({ targets: body, y: -size * 0.07, ...bob });
         this.tweens.add({ targets: shadow, scaleX: shadow.scaleX * 0.82, alpha: 0.55, ...bob });
+        // A rig breathes in its own idle clip; only a token needs the bob and the breath.
+        if (actor.rig) return;
+        this.tweens.add({ targets: body, y: -size * 0.07, ...bob });
         this.tweens.add({
             targets: body,
             scaleX: scale * 0.98,
@@ -457,6 +506,7 @@ class StageScene extends Phaser.Scene {
         // A third of the way to the victim, so the two meet without overlapping.
         const reach = Math.min(90 * k, Math.max(16 * k, dist * 0.35));
         const lean = ux < 0 ? 1 : -1;
+        a.rig?.play(show.style === 'magic' ? 'cast' : 'attack');
 
         // The wind-up: a crouch, leaning back...
         this.tweens.add({
@@ -527,10 +577,17 @@ class StageScene extends Phaser.Scene {
             ease: 'Elastic.Out',
             easeParams: [1.1, 0.5],
         });
-        if (show.landed) {
+        if (show.landed && v.rig) {
+            // A rig only multiplies its tint, so it flushes red where a token brightens.
+            v.rig.tint(0xffa0a0);
+            v.rig.play('hurt');
+            this.time.delayedCall(hold, () => v.rig?.tint(v.down ? DOWN_TINT : null));
+        } else if (show.landed) {
             // Brightened rather than filled white, so the struck pet stays recognisable.
             v.body.setTint(0x8a8a8a).setTintMode(Phaser.TintModes.ADD);
             this.time.delayedCall(hold, () => v.body.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
+        }
+        if (show.landed) {
             this.dust(v.home.x, v.home.y, ux);
             this.camera(show, this.centre(v, push / 2, ux, uy));
         }
@@ -705,19 +762,25 @@ class StageScene extends Phaser.Scene {
 }
 
 /**
- * Starts a battle's stage inside `host`, sized to it, with `pets` on it. Resolves to null where
- * it cannot start (no WebGL), and the page then plays the fight with its own pictures.
+ * Starts a battle's stage inside `host`, sized to it, with `pets` on it, rigged by `kit` where it
+ * can dress them. Resolves to null where it cannot start (no WebGL), and the page then plays the
+ * fight with its own pictures.
  */
-export async function createBattleStage(host: HTMLElement, pets: readonly StagePet[]): Promise<BattleStage | null> {
+export async function createBattleStage(
+    host: HTMLElement,
+    pets: readonly StagePet[],
+    kit?: RigKit,
+): Promise<BattleStage | null> {
     const k = Math.min(globalThis.devicePixelRatio || 1, 2);
     const tokens = await Promise.all(
         pets.map(async (pet) => ({
             key: pet.key,
             team: pet.team,
             canvas: drawToken(await loadPainting(pet.art), pet.emoji, RIM[pet.team]),
+            pet,
         })),
     );
-    const scene = new StageScene(k, tokens);
+    const scene = new StageScene(k, tokens, kit);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const started = new Promise<boolean>((resolve) => {
         scene.onReady = () => resolve(true);
@@ -735,6 +798,7 @@ export async function createBattleStage(host: HTMLElement, pets: readonly StageP
             autoFocus: false,
             input: false,
             audio: { noAudio: true },
+            ...(kit ? { plugins: { scene: [kit.plugin] } } : {}),
             scale: { mode: Phaser.Scale.NONE, ...size(), zoom: 1 / k },
             scene,
         });

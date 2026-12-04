@@ -269,6 +269,9 @@ importers:
       '@dynamic-labs/wagmi-connector':
         specifier: ^4.37.1
         version: 4.40.1(3bsi6bxu5xujrwmtglzmbkdyoe)
+      '@esotericsoftware/spine-phaser-v4':
+        specifier: ^4.3.13
+        version: 4.3.13(phaser@4.2.1)
       '@shared/core':
         specifier: workspace:*
         version: link:../shared
@@ -2014,6 +2017,20 @@ packages:
   '@eslint/plugin-kit@0.4.0':
     resolution: {integrity: sha512-sB5uyeq+dwCWyPi31B2gQlVlo+j5brPlWx4yZBrEaRo/nhdDE8Xke1gsGgtiBdaBTxuTkceLVuVt/pclrasb0A==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@esotericsoftware/spine-canvas@4.3.13':
+    resolution: {integrity: sha512-L4iIkYUAYJxnzBfNqZTs5Be2HifgvaN2f/KM3aopIG0tbQYQQdAcgbjf5HsvwKgM65studN+/9gGIX3QoRLDIA==}
+
+  '@esotericsoftware/spine-core@4.3.13':
+    resolution: {integrity: sha512-iGs/40qOWSQYicABebDzFSwFOS1Nsm0dCCS8sGqbpVuThRKdLYeI1cVJpmATSpEmtcetEABTmh97NoBnt7XLDw==}
+
+  '@esotericsoftware/spine-phaser-v4@4.3.13':
+    resolution: {integrity: sha512-t5hODd0yEv1XFmrs5z/4gnG9XN/Q3T4rHClRtStQn69Z1K6+Cn/1Fx74L9EelIjivLvC3vFD5O9wINLPhHxFpA==}
+    peerDependencies:
+      phaser: ^4.2.1
+
+  '@esotericsoftware/spine-webgl@4.3.13':
+    resolution: {integrity: sha512-VdMtDU03HcoUfLlt0FXBzSvh53nLS7Hej0ibJ3kCuDf5hftAsDAiwZhhS6Ze+5nDCGrkNzPmssZcT+96FoOjIQ==}
 
   '@ethereumjs/common@10.0.0':
     resolution: {integrity: sha512-qb0M1DGdXzMAf3O6Zg5Wr5UDjoxBmplLPbQyC6DQ0LfgVDBRdqn0Pk+/hHm4q0McE22Of0MxbV4hhiDTkSgKag==}
@@ -14086,6 +14103,23 @@ snapshots:
     dependencies:
       '@eslint/core': 0.16.0
       levn: 0.4.1
+
+  '@esotericsoftware/spine-canvas@4.3.13':
+    dependencies:
+      '@esotericsoftware/spine-core': 4.3.13
+
+  '@esotericsoftware/spine-core@4.3.13': {}
+
+  '@esotericsoftware/spine-phaser-v4@4.3.13(phaser@4.2.1)':
+    dependencies:
+      '@esotericsoftware/spine-canvas': 4.3.13
+      '@esotericsoftware/spine-core': 4.3.13
+      '@esotericsoftware/spine-webgl': 4.3.13
+      phaser: 4.2.1
+
+  '@esotericsoftware/spine-webgl@4.3.13':
+    dependencies:
+      '@esotericsoftware/spine-core': 4.3.13
 
   '@ethereumjs/common@10.0.0':
     dependencies:
