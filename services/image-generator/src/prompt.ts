@@ -97,6 +97,60 @@ const NEGATIVE_PROMPT = [
     'busy background, cluttered scene',
 ].join(', ');
 
+/**
+ * The battle sprite (docs/plan-pet-rigs.md): the same pet, drawn to be cut out and stood in a
+ * scene. The image model cannot paint transparency, so the sprite asks for a flat white ground
+ * and nothing around the pet, which a flood from the picture's edges removes cleanly, where a
+ * painting's dark vignette, glow and embers cannot be told from the pet. So an element gives the
+ * sprite its colours only, and rarity no aura: the game draws those effects live instead.
+ */
+const ELEMENT_SPRITE_PROMPTS = [
+    'molten orange and ember red colours',
+    'deep teal and aqua colours',
+    'electric yellow and violet colours',
+    'verdant green and moss colours',
+    'indigo and charcoal colours',
+    'starlit violet and cyan colours',
+] as const;
+
+/** The sprite's creatures, indexed like BODY_NAMES: the same eight archetypes as the paintings,
+ *  told as babies. A sprite is a pet to be fond of, so nothing here snarls, flexes or looms. */
+const BODY_SPRITE_PROMPTS = [
+    'a chubby baby armoured beast with a rounded shield-plated back and stubby legs',
+    'a baby turtle creature with a big round ridged shell and tiny feet',
+    'a baby fox creature with a huge fluffy tapered tail and big ears',
+    'a kitten creature with tufted ears, a round face and a curled tail',
+    'a chubby baby horned beast with tiny horns, round tummy and little paws',
+    'a round baby owl creature with fluffy plumage and small glowing sigils',
+    'a baby phoenix chick with small fluffy wings and long tail feathers',
+    'a fluffy wolf puppy with a big neck ruff and a tiny fang peeking out',
+] as const;
+
+/** Eyes for a sprite, indexed like EYE_NAMES: still four different looks, all of them friendly. */
+const EYE_SPRITE_PROMPTS = [
+    'huge round sparkling eyes',
+    'big bright almond-shaped eyes with a playful look',
+    'big sleepy half-closed eyes',
+    'huge shining eyes with a warm glow',
+] as const;
+
+const SPRITE_STYLE = [
+    'adorable kawaii chibi baby creature, mascot character, collectible pet',
+    'oversized head, small round body, short limbs, happy friendly expression, gentle smile',
+    'full body, standing, three-quarter view, single subject',
+    'clean stylised game art, crisp bold dark outlines, soft even lighting',
+    'isolated on a plain flat pure white background, game sprite, character art',
+    'high detail, 1:1 square composition',
+].join(', ');
+
+const SPRITE_NEGATIVE_PROMPT = [
+    NEGATIVE_PROMPT,
+    'sticker, white border, white outline, die-cut border, frame',
+    'scary, angry, snarling, growling, menacing, aggressive, muscular, abs, realistic anatomy, adult proportions, sharp teeth',
+    'background scenery, ground, floor, cast shadow, drop shadow, reflection',
+    'fire, flames, water splash, smoke, sparks, particles, glow, aura, halo, vignette, gradient background, dark background',
+].join(', ');
+
 /** SDXL takes a uint32-ish seed; DNA is 16 digits, so fold it down. */
 const SEED_MODULUS = 2_147_483_647n;
 
@@ -135,6 +189,25 @@ export const buildPetPrompt = (traits: PetVisualTraits, dna: bigint): PetPromptS
     negativePrompt: NEGATIVE_PROMPT,
     seed: seedFromDna(dna),
 });
+
+/** The prompt for a pet's battle sprite: its painting's creature, eyes, pattern, marking and
+ *  colours, with the same seed, on a flat white ground with nothing around it. */
+export const buildPetSpritePrompt = (traits: PetVisualTraits, dna: bigint): PetPromptSpec => {
+    const girth = traits.build < 33 ? 'slight wiry frame' : traits.build < 67 ? 'sturdy frame' : 'heavyset frame';
+    return {
+        prompt: [
+            buildDescriptor(traits.body, BODY_SPRITE_PROMPTS),
+            `a ${girth}`,
+            buildDescriptor(traits.pattern, PATTERN_PROMPTS),
+            buildDescriptor(traits.eyes, EYE_SPRITE_PROMPTS),
+            buildDescriptor(traits.marking, MARKING_PROMPTS),
+            `${ELEMENT_NAMES[traits.element]!.toLowerCase()} elemental creature, ${buildDescriptor(traits.element, ELEMENT_SPRITE_PROMPTS)}`,
+            SPRITE_STYLE,
+        ].join(', '),
+        negativePrompt: SPRITE_NEGATIVE_PROMPT,
+        seed: seedFromDna(dna),
+    };
+};
 
 /** Short human-facing summary of a pet's look, for metadata `description` and
  *  for logs where the full prompt is too long to be useful. */

@@ -21,8 +21,9 @@ const canDraw = () => typeof globalThis.WebGLRenderingContext !== 'undefined';
 
 /**
  * Rigged pets (docs/plan-pet-rigs.md), asked for in the address while they are tried out:
- * `?rigs` draws the bodies drawn so far in code (`rigs/`), `?rigs=all` draws every pet as one of
- * them, and `?rigs=spine` tries Esoteric's example Spine character (`rig-eval.ts`). The Spine
+ * `?rigs` brings each pet's own painting to life (`rigs/painted.ts`), `?rigs=fox` draws every pet
+ * as the fox drawn in code (`rigs/kit.ts`), and `?rigs=spine` tries Esoteric's example Spine
+ * character (`rig-eval.ts`). The Spine
  * trial is behind `import.meta.env.DEV` as well, so a production build drops it and never contains
  * the Spine runtime, which may not ship until a Spine licence is bought.
  */
@@ -34,7 +35,10 @@ const rigKit = (): Promise<RigKit | undefined> => {
             ? import('./rig-eval').then((trial) => trial.createEvalRigKit()).catch(() => undefined)
             : Promise.resolve(undefined);
     }
-    return import('./rigs/kit').then((rigs) => rigs.createCodeRigKit({ everyPet: wanted === 'all' })).catch(() => undefined);
+    if (wanted === 'fox' || wanted === 'all') {
+        return import('./rigs/kit').then((rigs) => rigs.createCodeRigKit({ everyPet: true })).catch(() => undefined);
+    }
+    return import('./rigs/painted').then((rigs) => rigs.createPaintedRigKit()).catch(() => undefined);
 };
 
 /** Whether the browser asks pages to save data, where it says. */
