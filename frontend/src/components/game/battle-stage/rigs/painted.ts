@@ -273,7 +273,7 @@ const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetR
             const up = 1 - i / SEGMENTS;
             const bend = up * up;
             points[i]!.x =
-                (Math.sin(time * speed + up * 1.6) * sway * bend + lean * bend * 0.22) * h +
+                (Math.sin(time * speed + up * 1.6) * sway * bend + -lean * bend * 0.22) * h +
                 Math.sin(time * 70 + i) * shake * up * 3;
         }
         rope.setDirty();
@@ -300,10 +300,11 @@ const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetR
         view,
         fit(size, team) {
             // A little taller than the token it stands in for.
-            // Pets are painted facing right (art version 2); the rival is mirrored to face yours.
-            // The mirror turns its leans round with it, so "toward the rival" stays positive.
+            // Pets are painted facing left (art version 4), which suits the rival on the right; your
+            // own pet, on the left, is mirrored to face it. A lean "toward the rival" is to the left
+            // in the picture, and the mirror turns it round with the pet.
             const scale = (size * 1.35) / (h - PAD * 2);
-            view.setScale(team === 0 ? scale : -scale, scale);
+            view.setScale(team === 0 ? -scale : scale, scale);
         },
         play(clip) {
             mood = clip;

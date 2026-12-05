@@ -89,7 +89,8 @@ export const cutOutPet = (png: Buffer): Buffer => {
     }
     const spread = (from: number, to: number) => {
         if (gone[to]) return;
-        const shadow = lum(to) > 120 && grey(to) < 16 && step(from, to) <= 10;
+        // The shadow laid under the feet: pale, and nearly colourless or lightly tinted by the pet.
+        const shadow = lum(to) > 150 && grey(to) < 40 && step(from, to) <= 12;
         if (!shadow && (far(to) > 80 || step(from, to) > 14)) return;
         gone[to] = 1;
         queue[tail++] = to;
@@ -103,23 +104,32 @@ export const cutOutPet = (png: Buffer): Buffer => {
         for (const j of neighbours(i)) if (j >= 0) spread(i, j);
     }
 
-    // Ground the flood could not reach.
+    // Ground the flood could not reach. Between a pet's legs the ground is often shaded, so a
+    // pale, colourless patch counts as ground too, but only a large one: an eye's white or a
+    // tooth is pale and colourless as well.
+    const pale = (i: number) => lum(i) > 165 && grey(i) < 26;
+    const groundLike = (i: number) => far(i) <= 30 || pale(i);
     const seen = new Uint8Array(n);
     const smallest = Math.max(12, Math.round(n * SMALLEST_GAP));
+    const smallestPale = Math.round(n * 0.0016);
     for (let start = 0; start < n; start++) {
-        if (gone[start] || seen[start] || far(start) > 30) continue;
+        if (gone[start] || seen[start] || !groundLike(start)) continue;
         head = 0;
         tail = 0;
         queue[tail++] = start;
         seen[start] = 1;
         while (head < tail) {
             for (const j of neighbours(queue[head++]!)) {
-                if (j < 0 || gone[j] || seen[j] || far(j) > 30) continue;
+                if (j < 0 || gone[j] || seen[j] || !groundLike(j)) continue;
                 seen[j] = 1;
                 queue[tail++] = j;
             }
         }
-        if (tail >= smallest) for (let k = 0; k < tail; k++) gone[queue[k]!] = 1;
+        // A patch of the ground's exact colour goes at any size above a speck; one that is only
+        // pale has to be large.
+        let exact = 0;
+        for (let k = 0; k < tail; k++) if (far(queue[k]!) <= 30) exact++;
+        if (exact >= smallest || tail >= smallestPale) for (let k = 0; k < tail; k++) gone[queue[k]!] = 1;
     }
 
     // Only the largest piece of what is left is the pet.
