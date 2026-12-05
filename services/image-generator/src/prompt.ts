@@ -18,7 +18,7 @@
  * and be rigged. It is painted on a flat white ground with nothing around it, which cutout.ts
  * removes, so what version 1 painted around the pet (embers, mist, an aura) is told as light
  * and marks on the pet itself, since anything loose around it would be cut away or be mistaken
- * for it. It faces right, so a battle can mirror the rival to face it. And each of the eight
+ * for it. It faces left, so a battle can mirror one pet to face the other. And each of the eight
  * body archetypes is one of fifteen animals, picked by DNA (traits.ts). Versions 2 and 3 tried
  * the same cut-out with baby and then merely young animals, and both lost the collection's look.
  */
@@ -235,8 +235,10 @@ const AURA_PROMPTS = [
  *  round the pet that the cut-out cannot tell from fur. */
 const STYLE = [
     'cute chibi collectible creature character',
-    // Facing right, so a battle can stand two pets face to face by mirroring the rival's.
-    'full body, standing, side view facing right, body and head turned to the right, looking to the right, single subject',
+    // Facing left, so a battle can stand two pets face to face by mirroring one of them. Left
+    // and not right because it is the way the model draws a profile unasked: told "facing
+    // right", seven of eight test pets faced left anyway.
+    'full body, standing, side view facing left, body and head turned to the left, looking to the left, single subject',
     'clean stylised game art, crisp bold outlines, dramatic neon rim lighting, rich saturated colours',
     'isolated on a plain flat pure white background, game sprite, character art',
     'high detail, 1:1 square composition',
@@ -251,7 +253,7 @@ const NEGATIVE_PROMPT = [
     'blurry, low quality, jpeg artifacts, noisy',
     'photorealistic, photograph, 3d render',
     'sticker, white border, white outline, die-cut border, frame',
-    'facing left, looking left, front view, facing the viewer, back view',
+    'facing right, looking right, front view, facing the viewer, back view',
     'background scenery, ground, floor, cast shadow, drop shadow, reflection, vignette, gradient background, dark background',
     'floating particles, detached sparks, loose embers, smoke cloud, halo behind the creature',
     'baby, infant, toddler, plush toy, nursery',

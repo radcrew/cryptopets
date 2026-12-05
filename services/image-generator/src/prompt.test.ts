@@ -23,7 +23,7 @@ describe('buildPetPrompt', () => {
         expect(prompt).toContain('softly glowing markings'); // aura 2, Rare
         expect(prompt).toContain('cute chibi collectible creature character'); // version 1's style
         expect(prompt).toContain('plain flat pure white background'); // the ground cutout.ts removes
-        expect(prompt).toContain('side view facing right'); // so a battle can mirror the rival
+        expect(prompt).toContain('side view facing left'); // so a battle can mirror one pet to face the other
     });
 
     it('forbids in the negative prompt what the style promises', () => {
