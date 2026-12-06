@@ -31,18 +31,24 @@
  *   shared gate (generationGate.ts).
  */
 
+import { PNG } from 'pngjs';
+
 import type { WorkersAiConfig } from './config.js';
-import { cutOutPet, CutoutError, PictureDecodeError, type Facing } from './cutout.js';
+import { cutOutPet, CutoutError, decodePicture, PictureDecodeError, type Facing } from './cutout.js';
+import { cleanUnderneath } from './floor.js';
 import { gateFor, type GenerationGate } from './generationGate.js';
 import { buildPetPrompt, PROMPT_RUNGS, summarisePet, type PetPromptSpec } from './prompt.js';
 import type { Limiter } from './retry.js';
 import type { ArtManifest, ImageStore, StoredObject } from './store.js';
 import {
     ART_VERSION,
+    CARRIED_FROM_VERSION,
     encodeManifest,
     petFailedKey,
     petImageKey,
+    petImageKeyAt,
     petManifestKey,
+    petManifestKeyAt,
     petUncutImageKey,
     petUncutManifestKey,
     sniffImageType,
@@ -168,6 +174,9 @@ const resolvePetImage = async (deps: PipelineDeps, input: PetArtInput, key: stri
     const art = await readArt(deps, key);
     if (art) return describe(deps, key, art, true, input);
 
+    const carried = await carryForward(deps, input, key);
+    if (carried) return carried;
+
     const failed = await readJson<FailedRecord>(deps.store, petFailedKey(input));
     if (failed) {
         const left = Date.parse(failed.failedAt) + (deps.refusedRetryMs ?? REFUSED_RETRY_MS) - nowMs(deps);
@@ -187,6 +196,56 @@ const resolvePetImage = async (deps: PipelineDeps, input: PetArtInput, key: stri
         throw error;
     }
     return generateAndStore(deps, key, input);
+};
+
+/**
+ * A pet painted at `CARRIED_FROM_VERSION` and not yet at this version: its stored picture, cleaned
+ * by this version's cut-out steps (floor.ts), stored as this version's, with nothing painted, so a
+ * version that only changes what is done with a painting costs no generation for pets already
+ * painted. Null when there is nothing to carry: no earlier version named, no picture there, or
+ * bytes there that are not a picture.
+ */
+const carryForward = async (deps: PipelineDeps, input: PetArtInput, key: string): Promise<PetImageResult | null> => {
+    if (CARRIED_FROM_VERSION === null) return null;
+    const earlier = await deps.store.get(petImageKeyAt(input, CARRIED_FROM_VERSION));
+    if (!earlier) return null;
+    let picture: ReturnType<typeof decodePicture>;
+    try {
+        picture = decodePicture(earlier.bytes);
+    } catch {
+        return null;
+    }
+    const underneath = cleanUnderneath(picture.data, picture.width, picture.height);
+    const png = new PNG({ width: picture.width, height: picture.height });
+    png.data = Buffer.from(picture.data.buffer, picture.data.byteOffset, picture.data.byteLength);
+    const object: StoredObject = { bytes: PNG.sync.write(png, { colorType: 6 }), contentType: 'image/png' };
+    const stored = (await deps.store.put(key, object)) ?? object;
+    if (stored !== object) return describe(deps, key, stored, true, input);
+
+    const before = await readJson<ArtManifest>(deps.store, petManifestKeyAt(input, CARRIED_FROM_VERSION));
+    const traits = derivePetVisualTraits(input);
+    const manifest: ArtManifest = {
+        // What painted it is the earlier manifest's to say; with none, only the pet is known.
+        ...(before ?? {
+            dna: input.dna.toString(),
+            rarity: input.rarity,
+            speciesId: input.speciesId ?? null,
+            traits: { ...traits },
+            model: 'unknown',
+            prompt: '',
+            negativePrompt: '',
+            seed: 0,
+            generatedAt: new Date(nowMs(deps)).toISOString(),
+        }),
+        artVersion: ART_VERSION,
+        bytes: object.bytes.length,
+        cutOut: true,
+        floor: underneath.floor,
+        ground: underneath.ground,
+        carriedFrom: CARRIED_FROM_VERSION,
+    };
+    await deps.store.put(petManifestKey(input), encodeManifest(manifest));
+    return describe(deps, key, object, false, input);
 };
 
 interface Painting {
@@ -308,7 +367,7 @@ const storeArt = async (
     input: PetArtInput,
     traits: PetVisualTraits,
     painting: Painting,
-    cut: { facing: Facing; mirrored: boolean },
+    cut: { facing: Facing; mirrored: boolean; floor: number; ground: number },
 ): Promise<PetImageResult> => {
     const object: StoredObject = { bytes: painting.bytes, contentType: 'image/png' };
     // Image first: a manifest with no image would be a cache miss forever, while
@@ -325,6 +384,8 @@ const storeArt = async (
             cutOut: true,
             facing: cut.facing,
             mirrored: cut.mirrored,
+            floor: cut.floor,
+            ground: cut.ground,
         })),
     );
     return describe(deps, key, object, false, input);

@@ -330,4 +330,12 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   they have it, so a token id that names a different pet after a local chain restart gets a new
   address. A test in each package holds the two version numbers together, and one in the
   service fails when the prompt, the generation parameters or the cut-out change without a bump.
-  The details are in `services/image-generator/README.md`. Not yet seen generated.
+  The details are in `services/image-generator/README.md`. Seen generated since: every one of
+  the first 16 pets faced left.
+- Art version 6: the model paints most pets standing on a flat oval of floor tinted like the pet,
+  joined to the feet, so the cut-out kept it and it read as a plate under the pet in battle and
+  on cards. Version 6 takes it away (`floor.ts`), along with white ground left shut in between
+  the legs, and changes nothing about what is painted, so pets already painted at version 5 are
+  carried forward, cleaned again, without painting them (`CARRIED_FROM_VERSION`). On the 16
+  version 5 pictures it took 12 of the 13 floors and the moose's white patch, and nothing of any
+  pet; the walrus's faint dark floor stays. Clients ask under `?v=6`.

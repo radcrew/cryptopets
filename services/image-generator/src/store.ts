@@ -50,8 +50,21 @@ import { clampRarity } from './traits.js';
  * `PET_ART_VERSION` in `@shared/core`; a test there reads this constant and fails if the two
  * disagree, and artVersionGuard.test.ts fails when what decides a pet's look changes without a
  * bump.
+ *
+ * 6: the same paintings with what the model paints under a pet taken away: the oval of floor its
+ * feet stand on, and white ground shut in between its legs (floor.ts). The prompt is unchanged, so
+ * a pet already painted at version 5 is carried forward, cleaned again, rather than painted anew
+ * (`CARRIED_FROM_VERSION`). Clients ask for it under `?v=6`.
  */
-export const ART_VERSION = 5;
+export const ART_VERSION = 6;
+
+/**
+ * The earlier version whose stored pictures this one reuses: a pet with a picture there but none
+ * here has that picture cleaned by this version's cut-out steps and stored here, with nothing
+ * painted (pipeline.ts). Only for a version that changes nothing about what is painted, only what
+ * is done with it afterwards; null when a version paints pets differently.
+ */
+export const CARRIED_FROM_VERSION: number | null = 5;
 
 export interface StoredObject {
     bytes: Buffer;
@@ -86,19 +99,27 @@ export interface ImageStore {
     publicUrl?(key: string): string | undefined;
 }
 
-/** Stable digest of the inputs that fully determine a pet's appearance. */
-export const petArtDigest = ({ dna, rarity, speciesId }: PetArtInput): string =>
+/** Stable digest of the inputs that fully determine a pet's appearance, at an art version. */
+export const petArtDigestAt = ({ dna, rarity, speciesId }: PetArtInput, version: number): string =>
     createHash('sha256')
-        .update(`v${ART_VERSION}|${dna.toString()}|${clampRarity(rarity)}|${speciesId ?? 'dna'}`)
+        .update(`v${version}|${dna.toString()}|${clampRarity(rarity)}|${speciesId ?? 'dna'}`)
         .digest('hex')
         .slice(0, 32);
 
-export const petImageKey = (input: PetArtInput): string => `art/v${ART_VERSION}/${petArtDigest(input)}.png`;
+export const petArtDigest = (input: PetArtInput): string => petArtDigestAt(input, ART_VERSION);
+
+/** A pet's picture at an art version; `petImageKey` is the current one's. */
+export const petImageKeyAt = (input: PetArtInput, version: number): string =>
+    `art/v${version}/${petArtDigestAt(input, version)}.png`;
+
+export const petImageKey = (input: PetArtInput): string => petImageKeyAt(input, ART_VERSION);
 
 /** Sidecar recording what produced an image: provenance for a pet whose art
  *  cannot be re-derived from the prompt alone once a model version moves on. */
-export const petManifestKey = (input: PetArtInput): string =>
-    `art/v${ART_VERSION}/${petArtDigest(input)}.json`;
+export const petManifestKeyAt = (input: PetArtInput, version: number): string =>
+    `art/v${version}/${petArtDigestAt(input, version)}.json`;
+
+export const petManifestKey = (input: PetArtInput): string => petManifestKeyAt(input, ART_VERSION);
 
 /**
  * Where a painting the cut-out could not read is kept, apart from the pet's art. It is served
@@ -164,6 +185,13 @@ export interface ArtManifest {
      *  stored picture faces left. */
     facing?: string;
     mirrored?: boolean;
+    /** Version 6 on: pixels of floor taken from under the feet, and of white ground from between
+     *  the legs (floor.ts). */
+    floor?: number;
+    ground?: number;
+    /** Version 6 on: the version whose stored picture was cleaned again to make this one, when it
+     *  was carried forward rather than painted (CARRIED_FROM_VERSION). */
+    carriedFrom?: number;
     /** Uncut manifests only: where the painting is, and its real type. */
     imageKey?: string;
     contentType?: string;

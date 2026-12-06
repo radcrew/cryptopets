@@ -418,6 +418,35 @@ shadow under the feet, and still removes every gap between the legs. The swan's
 white head feathers, which fade into the backdrop with no outline, are still lost,
 as they were before.
 
+### The floor under the feet (version 6)
+
+However plainly the prompt asks for the pet alone, Phoenix paints most pets
+standing on a flat oval of floor tinted like the pet, lavender under a white bird or
+teal under a water goat. It is joined to the feet, so the cut-out keeps it as part of
+the pet. `floor.ts` takes it away from the cut-out, which is also how pictures
+already stored are cleaned:
+
+- The floor's colour is read at its two tips, the ends of the lowest rows, because
+  feet stand in its middle and claws can cover most of its lowest rows. When the tips
+  differ, as with a tail lying on the ground at one end, each is tried on its own.
+- A first flood through that colour by smooth steps finds the floor's shape. Below
+  its widest row, where nothing stands in front of it, the shape must be a level,
+  centred oval much wider than deep, narrowing to a tip at the bottom. A tail, a
+  foot or a flat-bottomed body is none of those, and nothing is taken.
+- A second flood takes the floor, held inside that oval so it cannot climb into a
+  leg or a tail of the same colour. Scraps left inside the oval and joined to
+  nothing above it go too; feet are joined to their legs, so they stay.
+
+White ground the cut-out kept between the legs goes as well, when it is large, dead
+flat, low on the pet and open underneath; a white belly is closed off by the pet's
+own outline, and a tusk or white fur is small or shaded.
+
+Version 6 changes nothing about what is painted, so `CARRIED_FROM_VERSION` is 5: a
+pet with a version 5 picture and none at version 6 has that picture cleaned and
+stored as its version 6 picture, with its version 5 manifest's provenance and
+`carriedFrom: 5`, and nothing is painted. A version that paints pets differently sets
+it to null.
+
 The prompt tables were also reworded where the safety filter reads body words
 (chest, tummy, skin, wet sheen), a menacing pose, or child words beside "human" in
 the negative prompt. `prompt.test.ts` holds every table to a denylist of them.

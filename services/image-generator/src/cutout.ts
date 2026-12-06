@@ -37,6 +37,7 @@ import jpeg from 'jpeg-js';
 import { PNG } from 'pngjs';
 
 import { FACING_TUNING, measureFacing, type Facing } from './facing.js';
+import { cleanUnderneath, FLOOR_TUNING, STRANDED_TUNING } from './floor.js';
 
 export { measureFacing, type Facing } from './facing.js';
 
@@ -55,6 +56,10 @@ export interface CutOut {
     facing: Facing;
     /** True when the picture was mirrored because the pet faced right, so it now faces left. */
     mirrored: boolean;
+    /** Pixels of the floor under its feet that were taken away, 0 when it had none (floor.ts). */
+    floor: number;
+    /** Pixels of white ground left between its legs that were taken away. */
+    ground: number;
 }
 
 const CUT_CONSTANTS = {
@@ -130,7 +135,13 @@ const CUT_CONSTANTS = {
 } as const;
 
 /** Every number the cut-out and the facing measure use. */
-export const CUTOUT_TUNING: Readonly<Record<string, number>> = Object.freeze({ ...CUT_CONSTANTS, ...FACING_TUNING });
+export const CUTOUT_TUNING: Readonly<Record<string, number>> = Object.freeze({
+    ...CUT_CONSTANTS,
+    ...FACING_TUNING,
+    // Prefixed: several of the floor's names are the ground flood's too.
+    ...Object.fromEntries(Object.entries(FLOOR_TUNING).map(([key, value]) => [`floor.${key}`, value])),
+    ...Object.fromEntries(Object.entries(STRANDED_TUNING).map(([key, value]) => [`stranded.${key}`, value])),
+});
 
 const T = CUT_CONSTANTS;
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -677,10 +688,14 @@ export const cutOutPet = (bytes: Buffer): CutOut => {
     }
     for (let i = 0; i < n; i++) out[i * 4 + 3] = alpha[i]!;
 
-    // 7. The facing, read from the pet's body alone so that a flame or a wisp above it does not
+    // 7. What the model painted under the pet that is not the pet: the oval of floor it stands on,
+    // joined to its feet, and white ground shut in between its legs (floor.ts).
+    const underneath = cleanUnderneath(out, w, h);
+
+    // 8. The facing, read from the pet's body alone so that a flame or a wisp above it does not
     // lean the measure, and a mirror for a pet that plainly faces right.
     const body = new Uint8Array(n);
-    for (let i = 0; i < n; i++) if (piece[i] === main) body[i] = alpha[i]!;
+    for (let i = 0; i < n; i++) if (piece[i] === main) body[i] = out[i * 4 + 3]!;
     const { facing } = measureFacing(body, w, h);
     const mirrored = facing === 'right';
     const png = new PNG({ width: w, height: h });
@@ -695,5 +710,5 @@ export const cutOutPet = (bytes: Buffer): CutOut => {
     } else {
         png.data = Buffer.from(out.buffer, out.byteOffset, out.byteLength);
     }
-    return { png: PNG.sync.write(png, { colorType: 6 }), facing, mirrored };
+    return { png: PNG.sync.write(png, { colorType: 6 }), facing, mirrored, ...underneath };
 };

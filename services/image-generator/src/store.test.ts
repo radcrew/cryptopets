@@ -8,6 +8,9 @@ import {
     MemoryImageStore,
     contentTypeFor,
     petArtDigest,
+    petArtDigestAt,
+    petImageKeyAt,
+    petManifestKeyAt,
     petFailedKey,
     petImageKey,
     petManifestKey,
@@ -34,13 +37,15 @@ const PET = { dna: DNA, rarity: 3 };
  *
  * If a change here is deliberate, it is an ART_VERSION bump, not a fixture edit.
  *
- * These are version 5's keys: the bump to pets the service guarantees face left (see ART_VERSION)
- * moved every key on purpose, and older images stay where they were under `art/v1/` to `art/v4/`.
+ * These are version 6's keys: the bump that takes the floor away (see ART_VERSION) moved every
+ * key on purpose, and older images stay where they were under `art/v1/` to `art/v5/`. Version 5's
+ * are pinned too, because version 6 carries its pictures forward (CARRIED_FROM_VERSION) and must
+ * find them at exactly the keys version 5 stored them under.
  */
 const GOLDEN_KEYS = [
-    { label: 'evm pet with a species', input: { dna: DNA, rarity: 3, speciesId: 6 }, digest: '87cca0848a7fd2612024f8b119048a1a' },
-    { label: 'pet with no species', input: { dna: DNA, rarity: 3 }, digest: 'e2563008ae24eaf1e27e8057162027d8' },
-    { label: 'rarity 0 clamped to 1', input: { dna: 1n, rarity: 0 }, digest: '2932f451f2fdce06d9cd1c80dc53e3b7' },
+    { label: 'evm pet with a species', input: { dna: DNA, rarity: 3, speciesId: 6 }, digest: '5ba180ec0dd7faec49d383efc0ef7364', v5: '87cca0848a7fd2612024f8b119048a1a' },
+    { label: 'pet with no species', input: { dna: DNA, rarity: 3 }, digest: 'bbec96476d78d04a88bf22aaba10084d', v5: 'e2563008ae24eaf1e27e8057162027d8' },
+    { label: 'rarity 0 clamped to 1', input: { dna: 1n, rarity: 0 }, digest: '52605984948b9141bedfc879a9b817da', v5: '2932f451f2fdce06d9cd1c80dc53e3b7' },
 ] as const;
 
 describe('petArtDigest', () => {
@@ -48,9 +53,15 @@ describe('petArtDigest', () => {
         expect(petArtDigest(input)).toBe(digest);
     });
 
+    it.each(GOLDEN_KEYS)("still finds version 5's key for $label, to carry it forward", ({ input, v5 }) => {
+        expect(petArtDigestAt(input, 5)).toBe(v5);
+        expect(petImageKeyAt(input, 5)).toBe(`art/v5/${v5}.png`);
+        expect(petManifestKeyAt(input, 5)).toBe(`art/v5/${v5}.json`);
+    });
+
     it('puts the image and its manifest at the same digest', () => {
-        expect(petImageKey(GOLDEN_KEYS[0].input)).toBe(`art/v5/${GOLDEN_KEYS[0].digest}.png`);
-        expect(petManifestKey(GOLDEN_KEYS[0].input)).toBe(`art/v5/${GOLDEN_KEYS[0].digest}.json`);
+        expect(petImageKey(GOLDEN_KEYS[0].input)).toBe(`art/v6/${GOLDEN_KEYS[0].digest}.png`);
+        expect(petManifestKey(GOLDEN_KEYS[0].input)).toBe(`art/v6/${GOLDEN_KEYS[0].digest}.json`);
     });
 
     // The prompt is deliberately absent from the key: any wording tweak in

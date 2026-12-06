@@ -1,3 +1,4 @@
+import { PNG } from 'pngjs';
 import { describe, expect, it, vi } from 'vitest';
 import type { WorkersAiConfig } from './config.js';
 import { createGenerationGate, GenerationPausedError, GenerationUnavailableError } from './generationGate.js';
@@ -8,7 +9,9 @@ import {
     MemoryImageStore,
     petFailedKey,
     petImageKey,
+    petImageKeyAt,
     petManifestKey,
+    petManifestKeyAt,
     petUncutImageKey,
     petUncutManifestKey,
 } from './store.js';
@@ -458,5 +461,59 @@ describe('two instances painting one pet', () => {
         expect(result.bytes.equals(theirs.bytes)).toBe(true);
         expect(result.cached).toBe(true);
         expect(await store.get(petManifestKey(PET))).toBeNull();
+    });
+});
+
+describe('carrying a version 5 picture forward', () => {
+    /** A version 5 cut-out: a teal pet standing on a lavender oval of floor, its ground transparent. */
+    const storedCutOut = (): Buffer => {
+        const size = 200;
+        const png = new PNG({ width: size, height: size });
+        for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+                const body = x >= 60 && x < 140 && y >= 60 && y < 140;
+                const leg = [72, 116].some((left) => x >= left && x < left + 12 && y >= 140 && y < 180);
+                const floor = ((x - 100) / 70) ** 2 + ((y - 178) / 8) ** 2 <= 1;
+                const colour = body || leg ? [30, 140, 150] : floor ? [150, 140, 220] : null;
+                if (!colour) continue;
+                const i = (y * size + x) * 4;
+                png.data[i] = colour[0]!;
+                png.data[i + 1] = colour[1]!;
+                png.data[i + 2] = colour[2]!;
+                png.data[i + 3] = 255;
+            }
+        }
+        return PNG.sync.write(png);
+    };
+
+    it('cleans the stored picture and stores it as this version, painting nothing', async () => {
+        const store = new MemoryImageStore();
+        await store.put(petImageKeyAt(PET, 5), { bytes: storedCutOut(), contentType: 'image/png' });
+        const earlier = { artVersion: 5, prompt: 'the version 5 prompt', model: '@cf/leonardo/phoenix-1.0', seed: 42 };
+        await store.put(petManifestKeyAt(PET, 5), { bytes: Buffer.from(JSON.stringify(earlier)), contentType: 'application/json' });
+        const { generate, calls } = fakeGenerator();
+
+        const result = await getOrCreatePetImage(deps(store, generate), PET);
+
+        expect(calls()).toBe(0);
+        expect(result).toMatchObject({ key: petImageKey(PET), cached: false, cutOut: true });
+        // The floor's tip is gone; the pet stays.
+        expect(alphaAt(result.bytes, 35, 178)).toBe(0);
+        expect(alphaAt(result.bytes, 100, 100)).toBe(255);
+        const manifest = await manifestAt(store, petManifestKey(PET));
+        expect(manifest).toMatchObject({ artVersion: 6, carriedFrom: 5, prompt: 'the version 5 prompt', seed: 42, cutOut: true });
+        expect(manifest.floor).toBeGreaterThan(1000);
+
+        // Asked again, it is this version's own picture now.
+        expect(await getOrCreatePetImage(deps(store, generate), PET)).toMatchObject({ cached: true });
+        expect(calls()).toBe(0);
+    });
+
+    it('paints the pet as usual when version 5 never painted it', async () => {
+        const store = new MemoryImageStore();
+        const { generate, calls } = fakeGenerator();
+        await getOrCreatePetImage(deps(store, generate), PET);
+        expect(calls()).toBe(1);
+        expect((await manifestAt(store, petManifestKey(PET))).carriedFrom).toBeUndefined();
     });
 });

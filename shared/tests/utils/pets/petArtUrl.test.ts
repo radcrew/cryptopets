@@ -9,7 +9,7 @@ const DNA = 79_34_05_61_88_13_42_07n;
 describe('petArtUrl', () => {
     it('addresses an EVM pet by its numeric id', () => {
         expect(petArtUrl({ id: '42', chain: 'evm' }, SERVICE)).toBe(
-            'https://art.example.com/image/evm/42.png?v=5',
+            'https://art.example.com/image/evm/42.png?v=6',
         );
     });
 
@@ -19,7 +19,7 @@ describe('petArtUrl', () => {
             SERVICE,
         );
         expect(url).toBe(
-            'https://art.example.com/image/solana/Bfp1ZjoYJ8pSgWbVrpxPYMRYe7x2SxQovc821gB2Yq3w.png?v=5',
+            'https://art.example.com/image/solana/Bfp1ZjoYJ8pSgWbVrpxPYMRYe7x2SxQovc821gB2Yq3w.png?v=6',
         );
     });
 
@@ -34,7 +34,7 @@ describe('petArtUrl', () => {
 
     it('does not double the separator on a service URL with a trailing slash', () => {
         expect(petArtUrl({ id: '42', chain: 'evm' }, `${SERVICE}/`)).toBe(
-            'https://art.example.com/image/evm/42.png?v=5',
+            'https://art.example.com/image/evm/42.png?v=6',
         );
     });
 
@@ -42,7 +42,7 @@ describe('petArtUrl', () => {
     // address is cached for a year: without the DNA in it, the old pet's picture stays.
     it('puts a digest of the DNA in the address when the pet carries its DNA', () => {
         expect(petArtUrl({ id: '7', chain: 'evm', dna: DNA }, SERVICE)).toBe(
-            'https://art.example.com/image/evm/7.png?v=5&d=1l3t5xz',
+            'https://art.example.com/image/evm/7.png?v=6&d=1l3t5xz',
         );
     });
 
@@ -51,7 +51,7 @@ describe('petArtUrl', () => {
         const after = petArtUrl({ id: '7', chain: 'evm', dna: DNA + 1n }, SERVICE);
         expect(after).not.toBe(before);
         expect(petArtUrl({ id: '7', chain: 'evm', dna: 1n }, SERVICE)).toBe(
-            'https://art.example.com/image/evm/7.png?v=5&d=efwnq4',
+            'https://art.example.com/image/evm/7.png?v=6&d=efwnq4',
         );
     });
 });

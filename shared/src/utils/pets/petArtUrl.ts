@@ -26,9 +26,10 @@ export type PetArtIdentity = Pick<Pet, 'id' | 'chain' | 'assetKey'> & Partial<Pi
  * its ground, on a transparent picture (docs/plan-pet-rigs.md). Version 3 paints the same cut-out
  * pictures as young animals rather than babies. Version 4 is version 1's style again, kept cut
  * out, as one of 120 animals. Version 5 is the same look with every pet facing left, which the
- * service guarantees by mirroring a picture painted the other way.
+ * service guarantees by mirroring a picture painted the other way. Version 6 takes away the floor
+ * the model paints under a pet's feet and white ground left between its legs.
  */
-export const PET_ART_VERSION = 5;
+export const PET_ART_VERSION = 6;
 
 /**
  * A short digest of a pet's DNA, sent as a second query the service ignores. The service paints
