@@ -3,24 +3,52 @@
  * immutable write. Every consumer (CLI, HTTP) goes through here so no code path
  * can accidentally regenerate art for an existing pet.
  *
- * In-flight requests for the same pet are collapsed into one generation. Without
- * that, a pet's page loading in two tabs bills two inferences and races two
- * writers to the same key. The dedupe is per process: with several instances
- * behind a load balancer a simultaneous first-ever request for the same pet can
- * still generate twice, and both writes produce visually different images for
- * one key. R2 resolves it last-write-wins, so the pet ends up with one of the
- * two and stays stable afterwards. Closing that window properly needs a shared
- * lock, which is only worth adding if it shows up in practice.
+ * In-flight requests for the same pet are collapsed into one lookup and at most
+ * one generation, and the in-flight map is consulted before the store, so a
+ * request arriving while a generation is being written waits for it rather than
+ * reading the store mid-write. Without the collapse, a pet's page loading in two
+ * tabs bills two inferences and races two writers to the same key. The dedupe is
+ * per process: with several instances behind a load balancer a simultaneous
+ * first-ever request for the same pet can still generate twice, and the store's
+ * write-once put (store.ts) keeps the first picture, which every instance then
+ * serves.
+ *
+ * What a failure leaves behind is decided here, because each kind needs a
+ * different memory, and with none every view of the pet bought the failure again:
+ *
+ * - **Bytes that are no picture** (empty, an HTML error page, a truncated JPEG)
+ *   fail the generation as a retryable upstream error and nothing is stored.
+ *   They used to be stored as the pet's art for a year.
+ * - **A picture the cut-out cannot read** is painted once more with the next
+ *   seed. If that fails too, the painting is kept apart from the art
+ *   (`petUncutImageKey`), served for a short while with a header saying so, and
+ *   painted again after `UNCUT_RETRY_MS`.
+ * - **A prompt the safety filter refuses** is retried with plainer rungs of the
+ *   same prompt (prompt.ts). If every rung is refused, a note is stored
+ *   (`petFailedKey`) and the pet is answered at once, so the client shows its
+ *   emoji, until `REFUSED_RETRY_MS` has passed.
+ * - **A quota or configuration failure** concerns every pet, so it goes to the
+ *   shared gate (generationGate.ts).
  */
 
 import type { WorkersAiConfig } from './config.js';
-import { buildPetPrompt, summarisePet } from './prompt.js';
+import { cutOutPet, CutoutError, PictureDecodeError, type Facing } from './cutout.js';
+import { gateFor, type GenerationGate } from './generationGate.js';
+import { buildPetPrompt, PROMPT_RUNGS, summarisePet, type PetPromptSpec } from './prompt.js';
 import type { Limiter } from './retry.js';
 import type { ArtManifest, ImageStore, StoredObject } from './store.js';
-import { ART_VERSION, encodeManifest, petImageKey, petManifestKey } from './store.js';
-import { derivePetVisualTraits, type PetArtInput } from './traits.js';
-import { cutOutPet, CutoutError } from './cutout.js';
-import { generateImage } from './workersAi.js';
+import {
+    ART_VERSION,
+    encodeManifest,
+    petFailedKey,
+    petImageKey,
+    petManifestKey,
+    petUncutImageKey,
+    petUncutManifestKey,
+    sniffImageType,
+} from './store.js';
+import { derivePetVisualTraits, type PetArtInput, type PetVisualTraits } from './traits.js';
+import { generateImage, WorkersAiError } from './workersAi.js';
 
 export interface PipelineDeps {
     config: WorkersAiConfig;
@@ -31,24 +59,56 @@ export interface PipelineDeps {
     /** Bounds simultaneous generations. Without one, a marketplace crawling a
      *  collection's images turns into N concurrent Workers AI calls. */
     limiter?: Limiter;
+    /** The service's memory of quota and configuration failures. One per store when
+     *  absent; buildDeps passes one so pets and items share it. */
+    gate?: GenerationGate;
+    /** How long an uncut painting is served before the pet is painted again. */
+    uncutRetryMs?: number;
+    /** How long a pet whose every prompt was refused is left alone. */
+    refusedRetryMs?: number;
 }
 
 export interface PetImageResult extends StoredObject {
     key: string;
     /** False when this request paid for an inference. */
     cached: boolean;
-    /** Set when the store exposes a public URL for the key. */
+    /** Set when the store exposes a public URL for the key. The bytes may then be
+     *  empty, because a hit with a public URL is only ever redirected to. */
     url?: string;
     /** One-line description of the pet, for metadata and logs. */
     summary: string;
+    /** False when the bytes are a painting the cut-out could not read: served for a
+     *  short while, then painted again. */
+    cutOut: boolean;
+}
+
+/** Every rung of the pet's prompt was refused; the pet is left alone for a while. */
+export class ArtRefusedError extends Error {
+    constructor(readonly retryAfterMs: number) {
+        super('The model refused every version of this pet\'s prompt');
+        this.name = 'ArtRefusedError';
+    }
+}
+
+/** Paintings per prompt before an uncut one is kept: the first, and one more seed. */
+const CUTOUT_ATTEMPTS = 2;
+export const UNCUT_RETRY_MS = 6 * 60 * 60 * 1000;
+export const REFUSED_RETRY_MS = 12 * 60 * 60 * 1000;
+
+interface FailedRecord {
+    artVersion: number;
+    dna: string;
+    reason: 'refused';
+    rungs: number;
+    failedAt: string;
 }
 
 /**
- * In-flight generations, scoped per store rather than held in one module-level
- * map. The key alone does not identify the work: two stores asked for the same
- * pet are two separate generations, and a global map would hand the second
- * caller a promise that writes somewhere it cannot read. Production runs a single
- * store, but tests build many, and a WeakMap costs nothing to get right.
+ * In-flight work, scoped per store rather than held in one module-level map. The
+ * key alone does not identify the work: two stores asked for the same pet are two
+ * separate generations, and a global map would hand the second caller a promise
+ * that writes somewhere it cannot read. Production runs a single store, but tests
+ * build many, and a WeakMap costs nothing to get right.
  */
 const inFlightByStore = new WeakMap<ImageStore, Map<string, Promise<PetImageResult>>>();
 
@@ -61,72 +121,229 @@ const inFlightFor = (store: ImageStore): Map<string, Promise<PetImageResult>> =>
     return map;
 };
 
-export const getOrCreatePetImage = async (
-    deps: PipelineDeps,
-    input: PetArtInput,
-): Promise<PetImageResult> => {
+export const getOrCreatePetImage = (deps: PipelineDeps, input: PetArtInput): Promise<PetImageResult> => {
     const key = petImageKey(input);
-
-    const cached = await deps.store.get(key);
-    if (cached) return describe(deps, key, cached, true, input);
-
     const inFlight = inFlightFor(deps.store);
     const pending = inFlight.get(key);
     if (pending) return pending;
 
-    const work = generateAndStore(deps, key, input).finally(() => inFlight.delete(key));
+    const work = resolvePetImage(deps, input, key).finally(() => inFlight.delete(key));
     inFlight.set(key, work);
     return work;
 };
 
-const generateAndStore = async (
+const nowMs = (deps: PipelineDeps): number => (deps.now?.() ?? new Date()).getTime();
+
+const readJson = async <T>(store: ImageStore, key: string): Promise<T | null> => {
+    const object = await store.get(key);
+    if (!object) return null;
+    try {
+        return JSON.parse(object.bytes.toString('utf8')) as T;
+    } catch {
+        return null;
+    }
+};
+
+interface Uncut {
+    manifest: ArtManifest;
+    object: StoredObject;
+}
+
+const readUncut = async (store: ImageStore, input: PetArtInput): Promise<Uncut | null> => {
+    const manifest = await readJson<ArtManifest>(store, petUncutManifestKey(input));
+    if (!manifest?.imageKey) return null;
+    const object = await store.get(manifest.imageKey);
+    return object ? { manifest, object } : null;
+};
+
+/** With a public bucket a hit is redirected to, so only its existence is needed. */
+const readArt = async (deps: PipelineDeps, key: string): Promise<StoredObject | null> => {
+    if (deps.store.has && deps.store.publicUrl?.(key)) {
+        return (await deps.store.has(key)) ? { bytes: Buffer.alloc(0), contentType: 'image/png' } : null;
+    }
+    return deps.store.get(key);
+};
+
+const resolvePetImage = async (deps: PipelineDeps, input: PetArtInput, key: string): Promise<PetImageResult> => {
+    const art = await readArt(deps, key);
+    if (art) return describe(deps, key, art, true, input);
+
+    const failed = await readJson<FailedRecord>(deps.store, petFailedKey(input));
+    if (failed) {
+        const left = Date.parse(failed.failedAt) + (deps.refusedRetryMs ?? REFUSED_RETRY_MS) - nowMs(deps);
+        if (left > 0) throw new ArtRefusedError(left);
+    }
+
+    const uncut = await readUncut(deps.store, input);
+    if (uncut && Date.parse(uncut.manifest.generatedAt) + (deps.uncutRetryMs ?? UNCUT_RETRY_MS) > nowMs(deps)) {
+        return describeUncut(uncut, true, input);
+    }
+
+    // A stale uncut painting still beats no picture while generation is paused.
+    try {
+        gateFor(deps).check();
+    } catch (error) {
+        if (uncut) return describeUncut(uncut, true, input);
+        throw error;
+    }
+    return generateAndStore(deps, key, input);
+};
+
+interface Painting {
+    bytes: Buffer;
+    spec: PetPromptSpec;
+    rung: number;
+    attempt: number;
+}
+
+const generateAndStore = async (deps: PipelineDeps, key: string, input: PetArtInput): Promise<PetImageResult> => {
+    const traits = derivePetVisualTraits(input);
+    const generate = deps.generate ?? generateImage;
+    const gate = gateFor(deps);
+
+    // Queued rather than shed when the limiter is full: a caller waiting a few
+    // seconds beats telling them their pet has no image. The gate is checked again
+    // once a slot frees, so callers queued behind a quota failure are answered then
+    // rather than each buying the same 429.
+    const paint = async (spec: PetPromptSpec): Promise<Buffer> => {
+        const call = (): Promise<Buffer> => {
+            gate.check();
+            return generate(deps.config, spec);
+        };
+        return deps.limiter ? deps.limiter.run(call) : call();
+    };
+
+    let uncut: Painting | undefined;
+    for (let rung = 0; rung < PROMPT_RUNGS; rung++) {
+        let refused = false;
+        for (let attempt = 0; attempt < CUTOUT_ATTEMPTS && !refused; attempt++) {
+            const spec = buildPetPrompt(traits, input.dna, { rung, attempt });
+            let painted: Buffer;
+            try {
+                painted = await paint(spec);
+            } catch (error) {
+                if (error instanceof WorkersAiError && error.kind === 'refused') {
+                    // Logged with the traits, so the table phrase that trips the filter can be found.
+                    console.warn(
+                        `workers ai refused the prompt for ${summarisePet(traits)} at rung ${rung}:`
+                        + ` traits ${JSON.stringify(traits)}`,
+                    );
+                    refused = true;
+                    continue;
+                }
+                gate.record(error);
+                // A painting already in hand is worth keeping when the next call fails.
+                if (uncut) return storeUncut(deps, input, traits, uncut);
+                gate.check();
+                throw error;
+            }
+
+            let cut;
+            try {
+                cut = cutOutPet(painted);
+            } catch (error) {
+                if (error instanceof PictureDecodeError) {
+                    // An error page or a cut-off transfer, never a pet: nothing is stored, and the
+                    // next request asks again.
+                    throw new WorkersAiError(
+                        `Workers AI returned ${painted.length} bytes that are not a whole picture: ${error.message}`,
+                        { retryable: true },
+                    );
+                }
+                if (!(error instanceof CutoutError)) throw error;
+                uncut = { bytes: painted, spec, rung, attempt };
+                continue;
+            }
+            return storeArt(deps, key, input, traits, { bytes: cut.png, spec, rung, attempt }, cut);
+        }
+        // The prompt was accepted and only the cut-out failed: a plainer prompt would not help.
+        if (uncut) return storeUncut(deps, input, traits, uncut);
+    }
+
+    // Every rung was refused. Remembered, so the pet is not asked for on every view.
+    const record: FailedRecord = {
+        artVersion: ART_VERSION,
+        dna: input.dna.toString(),
+        reason: 'refused',
+        rungs: PROMPT_RUNGS,
+        failedAt: new Date(nowMs(deps)).toISOString(),
+    };
+    await deps.store.put(
+        petFailedKey(input),
+        { bytes: Buffer.from(JSON.stringify(record, null, 2)), contentType: 'application/json' },
+        { replace: true },
+    );
+    throw new ArtRefusedError(deps.refusedRetryMs ?? REFUSED_RETRY_MS);
+};
+
+const manifestFor = (
+    deps: PipelineDeps,
+    input: PetArtInput,
+    traits: PetVisualTraits,
+    painting: Painting,
+    extra: Partial<ArtManifest>,
+): ArtManifest => ({
+    artVersion: ART_VERSION,
+    dna: input.dna.toString(),
+    rarity: input.rarity,
+    speciesId: input.speciesId ?? null,
+    traits: { ...traits },
+    model: deps.config.model,
+    prompt: painting.spec.prompt,
+    negativePrompt: painting.spec.negativePrompt,
+    seed: painting.spec.seed,
+    bytes: painting.bytes.length,
+    size: deps.config.size,
+    steps: deps.config.steps,
+    guidance: deps.config.guidance ?? null,
+    rung: painting.rung,
+    attempt: painting.attempt,
+    ...extra,
+    generatedAt: new Date(nowMs(deps)).toISOString(),
+});
+
+const storeArt = async (
     deps: PipelineDeps,
     key: string,
     input: PetArtInput,
+    traits: PetVisualTraits,
+    painting: Painting,
+    cut: { facing: Facing; mirrored: boolean },
 ): Promise<PetImageResult> => {
-    const traits = derivePetVisualTraits(input);
-    const spec = buildPetPrompt(traits, input.dna);
-    const generate = deps.generate ?? generateImage;
-
-    // Queued rather than shed when the limiter is full: a caller waiting a few
-    // seconds beats telling them their pet has no image.
-    const painted = deps.limiter
-        ? await deps.limiter.run(() => generate(deps.config, spec))
-        : await generate(deps.config, spec);
-    // The pet alone, on a transparent picture (cutout.ts). A painting the cut-out cannot read,
-    // because the model ignored the flat ground it was asked for, is kept as painted: a pet on
-    // a white card beats a pet with no art, and the manifest records which it is.
-    let bytes = painted;
-    let cutOut = true;
-    try {
-        bytes = cutOutPet(painted);
-    } catch (error) {
-        if (!(error instanceof CutoutError)) throw error;
-        cutOut = false;
-    }
-    const object: StoredObject = { bytes, contentType: 'image/png' };
-
-    const manifest: ArtManifest = {
-        artVersion: ART_VERSION,
-        dna: input.dna.toString(),
-        rarity: input.rarity,
-        speciesId: input.speciesId ?? null,
-        traits: { ...traits },
-        model: deps.config.model,
-        prompt: spec.prompt,
-        negativePrompt: spec.negativePrompt,
-        seed: spec.seed,
-        bytes: bytes.length,
-        cutOut,
-        generatedAt: (deps.now?.() ?? new Date()).toISOString(),
-    };
-
+    const object: StoredObject = { bytes: painting.bytes, contentType: 'image/png' };
     // Image first: a manifest with no image would be a cache miss forever, while
     // an image with no manifest still serves correctly and only loses provenance.
-    await deps.store.put(key, object);
-    await deps.store.put(petManifestKey(input), encodeManifest(manifest));
-
+    const stored = (await deps.store.put(key, object)) ?? object;
+    if (stored !== object) {
+        // Another instance painted this pet first and the store kept its picture. Its manifest
+        // is the one that describes what is served, so ours is not written.
+        return describe(deps, key, stored, true, input);
+    }
+    await deps.store.put(
+        petManifestKey(input),
+        encodeManifest(manifestFor(deps, input, traits, painting, {
+            cutOut: true,
+            facing: cut.facing,
+            mirrored: cut.mirrored,
+        })),
+    );
     return describe(deps, key, object, false, input);
+};
+
+const storeUncut = async (
+    deps: PipelineDeps,
+    input: PetArtInput,
+    traits: PetVisualTraits,
+    painting: Painting,
+): Promise<PetImageResult> => {
+    const contentType = sniffImageType(painting.bytes) ?? 'image/png';
+    const imageKey = petUncutImageKey(input, contentType);
+    const object: StoredObject = { bytes: painting.bytes, contentType };
+    console.warn(`the cut-out could not read ${summarisePet(traits)}; keeping the painting uncut for now`);
+    await deps.store.put(imageKey, object, { replace: true });
+    const manifest = manifestFor(deps, input, traits, painting, { cutOut: false, imageKey, contentType });
+    await deps.store.put(petUncutManifestKey(input), encodeManifest(manifest), { replace: true });
+    return describeUncut({ manifest, object }, false, input);
 };
 
 const describe = (
@@ -141,7 +358,18 @@ const describe = (
         ...object,
         key,
         cached,
+        cutOut: true,
         summary: summarisePet(derivePetVisualTraits(input)),
         ...(url ? { url } : {}),
     };
 };
+
+/** Never a public URL: the uncut painting is served through the service, with a short
+ *  cache lifetime and a header that says what it is. */
+const describeUncut = (uncut: Uncut, cached: boolean, input: PetArtInput): PetImageResult => ({
+    ...uncut.object,
+    key: uncut.manifest.imageKey!,
+    cached,
+    cutOut: false,
+    summary: summarisePet(derivePetVisualTraits(input)),
+});

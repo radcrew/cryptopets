@@ -148,12 +148,12 @@ describe('responses off the wire', () => {
 });
 
 describe('failure handling on a real connection', () => {
-    it('retries a 429 and honours the Retry-After it sent', async () => {
+    it('retries a 503 and honours the Retry-After it sent', async () => {
         const delays: number[] = [];
         const { config, fetchImpl, requests } = await fakeCloudflare((_req, res, n) => {
             if (n === 1) {
-                res.writeHead(429, { 'retry-after': '2' });
-                res.end('rate limited');
+                res.writeHead(503, { 'retry-after': '2' });
+                res.end('overloaded');
                 return;
             }
             res.writeHead(200, { 'content-type': 'image/png' });

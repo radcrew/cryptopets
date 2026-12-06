@@ -128,7 +128,27 @@ describe('R2ImageStore against a real S3 endpoint', () => {
         expect(requests[0]!.headers['content-type']).toBe('image/png');
         // Art never changes once written, so every layer in front may cache it.
         expect(requests[0]!.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+        // And only the first writer's picture is kept.
+        expect(requests[0]!.headers['if-none-match']).toBe('*');
         expect(requests[0]!.body.equals(PNG)).toBe(true);
+    });
+
+    it('keeps and returns the picture already there when the bucket answers 412', async () => {
+        const theirs = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x01]);
+        const { store, requests } = await fakeBucket((req, res) => {
+            if (req.method === 'PUT') {
+                res.writeHead(412, { 'content-type': 'application/xml' });
+                res.end(s3Error('PreconditionFailed'));
+                return;
+            }
+            res.writeHead(200, { 'content-type': 'image/png' });
+            res.end(theirs);
+        });
+
+        const kept = await store.put('art/v1/abc.png', { bytes: PNG, contentType: 'image/png' });
+
+        expect(kept.bytes.equals(theirs)).toBe(true);
+        expect(requests.map((r) => r.method)).toEqual(['PUT', 'GET']);
     });
 
     it('signs the request, which a stubbed client never exercises', async () => {

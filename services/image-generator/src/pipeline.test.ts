@@ -1,8 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WorkersAiConfig } from './config.js';
-import { getOrCreatePetImage, type PipelineDeps } from './pipeline.js';
-import type { ArtManifest, ImageStore } from './store.js';
-import { MemoryImageStore, petImageKey, petManifestKey } from './store.js';
+import { createGenerationGate, GenerationPausedError, GenerationUnavailableError } from './generationGate.js';
+import { ArtRefusedError, getOrCreatePetImage, REFUSED_RETRY_MS, UNCUT_RETRY_MS, type PipelineDeps } from './pipeline.js';
+import { PROMPT_RUNGS, seedFromDna, type PetPromptSpec } from './prompt.js';
+import type { ArtManifest, ImageStore, StoredObject } from './store.js';
+import {
+    MemoryImageStore,
+    petFailedKey,
+    petImageKey,
+    petManifestKey,
+    petUncutImageKey,
+    petUncutManifestKey,
+} from './store.js';
+import { alphaAt, blankPainting, paintedPet } from './testing/pictures.js';
+import { WorkersAiError } from './workersAi.js';
 
 const DNA = 79_34_05_61_88_13_42_07n;
 const PET = { dna: DNA, rarity: 3 };
@@ -10,43 +21,66 @@ const PET = { dna: DNA, rarity: 3 };
 const CONFIG: WorkersAiConfig = {
     accountId: 'acct',
     apiToken: 'token',
-    model: '@cf/bytedance/stable-diffusion-xl-lightning',
+    model: '@cf/leonardo/phoenix-1.0',
     apiBase: 'https://api.cloudflare.com/client/v4/accounts',
-    size: 1024,
-    steps: 8,
+    size: 512,
+    steps: 25,
+    guidance: 6,
     timeoutMs: 5_000,
     attempts: 1,
     maxConcurrent: 2,
 };
 
-/** Diffusion is not reproducible, so the fake returns different bytes each call:
- *  any test that passes only because two generations happened to match would be
- *  lying about the cache. */
+type Generate = NonNullable<PipelineDeps['generate']>;
+
+/** Diffusion is not reproducible, so the fake paints a different picture each call: any test
+ *  that passes only because two generations happened to match would be lying about the cache.
+ *  The pictures are real, because the pipeline cuts them out. */
 const fakeGenerator = () => {
     let calls = 0;
-    const generate = vi.fn(async () => Buffer.from(`image-${++calls}`));
-    return { generate: generate as unknown as NonNullable<PipelineDeps['generate']>, calls: () => generate.mock.calls.length };
+    const generate = vi.fn(async (_config: WorkersAiConfig, _spec: PetPromptSpec) => paintedPet(++calls));
+    return { generate: generate as unknown as Generate, spy: generate, calls: () => generate.mock.calls.length };
 };
 
-const deps = (store: ImageStore, generate: NonNullable<PipelineDeps['generate']>): PipelineDeps => ({
+const START = new Date('2026-07-29T00:00:00.000Z').getTime();
+
+/** A clock the test moves, shared by the pipeline and its gate. */
+const clock = () => {
+    let at = START;
+    return { now: () => new Date(at), ms: () => at, advance: (ms: number) => { at += ms; } };
+};
+
+const deps = (store: ImageStore, generate: Generate, overrides: Partial<PipelineDeps> = {}): PipelineDeps => ({
     config: CONFIG,
     store,
     generate,
-    now: () => new Date('2026-07-29T00:00:00.000Z'),
+    now: () => new Date(START),
+    ...overrides,
 });
 
+const refused = () => new WorkersAiError('Workers AI returned 400: Input prompt contains NSFW content', {
+    kind: 'refused',
+    status: 400,
+});
+
+const manifestAt = async (store: ImageStore, key: string): Promise<ArtManifest> =>
+    JSON.parse((await store.get(key))!.bytes.toString()) as ArtManifest;
+
 describe('getOrCreatePetImage', () => {
-    it('generates on a miss and writes both the image and its manifest', async () => {
+    it('generates on a miss, cuts the pet out, and writes both the image and its manifest', async () => {
         const store = new MemoryImageStore();
         const fake = fakeGenerator();
 
         const result = await getOrCreatePetImage(deps(store, fake.generate), PET);
 
         expect(result.cached).toBe(false);
+        expect(result.cutOut).toBe(true);
         expect(result.key).toBe(petImageKey(PET));
         expect(result.contentType).toBe('image/png');
         expect(result.summary).toContain('Rare Water');
-        expect((await store.get(petImageKey(PET)))?.bytes.toString()).toBe('image-1');
+        const stored = (await store.get(petImageKey(PET)))!.bytes;
+        expect(stored.subarray(1, 4).toString()).toBe('PNG');
+        expect(alphaAt(stored, 1, 1)).toBe(0); // the white ground is gone
         expect(await store.get(petManifestKey(PET))).not.toBeNull();
     });
 
@@ -63,21 +97,23 @@ describe('getOrCreatePetImage', () => {
         expect(second.bytes.equals(first.bytes)).toBe(true);
     });
 
-    it('records provenance a prompt change would otherwise lose', async () => {
+    it('records provenance a prompt change would otherwise lose, with everything the model was sent', async () => {
         const store = new MemoryImageStore();
         const fake = fakeGenerator();
         await getOrCreatePetImage(deps(store, fake.generate), { ...PET, speciesId: 6 });
 
-        const raw = await store.get(petManifestKey({ ...PET, speciesId: 6 }));
-        const manifest = JSON.parse(raw!.bytes.toString()) as ArtManifest;
+        const manifest = await manifestAt(store, petManifestKey({ ...PET, speciesId: 6 }));
 
         expect(manifest.dna).toBe(DNA.toString());
         expect(manifest.rarity).toBe(3);
         expect(manifest.speciesId).toBe(6);
         expect(manifest.model).toBe(CONFIG.model);
         expect(manifest.prompt).toContain('a hummingbird-like creature'); // speciesId 6 (Phoenix), animal 5 by its DNA
-        expect(manifest.seed).toBeGreaterThan(0);
-        expect(manifest.bytes).toBe('image-1'.length);
+        expect(manifest.seed).toBe(seedFromDna(DNA));
+        expect(manifest).toMatchObject({ size: 512, steps: 25, guidance: 6, rung: 0, attempt: 0, cutOut: true });
+        expect(['left', 'right', 'unsure']).toContain(manifest.facing);
+        expect(typeof manifest.mirrored).toBe('boolean');
+        expect(manifest.bytes).toBe((await store.get(petImageKey({ ...PET, speciesId: 6 })))!.bytes.length);
         expect(manifest.generatedAt).toBe('2026-07-29T00:00:00.000Z');
     });
 
@@ -93,7 +129,31 @@ describe('getOrCreatePetImage', () => {
         ]);
 
         expect(fake.calls()).toBe(1);
-        for (const result of results) expect(result.bytes.toString()).toBe('image-1');
+        for (const result of results) expect(result.bytes.equals(results[0]!.bytes)).toBe(true);
+    });
+
+    // Reading the store first let a request arriving mid-write read a half-written picture and,
+    // the key being present, serve it as a permanent hit.
+    it('consults in-flight work before the store, so a request during a generation waits for it', async () => {
+        const store = new MemoryImageStore();
+        const get = vi.spyOn(store, 'get');
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => { release = resolve; });
+        const generate = vi.fn(async () => {
+            await gate;
+            return paintedPet(1);
+        }) as unknown as Generate;
+        const d = deps(store, generate);
+
+        const first = getOrCreatePetImage(d, PET);
+        await new Promise((r) => setTimeout(r, 5));
+        const readsBefore = get.mock.calls.length;
+        const second = getOrCreatePetImage(d, PET);
+        expect(get.mock.calls.length).toBe(readsBefore);
+
+        release();
+        const [a, b] = await Promise.all([first, second]);
+        expect(b.bytes.equals(a.bytes)).toBe(true);
     });
 
     it('does not share in-flight work between two stores', async () => {
@@ -133,22 +193,21 @@ describe('getOrCreatePetImage', () => {
         const generate = vi
             .fn()
             .mockRejectedValueOnce(new Error('workers ai down'))
-            .mockResolvedValueOnce(Buffer.from('recovered'));
-        const d = deps(store, generate as unknown as NonNullable<PipelineDeps['generate']>);
+            .mockResolvedValueOnce(paintedPet(7));
+        const d = deps(store, generate as unknown as Generate);
 
         await expect(getOrCreatePetImage(d, PET)).rejects.toThrow('workers ai down');
 
         const retry = await getOrCreatePetImage(d, PET);
-        expect(retry.bytes.toString()).toBe('recovered');
+        expect(retry.cached).toBe(false);
+        expect(retry.cutOut).toBe(true);
     });
 
     it('writes nothing when generation fails, so the next request retries', async () => {
         const store = new MemoryImageStore();
         const generate = vi.fn().mockRejectedValue(new Error('nope'));
 
-        await expect(
-            getOrCreatePetImage(deps(store, generate as unknown as NonNullable<PipelineDeps['generate']>), PET),
-        ).rejects.toThrow('nope');
+        await expect(getOrCreatePetImage(deps(store, generate as unknown as Generate), PET)).rejects.toThrow('nope');
         expect(store.size).toBe(0);
     });
 
@@ -165,5 +224,239 @@ describe('getOrCreatePetImage', () => {
         const fake = fakeGenerator();
         const result = await getOrCreatePetImage(deps(new MemoryImageStore(), fake.generate), PET);
         expect(result.url).toBeUndefined();
+    });
+
+    // With a public bucket a hit is redirected, so downloading the picture to learn it exists
+    // is wasted.
+    it('asks a public store whether the art exists rather than downloading it', async () => {
+        const store = new MemoryImageStore() as MemoryImageStore & ImageStore;
+        store.publicUrl = (key: string) => `https://cdn.example/${key}`;
+        const fake = fakeGenerator();
+        await getOrCreatePetImage(deps(store, fake.generate), PET);
+
+        store.has = vi.fn(async () => true);
+        const get = vi.spyOn(store, 'get');
+        const hit = await getOrCreatePetImage(deps(store, fake.generate), PET);
+
+        expect(hit.cached).toBe(true);
+        expect(hit.url).toBe(`https://cdn.example/${petImageKey(PET)}`);
+        expect(get).not.toHaveBeenCalled();
+    });
+});
+
+describe('bytes that are no picture', () => {
+    // These used to be "kept as painted" and stored as the pet's art for a year.
+    it.each([
+        ['empty bytes', Buffer.alloc(0)],
+        ['an HTML error page', Buffer.from('<html><body>502 Bad Gateway</body></html>')],
+        ['a truncated PNG', paintedPet(1, 'png').subarray(0, 60)],
+        ['a truncated JPEG', paintedPet(1, 'jpeg').subarray(0, 300)],
+    ])('fails the generation as a retryable upstream error for %s, storing nothing', async (_label, bytes) => {
+        const store = new MemoryImageStore();
+        const generate = vi.fn(async () => bytes) as unknown as Generate;
+
+        const error = await getOrCreatePetImage(deps(store, generate), PET).catch((e: unknown) => e);
+
+        expect(error).toBeInstanceOf(WorkersAiError);
+        expect((error as WorkersAiError).retryable).toBe(true);
+        expect(store.size).toBe(0);
+    });
+});
+
+describe('a painting the cut-out cannot read', () => {
+    it('is painted once more with the next seed, and the second painting is kept', async () => {
+        const store = new MemoryImageStore();
+        const specs: PetPromptSpec[] = [];
+        const generate = vi.fn(async (_config: WorkersAiConfig, spec: PetPromptSpec) => {
+            specs.push(spec);
+            return specs.length === 1 ? blankPainting() : paintedPet(2);
+        }) as unknown as Generate;
+
+        const result = await getOrCreatePetImage(deps(store, generate), PET);
+
+        expect(result.cutOut).toBe(true);
+        expect(specs).toHaveLength(2);
+        expect(specs[1]!.seed).toBe(specs[0]!.seed + 1);
+        expect(specs[1]!.prompt).toBe(specs[0]!.prompt);
+        expect(await manifestAt(store, petManifestKey(PET))).toMatchObject({ attempt: 1, seed: specs[1]!.seed });
+    });
+
+    it('is kept apart from the art, typed as what it really is, when the second fails too', async () => {
+        const store = new MemoryImageStore();
+        const generate = vi.fn(async () => blankPainting('jpeg')) as unknown as Generate;
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const result = await getOrCreatePetImage(deps(store, generate), PET);
+        warn.mockRestore();
+
+        expect(generate).toHaveBeenCalledTimes(2);
+        expect(result).toMatchObject({ cutOut: false, cached: false, contentType: 'image/jpeg' });
+        expect(result.key).toBe(petUncutImageKey(PET, 'image/jpeg'));
+        expect(result.key).toMatch(/\.uncut\.jpg$/);
+        // Never under the art's own key, which is served for a year.
+        expect(await store.get(petImageKey(PET))).toBeNull();
+        expect(await store.get(petManifestKey(PET))).toBeNull();
+        expect((await store.get(result.key))?.contentType).toBe('image/jpeg');
+        expect(await manifestAt(store, petUncutManifestKey(PET))).toMatchObject({
+            cutOut: false,
+            imageKey: result.key,
+            contentType: 'image/jpeg',
+            attempt: 1,
+        });
+    });
+
+    it('is served without painting again until the back-off passes, then the pet is painted again', async () => {
+        const store = new MemoryImageStore();
+        const time = clock();
+        let cutOutable = false;
+        const generate = vi.fn(async () => (cutOutable ? paintedPet(3) : blankPainting('jpeg'))) as unknown as Generate;
+        const d = deps(store, generate, { now: time.now, gate: createGenerationGate(time.ms) });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        await getOrCreatePetImage(d, PET);
+        time.advance(UNCUT_RETRY_MS - 1_000);
+        const within = await getOrCreatePetImage(d, PET);
+        expect(within).toMatchObject({ cutOut: false, cached: true });
+        expect(generate).toHaveBeenCalledTimes(2);
+
+        time.advance(2_000);
+        cutOutable = true;
+        const after = await getOrCreatePetImage(d, PET);
+        warn.mockRestore();
+
+        expect(after).toMatchObject({ cutOut: true, cached: false });
+        expect(generate).toHaveBeenCalledTimes(3);
+        expect(await store.get(petImageKey(PET))).not.toBeNull();
+    });
+});
+
+describe('a prompt the safety filter refuses', () => {
+    it('is retried with a plainer rung, and the rung is recorded', async () => {
+        const store = new MemoryImageStore();
+        const prompts: string[] = [];
+        const generate = vi.fn(async (_config: WorkersAiConfig, spec: PetPromptSpec) => {
+            prompts.push(spec.prompt);
+            if (prompts.length === 1) throw refused();
+            return paintedPet(4);
+        }) as unknown as Generate;
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const result = await getOrCreatePetImage(deps(store, generate), PET);
+
+        expect(result.cutOut).toBe(true);
+        // PET is a Sleek squirrel: rung 1 drops the archetype's character.
+        expect(prompts[0]).toContain('slender and built for speed');
+        expect(prompts[1]).not.toContain('slender and built for speed');
+        expect(prompts[1]).toContain('a squirrel-like creature');
+        expect(await manifestAt(store, petManifestKey(PET))).toMatchObject({ rung: 1, attempt: 0 });
+        // Logged with the traits, so the phrase that trips the filter can be found.
+        expect(warn.mock.calls.some(([line]) => String(line).includes('"animal":5'))).toBe(true);
+        warn.mockRestore();
+    });
+
+    it('is remembered when every rung is refused, and not asked for again until the back-off passes', async () => {
+        const store = new MemoryImageStore();
+        const time = clock();
+        const generate = vi.fn(async () => { throw refused(); }) as unknown as Generate;
+        const d = deps(store, generate, { now: time.now, gate: createGenerationGate(time.ms) });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        await expect(getOrCreatePetImage(d, PET)).rejects.toBeInstanceOf(ArtRefusedError);
+        expect(generate).toHaveBeenCalledTimes(PROMPT_RUNGS);
+        expect(JSON.parse((await store.get(petFailedKey(PET)))!.bytes.toString())).toMatchObject({
+            reason: 'refused',
+            failedAt: '2026-07-29T00:00:00.000Z',
+        });
+
+        time.advance(REFUSED_RETRY_MS - 1_000);
+        const quick = await getOrCreatePetImage(d, PET).catch((e: unknown) => e);
+        expect(quick).toBeInstanceOf(ArtRefusedError);
+        expect((quick as ArtRefusedError).retryAfterMs).toBe(1_000);
+        expect(generate).toHaveBeenCalledTimes(PROMPT_RUNGS);
+
+        time.advance(2_000);
+        await getOrCreatePetImage(d, PET).catch(() => undefined);
+        warn.mockRestore();
+        expect(generate).toHaveBeenCalledTimes(PROMPT_RUNGS * 2);
+    });
+});
+
+describe('failures that concern every pet', () => {
+    it('pauses all generation after a 429 and answers the next pet without calling the model', async () => {
+        const store = new MemoryImageStore();
+        const time = clock();
+        const generate = vi.fn(async () => {
+            throw new WorkersAiError('Workers AI returned 429', { kind: 'quota', status: 429, retryAfterMs: 60_000 });
+        }) as unknown as Generate;
+        const d = deps(store, generate, { now: time.now, gate: createGenerationGate(time.ms) });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const first = await getOrCreatePetImage(d, PET).catch((e: unknown) => e);
+        const second = await getOrCreatePetImage(d, { dna: DNA + 1n, rarity: 2 }).catch((e: unknown) => e);
+        warn.mockRestore();
+
+        expect(first).toBeInstanceOf(GenerationPausedError);
+        expect(second).toBeInstanceOf(GenerationPausedError);
+        expect((second as GenerationPausedError).retryAfterMs).toBe(60_000);
+        expect(generate).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops generating once the model or token is wrong', async () => {
+        const gate = createGenerationGate();
+        const generate = vi.fn(async () => {
+            throw new WorkersAiError('Workers AI returned 410', { kind: 'misconfigured', status: 410 });
+        }) as unknown as Generate;
+        const d = deps(new MemoryImageStore(), generate, { gate });
+
+        await expect(getOrCreatePetImage(d, PET)).rejects.toBeInstanceOf(GenerationUnavailableError);
+        await expect(getOrCreatePetImage(d, { dna: DNA + 1n, rarity: 2 })).rejects.toBeInstanceOf(GenerationUnavailableError);
+        expect(generate).toHaveBeenCalledTimes(1);
+        expect(gate.state()).toMatchObject({ status: 'misconfigured' });
+    });
+
+    it('serves a stale uncut painting rather than nothing while generation is paused', async () => {
+        const store = new MemoryImageStore();
+        const time = clock();
+        const gate = createGenerationGate(time.ms);
+        const blank = vi.fn(async () => blankPainting('jpeg')) as unknown as Generate;
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        await getOrCreatePetImage(deps(store, blank, { now: time.now, gate }), PET);
+
+        time.advance(UNCUT_RETRY_MS + 1_000);
+        gate.record(new WorkersAiError('429', { kind: 'quota', status: 429 }));
+        const generate = vi.fn() as unknown as Generate;
+        const result = await getOrCreatePetImage(deps(store, generate, { now: time.now, gate }), PET);
+        warn.mockRestore();
+
+        expect(result).toMatchObject({ cutOut: false, cached: true });
+        expect(generate).not.toHaveBeenCalled();
+    });
+});
+
+describe('two instances painting one pet', () => {
+    // The store keeps the first write (store.ts); every instance then serves that picture.
+    it("serves the first writer's picture and leaves its manifest alone", async () => {
+        const theirs: StoredObject = { bytes: paintedPet(9), contentType: 'image/png' };
+        class RacingStore extends MemoryImageStore {
+            private raced = false;
+            override async get(key: string): Promise<StoredObject | null> {
+                const found = await super.get(key);
+                if (key === petImageKey(PET) && !this.raced) {
+                    // The other instance writes just after this one looked.
+                    this.raced = true;
+                    await super.put(key, theirs);
+                    return null;
+                }
+                return found;
+            }
+        }
+        const store = new RacingStore();
+        const fake = fakeGenerator();
+
+        const result = await getOrCreatePetImage(deps(store, fake.generate), PET);
+
+        expect(result.bytes.equals(theirs.bytes)).toBe(true);
+        expect(result.cached).toBe(true);
+        expect(await store.get(petManifestKey(PET))).toBeNull();
     });
 });

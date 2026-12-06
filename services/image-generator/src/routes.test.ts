@@ -1,17 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import { UnknownPetError, UnsupportedChainError, type OnChainPet, type PetReader } from './chain.js';
 import type { WorkersAiConfig } from './config.js';
+import { createGenerationGate } from './generationGate.js';
 import type { PetMetadata } from './metadata.js';
 import type { PipelineDeps } from './pipeline.js';
+import { createRateLimiter } from './rateLimit.js';
 import { ChainNotConfiguredError } from './readerRouter.js';
 import { handleRequest, type RouteDeps } from './routes.js';
 import { MemoryImageStore, petImageKey } from './store.js';
+import { blankPainting, paintedPet } from './testing/pictures.js';
 import { WorkersAiError } from './workersAi.js';
 
 const CONFIG: WorkersAiConfig = {
     accountId: 'acct',
     apiToken: 'token',
-    model: '@cf/bytedance/stable-diffusion-xl-lightning',
+    model: '@cf/leonardo/phoenix-1.0',
     apiBase: 'https://api.cloudflare.com/client/v4/accounts',
     size: 1024,
     steps: 8,
@@ -39,10 +42,15 @@ const reader = (pet: OnChainPet | Error = PET): PetReader => ({
     }),
 });
 
+type Generate = NonNullable<PipelineDeps['generate']>;
+
+/** A real painting, since the pipeline cuts the pet out of it. */
+const painter = () => vi.fn(async () => paintedPet(1));
+
 const deps = (overrides: Partial<RouteDeps> = {}): RouteDeps => ({
     config: CONFIG,
     store: new MemoryImageStore(),
-    generate: (async () => Buffer.from('png-bytes')) as unknown as NonNullable<PipelineDeps['generate']>,
+    generate: painter() as unknown as Generate,
     reader: reader(),
     publicBaseUrl: 'https://art.example.com',
     ...overrides,
@@ -106,7 +114,9 @@ describe('GET /image/:chain/:tokenId.png', () => {
         expect(response.headers['content-type']).toBe('image/png');
         expect(response.headers['cache-control']).toBe('public, max-age=31536000, immutable');
         expect(response.headers['x-art-cache']).toBe('miss');
-        expect(response.body.toString()).toBe('png-bytes');
+        expect(response.headers['x-art-cutout']).toBeUndefined();
+        expect(response.body.subarray(1, 4).toString()).toBe('PNG');
+        expect(response.headers['content-length']).toBe(String(response.body.length));
     });
 
     it('lets any page draw the art into a canvas', async () => {
@@ -116,7 +126,7 @@ describe('GET /image/:chain/:tokenId.png', () => {
     });
 
     it('reports a cache hit on the second request without regenerating', async () => {
-        const generate = vi.fn(async () => Buffer.from('png-bytes'));
+        const generate = painter();
         const d = deps({ generate: generate as unknown as NonNullable<PipelineDeps['generate']> });
 
         await handleRequest(d, 'GET', '/image/evm/7.png');
@@ -162,18 +172,151 @@ describe('GET /image/:chain/:tokenId.png', () => {
     });
 
     it('answers 502 when generation fails upstream, so a retry is possible', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
         const response = await handleRequest(
             deps({
                 generate: (async () => {
-                    throw new WorkersAiError('quota exceeded', { status: 429 });
-                }) as unknown as NonNullable<PipelineDeps['generate']>,
+                    throw new WorkersAiError('Workers AI returned 500: upstream said something private', {
+                        status: 500,
+                    });
+                }) as unknown as Generate,
             }),
             'GET',
             '/image/evm/7.png',
         );
 
         expect(response.status).toBe(502);
-        expect(parse<{ error: string }>(response.body).error).toContain('quota exceeded');
+        // The upstream's own words go to the log, never to an anonymous caller.
+        expect(response.body.toString()).not.toContain('private');
+        expect(error.mock.calls.flat().join(' ')).toContain('private');
+        error.mockRestore();
+    });
+
+    // viem's errors name the full RPC URL, which for a hosted provider holds its API key.
+    it('never repeats an error message to the caller', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const leak = new Error('HTTP request failed. URL: https://rpc.example/v2/SECRET-KEY');
+        const image = await handleRequest(deps({ reader: reader(leak) }), 'GET', '/image/evm/7.png');
+        const metadata = await handleRequest(deps({ reader: reader(leak) }), 'GET', '/metadata/evm/7');
+        error.mockRestore();
+
+        for (const response of [image, metadata]) {
+            expect(response.status).toBe(500);
+            expect(response.body.toString()).not.toContain('SECRET-KEY');
+            expect(parse<{ error: string }>(response.body).error).toBe('Internal error');
+        }
+    });
+
+    it('never logs the Workers AI token, even if an error quotes it', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await handleRequest(
+            deps({
+                generate: (async () => {
+                    throw new WorkersAiError(`Workers AI returned 500: echoed ${CONFIG.apiToken}-suffix`, { status: 500 });
+                }) as unknown as Generate,
+            }),
+            'GET',
+            '/image/evm/7.png',
+        );
+        const logged = error.mock.calls.flat().join(' ');
+        error.mockRestore();
+
+        expect(logged).toContain('[token]-suffix');
+        expect(logged).not.toContain(`${CONFIG.apiToken}-suffix`);
+    });
+
+    it('answers at once with 503 and the pause in Retry-After while the quota is spent', async () => {
+        const gate = createGenerationGate();
+        gate.record(new WorkersAiError('429', { kind: 'quota', status: 429, retryAfterMs: 90_000 }));
+        const generate = painter();
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const response = await handleRequest(deps({ gate, generate: generate as unknown as Generate }), 'GET', '/image/evm/7.png');
+        warn.mockRestore();
+
+        expect(response.status).toBe(503);
+        expect(Number(response.headers['retry-after'])).toBeGreaterThanOrEqual(89);
+        expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('still serves art that already exists while the quota is spent', async () => {
+        const d = deps();
+        await handleRequest(d, 'GET', '/image/evm/7.png');
+        const gate = createGenerationGate();
+        gate.record(new WorkersAiError('429', { kind: 'quota', status: 429 }));
+
+        expect((await handleRequest({ ...d, gate }, 'GET', '/image/evm/7.png')).status).toBe(200);
+    });
+
+    it('serves a painting the cut-out could not read briefly, and says so', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const response = await handleRequest(
+            deps({ generate: (async () => blankPainting('jpeg')) as unknown as Generate }),
+            'GET',
+            '/image/evm/7.png',
+        );
+        warn.mockRestore();
+
+        expect(response.status).toBe(200);
+        expect(response.headers['content-type']).toBe('image/jpeg');
+        expect(response.headers['x-art-cutout']).toBe('false');
+        expect(response.headers['cache-control']).toBe('public, max-age=300');
+    });
+
+    it('does not redirect to the bucket for an uncut painting, which must not be cached for a year', async () => {
+        const store = new MemoryImageStore() as MemoryImageStore & { publicUrl?: (key: string) => string };
+        store.publicUrl = (key) => `https://cdn.example/${key}`;
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const response = await handleRequest(
+            deps({ store, generate: (async () => blankPainting('jpeg')) as unknown as Generate }),
+            'GET',
+            '/image/evm/7.png',
+        );
+        warn.mockRestore();
+
+        expect(response.status).toBe(200);
+        expect(response.headers.location).toBeUndefined();
+    });
+
+    it('answers quickly when every version of a pet\'s prompt was refused, so the client shows its emoji', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const generate = vi.fn(async () => {
+            throw new WorkersAiError('400: NSFW', { kind: 'refused', status: 400 });
+        });
+        const d = deps({ generate: generate as unknown as Generate });
+
+        const first = await handleRequest(d, 'GET', '/image/evm/7.png');
+        const calls = generate.mock.calls.length;
+        const second = await handleRequest(d, 'GET', '/image/evm/7.png');
+        warn.mockRestore();
+
+        expect(first.status).toBe(503);
+        expect(second.status).toBe(503);
+        expect(Number(second.headers['retry-after'])).toBeGreaterThan(3600);
+        expect(generate.mock.calls.length).toBe(calls);
+    });
+
+    it('rate-limits one client on the routes that can generate, and not another', async () => {
+        const d = deps({ rateLimiter: createRateLimiter({ burst: 2, perMinute: 60 }) });
+
+        expect((await handleRequest(d, 'GET', '/image/evm/7.png', 'a')).status).toBe(200);
+        expect((await handleRequest(d, 'GET', '/image/evm/7.png', 'a')).status).toBe(200);
+        const limited = await handleRequest(d, 'GET', '/image/evm/7.png', 'a');
+        expect(limited.status).toBe(429);
+        expect(limited.headers['retry-after']).toBe('1');
+        expect((await handleRequest(d, 'GET', '/image/evm/7.png', 'b')).status).toBe(200);
+        // Metadata never generates, so it is not counted.
+        expect((await handleRequest(d, 'GET', '/metadata/evm/7', 'a')).status).toBe(200);
+    });
+
+    // The chain read used to sit outside the deadline, so a silent RPC held the request open.
+    it('answers 503 at the deadline when the chain read itself hangs', async () => {
+        const hanging: PetReader = { read: () => new Promise(() => undefined) };
+        const started = Date.now();
+        const response = await handleRequest(deps({ reader: hanging, responseTimeoutMs: 20 }), 'GET', '/image/evm/7.png');
+
+        expect(response.status).toBe(503);
+        expect(Date.now() - started).toBeLessThan(1_000);
     });
 
     // A cold gallery would otherwise hold a connection open for minutes while its
@@ -186,8 +329,8 @@ describe('GET /image/:chain/:tokenId.png', () => {
                 responseTimeoutMs: 10,
                 generate: (async () => {
                     await new Promise((r) => setTimeout(r, 60));
-                    return Buffer.from('slow-bytes');
-                }) as unknown as NonNullable<PipelineDeps['generate']>,
+                    return paintedPet(2);
+                }) as unknown as Generate,
             }),
             'GET',
             '/image/evm/7.png',
@@ -207,14 +350,14 @@ describe('GET /image/:chain/:tokenId.png', () => {
             responseTimeoutMs: 10,
             generate: (async () => {
                 await new Promise((r) => setTimeout(r, 40));
-                return Buffer.from('slow-bytes');
-            }) as unknown as NonNullable<PipelineDeps['generate']>,
+                return paintedPet(2);
+            }) as unknown as Generate,
         });
 
         expect((await handleRequest(d, 'GET', '/image/evm/7.png')).status).toBe(503);
 
         await new Promise((r) => setTimeout(r, 80));
-        expect((await store.get(petImageKey(PET)))?.bytes.toString()).toBe('slow-bytes');
+        expect(await store.get(petImageKey(PET))).not.toBeNull();
 
         // And the retry the client was told to make is now a cache hit.
         const retry = await handleRequest(d, 'GET', '/image/evm/7.png');
@@ -236,7 +379,7 @@ describe('GET /metadata/:chain/:tokenId', () => {
 
         expect(response.status).toBe(200);
         expect(metadata.name).toBe('Sparky');
-        expect(metadata.image).toBe('https://art.example.com/image/evm/7.png?v=4');
+        expect(metadata.image).toBe('https://art.example.com/image/evm/7.png?v=5');
         expect(metadata.description).toContain('Rare Water Hummingbird (Phoenix)');
         expect(metadata.attributes).toEqual(
             expect.arrayContaining([
@@ -248,8 +391,8 @@ describe('GET /metadata/:chain/:tokenId', () => {
     });
 
     it('does not generate the image, so indexing a collection costs nothing', async () => {
-        const generate = vi.fn(async () => Buffer.from('png-bytes'));
-        await handleRequest(deps({ generate: generate as unknown as NonNullable<PipelineDeps['generate']> }), 'GET', '/metadata/evm/7');
+        const generate = painter();
+        await handleRequest(deps({ generate: generate as unknown as Generate }), 'GET', '/metadata/evm/7');
 
         expect(generate).not.toHaveBeenCalled();
     });
@@ -259,13 +402,18 @@ describe('GET /metadata/:chain/:tokenId', () => {
         expect(response.headers['cache-control']).toBe('public, max-age=60');
     });
 
+    it('lets a page on another origin read it', async () => {
+        const response = await handleRequest(deps(), 'GET', '/metadata/evm/7');
+        expect(response.headers['access-control-allow-origin']).toBe('*');
+    });
+
     it('trims a trailing slash from the configured base URL', async () => {
         const response = await handleRequest(
             deps({ publicBaseUrl: 'https://art.example.com/' }),
             'GET',
             '/metadata/evm/7',
         );
-        expect(parse<PetMetadata>(response.body).image).toBe('https://art.example.com/image/evm/7.png?v=4');
+        expect(parse<PetMetadata>(response.body).image).toBe('https://art.example.com/image/evm/7.png?v=5');
     });
 
     it('fills the external URL template when one is configured', async () => {
@@ -305,8 +453,8 @@ describe('routing', () => {
     // a burst that bypasses both the client's lazy loading and the rule that
     // metadata never generates. A HEAD is not a fetch of the image.
     it('never generates for a HEAD probe, reporting not-ready instead', async () => {
-        const generate = vi.fn(async () => Buffer.from('png-bytes'));
-        const d = deps({ generate: generate as unknown as NonNullable<PipelineDeps['generate']> });
+        const generate = painter();
+        const d = deps({ generate: generate as unknown as Generate });
 
         const response = await handleRequest(d, 'HEAD', '/image/evm/7.png');
 
@@ -317,13 +465,13 @@ describe('routing', () => {
 
     it('answers HEAD with real image headers once the art exists', async () => {
         const d = deps();
-        await handleRequest(d, 'GET', '/image/evm/7.png'); // generates
+        const generated = await handleRequest(d, 'GET', '/image/evm/7.png');
 
         const response = await handleRequest(d, 'HEAD', '/image/evm/7.png');
 
         expect(response.status).toBe(200);
         expect(response.headers['content-type']).toBe('image/png');
-        expect(response.headers['content-length']).toBe(String('png-bytes'.length));
+        expect(response.headers['content-length']).toBe(String(generated.body.length));
     });
 
     it('still answers 404 to a HEAD for a pet that was never minted', async () => {
@@ -366,6 +514,11 @@ describe('routing', () => {
         for (const id of ['7', '10', '1000000', 'So11111111111111111111111111111111111111112']) {
             expect((await handleRequest(deps(), 'GET', `/image/evm/${id}.png`)).status).toBe(200);
         }
+    });
+
+    it('answers 404 with a fixed sentence, not the reader\'s message', async () => {
+        const response = await handleRequest(deps({ reader: reader(new UnknownPetError('999')) }), 'GET', '/metadata/evm/999');
+        expect(parse<{ error: string }>(response.body).error).toBe('No such pet');
     });
 
     it('answers 501 for a real chain this deployment has no reader for', async () => {

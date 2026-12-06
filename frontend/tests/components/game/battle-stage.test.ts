@@ -1,0 +1,262 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { IMPACT_MS, showLength, type StrikeShow } from '@components/game/battle-stage/choreography';
+import { createBattleStage, type PetRig, type RigKit, type Spot, type StagePet } from '@components/game/battle-stage/stage';
+
+import { CoreEvents, FakeObject, games, stubCanvasContexts, type Scene } from './fake-phaser';
+
+// Phaser needs WebGL, which the test browser does not have: it is a stand-in that keeps what the
+// stage sets on each pet, with a clock the test moves by hand.
+vi.mock('phaser', () => import('./fake-phaser'));
+
+const cast: StagePet[] = [
+    { key: 'fighter', art: null, emoji: '🦊', team: 0 },
+    { key: 'enemy', art: null, emoji: '🐉', team: 1 },
+];
+
+const spots: Record<string, Spot> = { fighter: { x: 100, y: 100, size: 80 }, enemy: { x: 300, y: 100, size: 80 } };
+
+const show: StrikeShow = {
+    style: 'physical',
+    landed: true,
+    freezeMs: 0,
+    shake: 0,
+    zoom: 1,
+    sparks: 22,
+    palette: [0xffd27a],
+    heal: false,
+    fury: false,
+    rebirth: false,
+};
+
+/** What the stage keeps for each pet, read by the tests to see how it is drawn. */
+type ActorView = {
+    lying: boolean;
+    root: FakeObject;
+    body: FakeObject;
+    shadow: FakeObject;
+    home: { x: number; y: number };
+    size: number;
+    rig: PetRig | null;
+};
+
+let contexts: ReturnType<typeof stubCanvasContexts>;
+
+beforeEach(() => {
+    contexts = stubCanvasContexts();
+    games.next = 'start';
+    games.made.length = 0;
+    document.body.innerHTML = '';
+});
+
+afterEach(() => {
+    contexts.spy.mockRestore();
+    vi.useRealTimers();
+    Reflect.deleteProperty(document, 'hidden');
+});
+
+const start = async (kit?: RigKit, onLost?: () => void) => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const stage = await createBattleStage(host, cast, kit, onLost);
+    const game = games.made.at(-1)!;
+    const scene = game.config.scene as unknown as Scene & { actors: Map<string, ActorView> };
+    return { host, stage: stage!, game, scene, actor: (key: string) => scene.actors.get(key)! };
+};
+
+/** A rig kit whose bodies record what they are asked. */
+const recordingKit = () => {
+    const rigs = new Map<string, { tint: ReturnType<typeof vi.fn>; play: ReturnType<typeof vi.fn> }>();
+    const kit: RigKit = {
+        preload() {},
+        make(_scene, pet) {
+            const rig = { view: new FakeObject('rig') as never, fit: vi.fn(), play: vi.fn(), tint: vi.fn() };
+            rigs.set(pet.key, rig);
+            return rig;
+        },
+    };
+    return { kit, rigs };
+};
+
+describe('createBattleStage', () => {
+    it('starts with a token for a pet whose rig throws, rather than not starting at all', async () => {
+        const kit: RigKit = {
+            preload() {},
+            make() {
+                throw new Error('this picture cannot be rigged');
+            },
+        };
+        const { stage, actor } = await start(kit);
+
+        expect(stage).not.toBeNull();
+        expect(actor('fighter').rig).toBeNull();
+        expect(actor('fighter').body.visible).toBe(true);
+    });
+
+    it('closes the canvas and its context at once when the game never starts', async () => {
+        vi.useFakeTimers();
+        games.next = 'stall';
+        const host = document.createElement('div');
+        document.body.append(host);
+        const pending = createBattleStage(host, cast);
+        await vi.advanceTimersByTimeAsync(6000);
+
+        expect(await pending).toBeNull();
+        const game = games.made.at(-1)!;
+        // Phaser would only mark it, and never get to a frame to destroy it on.
+        expect(game.pendingDestroy).toBe(true);
+        expect(host.querySelector('canvas')).toBeNull();
+        expect(contexts.glOf(game.canvas)?.loseContext).toHaveBeenCalledOnce();
+    });
+
+    it('closes the context Phaser opened when it throws as it is made', async () => {
+        games.next = 'throw';
+        const host = document.createElement('div');
+        document.body.append(host);
+
+        expect(await createBattleStage(host, cast)).toBeNull();
+        const canvas = games.made.at(-1)!.canvas;
+        expect(canvas.isConnected).toBe(false);
+        expect(contexts.glOf(canvas)?.loseContext).toHaveBeenCalledOnce();
+    });
+
+    it('switches every input device off by name, since Phaser takes a missing switch as on', async () => {
+        const { game } = await start();
+        expect((game.config as unknown as { input: unknown }).input).toEqual({
+            keyboard: false,
+            mouse: false,
+            touch: false,
+            gamepad: false,
+            windowEvents: false,
+        });
+    });
+
+    it('reports a context the browser takes away, but not the one it closes itself', async () => {
+        const onLost = vi.fn();
+        const { stage, game } = await start(undefined, onLost);
+
+        game.canvas.dispatchEvent(new Event('webglcontextlost'));
+        expect(onLost).toHaveBeenCalledOnce();
+
+        stage.destroy();
+        expect(contexts.glOf(game.canvas)?.loseContext).toHaveBeenCalledOnce();
+        game.canvas.dispatchEvent(new Event('webglcontextlost'));
+        expect(onLost).toHaveBeenCalledOnce();
+        expect(game.canvas.isConnected).toBe(false);
+    });
+});
+
+describe('the stage', () => {
+    it('stands a pet again only when its spot has moved, so its breathing is not restarted', async () => {
+        const { stage, scene, actor } = await start();
+        stage.place(spots);
+        const breath = scene.tweens.of(actor('fighter').body);
+        expect(breath.length).toBeGreaterThan(0);
+
+        stage.place({ ...spots });
+        expect(scene.tweens.of(actor('fighter').body)).toEqual(breath);
+    });
+
+    it('skips strikes in a hidden tab, and stands everyone as the fight now is when it is back', async () => {
+        let hidden = false;
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+        const { stage, scene, game, actor } = await start();
+        stage.place(spots);
+
+        // A strike begins, the tab is hidden before it lands, and the fight goes on meanwhile.
+        stage.strike('fighter', 'enemy', show);
+        scene.time.advance(100);
+        hidden = true;
+        const waiting = scene.time.pending().length;
+        stage.strike('enemy', 'fighter', show);
+        expect(scene.time.pending()).toHaveLength(waiting);
+        stage.setDown('enemy', true, IMPACT_MS + 120);
+        const sparks = scene.objects.filter((o) => o.kind === 'particles').length;
+
+        hidden = false;
+        game.events.emit(CoreEvents.VISIBLE);
+        expect(actor('enemy').root.scaleY).toBeCloseTo(0.45);
+        expect(actor('enemy').root.alpha).toBeCloseTo(0.6);
+        expect(actor('fighter').root.x).toBe(100);
+        expect(scene.cameras.main.resetFX).toHaveBeenCalled();
+
+        // Nothing scheduled before the tab came back plays now: no impact, and no second fall.
+        scene.time.advance(2000);
+        expect(scene.objects.filter((o) => o.kind === 'particles')).toHaveLength(sparks);
+        expect(scene.tweens.running.filter((t) => t.ease === 'Bounce.Out')).toEqual([]);
+    });
+
+    it('greys a rigged pet as it falls, not as the blow that puts it out stops flashing', async () => {
+        const { kit, rigs } = recordingKit();
+        const { stage, scene } = await start(kit);
+        stage.place(spots);
+        const rig = rigs.get('enemy')!;
+
+        // As the page does it: the blow lands at the impact, and the fall waits 120 ms after.
+        stage.strike('fighter', 'enemy', show);
+        stage.setDown('enemy', true, IMPACT_MS + 120);
+        scene.time.advance(IMPACT_MS);
+        expect(rig.tint).toHaveBeenLastCalledWith(0xffa0a0);
+        scene.time.advance(70);
+        expect(rig.tint).toHaveBeenLastCalledWith(null);
+        scene.time.advance(50);
+        expect(rig.tint).toHaveBeenLastCalledWith(0x707070);
+    });
+
+    it("stands a pet back up at its own shadow's size, hopping again if it has won", async () => {
+        const { stage, scene, actor } = await start();
+        stage.place(spots);
+        const fighter = actor('fighter');
+        const shadowScale = (fighter.size * 0.85) / 128;
+
+        stage.setDown('fighter', true);
+        scene.time.advance(0);
+        stage.setCheer('fighter', true);
+        stage.setDown('fighter', false);
+        scene.time.advance(0);
+        // Caught mid-breath as it rises.
+        fighter.shadow.scaleX = shadowScale * 0.9;
+        const rise = scene.tweens.of(fighter.root).find((t) => t.ease === 'Back.Out')!;
+        scene.tweens.finish(rise);
+
+        expect(fighter.shadow.scaleX).toBeCloseTo(shadowScale);
+        const breath = scene.tweens.of(fighter.shadow).find((t) => 'scaleX' in t.props)!;
+        expect(breath.props.scaleX).toBeCloseTo(shadowScale * 0.82);
+        const hop = scene.tweens.of(fighter.root).find((t) => 'y' in t.props);
+        expect(hop?.props.y).toBeCloseTo(fighter.home.y - fighter.size * 0.28);
+    });
+
+    it("has the struck pet home before the show's length is up, a Rebirth's long hold included", async () => {
+        for (const struck of [show, { ...show, freezeMs: 90, shake: 9 }, { ...show, freezeMs: 140, rebirth: true }]) {
+            const { stage, scene, actor } = await start();
+            stage.place(spots);
+            stage.strike('fighter', 'enemy', struck);
+            scene.time.advance(IMPACT_MS);
+            const wobble = scene.tweens.of(actor('enemy').root).find((t) => t.ease === 'Elastic.Out')!;
+            expect(IMPACT_MS + wobble.delay + wobble.duration).toBeLessThanOrEqual(showLength(struck));
+            // A team battle strikes every 650 ms.
+            expect(showLength(struck)).toBeLessThan(650);
+        }
+    });
+
+    it('waits for a strike to end before standing its pets on spots that moved during it', async () => {
+        const { stage, scene, actor } = await start();
+        stage.place(spots);
+        stage.strike('fighter', 'enemy', show);
+        stage.setDown('enemy', true, IMPACT_MS + 120);
+        scene.time.advance(100);
+        const lunge = scene.tweens.of(actor('fighter').root);
+        expect(lunge.length).toBeGreaterThan(0);
+
+        stage.place({ fighter: { x: 120, y: 100, size: 80 }, enemy: { x: 320, y: 100, size: 80 } });
+        // The lunge plays on, and the pet about to fall is not shown lying before it has.
+        expect(scene.tweens.of(actor('fighter').root)).toEqual(lunge);
+        expect(actor('fighter').root.x).toBe(100);
+        expect(actor('enemy').root.scaleY).toBe(1);
+
+        scene.time.advance(showLength(show));
+        expect(actor('fighter').root.x).toBe(120);
+        expect(actor('enemy').root.x).toBe(320);
+        expect(actor('enemy').root.scaleY).toBeCloseTo(0.45);
+    });
+});

@@ -189,6 +189,10 @@ describe('BattleOverlay', () => {
         expect(stageModule.createBattleStage).not.toHaveBeenCalled();
 
         vi.stubGlobal('WebGLRenderingContext', class {});
+        // The stage asks the browser for a WebGL context before it starts, and jsdom has none.
+        const getContext = vi
+            .spyOn(HTMLCanvasElement.prototype, 'getContext')
+            .mockReturnValue({ getExtension: () => null } as never);
         try {
             render(<BattleOverlay {...baseProps({ showResult: false, fighter, liveLog: [] })} />);
             await vi.waitFor(() => expect(stageModule.createBattleStage).toHaveBeenCalledOnce());
@@ -198,6 +202,7 @@ describe('BattleOverlay', () => {
                 expect.objectContaining({ key: 'enemy', emoji: getPetAvatar(opponent.dna), team: 1 }),
             ]);
         } finally {
+            getContext.mockRestore();
             vi.unstubAllGlobals();
         }
     });
@@ -240,6 +245,54 @@ describe('BattleOverlay', () => {
             />,
         );
         expect(screen.getByText('Round 1 — Villain strikes Hero for 8 dmg')).toBeInTheDocument();
+    });
+
+    it('shows health as a share of the starting HP, which is what the live figure is', () => {
+        render(<BattleOverlay {...baseProps({ showResult: false, liveHp1Percent: 100, liveHp2Percent: 63 })} />);
+        expect(screen.getByText('63% HP')).toBeInTheDocument();
+        expect(screen.queryByText('63 HP')).toBeNull();
+    });
+
+    it('is a modal dialog: it takes focus, keeps Tab inside, and treats Escape as Back', async () => {
+        // It was a full-screen live region: focus stayed behind it, Tab reached the setup
+        // controls, and Escape did nothing.
+        const user = userEvent.setup();
+        const onBack = vi.fn();
+        render(
+            <>
+                <button type="button">Start Battle</button>
+                <BattleOverlay {...baseProps({ showResult: false, onBack, preResultStatus: 'Awaiting signature' })} />
+            </>,
+        );
+        const scene = screen.getByRole('dialog', { name: 'Battle' });
+        expect(scene).toHaveAttribute('aria-modal', 'true');
+        expect(scene).toHaveFocus();
+        // Only the status line is announced, not everything the scene redraws.
+        expect(scene).not.toHaveAttribute('aria-live');
+        expect(screen.getByRole('status')).toHaveTextContent('Awaiting signature');
+
+        await user.tab();
+        await user.tab();
+        await user.tab();
+        expect(scene).toContainElement(document.activeElement as HTMLElement);
+        expect(screen.getByRole('button', { name: 'Start Battle' })).not.toHaveFocus();
+
+        await user.keyboard('{Escape}');
+        expect(onBack).toHaveBeenCalledOnce();
+    });
+
+    it('treats Escape on the result as Leave, once Leave is offered', async () => {
+        const user = userEvent.setup();
+        const onDone = vi.fn();
+        const { rerender } = render(<BattleOverlay {...baseProps({ onDone, resultDialogueDone: false })} />);
+        expect(screen.getByRole('dialog', { name: 'Battle result' })).toHaveFocus();
+
+        await user.keyboard('{Escape}');
+        expect(onDone).not.toHaveBeenCalled();
+
+        rerender(<BattleOverlay {...baseProps({ onDone, resultDialogueDone: true })} />);
+        await user.keyboard('{Escape}');
+        expect(onDone).toHaveBeenCalledOnce();
     });
 
     it("pops a strike's damage when the blow lands, not as the attacker sets off", () => {

@@ -6,7 +6,7 @@
 // A pet whose painting the canvas may not read stays its token.
 import type Phaser from 'phaser';
 
-import type { PetRig, RigClip, RigKit } from '../stage';
+import type { PetRig, RigClip, RigKit, StagePet } from '../stage';
 
 /** The painting is worked on at this size, in pixels. */
 const WORK = 384;
@@ -17,6 +17,207 @@ const PAD = 14;
 
 /** Each side's neon: your side's cyan, the rival's magenta. */
 const RIM = ['#7dd6ff', '#ff7bcb'] as const;
+
+/** Where the pet is in a picture: its first and last columns and rows, in pixels. */
+export type Bounds = { x0: number; y0: number; x1: number; y1: number };
+
+/**
+ * The pixel work of `cutOut`, on a square RGBA picture `size` pixels across: clears the
+ * background's alpha in place, softens the pet's edge, and returns where the pet is, or null
+ * when nothing sensible is left.
+ */
+export const cutPixels = (d: Uint8ClampedArray, size: number): Bounds | null => {
+    const n = size * size;
+    const lum = (i: number) => (d[i * 4]! * 3 + d[i * 4 + 1]! * 6 + d[i * 4 + 2]!) / 10;
+
+    // The background's colour: the average of the picture's border.
+    let br = 0;
+    let bg = 0;
+    let bb = 0;
+    let count = 0;
+    const border = (i: number) => {
+        br += d[i * 4]!;
+        bg += d[i * 4 + 1]!;
+        bb += d[i * 4 + 2]!;
+        count++;
+    };
+    for (let k = 0; k < size; k++) {
+        border(k);
+        border(n - size + k);
+        border(k * size);
+        border(k * size + size - 1);
+    }
+    br /= count;
+    bg /= count;
+    bb /= count;
+    const far = (i: number) => Math.abs(d[i * 4]! - br) + Math.abs(d[i * 4 + 1]! - bg) + Math.abs(d[i * 4 + 2]! - bb);
+    const step = (a: number, b: number) =>
+        Math.max(Math.abs(d[a * 4]! - d[b * 4]!), Math.abs(d[a * 4 + 1]! - d[b * 4 + 1]!), Math.abs(d[a * 4 + 2]! - d[b * 4 + 2]!));
+
+    // Art version 2 arrives already cut out, on a transparent picture: its ground is whatever is
+    // transparent, and nothing needs guessing. It is told by how much of the whole picture is
+    // fully transparent rather than by its edges, which a pet standing on the bottom edge (or
+    // filling the frame) would hide. The rest of this handles older, opaque pictures.
+    let open = 0;
+    for (let i = 0; i < n; i++) if (d[i * 4 + 3] === 0) open++;
+    const clear = open > n * 0.05;
+    const solid = (i: number) => d[i * 4 + 3]! >= 128;
+
+    // A battle sprite stands on a flat, light ground, which is cut away by its colour alone; a
+    // painting's dark vignette changes smoothly, so it is followed step by step instead.
+    const flat = !clear && (br * 3 + bg * 6 + bb) / 10 > 170;
+
+    const grey = (i: number) =>
+        Math.max(d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!) - Math.min(d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!);
+
+    // Flood the background in from the edges, following its gradient.
+    const gone = new Uint8Array(n);
+    const queue = new Int32Array(n);
+    let head = 0;
+    let tail = 0;
+    const seed = (i: number) => {
+        if (!gone[i] && (clear ? !solid(i) : flat ? far(i) < 70 : lum(i) < 90 && far(i) < 90)) {
+            gone[i] = 1;
+            queue[tail++] = i;
+        }
+    };
+    for (let k = 0; k < size; k++) {
+        seed(k);
+        seed(n - size + k);
+        seed(k * size);
+        seed(k * size + size - 1);
+    }
+    const spread = (from: number, to: number) => {
+        if (gone[to]) return;
+        if (clear) {
+            if (solid(to)) return;
+        } else if (flat) {
+            // The ground, or the pale grey shadow the model likes to lay under a sprite's feet.
+            const shadow = lum(to) > 120 && grey(to) < 16 && step(from, to) <= 10;
+            if (!shadow && (far(to) > 80 || step(from, to) > 14)) return;
+        } else if (lum(to) > 80 || far(to) > 100 || step(from, to) > 7) return;
+        gone[to] = 1;
+        queue[tail++] = to;
+    };
+    while (head < tail) {
+        const i = queue[head++]!;
+        const x = i % size;
+        if (x > 0) spread(i, i - 1);
+        if (x < size - 1) spread(i, i + 1);
+        if (i >= size) spread(i, i - size);
+        if (i < n - size) spread(i, i + size);
+    }
+
+    // Fills one piece outward from `start` through every neighbour `open` lets in, leaving its
+    // pixels in `queue[0..tail)`. The neighbours are visited one by one rather than gathered in a
+    // list, so the hundreds of thousands of pixels allocate nothing.
+    const fill = (start: number, open: (j: number) => boolean) => {
+        head = 0;
+        tail = 0;
+        queue[tail++] = start;
+        while (head < tail) {
+            const i = queue[head++]!;
+            const x = i % size;
+            if (x > 0 && open(i - 1)) queue[tail++] = i - 1;
+            if (x < size - 1 && open(i + 1)) queue[tail++] = i + 1;
+            if (i >= size && open(i - size)) queue[tail++] = i - size;
+            if (i < n - size && open(i + size)) queue[tail++] = i + size;
+        }
+    };
+
+    // A flat ground also shows through gaps the flood cannot reach, between a sprite's legs or
+    // under its tail: any patch of the ground's exact colour bigger than an eye's highlight goes.
+    if (flat) {
+        const seen = new Uint8Array(n);
+        const ground = (j: number) => {
+            if (gone[j] || seen[j] || far(j) > 30) return false;
+            seen[j] = 1;
+            return true;
+        };
+        for (let start = 0; start < n; start++) {
+            if (!ground(start)) continue;
+            fill(start, ground);
+            if (tail >= 50) for (let k = 0; k < tail; k++) gone[queue[k]!] = 1;
+        }
+    }
+
+    // Keep only the largest piece of what is left.
+    const piece = new Int32Array(n);
+    let best = 0;
+    let bestSize = 0;
+    let label = 0;
+    const join = (j: number) => {
+        if (gone[j] || piece[j]) return false;
+        piece[j] = label;
+        return true;
+    };
+    for (let start = 0; start < n; start++) {
+        if (gone[start] || piece[start]) continue;
+        label++;
+        piece[start] = label;
+        fill(start, join);
+        if (tail > bestSize) {
+            bestSize = tail;
+            best = label;
+        }
+    }
+    // A cut-out that is nearly nothing, or nearly everything, is a painting this cannot read.
+    if (bestSize < n * 0.04 || bestSize > n * 0.85) return null;
+
+    // Fur in shadow can be as dark as the background and get cut away with it, leaving a hole
+    // in the pet. A gap with the pet close by on all four sides of it (within REACH pixels left,
+    // right, above and below) is given back; wider gaps, such as the space between a pet and its
+    // splash, stay cut.
+    const REACH = 22;
+    const near = new Uint8Array(n);
+    const scan = (start: number, stride: number, bit: number) => {
+        let since = REACH + 1;
+        for (let k = 0, i = start; k < size; k++, i += stride) {
+            since = piece[i] === best ? 0 : since + 1;
+            if (since <= REACH) near[i]! |= bit;
+        }
+    };
+    for (let k = 0; k < size; k++) {
+        scan(k * size, 1, 1);
+        scan(k * size + size - 1, -1, 2);
+        scan(k, size, 4);
+        scan(n - size + k, -size, 8);
+    }
+    // (A sprite's gaps are real gaps, so nothing is given back to it.)
+    if (!flat && !clear) for (let i = 0; i < n; i++) if (near[i] === 15) piece[i] = best;
+
+    // Soften the edge, and find the pet's bounds.
+    const kept = (i: number) => (piece[i] === best ? 1 : 0);
+    let x0 = size;
+    let y0 = size;
+    let x1 = 0;
+    let y1 = 0;
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const i = y * size + x;
+            let sum = 0;
+            let cells = 0;
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    const xx = x + dx;
+                    const yy = y + dy;
+                    if (xx < 0 || yy < 0 || xx >= size || yy >= size) continue;
+                    sum += kept(yy * size + xx);
+                    cells++;
+                }
+            }
+            const alpha = kept(i) ? sum / cells : 0;
+            d[i * 4 + 3] = Math.round((clear ? d[i * 4 + 3]! : 255) * alpha * alpha);
+            if (alpha > 0.5) {
+                if (x < x0) x0 = x;
+                if (x > x1) x1 = x;
+                if (y < y0) y0 = y;
+                if (y > y1) y1 = y;
+            }
+        }
+    }
+    return { x0, y0, x1, y1 };
+};
 
 /**
  * Readies a pet's picture for the stage: the pet alone, cropped to its bounds, with a rim of
@@ -39,186 +240,9 @@ export const cutOut = (painting: CanvasImageSource, rim: string): HTMLCanvasElem
     } catch {
         return null;
     }
-    const d = pixels.data;
-    const n = WORK * WORK;
-    const lum = (i: number) => (d[i * 4]! * 3 + d[i * 4 + 1]! * 6 + d[i * 4 + 2]!) / 10;
-
-    // The background's colour: the average of the picture's border.
-    let br = 0;
-    let bg = 0;
-    let bb = 0;
-    let count = 0;
-    for (let k = 0; k < WORK; k++) {
-        for (const i of [k, n - WORK + k, k * WORK, k * WORK + WORK - 1]) {
-            br += d[i * 4]!;
-            bg += d[i * 4 + 1]!;
-            bb += d[i * 4 + 2]!;
-            count++;
-        }
-    }
-    br /= count;
-    bg /= count;
-    bb /= count;
-    const far = (i: number) => Math.abs(d[i * 4]! - br) + Math.abs(d[i * 4 + 1]! - bg) + Math.abs(d[i * 4 + 2]! - bb);
-    const step = (a: number, b: number) =>
-        Math.max(Math.abs(d[a * 4]! - d[b * 4]!), Math.abs(d[a * 4 + 1]! - d[b * 4 + 1]!), Math.abs(d[a * 4 + 2]! - d[b * 4 + 2]!));
-
-    // Art version 2 arrives already cut out, on a transparent picture: its ground is whatever is
-    // transparent, and nothing needs guessing. The rest of this handles older pictures.
-    let borderAlpha = 0;
-    for (let k = 0; k < WORK; k++) borderAlpha += d[k * 4 + 3]! + d[(n - WORK + k) * 4 + 3]!;
-    const clear = borderAlpha / (WORK * 2) < 24;
-    const solid = (i: number) => d[i * 4 + 3]! >= 128;
-
-    // A battle sprite stands on a flat, light ground, which is cut away by its colour alone; a
-    // painting's dark vignette changes smoothly, so it is followed step by step instead.
-    const flat = !clear && (br * 3 + bg * 6 + bb) / 10 > 170;
-
-    const grey = (i: number) =>
-        Math.max(d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!) - Math.min(d[i * 4]!, d[i * 4 + 1]!, d[i * 4 + 2]!);
-
-    // Flood the background in from the edges, following its gradient.
-    const gone = new Uint8Array(n);
-    const queue = new Int32Array(n);
-    let head = 0;
-    let tail = 0;
-    const seed = (i: number) => {
-        if (!gone[i] && (clear ? !solid(i) : flat ? far(i) < 70 : lum(i) < 90 && far(i) < 90)) {
-            gone[i] = 1;
-            queue[tail++] = i;
-        }
-    };
-    for (let k = 0; k < WORK; k++) {
-        seed(k);
-        seed(n - WORK + k);
-        seed(k * WORK);
-        seed(k * WORK + WORK - 1);
-    }
-    const spread = (from: number, to: number) => {
-        if (gone[to]) return;
-        if (clear) {
-            if (solid(to)) return;
-        } else if (flat) {
-            // The ground, or the pale grey shadow the model likes to lay under a sprite's feet.
-            const shadow = lum(to) > 120 && grey(to) < 16 && step(from, to) <= 10;
-            if (!shadow && (far(to) > 80 || step(from, to) > 14)) return;
-        } else if (lum(to) > 80 || far(to) > 100 || step(from, to) > 7) return;
-        gone[to] = 1;
-        queue[tail++] = to;
-    };
-    while (head < tail) {
-        const i = queue[head++]!;
-        const x = i % WORK;
-        if (x > 0) spread(i, i - 1);
-        if (x < WORK - 1) spread(i, i + 1);
-        if (i >= WORK) spread(i, i - WORK);
-        if (i < n - WORK) spread(i, i + WORK);
-    }
-
-    // A flat ground also shows through gaps the flood cannot reach, between a sprite's legs or
-    // under its tail: any patch of the ground's exact colour bigger than an eye's highlight goes.
-    if (flat) {
-        const seen = new Uint8Array(n);
-        for (let start = 0; start < n; start++) {
-            if (gone[start] || seen[start] || far(start) > 30) continue;
-            head = 0;
-            tail = 0;
-            queue[tail++] = start;
-            seen[start] = 1;
-            while (head < tail) {
-                const i = queue[head++]!;
-                const x = i % WORK;
-                for (const j of [x > 0 ? i - 1 : -1, x < WORK - 1 ? i + 1 : -1, i - WORK, i + WORK]) {
-                    if (j < 0 || j >= n || gone[j] || seen[j] || far(j) > 30) continue;
-                    seen[j] = 1;
-                    queue[tail++] = j;
-                }
-            }
-            if (tail >= 50) for (let k = 0; k < tail; k++) gone[queue[k]!] = 1;
-        }
-    }
-
-    // Keep only the largest piece of what is left.
-    const piece = new Int32Array(n);
-    let best = 0;
-    let bestSize = 0;
-    let label = 0;
-    for (let start = 0; start < n; start++) {
-        if (gone[start] || piece[start]) continue;
-        label++;
-        head = 0;
-        tail = 0;
-        queue[tail++] = start;
-        piece[start] = label;
-        while (head < tail) {
-            const i = queue[head++]!;
-            const x = i % WORK;
-            for (const j of [x > 0 ? i - 1 : -1, x < WORK - 1 ? i + 1 : -1, i - WORK, i + WORK]) {
-                if (j < 0 || j >= n || gone[j] || piece[j]) continue;
-                piece[j] = label;
-                queue[tail++] = j;
-            }
-        }
-        if (tail > bestSize) {
-            bestSize = tail;
-            best = label;
-        }
-    }
-    // A cut-out that is nearly nothing, or nearly everything, is a painting this cannot read.
-    if (bestSize < n * 0.04 || bestSize > n * 0.85) return null;
-
-    // Fur in shadow can be as dark as the background and get cut away with it, leaving a hole
-    // in the pet. A gap with the pet close by on all four sides of it (within REACH pixels left,
-    // right, above and below) is given back; wider gaps, such as the space between a pet and its
-    // splash, stay cut.
-    const REACH = 22;
-    const near = new Uint8Array(n);
-    const scan = (start: number, stride: number, bit: number) => {
-        let since = REACH + 1;
-        for (let k = 0, i = start; k < WORK; k++, i += stride) {
-            since = piece[i] === best ? 0 : since + 1;
-            if (since <= REACH) near[i]! |= bit;
-        }
-    };
-    for (let k = 0; k < WORK; k++) {
-        scan(k * WORK, 1, 1);
-        scan(k * WORK + WORK - 1, -1, 2);
-        scan(k, WORK, 4);
-        scan(n - WORK + k, -WORK, 8);
-    }
-    // (A sprite's gaps are real gaps, so nothing is given back to it.)
-    if (!flat && !clear) for (let i = 0; i < n; i++) if (near[i] === 15) piece[i] = best;
-
-    // Soften the edge, and find the pet's bounds.
-    const kept = (i: number) => (piece[i] === best ? 1 : 0);
-    let x0 = WORK;
-    let y0 = WORK;
-    let x1 = 0;
-    let y1 = 0;
-    for (let y = 0; y < WORK; y++) {
-        for (let x = 0; x < WORK; x++) {
-            const i = y * WORK + x;
-            let sum = 0;
-            let cells = 0;
-            for (let dy = -1; dy <= 1; dy++) {
-                for (let dx = -1; dx <= 1; dx++) {
-                    const xx = x + dx;
-                    const yy = y + dy;
-                    if (xx < 0 || yy < 0 || xx >= WORK || yy >= WORK) continue;
-                    sum += kept(yy * WORK + xx);
-                    cells++;
-                }
-            }
-            const alpha = kept(i) ? sum / cells : 0;
-            d[i * 4 + 3] = Math.round((clear ? d[i * 4 + 3]! : 255) * alpha * alpha);
-            if (alpha > 0.5) {
-                if (x < x0) x0 = x;
-                if (x > x1) x1 = x;
-                if (y < y0) y0 = y;
-                if (y > y1) y1 = y;
-            }
-        }
-    }
+    const bounds = cutPixels(pixels.data, WORK);
+    if (!bounds) return null;
+    const { x0, y0, x1, y1 } = bounds;
     g.putImageData(pixels, 0, 0);
 
     // The pet alone, with a rim of its side's neon behind it.
@@ -237,6 +261,17 @@ export const cutOut = (painting: CanvasImageSource, rim: string): HTMLCanvasElem
     o.drawImage(work, x0, y0, w, h, PAD, PAD, w, h);
     return out;
 };
+
+/** How tall a pet stands, and how wide it may spread, for each pixel of the token it stands in
+ *  for: a little taller than the token, and never so wide that a long, low pet covers its
+ *  neighbours' tiles or runs off the canvas. */
+const FIT_TALL = 1.35;
+const FIT_WIDE = 1.6;
+
+/** The scale that fits a cut-out `width` by `height` pixels (its rim's padding included) in the
+ *  box a token `size` pixels across stands in. */
+export const fitScale = (width: number, height: number, size: number) =>
+    Math.min((size * FIT_TALL) / Math.max(1, height - PAD * 2), (size * FIT_WIDE) / Math.max(1, width - PAD * 2));
 
 /** Hangs a cut-out on a bending strip and gives it its moods. */
 const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetRig => {
@@ -299,11 +334,10 @@ const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetR
     return {
         view,
         fit(size, team) {
-            // A little taller than the token it stands in for.
             // Pets are painted facing left (art version 4), which suits the rival on the right; your
             // own pet, on the left, is mirrored to face it. A lean "toward the rival" is to the left
             // in the picture, and the mirror turns it round with the pet.
-            const scale = (size * 1.35) / (h - PAD * 2);
+            const scale = fitScale(cut.width, h, size);
             view.setScale(team === 0 ? -scale : scale, scale);
         },
         play(clip) {
@@ -338,12 +372,37 @@ const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetR
     };
 };
 
+/** Finished cut-outs (or null, for a painting that could not be cut out), by side and painting,
+ *  oldest first. Cutting a pet out takes some 13 to 25 ms on the main thread, and a team battle
+ *  starts a new stage with six pets on every replay; the canvas is only read from once it is
+ *  made, so every stage can share it. */
+const cuts = new Map<string, HTMLCanvasElement | null>();
+const CUTS_KEPT = 24;
+
+/** A pet's cut-out, made once per painting and side and kept for the next stage. */
+export const cutOutFor = (pet: StagePet): HTMLCanvasElement | null => {
+    if (!pet.painting) return null;
+    const rim = RIM[pet.team];
+    if (!pet.art) return cutOut(pet.painting, rim);
+    const key = `${pet.team} ${pet.art}`;
+    if (cuts.has(key)) {
+        // Used again, so it is the last to go.
+        const cut = cuts.get(key) ?? null;
+        cuts.delete(key);
+        cuts.set(key, cut);
+        return cut;
+    }
+    const cut = cutOut(pet.painting, rim);
+    cuts.set(key, cut);
+    if (cuts.size > CUTS_KEPT) cuts.delete(cuts.keys().next().value!);
+    return cut;
+};
+
 export function createPaintedRigKit(): RigKit {
     return {
         preload() {},
         make(scene, pet) {
-            if (!pet.painting) return null;
-            const cut = cutOut(pet.painting, RIM[pet.team]);
+            const cut = cutOutFor(pet);
             return cut ? animate(scene, `painted-${pet.key}`, cut) : null;
         },
     };

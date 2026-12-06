@@ -236,6 +236,15 @@ describe('TeamChallenge battle scene', () => {
         expect(panel.showScene).toHaveBeenCalled();
     });
 
+    it('says a put-away challenge is still waiting for the wallet, and brings it back', async () => {
+        const user = userEvent.setup();
+        panel = { ...basePanel(), phase: 'submitting', inFlight: true, inBattle: true, sceneOpen: false };
+        render(<TeamChallenge />);
+        expect(screen.getByText(/still waiting for your wallet/)).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Show it' }));
+        expect(panel.showScene).toHaveBeenCalled();
+    });
+
     it('says a put-away battle has finished, once it has', () => {
         panel = { ...basePanel(), phase: 'result', battleId: 'b1', inBattle: true, sceneOpen: false };
         render(<TeamChallenge />);

@@ -203,6 +203,40 @@ describe('while a battle is in flight', () => {
         act(() => result.current.showScene());
         expect(result.current.sceneOpen).toBe(true);
     });
+
+    it('can be put away while the wallet is still asked, and the battle it starts stays put away', async () => {
+        // An unanswered wallet request had no way out: no battle id yet, so hiding the scene
+        // hid nothing.
+        let answer: (accepted: { battleId: string } | null) => void = () => {};
+        submit.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        state.battle = { state: 'computed', failureReason: null };
+        const { result, rerender } = renderHook(() => useTeamBattlePanel());
+        act(() => {
+            result.current.chooseOpponent(OPPONENT as never);
+            ['1', '2', '3'].forEach((id) => result.current.addPet(id));
+        });
+        let started: Promise<void> = Promise.resolve();
+        act(() => { started = result.current.start(); });
+        state.pending = true;
+        rerender();
+        expect(result.current.phase).toBe('submitting');
+        expect(result.current.sceneOpen).toBe(true);
+
+        act(() => result.current.hideScene());
+        expect(result.current.sceneOpen).toBe(false);
+
+        // Signed after all: the battle runs on, and stays where the player put it.
+        state.pending = false;
+        await act(async () => {
+            answer({ battleId: 'btl_1' });
+            await started;
+        });
+        expect(result.current.phase).toBe('running');
+        expect(result.current.sceneOpen).toBe(false);
+
+        act(() => result.current.showScene());
+        expect(result.current.sceneOpen).toBe(true);
+    });
 });
 
 describe('moving a squad pet', () => {

@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type Phaser from 'phaser';
 import type { PetVisualTraits } from '@shared/core';
 
 import { createCodeRigKit, DRAWN_BODIES } from '@components/game/battle-stage/rigs/kit';
 import { PALETTES, rigLook } from '@components/game/battle-stage/rigs/look';
+
+import { Scene } from './fake-phaser';
 
 const traits: PetVisualTraits = { element: 1, body: 2, animal: 0, pattern: 1, eyes: 3, marking: 1, aura: 2, build: 0, spark: 99 };
 
@@ -50,5 +52,22 @@ describe('createCodeRigKit', () => {
 
     it('needs no scene plugin, so the stage needs nothing licensed for it', () => {
         expect(createCodeRigKit().plugin).toBeUndefined();
+    });
+
+    it('keeps only the next blink and twitch while idling, not every one so far', () => {
+        // The fox's parts are painted on canvases jsdom cannot draw on; drawing is not tested here.
+        const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+        const scene = new Scene();
+        const fox = createCodeRigKit().make(scene as unknown as Phaser.Scene, { ...pet, traits })!;
+        fox.play('idle');
+        // A minute of idling: a dozen blinks and twitches or more.
+        scene.time.advance(60_000);
+        expect(scene.time.all.filter((t) => t.fired).length).toBeGreaterThan(12);
+
+        // A new clip clears what is waiting; a timer that has already fired is no longer kept.
+        fox.play('attack');
+        expect(scene.time.all.filter((t) => t.fired && t.removed)).toEqual([]);
+        expect(scene.time.all.filter((t) => t.removed)).toHaveLength(2);
+        getContext.mockRestore();
     });
 });

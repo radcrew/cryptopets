@@ -14,6 +14,8 @@ import {
     IMPACT_MS,
     RECOVER_MS,
     REBIRTH_COLORS,
+    SETTLE_MS,
+    showLength,
     WIND_UP_MS,
     type StrikeShow,
 } from './choreography';
@@ -251,10 +253,17 @@ type Actor = {
     team: 0 | 1;
     /** Its place in the cast, so neighbours breathe out of step. */
     index: number;
-    /** Knocked out of the fight, lying down. */
+    /** Knocked out of the fight, as the page last said. */
     down: boolean;
+    /** Drawn lying down. It follows `down` once the fall plays, which waits for the blow that
+     *  caused it to land. */
+    lying: boolean;
     /** Has won the fight, and hops for joy. */
     cheering: boolean;
+    /** How many strikes it is playing a part in now; it is only stood at rest between them. */
+    busy: number;
+    /** Its spot moved while it was busy, so it is stood on the new one once its strike ends. */
+    stale: boolean;
     /** Its rigged body, when it has one; its token is then hidden. */
     rig: PetRig | null;
     /** Stands at the pet's feet. A strike moves, squashes and tilts this. */
@@ -285,6 +294,8 @@ class StageScene extends Phaser.Scene {
      *  the pets' own tweens, so the fade lives here, out of their way. */
     private cast!: Phaser.GameObjects.Container;
     private shown = false;
+    /** Moves on when the stage wakes from a hidden tab, which voids everything scheduled before. */
+    private epoch = 0;
     onReady: () => void = () => undefined;
 
     constructor(k: number, tokens: readonly Token[], kit?: RigKit) {
@@ -308,7 +319,14 @@ class StageScene extends Phaser.Scene {
             const shadow = this.add.image(0, 0, 'cp-shadow');
             const body = this.add.image(0, 0, `cp-token-${index}`).setOrigin(0.5, FEET);
             const root = this.add.container(0, 0, [shadow, body]);
-            const rig = this.kit?.make(this, pet) ?? null;
+            // A rig that cannot be made leaves its pet a token. This runs before Phaser starts its
+            // loop, so a throw here would stop the stage from ever starting.
+            let rig: PetRig | null = null;
+            try {
+                rig = this.kit?.make(this, pet) ?? null;
+            } catch {
+                rig = null;
+            }
             if (rig) {
                 root.add(rig.view);
                 body.setVisible(false);
@@ -318,7 +336,10 @@ class StageScene extends Phaser.Scene {
                 team,
                 index,
                 down: false,
+                lying: false,
                 cheering: false,
+                busy: 0,
+                stale: false,
                 root,
                 body,
                 shadow,
@@ -333,14 +354,30 @@ class StageScene extends Phaser.Scene {
         this.onReady();
     }
 
+    /** Runs `then` after `ms` of the stage's own time, unless the stage wakes from a hidden tab
+     *  first: it then stands every pet as the fight now is, and anything still waiting would
+     *  replay what the tab missed. */
+    private later(ms: number, then: () => void) {
+        const { epoch } = this;
+        this.time.delayedCall(ms, () => {
+            if (epoch === this.epoch) then();
+        });
+    }
+
     place(spots: Readonly<Record<string, Spot>>) {
         const { k } = this;
         for (const [key, actor] of this.actors) {
             const spot = spots[key];
             if (!spot) continue;
-            actor.size = Math.max(8, spot.size * k);
-            actor.home = { x: spot.x * k, y: (spot.y + spot.size / 2) * k };
-            this.pose(actor);
+            const size = Math.max(8, spot.size * k);
+            const home = { x: spot.x * k, y: (spot.y + spot.size / 2) * k };
+            // Placing again where it already stands would only restart its breathing.
+            if (size === actor.size && home.x === actor.home.x && home.y === actor.home.y) continue;
+            actor.size = size;
+            actor.home = home;
+            // Standing it at rest now would cut its strike short while the blow still lands.
+            if (actor.busy > 0) actor.stale = true;
+            else this.pose(actor);
         }
         if (!this.shown) {
             this.shown = true;
@@ -349,28 +386,58 @@ class StageScene extends Phaser.Scene {
     }
 
     /** Stands a pet at home, at rest: on its feet and breathing (hopping, if it has won), or
-     *  lying down if it is out. */
+     *  lying down if it has fallen. */
     private pose(actor: Actor) {
+        const { lying } = actor;
         this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
         actor.root
             .setPosition(actor.home.x, actor.home.y)
-            .setScale(actor.down ? DOWN_SCALE.scaleX : 1, actor.down ? DOWN_SCALE.scaleY : 1)
-            .setAngle(actor.down ? this.fall(actor) : 0)
-            .setAlpha(actor.down ? DOWN_ALPHA : 1);
+            .setScale(lying ? DOWN_SCALE.scaleX : 1, lying ? DOWN_SCALE.scaleY : 1)
+            .setAngle(lying ? this.fall(actor) : 0)
+            .setAlpha(lying ? DOWN_ALPHA : 1);
         actor.body.setY(0).setScale(actor.size / DISC);
-        if (actor.down) actor.body.setTint(DOWN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
+        if (lying) actor.body.setTint(DOWN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
         else actor.body.clearTint();
         actor.shadow
             .setY(0)
             .setDisplaySize(actor.size * 0.85, actor.size * 0.22)
-            .setAlpha(actor.down ? 0.4 : 1);
+            .setAlpha(lying ? 0.4 : 1);
         if (actor.rig) {
             actor.rig.fit(actor.size, actor.team);
-            actor.rig.tint(actor.down ? DOWN_TINT : null);
-            actor.rig.play(actor.down ? 'ko' : actor.cheering ? 'victory' : 'idle');
+            actor.rig.tint(lying ? DOWN_TINT : null);
+            actor.rig.play(lying ? 'ko' : actor.cheering ? 'victory' : 'idle');
         }
-        if (!actor.down) this.idle(actor);
-        if (actor.cheering && !actor.down) this.hop(actor);
+        if (!lying) this.idle(actor);
+        if (actor.cheering && !lying) this.hop(actor);
+    }
+
+    /** One strike that `actor` played a part in has ended; once none is left, a pet whose spot
+     *  moved meanwhile is stood on the new one. */
+    private settle(actor: Actor) {
+        actor.busy = Math.max(0, actor.busy - 1);
+        if (actor.busy === 0 && actor.stale) {
+            actor.stale = false;
+            this.pose(actor);
+        }
+    }
+
+    /**
+     * The tab is visible again. Phaser paused its clock while it was hidden, so whatever was
+     * scheduled then would now play all at once: it is dropped, the camera is put back, and
+     * every pet is stood as the fight now is, lying down if it is out and hopping if it has won.
+     */
+    wake() {
+        this.epoch += 1;
+        const cam = this.cameras.main;
+        cam.resetFX();
+        cam.zoomEffect.reset();
+        cam.setZoom(1);
+        for (const actor of this.actors.values()) {
+            actor.busy = 0;
+            actor.stale = false;
+            actor.lying = actor.down;
+            this.pose(actor);
+        }
     }
 
     /** Which way a pet tips as it goes down: back toward its own side's edge, away from the fight. */
@@ -382,13 +449,14 @@ class StageScene extends Phaser.Scene {
         const actor = this.actors.get(key);
         if (!actor || actor.down === down) return;
         actor.down = down;
-        this.time.delayedCall(delayMs, () => {
+        this.later(delayMs, () => {
             if (actor.down !== down) return;
+            actor.lying = down;
             this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
             actor.body.setY(0).setScale(actor.size / DISC);
             const home = { x: actor.home.x, y: actor.home.y, scaleX: 1, scaleY: 1 };
             actor.rig?.tint(down ? DOWN_TINT : null);
-            actor.rig?.play(down ? 'ko' : 'idle');
+            actor.rig?.play(down ? 'ko' : actor.cheering ? 'victory' : 'idle');
             if (down) {
                 actor.body.setTint(DOWN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
                 // A flop flat onto the ground that bounces on landing, and a puff where it lands.
@@ -402,9 +470,11 @@ class StageScene extends Phaser.Scene {
                     ease: 'Bounce.Out',
                 });
                 this.tweens.add({ targets: actor.shadow, alpha: 0.4, duration: 300 });
-                this.time.delayedCall(260, () => this.dust(actor.home.x, actor.home.y, actor.team === 0 ? -1 : 1));
+                this.later(260, () => this.dust(actor.home.x, actor.home.y, actor.team === 0 ? -1 : 1));
             } else {
                 actor.body.clearTint();
+                // Back on its feet, it is stood at rest afresh: its shadow at its own size rather
+                // than wherever the last breath left it, and hopping again if it has won.
                 this.tweens.add({
                     targets: actor.root,
                     ...home,
@@ -412,7 +482,7 @@ class StageScene extends Phaser.Scene {
                     alpha: 1,
                     duration: 320,
                     ease: 'Back.Out',
-                    onComplete: () => this.idle(actor),
+                    onComplete: () => this.pose(actor),
                 });
                 this.tweens.add({ targets: actor.shadow, alpha: 1, duration: 200 });
             }
@@ -423,7 +493,7 @@ class StageScene extends Phaser.Scene {
         const actor = this.actors.get(key);
         if (!actor || actor.cheering === cheering) return;
         actor.cheering = cheering;
-        this.time.delayedCall(delayMs, () => {
+        this.later(delayMs, () => {
             if (actor.cheering !== cheering || actor.down) return;
             this.pose(actor);
             if (cheering) this.confetti(actor);
@@ -496,11 +566,20 @@ class StageScene extends Phaser.Scene {
         const a = this.actors.get(attacker);
         const v = this.actors.get(victim);
         if (!a || !v) return;
+        // Phaser's clock stands still in a hidden tab, so a strike queued there would play with
+        // every other one the moment the tab is back. It is skipped instead: its end is the pets
+        // at rest, which is where `wake` stands them.
+        if (document.hidden) return;
         // A strike that arrives while the last one is settling starts from home.
         for (const actor of [a, v]) {
             this.tweens.killTweensOf(actor.root);
             actor.root.setPosition(actor.home.x, actor.home.y).setScale(1).setAngle(0);
+            actor.busy += 1;
         }
+        this.later(showLength(show), () => {
+            this.settle(a);
+            this.settle(v);
+        });
         const dx = v.home.x - a.home.x;
         const dy = v.home.y - a.home.y;
         const dist = Math.hypot(dx, dy) || 1;
@@ -534,9 +613,9 @@ class StageScene extends Phaser.Scene {
             duration: IMPACT_MS - WIND_UP_MS,
             ease: 'Cubic.In',
         });
-        this.time.delayedCall(WIND_UP_MS, () => this.dust(a.home.x, a.home.y, -ux));
+        this.later(WIND_UP_MS, () => this.dust(a.home.x, a.home.y, -ux));
         if (show.fury) this.flare(this.centre(a));
-        this.time.delayedCall(IMPACT_MS, () => this.impact(show, a, v, ux, uy));
+        this.later(IMPACT_MS, () => this.impact(show, a, v, ux, uy));
     }
 
     private impact(show: StrikeShow, a: Actor, v: Actor, ux: number, uy: number) {
@@ -557,7 +636,9 @@ class StageScene extends Phaser.Scene {
             ease: 'Back.Out',
         });
 
-        // The victim is knocked back and squashed, flashes bright, then wobbles back into place.
+        // The victim is knocked back and squashed, flashes bright, then wobbles back into place,
+        // home `SETTLE_MS` after the impact however long it was held, so it is still before the
+        // next strike after a Rebirth's long hold.
         this.tweens.add({
             targets: v.root,
             x: v.home.x + ux * push,
@@ -576,19 +657,20 @@ class StageScene extends Phaser.Scene {
             scaleY: 1,
             angle: 0,
             delay: hold,
-            duration: RECOVER_MS + 60,
+            duration: SETTLE_MS - hold,
             ease: 'Elastic.Out',
             easeParams: [1.1, 0.5],
         });
         if (show.landed && v.rig) {
-            // A rig only multiplies its tint, so it flushes red where a token brightens.
+            // A rig only multiplies its tint, so it flushes red where a token brightens. It greys
+            // only as it falls: a pet this blow puts out is still on its feet when the flush ends.
             v.rig.tint(0xffa0a0);
             v.rig.play('hurt');
-            this.time.delayedCall(hold, () => v.rig?.tint(v.down ? DOWN_TINT : null));
+            this.later(hold, () => v.rig?.tint(v.lying ? DOWN_TINT : null));
         } else if (show.landed) {
             // Brightened rather than filled white, so the struck pet stays recognisable.
             v.body.setTint(0x8a8a8a).setTintMode(Phaser.TintModes.ADD);
-            this.time.delayedCall(hold, () => v.body.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
+            this.later(hold, () => v.body.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
         }
         if (show.landed) {
             this.dust(v.home.x, v.home.y, ux);
@@ -611,9 +693,7 @@ class StageScene extends Phaser.Scene {
             cam.setOrigin(at.x / Math.max(cam.width, 1), at.y / Math.max(cam.height, 1));
             // Camera effects take an easing function; unlike tweens, they cannot look up a name.
             cam.zoomTo(show.zoom, 90, Phaser.Math.Easing.Quadratic.Out, true);
-            this.time.delayedCall(90 + show.freezeMs, () =>
-                cam.zoomTo(1, RECOVER_MS, Phaser.Math.Easing.Quadratic.InOut, true),
-            );
+            this.later(90 + show.freezeMs, () => cam.zoomTo(1, RECOVER_MS, Phaser.Math.Easing.Quadratic.InOut, true));
         }
     }
 
@@ -764,15 +844,23 @@ class StageScene extends Phaser.Scene {
     }
 }
 
+/** Closes a canvas's WebGL context, when it has one, and takes the canvas out of the page. */
+const closeCanvas = (canvas: HTMLCanvasElement, gl: WebGLRenderingContext | null) => {
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    canvas.remove();
+};
+
 /**
  * Starts a battle's stage inside `host`, sized to it, with `pets` on it, rigged by `kit` where it
  * can dress them. Resolves to null where it cannot start (no WebGL), and the page then plays the
- * fight with its own pictures.
+ * fight with its own pictures. `onLost` is called if the browser later takes the stage's WebGL
+ * context away, after which the stage draws nothing and should be destroyed.
  */
 export async function createBattleStage(
     host: HTMLElement,
     pets: readonly StagePet[],
     kit?: RigKit,
+    onLost?: () => void,
 ): Promise<BattleStage | null> {
     const k = Math.min(globalThis.devicePixelRatio || 1, 2);
     const tokens = await Promise.all(
@@ -794,15 +882,29 @@ export async function createBattleStage(
     });
     const size = () => ({ width: Math.max(1, Math.round(host.clientWidth * k)), height: Math.max(1, Math.round(host.clientHeight * k)) });
 
+    // The canvas is made here and handed to Phaser, so a game that fails part of the way through
+    // starting still leaves something to close.
+    const canvas = document.createElement('canvas');
+    let ended = false;
+    // A context the browser takes back (too many open, a driver reset) leaves the canvas drawing
+    // nothing while the page keeps its own pictures hidden, so the page is told and draws them.
+    const lost = () => {
+        if (!ended) onLost?.();
+    };
+    canvas.addEventListener('webglcontextlost', lost);
+
     let game: Phaser.Game;
     try {
         game = new Phaser.Game({
             type: Phaser.WEBGL,
+            canvas,
             parent: host,
             transparent: true,
             banner: false,
             autoFocus: false,
-            input: false,
+            // Every device is switched off by name: Phaser reads each switch on its own and takes
+            // a missing one as on, so `input: false` would leave the keyboard and mouse listening.
+            input: { keyboard: false, mouse: false, touch: false, gamepad: false, windowEvents: false },
             audio: { noAudio: true },
             ...(kit?.plugin ? { plugins: { scene: [kit.plugin] } } : {}),
             scale: { mode: Phaser.Scale.NONE, ...size(), zoom: 1 / k },
@@ -810,20 +912,39 @@ export async function createBattleStage(
         });
     } catch {
         clearTimeout(timer);
+        ended = true;
+        // Phaser may have opened a context on the canvas before it gave up, and asking for the
+        // same kind again hands that one back, to be closed.
+        closeCanvas(canvas, canvas.getContext('webgl'));
         return null;
     }
+    const wake = () => scene.wake();
     /**
      * Brings the game down and closes its WebGL context. Phaser lets go of the context without
      * closing it, and a browser keeps only about sixteen open, force-closing the oldest when
      * another opens, so with a stage started on every replay the old ones count until they are
      * garbage collected. Measured: twenty stages started and ended beside a live one cost that
      * live one its context, and its pets vanished. Closed here, they cost nothing.
+     *
+     * Phaser destroys a game between frames, so a game whose loop never started (its start timed
+     * out) would only be marked for it, keeping its canvas and context for good. That one is
+     * closed here and now; it stays marked as well, so if its loop does start late it ends itself
+     * on its first frame.
      */
     const shutDown = () => {
+        if (ended) return;
+        ended = true;
+        canvas.removeEventListener('webglcontextlost', lost);
+        game.events.off(Phaser.Core.Events.VISIBLE, wake);
         const { renderer } = game;
         const gl = renderer && 'gl' in renderer ? renderer.gl : null;
-        if (gl) game.events.once(Phaser.Core.Events.DESTROY, () => gl.getExtension('WEBGL_lose_context')?.loseContext());
+        if (game.isRunning) {
+            if (gl) game.events.once(Phaser.Core.Events.DESTROY, () => gl.getExtension('WEBGL_lose_context')?.loseContext());
+            game.destroy(true);
+            return;
+        }
         game.destroy(true);
+        closeCanvas(canvas, gl);
     };
 
     const ok = await started;
@@ -832,6 +953,7 @@ export async function createBattleStage(
         shutDown();
         return null;
     }
+    game.events.on(Phaser.Core.Events.VISIBLE, wake);
 
     return {
         place(spots) {

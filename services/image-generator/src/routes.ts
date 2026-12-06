@@ -20,25 +20,37 @@
  * it is what a marketplace caches; the SVG is drawn from the catalog entry alone and is what
  * answers before an item has been warmed, or on a deployment with no Workers AI credentials
  * at all. Only the PNG costs an inference, and only on a miss.
+ *
+ * Error bodies are fixed sentences. An error's own message is written for the
+ * operator and can carry what a caller must not see: viem's names the full RPC URL,
+ * which for a hosted provider holds its API key, and a Workers AI failure quotes up
+ * to 400 characters of upstream text. Those go to the server's log, never the body.
  */
 
 import type { PetReader } from './chain.js';
 import { UnknownPetError, UnsupportedChainError } from './chain.js';
+import { GenerationPausedError, GenerationUnavailableError } from './generationGate.js';
 import { renderItemSvg } from './itemArt.js';
 import { getOrCreateItemImage } from './itemPipeline.js';
 import { findItem, type ItemDefinition } from './items.js';
 import { buildItemMetadata } from './itemMetadata.js';
 import { buildPetMetadata } from './metadata.js';
-import { getOrCreatePetImage, type PipelineDeps } from './pipeline.js';
+import { ArtRefusedError, getOrCreatePetImage, type PetImageResult, type PipelineDeps } from './pipeline.js';
 import { ART_VERSION, itemImageKey, petImageKey } from './store.js';
 import { checkReadiness } from './readiness.js';
-import { DeadlineExceeded, withDeadline } from './retry.js';
+import type { RateLimiter } from './rateLimit.js';
+import { DeadlineExceeded, QueueFullError, withDeadline } from './retry.js';
 import { ChainNotConfiguredError } from './readerRouter.js';
 import { ConfigError } from './config.js';
 import { WorkersAiError } from './workersAi.js';
 
 export interface RouteDeps extends PipelineDeps {
     reader: PetReader;
+    /** The reader /ready probes through. `reader` remembers successful reads for a minute
+     *  (cachingReader.ts), which would let a dead RPC pass readiness for that long. */
+    probeReader?: PetReader;
+    /** Per-client bound on the routes that can start a generation. */
+    rateLimiter?: RateLimiter;
     /** Absolute base URL this service is reachable at, for metadata image links. */
     publicBaseUrl: string;
     /** Optional per-pet game URL template, `{chain}` and `{tokenId}` substituted. */
@@ -62,6 +74,14 @@ export interface RouteResponse {
  *  Metadata carries level and win/loss, which change, so it gets a short TTL. */
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
+/** The item catalog changes with a deploy, and the fallback art and item metadata are drawn
+ *  from it, so they are cached for minutes rather than a year: an immutable year would keep a
+ *  renamed or rebalanced item's old card in every cache that had seen it. */
+const CATALOG_LIFETIME = 'public, max-age=300';
+
+/** An uncut painting is served only until the pet is painted again (pipeline.ts). */
+const UNCUT_LIFETIME = 'public, max-age=300';
+
 /**
  * A cold gallery asks for every pet at once, and each miss is a generation
  * queued behind the concurrency limit, so the last caller can wait minutes with a
@@ -78,17 +98,29 @@ const SHORT_LIVED = 'public, max-age=60';
 const OPEN_TO_CANVAS = { 'access-control-allow-origin': '*' } as const;
 const NO_STORE = 'no-store';
 
-const json = (status: number, value: unknown, cacheControl = NO_STORE): RouteResponse => ({
+/** Open to every origin, like the art: metadata is public, and a page on another origin (a
+ *  marketplace, the web app in development) reads it with fetch, which needs the header. */
+const json = (
+    status: number,
+    value: unknown,
+    cacheControl = NO_STORE,
+    extra: Record<string, string> = {},
+): RouteResponse => ({
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cacheControl },
+    headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': cacheControl,
+        ...OPEN_TO_CANVAS,
+        ...extra,
+    },
     body: Buffer.from(JSON.stringify(value, null, 2)),
 });
 
-const png = (bytes: Buffer, cached: boolean): RouteResponse => ({
+const picture = (bytes: Buffer, contentType: string, cached: boolean, cacheControl = IMMUTABLE): RouteResponse => ({
     status: 200,
     headers: {
-        'content-type': 'image/png',
-        'cache-control': IMMUTABLE,
+        'content-type': contentType,
+        'cache-control': cacheControl,
         ...OPEN_TO_CANVAS,
         'content-length': String(bytes.length),
         // Lets a deploy be checked for cache effectiveness without extra tooling.
@@ -96,6 +128,28 @@ const png = (bytes: Buffer, cached: boolean): RouteResponse => ({
     },
     body: bytes,
 });
+
+const png = (bytes: Buffer, cached: boolean, contentType = 'image/png'): RouteResponse =>
+    picture(bytes, contentType, cached);
+
+/** A pet's art, or the uncut painting that stands in for it for a while. The uncut one is
+ *  served short-lived, through the service rather than the bucket, and says what it is, so a
+ *  client (or someone checking a deploy) can tell it apart from the cut-out. */
+const petPicture = (result: PetImageResult): RouteResponse => {
+    if (!result.cutOut) {
+        const response = picture(result.bytes, result.contentType, result.cached, UNCUT_LIFETIME);
+        return { ...response, headers: { ...response.headers, 'x-art-cutout': 'false' } };
+    }
+    // With a public bucket the bytes never need to pass through this service.
+    if (result.url) {
+        return {
+            status: 302,
+            headers: { location: result.url, 'cache-control': IMMUTABLE, ...OPEN_TO_CANVAS },
+            body: Buffer.alloc(0),
+        };
+    }
+    return picture(result.bytes, result.contentType, result.cached);
+};
 
 // The identifier is chain-specific (decimal on EVM, a base58 Core asset pubkey on
 // Solana), so the route accepts alphanumerics and the reader rejects what it cannot
@@ -141,9 +195,8 @@ const svg = (body: string): RouteResponse => {
         headers: {
             'content-type': 'image/svg+xml; charset=utf-8',
             ...OPEN_TO_CANVAS,
-            // Safe to cache hard: the art is a pure function of the catalog entry, so the
-            // only thing that changes it is a deploy, which changes nothing already minted.
-            'cache-control': IMMUTABLE,
+            // A pure function of the catalog entry, which a deploy can change.
+            'cache-control': CATALOG_LIFETIME,
             'content-length': String(bytes.length),
         },
         body: bytes,
@@ -176,12 +229,12 @@ const serveItemImage = async (
     // Same rule as pet art: HEAD reports readiness and never generates, so a link previewer
     // or a marketplace crawling the collection cannot bill 15 inferences for images nobody
     // has looked at yet.
-    if (probeOnly) {
-        const cached = await deps.store.get(itemImageKey(item.itemType));
-        return cached ? png(cached.bytes, true) : notReady();
-    }
-
     try {
+        if (probeOnly) {
+            const cached = await deps.store.get(itemImageKey(item.itemType));
+            return cached ? png(cached.bytes, true, cached.contentType) : notReady();
+        }
+
         const result = await withDeadline(
             getOrCreateItemImage(deps, item.itemType),
             deps.responseTimeoutMs ?? DEFAULT_RESPONSE_TIMEOUT_MS,
@@ -193,9 +246,9 @@ const serveItemImage = async (
                 body: Buffer.alloc(0),
             };
         }
-        return png(result.bytes, result.cached);
+        return png(result.bytes, result.cached, result.contentType);
     } catch (error) {
-        return errorResponse(error);
+        return errorResponse(deps, error);
     }
 };
 
@@ -209,15 +262,31 @@ const serveItemMetadata = (deps: RouteDeps, item: ItemDefinition): RouteResponse
             ? { externalUrl: deps.itemExternalUrlTemplate.replace('{id}', item.itemType) }
             : {}),
     });
-    // Longer-lived than pet metadata, which changes as a pet levels. This document is the
-    // catalog entry, so it only moves on a deploy.
-    return json(200, metadata, IMMUTABLE);
+    // The catalog entry, which only moves on a deploy, but does move then.
+    return json(200, metadata, CATALOG_LIFETIME);
 };
 
+/** Too many requests from one client. Retry-After says when the next one would be let through. */
+const tooMany = (waitMs: number): RouteResponse =>
+    json(429, { error: 'Too many requests; slow down' }, NO_STORE, {
+        'retry-after': String(Math.max(1, Math.ceil(waitMs / 1000))),
+    });
+
+/** Takes a token for routes that can start a generation; null when the request may go on. */
+const limited = (deps: RouteDeps, client: string): RouteResponse | null => {
+    const wait = deps.rateLimiter?.take(client) ?? 0;
+    return wait > 0 ? tooMany(wait) : null;
+};
+
+/**
+ * `client` is the caller's address (server.ts), used only to rate-limit the routes that can
+ * start a generation.
+ */
 export const handleRequest = async (
     deps: RouteDeps,
     method: string,
     path: string,
+    client = 'unknown',
 ): Promise<RouteResponse> => {
     if (method !== 'GET' && method !== 'HEAD') {
         return json(405, { error: 'Method not allowed' });
@@ -237,12 +306,12 @@ export const handleRequest = async (
     // so a deploy with bad credentials is caught at deploy time rather than by the
     // first user.
     if (path === '/ready') {
-        const report = await checkReadiness(deps);
+        const report = await checkReadiness({ ...deps, reader: deps.probeReader ?? deps.reader });
         return json(report.ready ? 200 : 503, report);
     }
 
     const image = IMAGE_ROUTE.exec(path);
-    if (image) return await serveImage(deps, image[1]!, image[2]!, method === 'HEAD');
+    if (image) return limited(deps, client) ?? await serveImage(deps, image[1]!, image[2]!, method === 'HEAD');
 
     const metadata = METADATA_ROUTE.exec(path);
     if (metadata) return await serveMetadata(deps, metadata[1]!, metadata[2]!);
@@ -254,7 +323,7 @@ export const handleRequest = async (
         const item = resolveItem(itemRoute[1]!);
         if (!item) return json(404, { error: 'Unknown item type' });
         if (itemRoute[2] === 'svg') return serveItemArt(item);
-        if (itemRoute[2] === 'png') return await serveItemImage(deps, item, method === 'HEAD');
+        if (itemRoute[2] === 'png') return limited(deps, client) ?? await serveItemImage(deps, item, method === 'HEAD');
         return serveItemMetadata(deps, item);
     }
 
@@ -267,7 +336,9 @@ const serveImage = async (
     tokenId: string,
     probeOnly: boolean,
 ): Promise<RouteResponse> => {
-    try {
+    // The chain read is inside the deadline too: an RPC that accepts the connection and then
+    // says nothing used to hold the request open however long it took.
+    const work = async (): Promise<RouteResponse> => {
         const pet = await deps.reader.read(chain, tokenId);
         const input = {
             dna: pet.dna,
@@ -286,28 +357,22 @@ const serveImage = async (
             return cached ? png(cached.bytes, true) : notReady();
         }
 
-        const result = await withDeadline(
-            getOrCreatePetImage(deps, input),
-            deps.responseTimeoutMs ?? DEFAULT_RESPONSE_TIMEOUT_MS,
-        );
+        return petPicture(await getOrCreatePetImage(deps, input));
+    };
 
-        // With a public bucket the bytes never need to pass through this service.
-        if (result.url) {
-            return {
-                status: 302,
-                headers: { location: result.url, 'cache-control': IMMUTABLE, ...OPEN_TO_CANVAS },
-                body: Buffer.alloc(0),
-            };
-        }
-        return png(result.bytes, result.cached);
+    try {
+        return await withDeadline(work(), deps.responseTimeoutMs ?? DEFAULT_RESPONSE_TIMEOUT_MS);
     } catch (error) {
-        return errorResponse(error);
+        return errorResponse(deps, error);
     }
 };
 
 const serveMetadata = async (deps: RouteDeps, chain: string, tokenId: string): Promise<RouteResponse> => {
     try {
-        const pet = await deps.reader.read(chain, tokenId);
+        const pet = await withDeadline(
+            deps.reader.read(chain, tokenId),
+            deps.responseTimeoutMs ?? DEFAULT_RESPONSE_TIMEOUT_MS,
+        );
         const base = deps.publicBaseUrl.replace(/\/+$/, '');
         const metadata = buildPetMetadata(pet, {
             // The art version as a query this service ignores: a marketplace that cached version
@@ -327,36 +392,58 @@ const serveMetadata = async (deps: RouteDeps, chain: string, tokenId: string): P
         // once; the image is generated when it is first actually fetched.
         return json(200, metadata, SHORT_LIVED);
     } catch (error) {
-        return errorResponse(error);
+        return errorResponse(deps, error);
     }
 };
 
+/** 503 with a fixed sentence and a Retry-After in whole seconds. */
+const unavailable = (message: string, retryAfterMs: number): RouteResponse =>
+    json(503, { error: message }, NO_STORE, { 'retry-after': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) });
+
 /** Art exists in principle but has not been generated yet. Not an error: the
  *  caller should come back, which Retry-After tells it to do. */
-const notReady = (): RouteResponse => ({
-    status: 503,
-    headers: {
-        'content-type': 'application/json; charset=utf-8',
-        'cache-control': NO_STORE,
-        'retry-after': '30',
-    },
-    body: Buffer.from(JSON.stringify({ error: 'Image is not generated yet; retry shortly' }, null, 2)),
-});
+const notReady = (): RouteResponse => unavailable('Image is not generated yet; retry shortly', 30_000);
 
-const errorResponse = (error: unknown): RouteResponse => {
-    if (error instanceof UnknownPetError) return json(404, { error: error.message });
+/** The operator's detail, for the log. The API token is never part of an error's message
+ *  (it travels only in a header), but it is stripped anyway in case a future one quotes it. */
+const logFailure = (deps: RouteDeps, label: string, error: unknown): void => {
+    const detail = error instanceof Error ? error.message : String(error);
+    const token = deps.config.apiToken;
+    console.error(`${label}:`, token ? detail.split(token).join('[token]') : detail);
+};
+
+const errorResponse = (deps: RouteDeps, error: unknown): RouteResponse => {
+    if (error instanceof UnknownPetError) return json(404, { error: 'No such pet' });
     if (error instanceof UnsupportedChainError) return json(400, { error: error.message });
     // A real chain this deployment just has no credentials for: an operator
     // problem, not a caller one, so 501 rather than 400.
     if (error instanceof ChainNotConfiguredError) return json(501, { error: error.message });
-    if (error instanceof ConfigError) return json(500, { error: error.message });
     // Still being generated. 503 + Retry-After rather than an error: nothing is
     // wrong, the image simply is not ready yet, and it will be shortly.
     if (error instanceof DeadlineExceeded) return notReady();
+    if (error instanceof QueueFullError) {
+        return unavailable('The service is busy painting other pets; retry shortly', 30_000);
+    }
+    // Answered at once rather than queued: the quota is spent until Retry-After.
+    if (error instanceof GenerationPausedError) {
+        return unavailable('Image generation is paused for now; retry later', error.retryAfterMs);
+    }
+    if (error instanceof GenerationUnavailableError) {
+        logFailure(deps, 'image generation is unavailable', error);
+        return unavailable('Image generation is unavailable', 60 * 60 * 1000);
+    }
+    // Answered quickly so the client falls back to its own picture of the pet.
+    if (error instanceof ArtRefusedError) return unavailable('This pet has no art yet', error.retryAfterMs);
     if (error instanceof WorkersAiError) {
         // Upstream generation failure. 502 keeps it distinguishable from a bad
         // request, and nothing was cached, so a retry can succeed.
-        return json(502, { error: error.message });
+        logFailure(deps, 'image generation failed', error);
+        return json(502, { error: 'Image generation failed upstream; retry later' });
     }
-    return json(500, { error: error instanceof Error ? error.message : 'Internal error' });
+    if (error instanceof ConfigError) {
+        logFailure(deps, 'configuration error', error);
+        return json(500, { error: 'The service is misconfigured' });
+    }
+    logFailure(deps, 'request failed', error);
+    return json(500, { error: 'Internal error' });
 };

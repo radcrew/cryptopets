@@ -37,7 +37,7 @@ const strike = (attacker: 1 | 2, hp1After: bigint, hp2After: bigint) => ({
     isMagic: false,
     elementMult: 100,
 });
-const battle = { mutate: vi.fn(), clearErrors: vi.fn(), isPending: false, isConfirming: false, error: null, hash: undefined as string | undefined, phase: null, liveReplay: null as null | { result: { firstWins: boolean }; log: unknown[]; startHp1: bigint; startHp2: bigint }, lifecycle: { phase: 'idle' }, verifiedReceipt: null as null | { battleId: string; sequence: number; beacon: { round: number }; result: { rounds: number } }, checks: [] as { check: string; ok: boolean }[] };
+const battle = { mutate: vi.fn(), clearErrors: vi.fn(), isPending: false, isConfirming: false, error: null, hash: undefined as string | undefined, phase: null as string | null, state: null as string | null, failureReason: null as string | null, reconnecting: false, liveReplay: null as null | { result: { firstWins: boolean }; log: unknown[]; startHp1: bigint; startHp2: bigint }, lifecycle: { phase: 'idle' }, verifiedReceipt: null as null | { battleId: string; sequence: number; beacon: { round: number }; result: { rounds: number } }, checks: [] as { check: string; ok: boolean }[] };
 const taunts = { generate: vi.fn(), reset: vi.fn(), isLoading: false, turns: [] as unknown[] };
 const createRoom = vi.fn().mockResolvedValue(null);
 const refetchOpponents = vi.fn();
@@ -70,6 +70,7 @@ vi.mock('@shared/core', async () => {
             return code === 'no-authorization' || code === 'pet-not-covered' || code === 'revoked';
         },
         getReadyPetsUnified: (p: { id: string }[]) => p.map((x) => ({ id: x.id, pet: x })),
+        describeBattleStage: (state: string | null) => `stage:${state}`,
         // Matchmaking is not what these cases are about: selection is driven by explicit ids,
         // so the ordering passes through and the random pick is inert.
         pickRandomOpponent: vi.fn(() => null),
@@ -94,10 +95,22 @@ vi.mock('@shared/core', async () => {
 });
 
 import { useBattlePanel } from '@hooks/battle/useBattlePanel';
+import { duelTiming } from '@components/pet/interactions/panels/battle/battle-timing';
+import type { StrikeLogEntry } from '@shared/core';
+
+/** How long a log's last strike is held before the result, as the arena times it. */
+const tailOf = (log: unknown[]) => duelTiming(log as StrikeLogEntry[]).tailMs;
+
+/** Selects Rex and Blaze and presses Start Battle, letting the room request settle. */
+const startFight = async (result: { current: ReturnType<typeof useBattlePanel> }) => {
+    act(() => { result.current.setup.onSelectFighter('p1'); });
+    act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
+    await act(async () => { result.current.setup.onBattle(); });
+};
 
 beforeEach(() => {
     vi.clearAllMocks();
-    Object.assign(battle, { isPending: false, isConfirming: false, error: null, hash: undefined, phase: null, liveReplay: null, verifiedReceipt: null, checks: [] });
+    Object.assign(battle, { isPending: false, isConfirming: false, error: null, hash: undefined, phase: null, state: null, failureReason: null, reconnecting: false, liveReplay: null, verifiedReceipt: null, checks: [] });
     Object.assign(taunts, { isLoading: false, turns: [] });
     mocks.locationState = null;
     mocks.params = {};
@@ -327,29 +340,56 @@ describe('useBattlePanel', () => {
     it('holds the result card until the live animation finishes, even after the resolved event arrives', () => {
         vi.useFakeTimers();
         try {
-            battle.liveReplay = {
-                result: { firstWins: true },
-                log: [
-                    strike(1, 100n, 80n),
-                    strike(2, 90n, 80n),
-                ],
-                startHp1: 100n,
-                startHp2: 100n,
-            };
+            const log = [strike(1, 100n, 80n), strike(2, 0n, 80n)];
+            battle.liveReplay = { result: { firstWins: false }, log, startHp1: 100n, startHp2: 100n };
             const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
             // Open the overlay first — starts the battle so liveReplay's log gets picked up.
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
             act(() => { result.current.setup.onBattle(); });
-            act(() => { capturedOnSuccess?.({ firstWins: true }); });
+            act(() => { capturedOnSuccess?.({ firstWins: false }); });
             // Animation hasn't played any strikes yet — result must stay hidden.
             expect(result.current.overlay.showResult).toBe(false);
 
             act(() => { vi.advanceTimersByTime(700); });
             expect(result.current.overlay.showResult).toBe(false);
 
+            // The killing blow begins. It used to reveal the result in this same render, so the
+            // blow, its damage, the fall and the winner's hop were never seen.
             act(() => { vi.advanceTimersByTime(700); });
+            expect(result.current.overlay.showResult).toBe(false);
+            expect(result.current.overlay.liveStrike?.entry).toBe(log[1]);
+
+            act(() => { vi.advanceTimersByTime(tailOf(log) - 1); });
+            expect(result.current.overlay.showResult).toBe(false);
+            expect(result.current.overlay.liveHp1Percent).toBe(0);
+
+            act(() => { vi.advanceTimersByTime(1); });
             expect(result.current.overlay.showResult).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('moves health and the log on the blow, with its damage number, not as the attacker sets off', () => {
+        vi.useFakeTimers();
+        try {
+            const log = [strike(1, 100n, 80n), strike(2, 90n, 80n)];
+            battle.liveReplay = { result: { firstWins: true }, log, startHp1: 100n, startHp2: 100n };
+            const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            act(() => { result.current.setup.onSelectFighter('p1'); });
+            act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
+            act(() => { result.current.setup.onBattle(); });
+
+            act(() => { vi.advanceTimersByTime(700); });
+            // The strike is playing: staged in the arena, nothing landed yet.
+            expect(result.current.overlay.liveStrike?.entry).toBe(log[0]);
+            expect(result.current.overlay.liveHp2Percent).toBe(100);
+            expect(result.current.overlay.liveLog).toEqual([]);
+
+            act(() => { vi.advanceTimersByTime(260); });
+            expect(result.current.overlay.liveHp2Percent).toBe(80);
+            expect(result.current.overlay.liveLog).toHaveLength(1);
         } finally {
             vi.useRealTimers();
         }
@@ -376,6 +416,7 @@ describe('useBattlePanel', () => {
             // The battle keeps resolving in the background while minimized.
             act(() => { capturedOnSuccess?.({ firstWins: true }); });
             act(() => { vi.advanceTimersByTime(700); });
+            act(() => { vi.advanceTimersByTime(tailOf(battle.liveReplay!.log)); });
 
             // The result is ready — the overlay reopens on its own to show it.
             expect(result.current.overlay.open).toBe(true);
@@ -405,6 +446,7 @@ describe('useBattlePanel', () => {
 
             act(() => { capturedOnSuccess?.({ firstWins: true }); });
             act(() => { vi.advanceTimersByTime(700); });
+            act(() => { vi.advanceTimersByTime(tailOf(battle.liveReplay!.log)); });
             expect(result.current.overlay.showResult).toBe(true);
 
             battle.error = new Error('battle rejected: daily-cap');
@@ -443,5 +485,96 @@ describe('useBattlePanel', () => {
             errorSpy.mockRestore();
             vi.useRealTimers();
         }
+    });
+
+    it('signs for the fighter the overlay shows, even if the selection changes after Start Battle', async () => {
+        // The setup screen stays live under the overlay. The held start used to read the live
+        // selection, so the wallet signed for a different pet than the one shown fighting.
+        taunts.isLoading = true;
+        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        await startFight(result);
+
+        act(() => { result.current.setup.onSelectFighter('p2'); });
+        act(() => { result.current.overlay.onTauntsComplete(); });
+
+        expect(battle.mutate).toHaveBeenCalledWith({ petId1: 'p1', petId2: 'opp1', defenderOwner: '0xopp' });
+    });
+
+    it('starts the held battle at once when Back is pressed during the taunts', async () => {
+        // Back unmounts the typewriter, so the taunts never report finishing, and the start
+        // they were holding never happened, silently.
+        taunts.isLoading = true;
+        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        await startFight(result);
+        expect(battle.mutate).not.toHaveBeenCalled();
+
+        act(() => { result.current.overlay.onBack(); });
+
+        expect(result.current.overlay.open).toBe(false);
+        expect(battle.mutate).toHaveBeenCalledTimes(1);
+        expect(battle.mutate).toHaveBeenCalledWith({ petId1: 'p1', petId2: 'opp1', defenderOwner: '0xopp' });
+
+        // And only once: the taunts finishing afterwards do not start it again.
+        act(() => { result.current.overlay.onTauntsComplete(); });
+        expect(battle.mutate).toHaveBeenCalledTimes(1);
+    });
+
+    describe('a room minted for an attempt the player has left', () => {
+        const deferredRoom = () => {
+            let resolve: (room: string | null) => void = () => {};
+            createRoom.mockReturnValueOnce(new Promise<string | null>((r) => { resolve = r; }));
+            return (room: string | null) => resolve(room);
+        };
+
+        it('does not pull the player back once they have cancelled', async () => {
+            const mint = deferredRoom();
+            const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            act(() => { result.current.setup.onSelectFighter('p1'); });
+            act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
+            act(() => { result.current.setup.onBattle(); });
+            act(() => { result.current.setup.onCancel(); });
+
+            await act(async () => { mint('room-late'); });
+
+            expect(mocks.navigate).not.toHaveBeenCalledWith('/battle/room-late', { replace: true });
+            expect(result.current.overlay.open).toBe(false);
+            expect(taunts.generate).not.toHaveBeenCalled();
+        });
+
+        it('does nothing once the panel has gone', async () => {
+            const mint = deferredRoom();
+            const { result, unmount } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            act(() => { result.current.setup.onSelectFighter('p1'); });
+            act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
+            act(() => { result.current.setup.onBattle(); });
+            unmount();
+
+            await act(async () => { mint('room-late'); });
+
+            expect(mocks.navigate).not.toHaveBeenCalled();
+            expect(taunts.generate).not.toHaveBeenCalled();
+        });
+    });
+
+    it('keeps the overlay up through a failed read of the battle, saying it is retrying', async () => {
+        // A poll error used to fail the battle: the overlay closed mid-fight and Start Battle
+        // came back, and then the next poll carried on with the battle regardless.
+        const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        await startFight(result);
+        Object.assign(battle, { isPending: true, phase: 'awaiting-vrf', state: 'committed', reconnecting: true });
+        rerender();
+
+        expect(result.current.overlay.open).toBe(true);
+        expect(result.current.overlay.preResultStatus).toBe('Lost touch with the battle server. Retrying…');
+        expect(result.current.setup.battleDisabled).toBe(true);
+    });
+
+    it('says how a battle ended when it ended with no recorded reason', async () => {
+        const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        await startFight(result);
+        Object.assign(battle, { phase: 'error', state: 'expired' });
+        rerender();
+
+        expect(result.current.overlay.preResultStatus).toBe('stage:expired');
     });
 });

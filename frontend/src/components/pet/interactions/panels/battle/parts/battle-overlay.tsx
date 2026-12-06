@@ -24,6 +24,7 @@ import PulseMoment from '@components/game/pulse-moment';
 import ResultStamp from '@components/game/result-stamp';
 import Icon, { BattleIcon, BrainIcon, ChatIcon, CrystalBallIcon, HomeIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
 import { SKILL_ICONS } from '@constants/skillIcons';
+import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
 import BattleArena, { type ArenaStrike } from './battle-arena';
 
 export type BattleOverlayProps = {
@@ -50,7 +51,7 @@ export type BattleOverlayProps = {
     /** Minimizes the overlay without touching the in-flight battle (wallet tx,
      *  taunts, live-replay animation all keep running); the overlay auto-reopens
      *  once the result is ready. Only shown before a result is available — the
-     *  result screen has its own "Leave" action instead. */
+     *  result screen has its own "Leave" action instead. Escape does the same. */
     onBack: () => void;
     fighterName: string;
     opponentName: string;
@@ -177,7 +178,8 @@ export const FighterPlate: React.FC<{
             </div>
 
             <div className={styles.plateHpRow}>
-                <span className={styles.plateHpVal}>{hp} HP</span>
+                {/* A share of the pet's starting HP, as the gauge below draws it. */}
+                <span className={styles.plateHpVal}>{hp}% HP</span>
             </div>
             <div className={styles.plateGaugeTrack}>
                 <div className={styles.plateGaugeFill} style={{ width: `${hp}%` }} />
@@ -229,9 +231,16 @@ export const FighterPlate: React.FC<{
  * (HP bars + facing-off avatars) with the fighters' banter in a right-hand rail
  * and the mechanical round-by-round log along the bottom. Stays open continuously
  * across the phases: taunts → battling (pre-result) → result reactions + actions.
+ *
+ * A modal dialog while open: focus moves into it and stays there, the setup screen behind it
+ * cannot be reached by Tab, and Escape does what Back does (or Leave, once Leave is offered).
+ * Only the status line is a live region; the whole scene used to be one, which announced every
+ * change on it at once.
  */
-const BattleOverlay: React.FC<BattleOverlayProps> = ({
-    open,
+const BattleOverlay: React.FC<BattleOverlayProps> = (props) => (props.open ? <BattleScene {...props} /> : null);
+
+/** The open overlay, mounted only while open so it takes focus when it opens and returns it on close. */
+const BattleScene: React.FC<BattleOverlayProps> = ({
     showResult,
     battleOutcome,
     fighter,
@@ -261,7 +270,8 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
     liveStrike = null,
     ledger = null,
 }) => {
-    if (!open) return null;
+    const canLeave = battleOutcome !== null && resultDialogueDone;
+    const dialog = useBattleSceneFocus(showResult ? (canLeave ? onDone : undefined) : onBack, showResult);
 
     const isVictory = battleOutcome?.result === 'victory';
     const isDefeat = battleOutcome?.result === 'defeat';
@@ -276,7 +286,7 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
     // ── Fighting scene (taunts / battle underway) ──────────────────────────────
     if (!showResult) {
         return (
-            <div className={styles.scene} role="status" aria-live="polite">
+            <div ref={dialog.ref} className={styles.scene} role="dialog" aria-modal="true" aria-label="Battle" tabIndex={-1}>
                 <RoundKey icon="back" className={styles.sceneBack} onClick={onBack} aria-label="Back" />
                 <div className={styles.sceneLayout}>
                     <div className={styles.sceneMain}>
@@ -312,9 +322,10 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                             />
 
                             {liveFlourish ? <p className={styles.sceneFlourish}>{liveFlourish}</p> : null}
-                            {preResultStatus ? (
-                                <p className={styles.sceneStatus}>{preResultStatus}</p>
-                            ) : null}
+                            {/* Always mounted, so a status that appears later is still announced. */}
+                            <div role="status" aria-live="polite">
+                                {preResultStatus ? <p className={styles.sceneStatus}>{preResultStatus}</p> : null}
+                            </div>
                         </div>
 
                         <MechanicalLog lines={liveLog} />
@@ -342,7 +353,14 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
     );
 
     return (
-        <div className={clsx(styles.scene, styles.isResult)} role="status" aria-live="polite">
+        <div
+            ref={dialog.ref}
+            className={clsx(styles.scene, styles.isResult)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Battle result"
+            tabIndex={-1}
+        >
             <div className={styles.sceneLayout}>
                 <div className={styles.sceneMain}>
                     <div className={styles.sceneResultContent}>
@@ -367,7 +385,7 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                                     {isVictory ? 'VICTORY!' : 'DEFEATED'}
                                 </ResultStamp>
                             )}
-                            <div className={styles.sceneResultSub}>
+                            <div className={styles.sceneResultSub} role="status">
                                 {battleOutcome === null
                                     ? 'Checking battle outcome…'
                                     : isVictory
@@ -404,7 +422,7 @@ const BattleOverlay: React.FC<BattleOverlayProps> = ({
                                     type="button"
                                     className={styles.resultDone}
                                     onClick={onDone}
-                                    disabled={!resultDialogueDone}
+                                    disabled={!canLeave}
                                 >
                                     <Icon as={HomeIcon} glow="none" />
                                     Leave

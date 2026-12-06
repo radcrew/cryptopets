@@ -14,9 +14,19 @@
  * answer at all proves the RPC is reachable and the contract address decodes, and
  * asking for a pet that may not exist is cheaper than requiring one that does.
  * Only a transport-level failure counts as not ready.
+ *
+ * The report is public, so it names what broke in fixed words and never repeats an
+ * error's own message: viem's carries the full RPC URL, which for a hosted provider
+ * holds its API key, and the S3 client's can name the bucket and account. The detail
+ * goes to the server's log instead.
+ *
+ * Generation is reported too, from the gate's memory (generationGate.ts): a token
+ * Workers AI rejects or a model it has retired makes the instance unable to paint a
+ * pet, which is a deploy problem; a paused quota is not, and is reported as ready.
  */
 
 import { UnknownPetError, type PetReader } from './chain.js';
+import type { GenerationGate } from './generationGate.js';
 import type { ImageStore } from './store.js';
 
 /** A key nothing ever writes: the probe wants a clean miss, not a real object. */
@@ -35,8 +45,10 @@ const PROBE_TOKEN_ID: Record<string, string> = {
 export interface DependencyStatus {
     name: string;
     ok: boolean;
-    /** Present when ok is false. */
+    /** Present when ok is false. Fixed wording, never an upstream message. */
     error?: string;
+    /** Something worth knowing that does not make the instance unready. */
+    note?: string;
     ms: number;
 }
 
@@ -53,21 +65,27 @@ export interface ReadinessDeps {
      *  deployment whose second RPC is unreachable pass and then fail every
      *  request for that chain. */
     probeChains?: string[];
+    gate?: GenerationGate;
 }
 
-const timed = async (name: string, probe: () => Promise<void>): Promise<DependencyStatus> => {
+const timed = async (name: string, failure: string, probe: () => Promise<void>): Promise<DependencyStatus> => {
     const started = Date.now();
     try {
         await probe();
         return { name, ok: true, ms: Date.now() - started };
     } catch (error) {
-        return {
-            name,
-            ok: false,
-            error: error instanceof Error ? error.message : String(error),
-            ms: Date.now() - started,
-        };
+        console.error(`readiness: ${name} failed:`, error instanceof Error ? error.message : error);
+        return { name, ok: false, error: failure, ms: Date.now() - started };
     }
+};
+
+const generationStatus = (gate: GenerationGate): DependencyStatus => {
+    const state = gate.state();
+    if (state.status === 'misconfigured') return { name: 'generation', ok: false, error: state.reason, ms: 0 };
+    if (state.status === 'paused') {
+        return { name: 'generation', ok: true, note: `paused by the Workers AI quota until ${state.until}`, ms: 0 };
+    }
+    return { name: 'generation', ok: true, ms: 0 };
 };
 
 export const checkReadiness = async (deps: ReadinessDeps): Promise<ReadinessReport> => {
@@ -76,13 +94,13 @@ export const checkReadiness = async (deps: ReadinessDeps): Promise<ReadinessRepo
     // Run together: a readiness probe should not take store-latency plus
     // rpc-latency, nor one chain after another, when it can take the slowest.
     const checks = await Promise.all([
-        timed('store', async () => {
+        timed('store', 'the store could not be read', async () => {
             // ImageStore.get must return null for a miss rather than throwing, so
             // anything thrown here is a real access failure: bad credentials, a
             // missing bucket, an unreachable endpoint.
             await deps.store.get(PROBE_KEY);
         }),
-        ...chains.map((chain) => timed(`chain:${chain}`, async () => {
+        ...chains.map((chain) => timed(`chain:${chain}`, 'the chain RPC did not answer', async () => {
             try {
                 await deps.reader.read(chain, PROBE_TOKEN_ID[chain] ?? '1');
             } catch (error) {
@@ -92,6 +110,7 @@ export const checkReadiness = async (deps: ReadinessDeps): Promise<ReadinessRepo
             }
         })),
     ]);
+    if (deps.gate) checks.push(generationStatus(deps.gate));
 
     return { ready: checks.every((check) => check.ok), checks };
 };

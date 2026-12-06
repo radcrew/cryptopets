@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { IMPACT_MS, type StrikeShow } from './choreography';
+import { IMPACT_MS, RECOVER_MS, type StrikeShow } from './choreography';
 import type { BattleStage, RigKit, Spot, StagePet } from './stage';
 import { landOnPage, lungeOnPage, prefersStill, strikeLine } from './page-strike';
 
@@ -16,8 +16,28 @@ export type StageMoods = {
     cheering?: ReadonlySet<string>;
 };
 
-/** Whether this browser could draw the stage at all; the test browser cannot. */
-const canDraw = () => typeof globalThis.WebGLRenderingContext !== 'undefined';
+/** Whether this browser will hand out a WebGL context, once asked; null until then. */
+let webgl: boolean | null = null;
+
+/**
+ * Whether this browser could draw the stage at all. A browser with WebGL switched off or blocked
+ * still has `WebGLRenderingContext`, so the first time this is asked a context is requested, and
+ * closed again at once; the answer holds for the life of the page.
+ */
+const canDraw = () => {
+    if (typeof globalThis.WebGLRenderingContext === 'undefined' || typeof document === 'undefined') return false;
+    if (webgl === null) {
+        try {
+            const probe = document.createElement('canvas');
+            const gl = (probe.getContext('webgl') ?? probe.getContext('experimental-webgl')) as WebGLRenderingContext | null;
+            webgl = Boolean(gl);
+            gl?.getExtension('WEBGL_lose_context')?.loseContext();
+        } catch {
+            webgl = false;
+        }
+    }
+    return webgl;
+};
 
 /**
  * Rigged pets (docs/plan-pet-rigs.md). Every pet's own picture is brought to life on the stage
@@ -65,12 +85,40 @@ export function usePrefetchBattleStage(): void {
     }, []);
 }
 
-/** A placeholder's middle and size, in the host's coordinates. */
-const spotIn = (el: Element | null, host: Element): Spot | null => {
+/**
+ * Where an element's box starts as the page lays it out, ignoring every transform on it and on
+ * its ancestors: its offsets up the chain of offset parents, less what its ancestors are scrolled
+ * by. Only ever compared with another element's, so whatever the two share cancels out.
+ */
+const layoutOrigin = (el: HTMLElement) => {
+    let x = 0;
+    let y = 0;
+    for (let at: HTMLElement | null = el; at; ) {
+        const parent: HTMLElement | null = at.offsetParent instanceof HTMLElement ? at.offsetParent : null;
+        x += at.offsetLeft + (parent?.clientLeft ?? 0);
+        y += at.offsetTop + (parent?.clientTop ?? 0);
+        at = parent;
+    }
+    for (let up = el.parentElement; up; up = up.parentElement) {
+        x -= up.scrollLeft;
+        y -= up.scrollTop;
+    }
+    return { x, y };
+};
+
+/**
+ * A placeholder's middle and size, in the host's coordinates, from the page's layout rather than
+ * from what is on screen: until the stage is ready the page plays each strike by moving the
+ * placeholders and the frame, and the scene grows in as it opens, and a pet measured mid-move
+ * would stand at that spot for the rest of the fight.
+ */
+const spotIn = (el: HTMLElement | null, host: HTMLElement): Spot | null => {
     if (!el) return null;
-    const a = el.getBoundingClientRect();
-    const h = host.getBoundingClientRect();
-    return { x: a.left + a.width / 2 - h.left, y: a.top + a.height / 2 - h.top, size: Math.min(a.width, a.height) };
+    const at = layoutOrigin(el);
+    const origin = layoutOrigin(host);
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    return { x: at.x - origin.x + width / 2, y: at.y - origin.y + height / 2, size: Math.min(width, height) };
 };
 
 /**
@@ -82,13 +130,15 @@ const spotIn = (el: Element | null, host: Element): Spot | null => {
  * which hop for joy once the loser has fallen. Both undo themselves if the fight is replayed.
  *
  * `live` turns true once the stage draws the pets, and the page then hides its own pictures.
- * Until then, and for good where the stage cannot start (no WebGL), the page's pictures play
- * each strike themselves, with `frame` as the camera (`page-strike.ts`). Under reduced motion no
- * stage is started, nothing moves and each blow lands at once.
+ * Until then, and for good where the stage cannot start (no WebGL) or the browser takes its
+ * WebGL context away, the page's pictures play each strike themselves, with `frame` as the camera
+ * (`page-strike.ts`). Under reduced motion no stage is started, nothing moves and each blow lands
+ * at once.
  *
  * `landed` is the id of the strike whose blow has landed, `IMPACT_MS` after it began, timed
  * here rather than by the stage so a damage number and its sound wait for the impact
- * whichever way the strike is drawn.
+ * whichever way the strike is drawn. It is cleared while no strike plays and when the cast
+ * changes, since a replay numbers its strikes from 1 again.
  *
  * `frame` and `host` are the elements themselves, not refs (pass a callback ref's state): a
  * stage lives in its host, so a host that is replaced, as the team scene's map is when its result
@@ -116,10 +166,14 @@ export function useBattleStage(
     const [landed, setLanded] = useState<number | null>(null);
     const landedRef = useRef(landed);
     landedRef.current = landed;
+    /** When the strike the page is playing itself will have settled, by `Date.now()`. */
+    const pageSettles = useRef(0);
 
     // The stage is rebuilt only when a different pet steps in, not on every render.
     const signature = cast ? cast.map((p) => `${p.key}:${p.team}:${p.art ?? ''}:${p.emoji}`).join('|') : null;
     useEffect(() => {
+        // A new cast (or a new map for it) fights from the start, so nothing has landed yet.
+        setLanded(null);
         const el = host;
         const box = frame;
         const pets = castRef.current;
@@ -127,41 +181,88 @@ export function useBattleStage(
         let cancelled = false;
         let made: BattleStage | null = null;
         let watcher: ResizeObserver | null = null;
+        let settle: ReturnType<typeof setTimeout> | undefined;
+        // Each placeholder is followed, and every box between it and the frame, so a pet whose
+        // spot moves while the frame keeps its size (the duel's centre widening as the Pulse
+        // arrives, a picture loading late) is stood on its new spot.
+        const watched = new Set<Element>();
+        const watch = (found: HTMLElement | null) => {
+            if (!watcher || !found || !box.contains(found)) return;
+            for (let at: Element | null = found; at && at !== box && !watched.has(at); at = at.parentElement) {
+                watched.add(at);
+                watcher.observe(at);
+            }
+        };
         const place = () => {
+            if (!made) return;
             const spots: Record<string, Spot> = {};
             for (const pet of pets) {
-                const spot = spotIn(findRef.current(pet.key), el);
+                const found = findRef.current(pet.key);
+                watch(found);
+                const spot = spotIn(found, el);
                 if (spot) spots[pet.key] = spot;
             }
-            made?.place(spots);
+            made.place(spots);
+        };
+        // The scene grows in as it opens; measured from the layout, the pets stand right while it
+        // does, and they are measured again once it has finished.
+        const entered = (event: Event) => {
+            if (event.target instanceof Node && event.target.contains(box)) place();
+        };
+        const drop = () => {
+            watcher?.disconnect();
+            watcher = null;
+            document.removeEventListener('animationend', entered, true);
+            clearTimeout(settle);
+            made?.destroy();
+            made = null;
+            stage.current = null;
+        };
+        let lost = false;
+        // The browser took the stage's WebGL context away, so it draws nothing now: it is ended,
+        // and the page draws the pets and plays the rest of the fight itself.
+        const onLost = () => {
+            if (cancelled) return;
+            lost = true;
+            drop();
+            setLive(false);
         };
         Promise.all([import('./stage'), rigKit()])
-            .then(([{ createBattleStage }, kit]) => createBattleStage(el, pets, kit))
+            .then(([{ createBattleStage }, kit]) => createBattleStage(el, pets, kit, onLost))
             .then((created) => {
-                if (cancelled) {
+                if (cancelled || lost) {
                     created?.destroy();
                     return;
                 }
                 if (!created) return;
                 made = created;
                 stage.current = created;
-                place();
                 watcher = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
                 watcher?.observe(box);
+                place();
+                document.addEventListener('animationend', entered, true);
+                // A strike the page was still playing as the stage arrived is measured past too,
+                // once it has settled.
+                const wait = pageSettles.current - Date.now();
+                if (wait > 0) settle = setTimeout(place, wait);
                 setLive(true);
             })
             .catch(() => undefined);
         return () => {
             cancelled = true;
-            watcher?.disconnect();
-            made?.destroy();
-            stage.current = null;
+            drop();
             setLive(false);
         };
     }, [frame, host, signature]);
 
     useEffect(() => {
-        if (!strike) return undefined;
+        if (!strike) {
+            // Nothing is playing: before the first strike, or a replay starting over. A replay
+            // numbers its strikes from 1 again, and a landing remembered from the last run would
+            // show its blow at once and let its pet fall before the blow lands.
+            setLanded(null);
+            return undefined;
+        }
         if (prefersStill()) {
             setLanded(strike.id);
             return undefined;
@@ -177,6 +278,9 @@ export function useBattleStage(
             const line = strikeLine(box, attackerEl, victimEl);
             lungeOnPage(attackerEl, line, show);
             land = () => landOnPage(box, victimEl, line, show);
+            // The page's own strike moves the pets and the frame until the victim and the camera
+            // are back, 80 ms after the attacker is.
+            pageSettles.current = Date.now() + IMPACT_MS + show.freezeMs + RECOVER_MS + 80;
         }
         const impact = setTimeout(() => {
             setLanded(strike.id);

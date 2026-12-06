@@ -392,7 +392,9 @@ export const useBattlePanel = (initialPetId?: string): UseBattlePanel => {
             ? `${describeBattleStage(battle.state)} (${battle.failureReason})`
             : battle.error
               ? `Could not follow this battle: ${battle.error.message}`
-              : battle.isPending || battle.phase === 'awaiting-vrf' || battle.phase === 'resolving'
+              : battle.reconnecting
+                ? 'Lost touch with the battle server. Retrying…'
+                : battle.isPending || battle.phase === 'awaiting-vrf' || battle.phase === 'resolving'
                 ? describeBattleStage(battle.state)
                 : null,
         isBusy: battle.isPending || createRoom.isLoading,

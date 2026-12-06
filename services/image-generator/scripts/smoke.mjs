@@ -21,15 +21,29 @@ import { createServer } from 'node:http';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PNG as PngImage } from 'pngjs';
 import { encodeFunctionResult } from 'viem';
 import { PET_CORE_ABI } from '../dist/chain.js';
+import { ART_VERSION } from '../dist/store.js';
 
-/** Smallest valid PNG: a 1x1 transparent pixel. Real bytes, so anything that
- *  inspects the output sees an actual image. */
-const PNG = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-    'base64',
-);
+/** A painted pet on the flat white ground the prompt asks for, so the service's
+ *  cut-out has a real picture to cut: a 1x1 pixel is not a pet, and the service
+ *  now keeps such a painting apart and paints it again. */
+const PNG = (() => {
+    const size = 64;
+    const image = new PngImage({ width: size, height: size });
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const inside = x >= 16 && x < 48 && y >= 16 && y < 48;
+            const i = (y * size + x) * 4;
+            image.data[i] = inside ? 30 + ((x + y) % 6) : 255;
+            image.data[i + 1] = inside ? 140 + ((x + y) % 6) : 255;
+            image.data[i + 2] = inside ? 150 : 255;
+            image.data[i + 3] = 255;
+        }
+    }
+    return PngImage.sync.write(image);
+})();
 
 /** A distinct pet per id. Returning one pet for every id would give them all the
  *  same art key, and "three pets generated" would silently mean one image. */
@@ -180,7 +194,8 @@ const main = async () => {
         const first = await fetch(`${base}/image/evm/1.png`);
         const bytes = Buffer.from(await first.arrayBuffer());
         check('GET image status', first.status, 200);
-        check('image is the PNG the model returned', bytes.equals(PNG), true);
+        check('image is a PNG cut out of the painting', bytes.subarray(1, 4).toString() === 'PNG' && !bytes.equals(PNG), true);
+        check('and is the cut-out, not the uncut painting', first.headers.get('x-art-cutout'), null);
         check('served as a cache miss', first.headers.get('x-art-cache'), 'miss');
         check('one generation billed', generations, 1);
 
@@ -188,7 +203,7 @@ const main = async () => {
         check('second request is a cache hit', second.headers.get('x-art-cache'), 'hit');
         check('still one generation billed', generations, 1);
 
-        const written = await readdir(join(artRoot, 'art', 'v1'));
+        const written = await readdir(join(artRoot, 'art', `v${ART_VERSION}`));
         check('image and manifest persisted', written.length, 2);
 
         check('unminted pet is 404', (await fetch(`${base}/image/evm/99.png`)).status, 404);
@@ -271,7 +286,7 @@ const main = async () => {
             // pass through the service.
             const img = await fetch(`${r2Base}/image/evm/5.png`, { redirect: 'manual' });
             check('image 302s to the public bucket', img.status, 302);
-            check('and points at the configured domain', (img.headers.get('location') ?? '').startsWith('https://cdn.example/art/v1/'), true);
+            check('and points at the configured domain', (img.headers.get('location') ?? '').startsWith(`https://cdn.example/art/v${ART_VERSION}/`), true);
             check('generated once into the bucket', generations - before, 1);
             check('bucket holds the image and its manifest', bucket.size, 2);
 

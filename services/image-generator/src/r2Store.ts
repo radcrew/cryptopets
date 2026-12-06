@@ -11,8 +11,8 @@
  * a mocked S3 client only. Verify with a real bucket before relying on it.
  */
 
-import { GetObjectCommand, NoSuchKey, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import type { ImageStore, StoredObject } from './store.js';
+import { GetObjectCommand, HeadObjectCommand, NoSuchKey, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import type { ImageStore, PutOptions, StoredObject } from './store.js';
 import { contentTypeFor } from './store.js';
 
 export interface R2Config {
@@ -66,18 +66,46 @@ export class R2ImageStore implements ImageStore {
         }
     }
 
-    async put(key: string, object: StoredObject): Promise<void> {
-        await this.client.send(
-            new PutObjectCommand({
-                Bucket: this.config.bucket,
-                Key: key,
-                Body: object.bytes,
-                ContentType: object.contentType,
-                // Art is immutable once written (see store.ts), so it is safe to
-                // cache forever at every layer in front of the bucket.
-                CacheControl: 'public, max-age=31536000, immutable',
-            }),
-        );
+    /**
+     * A write-once key is put with `If-None-Match: *`, so when two instances paint the same pet
+     * at once the second write is refused (412) instead of replacing the first, and the second
+     * instance re-reads and serves the picture that won. Without it, R2 resolved the race last
+     * write wins, after the first picture may already have been cached for a year.
+     */
+    async put(key: string, object: StoredObject, options: PutOptions = {}): Promise<StoredObject> {
+        try {
+            await this.client.send(
+                new PutObjectCommand({
+                    Bucket: this.config.bucket,
+                    Key: key,
+                    Body: object.bytes,
+                    ContentType: object.contentType,
+                    // Art is immutable once written (see store.ts), so it is safe to cache
+                    // forever at every layer in front of the bucket. A replaceable record is
+                    // not, so it is never cached for long.
+                    CacheControl: options.replace ? 'public, max-age=300' : 'public, max-age=31536000, immutable',
+                    ...(options.replace ? {} : { IfNoneMatch: '*' }),
+                }),
+            );
+            return object;
+        } catch (error) {
+            if (!options.replace && statusOf(error) === 412) {
+                return (await this.get(key)) ?? object;
+            }
+            throw error;
+        }
+    }
+
+    /** A head request: with a public bucket a hit is answered with a redirect, so downloading
+     *  the whole picture only to learn it exists would be wasted. */
+    async has(key: string): Promise<boolean> {
+        try {
+            await this.client.send(new HeadObjectCommand({ Bucket: this.config.bucket, Key: key }));
+            return true;
+        } catch (error) {
+            if (isNotFound(error)) return false;
+            throw error;
+        }
     }
 
     publicUrl(key: string): string | undefined {
@@ -94,6 +122,9 @@ export class R2ImageStore implements ImageStore {
  *  then fails on the write with the real error — and makes /ready report the
  *  store healthy, since its probe is a get() it expects to miss. That is
  *  precisely the failure readiness.ts claims to catch. */
+const statusOf = (error: unknown): number | undefined =>
+    (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+
 const isNotFound = (error: unknown): boolean => {
     if (error instanceof NoSuchKey) return true;
     const meta = (error as { $metadata?: { httpStatusCode?: number }; name?: string });

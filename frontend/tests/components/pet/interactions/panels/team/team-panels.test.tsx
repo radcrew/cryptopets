@@ -19,6 +19,8 @@ vi.mock('@components/game/battle-stage/stage', () => ({ createBattleStage: async
 import TeamPetGrid from '@components/pet/interactions/panels/team/team-pet-grid';
 import TeamPlan from '@components/pet/interactions/panels/team/team-plan';
 import TeamBattleScene from '@components/pet/interactions/panels/team/team-battle-scene';
+import { teamFinishTail } from '@components/pet/interactions/panels/battle/battle-timing';
+import { IMPACT_MS } from '@components/game/battle-stage/choreography';
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -222,6 +224,104 @@ describe('TeamBattleScene', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    it('holds the last strike on the map for its fall before the result replaces it', () => {
+        // The result used to replace the map in the same render as the killing blow began, so
+        // the blow, its damage and the knocked-out pet were never seen.
+        vi.useFakeTimers();
+        try {
+            render(
+                <TeamBattleScene
+                    phase="result"
+                    status={null}
+                    lineup={[]}
+                    result={result}
+                    name={name}
+                    rivalLabel="Their team"
+                    onDone={vi.fn()}
+                    stepMs={1000}
+                />,
+            );
+            // The only strike, a knockout, begins.
+            act(() => {
+                vi.advanceTimersByTime(1000);
+            });
+            expect(screen.getByRole('img', { name: 'Battle map' })).toBeInTheDocument();
+            expect(screen.queryByRole('heading', { name: 'VICTORY!' })).toBeNull();
+
+            act(() => {
+                vi.advanceTimersByTime(teamFinishTail(strike) - 1);
+            });
+            expect(screen.queryByRole('heading', { name: 'VICTORY!' })).toBeNull();
+
+            act(() => {
+                vi.advanceTimersByTime(1);
+            });
+            expect(screen.getByRole('heading', { name: 'VICTORY!' })).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('marks a pet out, and moves health and the log, on the blow rather than as the striker sets off', () => {
+        vi.useFakeTimers();
+        try {
+            const { container } = render(
+                <TeamBattleScene
+                    phase="result"
+                    status={null}
+                    lineup={[]}
+                    result={result}
+                    name={name}
+                    rivalLabel="Their team"
+                    onDone={vi.fn()}
+                    stepMs={1000}
+                />,
+            );
+            const victim = () => container.querySelector('[data-fighter="1-0"]');
+            act(() => {
+                vi.advanceTimersByTime(1000);
+            });
+            // The striker is on its way: the victim is still standing at full health.
+            expect(victim()).not.toHaveClass('knockedOut');
+            expect(victim()).toHaveTextContent('100 HP');
+            expect(screen.getByText(/first blow/)).toBeInTheDocument();
+            expect(screen.queryByText('200 / 300 HP')).toBeNull();
+
+            act(() => {
+                vi.advanceTimersByTime(IMPACT_MS);
+            });
+            expect(victim()).toHaveClass('knockedOut');
+            expect(victim()).toHaveTextContent('Out');
+            expect(screen.getByText('200 / 300 HP')).toBeInTheDocument();
+            expect(screen.getByText('Mine 1 hits Theirs 0 for 100. Theirs 0 is knocked out.')).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('offers a way out while the wallet is still asked: Back and Escape put the scene away', async () => {
+        // An unanswered wallet request used to leave no Back key and no Escape, trapping the player.
+        const user = userEvent.setup();
+        const onHide = vi.fn();
+        render(
+            <TeamBattleScene
+                phase="submitting"
+                status="Confirm the challenge in your wallet…"
+                lineup={[]}
+                result={null}
+                name={name}
+                rivalLabel="Their team"
+                onDone={vi.fn()}
+                onHide={onHide}
+            />,
+        );
+        await user.click(screen.getByRole('button', { name: 'Back' }));
+        expect(onHide).toHaveBeenCalledTimes(1);
+        screen.getByRole('dialog').focus();
+        await user.keyboard('{Escape}');
+        expect(onHide).toHaveBeenCalledTimes(2);
     });
 
     it("tells a replayed battle from the defenders' side when you defended", async () => {

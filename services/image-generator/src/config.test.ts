@@ -14,11 +14,12 @@ afterEach(() => {
  *  setting: otherwise stubs accumulate within a test, and a developer's real .env
  *  would leak into the suite. Every consumer treats "" as unset. */
 const ALL_VARS = [
-    'CF_ACCOUNT_ID', 'CF_API_TOKEN', 'CF_IMAGE_MODEL', 'CF_IMAGE_SIZE', 'CF_IMAGE_STEPS',
-    'CF_TIMEOUT_MS', 'CF_MAX_ATTEMPTS', 'CF_MAX_CONCURRENT',
+    'CF_ACCOUNT_ID', 'CF_API_TOKEN', 'CF_IMAGE_MODEL', 'CF_IMAGE_SIZE', 'CF_IMAGE_STEPS', 'CF_IMAGE_GUIDANCE',
+    'CF_API_BASE', 'CF_TIMEOUT_MS', 'CF_MAX_ATTEMPTS', 'CF_MAX_CONCURRENT', 'CF_MAX_QUEUED',
     'IMAGE_STORE', 'IMAGE_STORE_ROOT',
-    'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ACCOUNT_ID', 'R2_PUBLIC_BASE_URL',
-    'PORT', 'PUBLIC_BASE_URL', 'EXTERNAL_URL_TEMPLATE',
+    'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_ACCOUNT_ID', 'R2_PUBLIC_BASE_URL', 'R2_ENDPOINT',
+    'PORT', 'PUBLIC_BASE_URL', 'EXTERNAL_URL_TEMPLATE', 'IMAGE_RESPONSE_TIMEOUT_MS',
+    'RATE_LIMIT_BURST', 'RATE_LIMIT_PER_MINUTE', 'CLIENT_ADDRESS_HEADER', 'NODE_ENV',
     'EVM_RPC_URL', 'PETCORE_ADDRESS', 'SOLANA_RPC_URL', 'SOLANA_PROGRAM_ID',
 ] as const;
 
@@ -35,21 +36,51 @@ const withValidEnv = (overrides: Record<string, string> = {}) => {
 };
 
 describe('loadWorkersAiConfig', () => {
-    it('applies defaults when only credentials are set', () => {
+    // SDXL-Lightning, the old default, now answers 410 Gone.
+    it('defaults to Phoenix with its own size, steps and guidance when only credentials are set', () => {
         withValidEnv();
         const config = loadWorkersAiConfig();
 
         expect(config).toMatchObject({
             accountId: 'acct',
             apiToken: 'token',
-            model: '@cf/bytedance/stable-diffusion-xl-lightning',
-    apiBase: 'https://api.cloudflare.com/client/v4/accounts',
-            size: 1024,
-            steps: 8,
+            model: '@cf/leonardo/phoenix-1.0',
+            apiBase: 'https://api.cloudflare.com/client/v4/accounts',
+            size: 512,
+            steps: 25,
+            guidance: 6,
             timeoutMs: 60_000,
             attempts: 3,
             maxConcurrent: 2,
+            maxQueued: 50,
         });
+    });
+
+    it('gives each model its own defaults, and sends no guidance to a model that does not take it', () => {
+        withValidEnv({ CF_IMAGE_MODEL: '@cf/black-forest-labs/flux-1-schnell' });
+        const flux = loadWorkersAiConfig();
+        expect(flux).toMatchObject({ size: 1024, steps: 4 });
+        expect(flux).not.toHaveProperty('guidance');
+
+        withValidEnv({ CF_IMAGE_MODEL: '@cf/some/unknown-model' });
+        const unknown = loadWorkersAiConfig();
+        expect(unknown).toMatchObject({ size: 1024, steps: 8 });
+        expect(unknown).not.toHaveProperty('guidance');
+    });
+
+    it('takes guidance from the environment, fractions allowed, within Phoenix\'s range', () => {
+        withValidEnv({ CF_IMAGE_GUIDANCE: '7.5' });
+        expect(loadWorkersAiConfig().guidance).toBe(7.5);
+
+        withValidEnv({ CF_IMAGE_GUIDANCE: '12' });
+        expect(() => loadWorkersAiConfig()).toThrow(/between 2 and 10/);
+    });
+
+    it('refuses a fraction where a whole number is meant, rather than rounding it', () => {
+        for (const name of ['CF_IMAGE_SIZE', 'CF_IMAGE_STEPS', 'CF_MAX_CONCURRENT', 'CF_MAX_ATTEMPTS', 'CF_TIMEOUT_MS']) {
+            withValidEnv({ [name]: '2.5' });
+            expect(() => loadWorkersAiConfig()).toThrow(new RegExp(`${name} must be a whole number`));
+        }
     });
 
     it('fails at boot on a missing credential, naming it', () => {
@@ -60,7 +91,7 @@ describe('loadWorkersAiConfig', () => {
 
     it('treats an empty string as unset, not as a valid value', () => {
         withValidEnv({ CF_IMAGE_MODEL: '' });
-        expect(loadWorkersAiConfig().model).toBe('@cf/bytedance/stable-diffusion-xl-lightning');
+        expect(loadWorkersAiConfig().model).toBe('@cf/leonardo/phoenix-1.0');
     });
 
     it('overrides every tunable from the environment', () => {
@@ -156,6 +187,34 @@ describe('loadServerConfig', () => {
         expect(config.port).toBe(9000);
         expect(config.publicBaseUrl).toBe('http://localhost:9000');
         expect(config.solana).toBeUndefined();
+    });
+
+    // The localhost default hands marketplaces links nobody can reach, and nothing fails.
+    it('warns at boot when the base URL is unset outside development', () => {
+        withValidEnv();
+        expect(loadServerConfig().warnings.join(' ')).toMatch(/PUBLIC_BASE_URL is not set/);
+
+        withValidEnv({ IMAGE_STORE: 'filesystem' });
+        expect(loadServerConfig().warnings).toEqual([]);
+
+        withValidEnv({ NODE_ENV: 'development' });
+        expect(loadServerConfig().warnings).toEqual([]);
+
+        withValidEnv({ PUBLIC_BASE_URL: 'https://art.example.com' });
+        expect(loadServerConfig().warnings).toEqual([]);
+    });
+
+    it('rate-limits generously by default, and reads a proxy header when told to', () => {
+        withValidEnv();
+        expect(loadServerConfig().rateLimit).toEqual({ burst: 120, perMinute: 60 });
+
+        withValidEnv({ RATE_LIMIT_BURST: '10', RATE_LIMIT_PER_MINUTE: '5', CLIENT_ADDRESS_HEADER: 'X-Forwarded-For' });
+        expect(loadServerConfig().rateLimit).toEqual({ burst: 10, perMinute: 5, clientHeader: 'x-forwarded-for' });
+    });
+
+    it('refuses a fractional port', () => {
+        withValidEnv({ PORT: '8787.5' });
+        expect(() => loadServerConfig()).toThrow(/PORT must be a whole number/);
     });
 
     it('requires the EVM chain settings, which every deployment needs', () => {

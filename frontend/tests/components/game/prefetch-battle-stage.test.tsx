@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 
 import { usePrefetchBattleStage } from '@components/game/battle-stage/useBattleStage';
+
+import { stubCanvasContexts } from './fake-phaser';
 
 // Counts how often the stage module is loaded. The module is cached once loaded, so the cases
 // that must not load it run before the one that does.
@@ -12,7 +14,15 @@ vi.mock('@components/game/battle-stage/stage', () => {
     return { createBattleStage: vi.fn() };
 });
 
+let contexts: ReturnType<typeof stubCanvasContexts>;
+
+beforeEach(() => {
+    // Asked whether it will hand out a WebGL context, this browser says yes.
+    contexts = stubCanvasContexts();
+});
+
 afterEach(() => {
+    contexts.spy.mockRestore();
     vi.unstubAllGlobals();
     vi.useRealTimers();
     Reflect.deleteProperty(navigator, 'connection');

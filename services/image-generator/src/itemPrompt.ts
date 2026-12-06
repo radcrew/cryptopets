@@ -106,6 +106,16 @@ const NEGATIVE_PROMPT = [
     'photorealistic, photograph, 3d render, cgi',
 ].join(', ');
 
+/** Every table and fixed phrase that decides what an item looks like, for the test that demands
+ *  an ITEM_ART_VERSION bump whenever any of it changes (artVersionGuard.test.ts). */
+export const ITEM_PROMPT_SOURCE = {
+    ITEM_SUBJECTS,
+    CATEGORY_SUBJECTS,
+    RARITY_FINISH,
+    STYLE,
+    NEGATIVE_PROMPT,
+} as const;
+
 /** SDXL takes a uint32-ish seed. */
 const SEED_MODULUS = 2_147_483_647;
 

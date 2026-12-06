@@ -1,12 +1,13 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { BattleReceipt } from '@cryptopets/protocol';
 
 import type { BattleResolvedResult } from '../../types/battle';
+import { BattleRejectionError } from '../../utils/battleFailureMessage';
 
 import { useBackendBattle } from './useBackendBattle';
 import { useSubmitBattleIntent } from './useSubmitBattleIntent';
-import { useVerifiedBattleReceipt } from './useVerifiedBattleReceipt';
+import { useVerifiedBattleReceipt, type VerifiedBattleReceipt } from './useVerifiedBattleReceipt';
 
 /**
  * Starting a battle and following it to a verified result (§D, §E, §J).
@@ -57,10 +58,15 @@ export type BackendBattlePhase =
     | 'resolved'
     | 'error';
 
-const TERMINAL_FAILURES = new Set(['rejected', 'forfeited', 'verification_failed', 'signing_failed']);
+const TERMINAL_FAILURES = new Set(['rejected', 'expired', 'forfeited', 'verification_failed', 'signing_failed']);
 
 export const useBattlePets = (options?: UseBattlePetsOptions) => {
-    const { submit, isPending: isSubmitting, error: submitError } = useSubmitBattleIntent();
+    const {
+        submit,
+        isPending: isSubmitting,
+        error: submitError,
+        clearError: clearSubmitError,
+    } = useSubmitBattleIntent();
     const [battleId, setBattleId] = useState<string | null>(null);
 
     const onSuccessRef = useRef(options?.onSuccess);
@@ -81,12 +87,25 @@ export const useBattlePets = (options?: UseBattlePetsOptions) => {
         [verified.data],
     );
 
-    // Fired exactly once per battle, when the verified result first lands.
+    // A receipt that came back and failed a check. The query does not throw for it, because a
+    // failed check is an answer rather than a failure to get one, so until it was named here
+    // the battle sat on "Receipt signed. Checking it…" for good with nothing in `error`.
+    // Memoized, so it keeps one identity for as long as the answer does.
+    const verificationError = useMemo(
+        () => (verified.data && !verified.data.verified ? unverifiedReceiptError(verified.data.checks) : null),
+        [verified.data],
+    );
+
+    // Fired exactly once per battle, when the verified result first lands. From an effect
+    // rather than during render: the caller compares the result with what it rendered beside
+    // it (its copy of `liveReplay`, for the mismatch check), and during this hook's render
+    // that is still the previous render's, so the comparison could never see a mismatch.
     const firedForRef = useRef<string | null>(null);
-    if (result && battleId && firedForRef.current !== battleId) {
+    useEffect(() => {
+        if (!result || !battleId || firedForRef.current === battleId) return;
         firedForRef.current = battleId;
         onSuccessRef.current?.(result);
-    }
+    }, [result, battleId]);
 
     const mutate = useCallback(
         async (args: BattlePetsArgs) => {
@@ -103,16 +122,26 @@ export const useBattlePets = (options?: UseBattlePetsOptions) => {
         [submit, options?.roomId],
     );
 
+    // Every error with it, the submit refusal included: the battle id alone used to be all
+    // this cleared, so the last attempt's refusal opened the next attempt's overlay.
     const reset = useCallback(() => {
         setBattleId(null);
         firedForRef.current = null;
-    }, []);
+        clearSubmitError();
+    }, [clearSubmitError]);
 
-    // Every error, not just the submit one. Reading the battle's state or verifying its
-    // receipt can both fail, and while those were excluded the UI had no way to notice:
-    // `phase` stayed non-error, `isPending` stayed true, and the overlay spun on a
-    // "confirming" toast forever with the actual failure sitting unread in `error`.
-    const error = submitError ?? (battle.error as Error | null) ?? (verified.error as Error | null) ?? null;
+    // Every failure that ends the battle: submitting it, verifying its receipt, or a receipt
+    // that would not verify. While those were left out the UI had no way to notice: `phase`
+    // stayed non-error, `isPending` stayed true, and the overlay spun on a "confirming" toast
+    // forever with the actual failure sitting unread.
+    //
+    // A failed read of the battle's state is deliberately not one of them. The poll keeps
+    // running and its next answer clears it, so as an error it closed the overlay mid-fight
+    // and re-enabled Start Battle, and then the next poll quietly carried on with the battle.
+    // While there is a battle to follow it is `reconnecting` instead; only a state the battle
+    // never leaves fails it.
+    const error = submitError ?? (verified.error as Error | null) ?? verificationError ?? null;
+    const reconnecting = battleId !== null && !result && Boolean(battle.error);
     const phase = derivePhase(isSubmitting, battle.data?.state, Boolean(result), Boolean(error));
 
     return {
@@ -128,6 +157,8 @@ export const useBattlePets = (options?: UseBattlePetsOptions) => {
          * passed, so the UI can never animate a fight the receipt does not commit to.
          */
         liveReplay: verified.data?.outcome ?? null,
+        /** The last read of the battle's state failed and the poll is trying again. Not a failure. */
+        reconnecting,
         reset,
         clearErrors: reset,
         /** The battle id, which replaces the transaction hash as this battle's identifier. */
@@ -186,11 +217,30 @@ export function describeBattleStage(state: string | null): string {
             return 'The receipt could not be signed.';
         case 'rejected':
             return 'This battle was rejected.';
+        case 'expired':
+            return 'This battle expired before it could start.';
         case 'forfeited':
             return 'This battle was abandoned.';
         default:
             return 'Starting the battle…';
     }
+}
+
+/**
+ * The error for a receipt that failed one of this browser's checks, naming which.
+ *
+ * Tagged as a rejection so a UI shows its text as written: the EVM adapter's `parseError`
+ * rewrites an untagged error it does not recognise into a generic "Transaction failed",
+ * which would lose the one thing worth saying, which check it was.
+ */
+function unverifiedReceiptError(checks: VerifiedBattleReceipt['checks']): BattleRejectionError {
+    const failed = checks.filter((check) => !check.ok).map((check) => check.check.replace(/-/g, ' '));
+    const which = failed.length === 0 ? 'its' : `the ${failed.join(' and ')}`;
+    const noun = failed.length === 1 ? 'check' : 'checks';
+    return new BattleRejectionError(
+        'receipt-unverified',
+        `This battle's signed receipt failed ${which} ${noun} in your browser, so the fight is not shown.`,
+    );
 }
 
 function derivePhase(

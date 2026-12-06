@@ -16,8 +16,8 @@
  * construction, so they share a key and the image is generated once for both.
  */
 
-import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { link, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import type { PetArtInput } from './traits.js';
 import { clampRarity } from './traits.js';
@@ -37,24 +37,51 @@ import { clampRarity } from './traits.js';
  * (prompt.ts), since the baby pictures read as nursery art. Clients ask for it under `?v=3`.
  *
  * 4: version 1's style again (bold outlines, glowing eyes, the element's mood, a finish by
- * rarity), which 2 and 3 had lost, kept with what they added: the cut-out, pets facing right,
- * and fifteen animals per body. Clients ask for it under `?v=4`.
+ * rarity), which 2 and 3 had lost, kept with what they added: the cut-out and fifteen animals
+ * per body. It first asked for pets facing right, then facing left, and its cut-out thresholds
+ * changed, all under the same number, so a version 4 picture may be either. Clients asked for
+ * it under `?v=4`.
+ *
+ * 5: pets face left, and the service makes sure of it: the facing clause leads the prompt,
+ * Phoenix is sent a guidance of about 6, and a cut-out whose silhouette faces right is mirrored
+ * before it is stored (cutout.ts). The cut-out keeps white and pale pets and the detached parts
+ * the prompt asks for, phrases the safety filter refused are reworded, and a refused prompt is
+ * retried with plainer rungs (prompt.ts). Clients ask for it under `?v=5`, which is
+ * `PET_ART_VERSION` in `@shared/core`; a test there reads this constant and fails if the two
+ * disagree, and artVersionGuard.test.ts fails when what decides a pet's look changes without a
+ * bump.
  */
-export const ART_VERSION = 4;
+export const ART_VERSION = 5;
 
 export interface StoredObject {
     bytes: Buffer;
     contentType: string;
 }
 
+export interface PutOptions {
+    /**
+     * A record a later write replaces: an uncut painting waiting to be painted again, or the note
+     * that a pet's prompt was refused. Everything else is art, written once and served for a
+     * year, and a second write to its key keeps the first.
+     */
+    replace?: boolean;
+}
+
 /** Minimal storage contract. Deliberately narrow so filesystem, R2, and a
  *  later IPFS pin are interchangeable. Implementations must treat a written key
- *  as immutable. */
+ *  as immutable unless the write says `replace`, and must never let a reader see
+ *  half of a write. */
 export interface ImageStore {
     /** Null on miss. Must not throw for a missing key. */
     get(key: string): Promise<StoredObject | null>;
-    /** Write once. Overwriting an existing key is a caller bug. */
-    put(key: string, object: StoredObject): Promise<void>;
+    /**
+     * Write once. When the key already holds an object (another instance got there first), the
+     * existing one is kept and returned, so every caller serves the same picture; nothing (void)
+     * means the given object is what is stored.
+     */
+    put(key: string, object: StoredObject, options?: PutOptions): Promise<StoredObject | void>;
+    /** Whether a key holds an object, without downloading it. Optional: callers fall back to get. */
+    has?(key: string): Promise<boolean>;
     /** Publicly reachable URL, when the backing store has one. */
     publicUrl?(key: string): string | undefined;
 }
@@ -72,6 +99,24 @@ export const petImageKey = (input: PetArtInput): string => `art/v${ART_VERSION}/
  *  cannot be re-derived from the prompt alone once a model version moves on. */
 export const petManifestKey = (input: PetArtInput): string =>
     `art/v${ART_VERSION}/${petArtDigest(input)}.json`;
+
+/**
+ * Where a painting the cut-out could not read is kept, apart from the pet's art. It is served
+ * for a short while with a header saying so, and painted again after a back-off (pipeline.ts);
+ * under the art's own key it would be served for a year and never retried. The extension is the
+ * bytes' real type, since Phoenix answers with a JPEG.
+ */
+export const petUncutImageKey = (input: PetArtInput, contentType: string): string =>
+    `art/v${ART_VERSION}/${petArtDigest(input)}.uncut.${contentType === 'image/jpeg' ? 'jpg' : 'png'}`;
+
+/** The uncut painting's manifest, which names its image key and when it was painted. */
+export const petUncutManifestKey = (input: PetArtInput): string =>
+    `art/v${ART_VERSION}/${petArtDigest(input)}.uncut.json`;
+
+/** The note that every rung of a pet's prompt was refused, and when, so the pet is not asked for
+ *  again on every view until the back-off has passed. */
+export const petFailedKey = (input: PetArtInput): string =>
+    `art/v${ART_VERSION}/${petArtDigest(input)}.failed.json`;
 
 /**
  * Item art keys.
@@ -100,11 +145,28 @@ export interface ArtManifest {
     model: string;
     prompt: string;
     negativePrompt: string;
+    /** The seed actually sent: the DNA's seed plus `attempt`. */
     seed: number;
     bytes: number;
     /** Version 2 on: whether the pet was cut out of its ground (cutout.ts), or kept as painted
      *  because the cut-out could not read the picture. Absent on version 1 paintings. */
     cutOut?: boolean;
+    /** Version 5 on: what the model was sent besides the prompt. */
+    size?: number;
+    steps?: number;
+    guidance?: number | null;
+    /** Version 5 on: the rung of the prompt that was painted (prompt.ts, PROMPT_RUNGS), above 0
+     *  when the safety filter refused the fuller prompts. */
+    rung?: number;
+    /** Version 5 on: 0 for the first painting, 1 when the first could not be cut out. */
+    attempt?: number;
+    /** Version 5 on: which way the cut-out's silhouette faced, and whether it was mirrored so the
+     *  stored picture faces left. */
+    facing?: string;
+    mirrored?: boolean;
+    /** Uncut manifests only: where the painting is, and its real type. */
+    imageKey?: string;
+    contentType?: string;
     generatedAt: string;
 }
 
@@ -122,8 +184,11 @@ export class MemoryImageStore implements ImageStore {
         return this.objects.get(key) ?? null;
     }
 
-    async put(key: string, object: StoredObject): Promise<void> {
+    async put(key: string, object: StoredObject, options: PutOptions = {}): Promise<StoredObject> {
+        const existing = this.objects.get(key);
+        if (existing && !options.replace) return existing;
         this.objects.set(key, object);
+        return object;
     }
 
     get size(): number {
@@ -133,7 +198,18 @@ export class MemoryImageStore implements ImageStore {
 
 const CONTENT_TYPES: Record<string, string> = {
     '.png': 'image/png',
+    '.jpg': 'image/jpeg',
     '.json': 'application/json',
+};
+
+/** A picture's type from its first bytes, which is what it really is whatever its key says:
+ *  Phoenix answers with a JPEG, and item art has been stored under a `.png` key. */
+export const sniffImageType = (bytes: Buffer): 'image/png' | 'image/jpeg' | undefined => {
+    if (bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+        return 'image/png';
+    }
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+    return undefined;
 };
 
 /** Filesystem store for local development. Not for production: instances do not
@@ -160,21 +236,48 @@ export class FilesystemImageStore implements ImageStore {
     async get(key: string): Promise<StoredObject | null> {
         try {
             const bytes = await readFile(this.path(key));
-            return { bytes, contentType: contentTypeFor(key) };
+            // The disk keeps no content type, so the bytes say what a picture is.
+            return { bytes, contentType: contentTypeFor(key, bytes) };
         } catch (error) {
             if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
             throw error;
         }
     }
 
-    async put(key: string, object: StoredObject): Promise<void> {
+    /**
+     * Written under a temporary name in the same directory, then moved into place, so a reader
+     * sees the whole file or none of it: written in place, a request arriving mid-write read a
+     * torn picture and, the key being present, served it as a permanent hit. A write-once key is
+     * moved with a hard link, which fails when the key exists, so the first writer's picture is
+     * kept; a replaceable record is renamed over the old one.
+     */
+    async put(key: string, object: StoredObject, options: PutOptions = {}): Promise<StoredObject> {
         const path = this.path(key);
         await mkdir(dirname(path), { recursive: true });
-        await writeFile(path, object.bytes);
+        const temporary = `${path}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+        await writeFile(temporary, object.bytes);
+
+        if (options.replace) {
+            await rename(temporary, path);
+            return object;
+        }
+        try {
+            await link(temporary, path);
+            return object;
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+                return (await this.get(key)) ?? object;
+            }
+            throw error;
+        } finally {
+            await unlink(temporary).catch(() => undefined);
+        }
     }
 }
 
-export const contentTypeFor = (key: string): string => {
+export const contentTypeFor = (key: string, bytes?: Buffer): string => {
+    const sniffed = bytes ? sniffImageType(bytes) : undefined;
+    if (sniffed) return sniffed;
     const dot = key.lastIndexOf('.');
     return (dot === -1 ? undefined : CONTENT_TYPES[key.slice(dot)]) ?? 'application/octet-stream';
 };

@@ -1,4 +1,4 @@
-import { GetObjectCommand, NoSuchKey, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, HeadObjectCommand, NoSuchKey, PutObjectCommand, type S3Client } from '@aws-sdk/client-s3';
 import { describe, expect, it, vi } from 'vitest';
 import { R2ImageStore, createR2Client, type R2Config } from './r2Store.js';
 
@@ -73,7 +73,7 @@ describe('R2ImageStore.get', () => {
 });
 
 describe('R2ImageStore.put', () => {
-    it('writes with an immutable cache header', async () => {
+    it('writes with an immutable cache header, only if the key is still empty', async () => {
         const client = clientReturning({});
         await new R2ImageStore(CONFIG, client).put('art/v1/abc.png', {
             bytes: PNG,
@@ -87,7 +87,58 @@ describe('R2ImageStore.put', () => {
             Key: 'art/v1/abc.png',
             ContentType: 'image/png',
             CacheControl: 'public, max-age=31536000, immutable',
+            IfNoneMatch: '*',
         });
+    });
+
+    // Two instances painting one pet: R2 used to keep whichever wrote last, after the first
+    // picture may already have been cached for a year.
+    it('re-reads and returns the picture already there when R2 refuses the write with 412', async () => {
+        const theirs = Buffer.from('theirs');
+        const send = vi.fn(async (command: unknown) => {
+            if (command instanceof PutObjectCommand) {
+                throw Object.assign(new Error('PreconditionFailed'), { $metadata: { httpStatusCode: 412 } });
+            }
+            return { ContentType: 'image/png', Body: { transformToByteArray: async () => new Uint8Array(theirs) } };
+        });
+        const store = new R2ImageStore(CONFIG, { send } as unknown as S3Client);
+
+        const kept = await store.put('art/v1/abc.png', { bytes: PNG, contentType: 'image/png' });
+
+        expect(kept.bytes.equals(theirs)).toBe(true);
+        expect(send.mock.calls[1]![0]).toBeInstanceOf(GetObjectCommand);
+    });
+
+    it('overwrites a replaceable record unconditionally, and never caches it for long', async () => {
+        const client = clientReturning({});
+        await new R2ImageStore(CONFIG, client).put(
+            'art/v1/abc.uncut.json',
+            { bytes: Buffer.from('{}'), contentType: 'application/json' },
+            { replace: true },
+        );
+
+        const command = vi.mocked(client.send).mock.calls[0]![0] as unknown as PutObjectCommand;
+        expect(command.input.IfNoneMatch).toBeUndefined();
+        expect(command.input.CacheControl).toBe('public, max-age=300');
+    });
+
+    it('propagates any other write failure', async () => {
+        const store = new R2ImageStore(CONFIG, clientRejecting(notFound(403)));
+        await expect(store.put('k.png', { bytes: PNG, contentType: 'image/png' })).rejects.toThrow();
+    });
+});
+
+describe('R2ImageStore.has', () => {
+    // With a public bucket a hit is a redirect, so downloading the picture was wasted.
+    it('asks with a head request rather than downloading the object', async () => {
+        const client = clientReturning({});
+        expect(await new R2ImageStore(CONFIG, client).has('art/v1/abc.png')).toBe(true);
+        expect(vi.mocked(client.send).mock.calls[0]![0]).toBeInstanceOf(HeadObjectCommand);
+    });
+
+    it('answers false for a missing key and throws for a real failure', async () => {
+        expect(await new R2ImageStore(CONFIG, clientRejecting(notFound(404))).has('k.png')).toBe(false);
+        await expect(new R2ImageStore(CONFIG, clientRejecting(notFound(403))).has('k.png')).rejects.toThrow();
     });
 });
 

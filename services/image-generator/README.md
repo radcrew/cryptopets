@@ -135,7 +135,7 @@ the remaining per-pet variation. Art reads DNA and never feeds back into combat.
 | --- | --- |
 | `GET /health` | Liveness. Touches nothing external and always answers 200 while the process runs |
 | `GET /ready` | Readiness. Actually exercises the store and *every* configured chain RPC; 503 with a per-dependency breakdown naming what broke |
-| `GET /image/:chain/:tokenId.png` | The pet's art. Generates on first request, cached forever after. 302s to the bucket when `R2_PUBLIC_BASE_URL` is set |
+| `GET /image/:chain/:tokenId.png` | The pet's art. Generates on first request, cached forever after. 302s to the bucket when `R2_PUBLIC_BASE_URL` is set. Any query is ignored |
 | `GET /metadata/:chain/:tokenId` | ERC-721 metadata, what `tokenURI` should point at |
 
 `:chain` is `evm` or `solana`. Identifiers pass through as strings and each reader
@@ -167,8 +167,30 @@ does not exist and cache it forever, so existence is checked against
 calls are issued in parallel, so the check costs an extra `eth_call` and no extra
 latency.
 
-Status codes are deliberately distinguishable: 404 unminted pet, 400 bad chain or
-token id, 502 Workers AI failure (nothing was cached, so a retry can succeed).
+Status codes are deliberately distinguishable:
+
+- 404: an unminted pet. 400: a bad chain, or a request target that is not a URL.
+- 429: one client asked too fast (see Burst behaviour), with Retry-After.
+- 502: Workers AI failed, or answered with bytes that are no picture. Nothing was
+  stored, so a retry can succeed.
+- 503 with Retry-After: the art is still being painted, the queue is full, the
+  daily quota is spent, generation is off because the deployment is misconfigured,
+  or every version of this pet's prompt was refused. Each is answered at once, so
+  a client falls back to its own picture of the pet.
+- 200 with `x-art-cutout: false`: a painting the cut-out could not read, served
+  for five minutes rather than a year (see What a failure leaves behind).
+
+Error bodies are fixed sentences. An error's own message can carry what a caller
+must not see: viem's names the full RPC URL, which for a hosted provider holds its
+API key, and a Workers AI failure quotes upstream text. Those go to the log only,
+with the API token stripped. `/ready` follows the same rule.
+
+Clients address art as `/image/<chain>/<id>.png?v=<PET_ART_VERSION>&d=<dna digest>`
+(`petArtUrl` in `@shared/core`). The service reads neither query; they exist so
+that a new art version, or a token id that now names a different pet (a local
+chain restarted, a test deployment redeployed), is a new address to every cache
+that kept the old picture for a year. The battle stage adds `canvas=1` for the
+same reason.
 
 ### Liveness vs readiness
 
@@ -226,8 +248,37 @@ readable and a bump can be rolled back. Every owner sees their pet change, which
 makes it a product call, not a refactor.
 
 Each image is written alongside a JSON manifest recording the traits, model,
-prompt, seed, and timestamp that produced it. Once a model version moves on, that
+prompt, seed, and timestamp that produced it, and from version 5 the size, steps
+and guidance sent, the prompt rung and attempt (see below), and which way the
+silhouette faced and whether it was mirrored. Once a model version moves on, that
 manifest is the only record of how a given pet came to look the way it does.
+
+**Writes are atomic and write-once.** The filesystem store writes under a
+temporary name and moves the file into place, so a reader sees the whole picture
+or none of it; written in place, a request arriving mid-write read a torn picture
+and served it as a permanent hit. The pipeline also checks in-flight work before
+the store, so within one process such a request waits for the generation instead.
+A second write to an art key keeps the first picture: on R2 the put carries
+`If-None-Match: *` and a refused (412) write re-reads and serves the winner's
+picture, so two instances painting one pet both serve the same one. Only the
+records that are meant to change (an uncut painting, a refusal note) are written
+with `replace`.
+
+Besides `<digest>.png` and `<digest>.json`, a version holds two kinds of
+record, both short-lived by design:
+
+- `<digest>.uncut.jpg` (or `.png`) and `<digest>.uncut.json`: a painting the
+  cut-out could not read, under its real content type.
+- `<digest>.failed.json`: the time every rung of the pet's prompt was refused.
+
+**The art version is guarded.** `artVersionGuard.test.ts` hashes everything that
+decides how a pet is painted and cut out: the prompt tables, whole prompts at every
+rung, the per-model generation parameters and request body, the cut-out constants,
+and the cut-out's output on fixed pictures. It fails, naming the fix, when any of
+it changes without an `ART_VERSION` bump. Version 4 is why: "facing right" became
+"facing left" and the cut-out's thresholds moved under the same number. A test in
+`@shared/core` reads `ART_VERSION` from `src/store.ts` and fails when
+`PET_ART_VERSION` disagrees. Item art has its own guard over `itemPrompt.ts`.
 
 ## Burst behaviour
 
@@ -238,14 +289,25 @@ once. Three things keep that from turning into N failures.
 - **Bounded concurrency** (`CF_MAX_CONCURRENT`, default 2). Excess callers queue
   rather than fail, because waiting a few seconds beats being told a pet has no
   image. Deliberately low: the free allocation is small and the queue drains fast.
-- **Retry with backoff** (`CF_MAX_ATTEMPTS`, default 3) on 429 and 5xx, honouring
-  `Retry-After` when the upstream sends one, capped so a hostile value cannot pin a
-  request open. A 4xx other than 429 is not retried: the request itself is wrong,
-  so another attempt buys the same error. Retrying a 429 is free (a rejected
-  request was never billed); a 5xx may have been billed, which is the honest cost.
+- **Retry with backoff** (`CF_MAX_ATTEMPTS`, default 3) on 5xx and dropped
+  connections, honouring `Retry-After` when the upstream sends one, capped so a
+  hostile value cannot pin a request open. A 5xx may have been billed, which is
+  the honest cost. A 4xx is not retried: the request itself is wrong, so another
+  attempt buys the same error. Nor is a 429, which pauses the whole service
+  instead (see What a failure leaves behind).
+- **A bounded queue** (`CF_MAX_QUEUED`, default 50). Past it a request is
+  answered 503 at once rather than waiting behind work its deadline will never
+  see finished.
+- **A rate limit per client** (`RATE_LIMIT_BURST` 120, `RATE_LIMIT_PER_MINUTE`
+  60) on the routes that can generate. Behind a proxy set
+  `CLIENT_ADDRESS_HEADER`, or every caller shares the proxy's bucket.
+- **Chain reads are remembered for a minute** (`cachingReader.ts`), successes
+  only, so a gallery asking for the same pets again costs no RPC round trip and a
+  pet minted a second ago is still found. `/ready` reads uncached.
 - **Bounded total spend.** Nonexistent pets are rejected before generation, so the
   lifetime inference count is bounded by the number of minted pets, not by traffic.
-- **Bounded response time** (`IMAGE_RESPONSE_TIMEOUT_MS`, default 25s). Past that
+- **Bounded response time** (`IMAGE_RESPONSE_TIMEOUT_MS`, default 25s), the chain
+  read included (the Solana RPC call has its own 10s timeout as well). Past that
   the request answers 503 with `Retry-After` instead of holding the connection.
   The generation is *not* cancelled: it finishes and lands in the store, so the
   retry is a cache hit and the inference already paid for is not wasted. Without
@@ -261,8 +323,104 @@ arises, because every request is a hit.
 Concurrent first-ever requests for the same pet are collapsed into one
 generation, so a pet's page open in two tabs bills one inference rather than two.
 The dedupe is per process; with several instances the race is still possible, and
-the honest bound is that R2 resolves it last-write-wins and the pet is stable
-from then on. A shared lock is only worth adding if that shows up in practice.
+the honest bound is two inferences, after which the conditional put keeps the
+first picture and every instance serves it. A shared lock is only worth adding if
+that shows up in practice.
+
+## What a failure leaves behind
+
+With no memory of failures, every view of a pet bought its failure again: a spent
+daily quota was retried three times per request until midnight, and a prompt the
+safety filter refused was refused on every view. Each kind of failure now leaves
+the memory it calls for (`pipeline.ts`, `generationGate.ts`).
+
+- **Bytes that are no picture** (empty, an HTML error page, a truncated JPEG) fail
+  the generation as a retryable 502, and nothing is stored. They used to be kept
+  "as painted" and stored as the pet's art for a year.
+- **A picture the cut-out cannot read** is painted once more with the next seed
+  (`seed + attempt`, recorded in the manifest). If that fails too, the painting is
+  stored apart from the art under `<digest>.uncut.<ext>` with its true content
+  type, served for five minutes at a time with `x-art-cutout: false`, never
+  redirected to the bucket, and painted again after six hours.
+- **A prompt the safety filter refuses** (the body says NSFW, whatever the status)
+  is not retried as is. The pipeline climbs plainer rungs of the same prompt: without
+  the archetype's character, then without the element's phrase, then only the
+  animal and the style (`PROMPT_RUNGS` in `prompt.ts`), and records the rung that
+  was painted. Each refusal is logged with the pet's traits, so the table phrase
+  that trips the filter can be found. If every rung is refused, `<digest>.failed.json`
+  records when, and the pet is answered 503 at once for twelve hours, so the client
+  shows its emoji.
+- **A 429** is the account's quota. It closes the gate for every pet until the
+  Retry-After the upstream sent or, without one, the next midnight UTC, when the
+  free allowance resets. Requests that would generate are answered 503 with that
+  Retry-After without queueing; art already stored is served as usual, and so is a
+  stale uncut painting.
+- **A 401, 403, 404 or 410** means the deployment is wrong: a bad token, a missing
+  permission, a retired model. The gate latches until a restart, and `/ready`
+  reports it as not ready, with a fixed reason.
+
+`pnpm warm` and `pnpm warm:items` stop at the first quota or configuration
+failure, mark the rest skipped, and say why, rather than reading the chain for
+every remaining pet only to fail it.
+
+## Facing left
+
+The battle stage stands two pets face to face by mirroring the player's own, so
+every picture must face left. Version 4 asked for that in the prompt only, and
+some pets still faced right. Version 5 makes sure of it three ways:
+
+- The facing clause leads the prompt, since a diffusion model weighs early words
+  hardest.
+- Phoenix is sent `guidance` (default 6, `CF_IMAGE_GUIDANCE`), which was never
+  sent before, so it ran at its upstream default of 2.
+- After the cut-out, `measureFacing` (`facing.ts`) reads which way the
+  silhouette faces, and a picture that confidently faces right is mirrored before
+  it is stored. A picture it cannot read with confidence, such as a pet facing the
+  viewer, is stored as is. The manifest records `facing` and `mirrored`.
+
+How far the third step can be trusted, measured on the 17 distinct version 4
+pictures (12 facing left, 2 facing right, 3 facing the viewer): it mirrored none
+wrongly, it labelled 5 of the 12 left-facers left and the other 7 unsure, and it
+caught **neither** right-facer, the peacock and the dove, whose fan and raised
+wings outweigh the head in the silhouette. So it is a safety net that errs towards
+leaving a picture alone, not a guarantee; the prompt and the guidance carry most of
+the weight, and a right-facing pet that slips through is stored as painted.
+
+## The cut-out
+
+The model cannot paint transparency, so the prompt asks for a flat white ground and
+`cutout.ts` removes it. Version 5 rebuilt it after an audit found it ate white and
+pale pets: any enclosed pale patch above a small size became a hole, so a panda's
+face, a penguin's belly or a whole white dove went, and the gorilla's grey chest got
+two holes.
+
+- The ground's colour is the border's median, and the ground is fitted as a smooth
+  surface, since the model's backdrops darken towards the corners.
+- The flood from the edges may cross a shadow only through pixels within a set
+  distance of the ground, darker than it and colourless, so it can no longer walk
+  through a pale, low-colour pet.
+- A patch the flood could not reach counts as ground only when its colour matches
+  the ground there, it is flat (a painted body has shading, the ground has none),
+  and it is small next to the pet. A real gap between the legs still goes.
+- Detached pieces near the body (a flame, a wisp, a wing tip) are kept, not only
+  the largest piece.
+- Edge pixels have the ground's colour un-mixed from them, so a pet shows no pale
+  fringe on a dark scene.
+- Bytes that do not decode as a whole PNG or JPEG (a JPEG with no end marker
+  included) throw `PictureDecodeError`, which the pipeline treats as an upstream
+  failure; only a picture that decodes but has no usable ground throws
+  `CutoutError` and may be kept uncut.
+
+Checked against the 16 version 4 pictures stored locally, whose original paintings
+can be recovered exactly because the old cut-out changed only alpha: the new one
+keeps the gorilla's chest and the dove's detached wisp, removes a little more of the
+shadow under the feet, and still removes every gap between the legs. The swan's
+white head feathers, which fade into the backdrop with no outline, are still lost,
+as they were before.
+
+The prompt tables were also reworded where the safety filter reads body words
+(chest, tummy, skin, wet sheen), a menacing pose, or child words beside "human" in
+the negative prompt. `prompt.test.ts` holds every table to a denylist of them.
 
 ## Commands
 
@@ -326,6 +484,9 @@ Two properties matter more than speed:
   inference, so re-running after a partial failure pays only for what is still
   missing. Ids past the current supply count as "not minted", not as errors,
   because warming past the end is routine.
+- **A spent quota stops the run.** Once Workers AI answers 429, every remaining
+  pet would get the same answer until the allowance resets, so the walk stops,
+  marks the rest skipped, and exits non-zero.
 - **Pets are warmed `CF_MAX_CONCURRENT` at a time**, the same budget a live
   instance generates with, rather than one after another: a large collection at a
   few seconds an image would otherwise take most of a day. Progress streams as
@@ -342,12 +503,15 @@ by requesting its image URLs directly.
 
 ## Model choice
 
-Default is `@cf/bytedance/stable-diffusion-xl-lightning`. It takes an explicit
-`seed`, so a pet's image is re-derivable from its DNA, and it is tuned for 4-8
-steps, which keeps free-allocation usage low.
-`@cf/black-forest-labs/flux-1-schnell` also works via `CF_IMAGE_MODEL`: it
-returns base64 in a JSON envelope instead of raw PNG bytes, and the client handles
-both. Flux is sent only `prompt` and `steps`, its documented input: anything
+Default is `@cf/leonardo/phoenix-1.0`, at 512 px, 25 steps and guidance 6. It takes
+an explicit `seed`, so a pet's image is re-derivable from its DNA, and it answers
+with a JPEG, which the cut-out decodes and stores as a transparent PNG. The old
+default, `@cf/bytedance/stable-diffusion-xl-lightning`, has been retired and
+answers 410 Gone. Each model has its own defaults (`MODEL_DEFAULTS` in
+`config.ts`), and `CF_IMAGE_SIZE`, `CF_IMAGE_STEPS` and `CF_IMAGE_GUIDANCE`
+override them. `@cf/black-forest-labs/flux-1-schnell` also works via
+`CF_IMAGE_MODEL`: it returns base64 in a JSON envelope instead of raw image
+bytes, and the client handles both. Flux is sent only `prompt` and `steps`, its documented input: anything
 outside that schema risks a 400, which is non-retryable and would fail every
 request. So flux output cannot be re-derived from DNA, only recovered from cache. No LLM is involved anywhere; prompts
 come from a lookup table, because an LLM would add nondeterminism and a second

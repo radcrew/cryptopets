@@ -18,12 +18,13 @@
  * to save a cache-then-generate that is eight lines long.
  */
 
+import { gateFor } from './generationGate.js';
 import { findItem, type ItemDefinition } from './items.js';
 import { buildItemPrompt, summariseItem } from './itemPrompt.js';
 import type { PipelineDeps } from './pipeline.js';
 import type { StoredObject } from './store.js';
-import { ITEM_ART_VERSION, itemImageKey, itemManifestKey } from './store.js';
-import { generateImage } from './workersAi.js';
+import { ITEM_ART_VERSION, itemImageKey, itemManifestKey, sniffImageType } from './store.js';
+import { generateImage, WorkersAiError } from './workersAi.js';
 
 export class UnknownItemError extends Error {
     constructor(readonly itemType: string) {
@@ -51,6 +52,11 @@ export interface ItemArtManifest {
     negativePrompt: string;
     seed: number;
     bytes: number;
+    /** The picture's real type: Phoenix answers with a JPEG, stored under the `.png` key. */
+    contentType?: string;
+    size?: number;
+    steps?: number;
+    guidance?: number | null;
     generatedAt: string;
 }
 
@@ -77,14 +83,17 @@ export const getOrCreateItemImage = async (
 
     const key = itemImageKey(item.itemType);
 
-    const cached = await deps.store.get(key);
-    if (cached) return describe(deps, key, cached, true, item);
-
+    // In flight first, then the store, as for pets (pipeline.ts): a request arriving while a
+    // generation is being written waits for it rather than reading a half-written object.
     const inFlight = inFlightFor(deps.store);
     const pending = inFlight.get(key);
     if (pending) return pending;
 
-    const work = generateAndStore(deps, key, item).finally(() => inFlight.delete(key));
+    const work = (async () => {
+        const cached = await deps.store.get(key);
+        if (cached) return describe(deps, key, cached, true, item);
+        return generateAndStore(deps, key, item);
+    })().finally(() => inFlight.delete(key));
     inFlight.set(key, work);
     return work;
 };
@@ -96,11 +105,27 @@ const generateAndStore = async (
 ): Promise<ItemImageResult> => {
     const spec = buildItemPrompt(item);
     const generate = deps.generate ?? generateImage;
+    const gate = gateFor(deps);
 
-    const bytes = deps.limiter
-        ? await deps.limiter.run(() => generate(deps.config, spec))
-        : await generate(deps.config, spec);
-    const object: StoredObject = { bytes, contentType: 'image/png' };
+    const call = (): Promise<Buffer> => {
+        gate.check();
+        return generate(deps.config, spec);
+    };
+    let bytes: Buffer;
+    try {
+        bytes = deps.limiter ? await deps.limiter.run(call) : await call();
+    } catch (error) {
+        gate.record(error);
+        gate.check();
+        throw error;
+    }
+    // The bytes decide the type, not the key: Phoenix answers with a JPEG. Bytes that are no
+    // picture at all are an upstream failure, and nothing is stored.
+    const contentType = sniffImageType(bytes);
+    if (!contentType) {
+        throw new WorkersAiError(`Workers AI returned ${bytes.length} bytes that are not a picture`, { retryable: true });
+    }
+    const object: StoredObject = { bytes, contentType };
 
     const manifest: ItemArtManifest = {
         artVersion: ITEM_ART_VERSION,
@@ -112,12 +137,17 @@ const generateAndStore = async (
         negativePrompt: spec.negativePrompt,
         seed: spec.seed,
         bytes: bytes.length,
+        contentType,
+        size: deps.config.size,
+        steps: deps.config.steps,
+        guidance: deps.config.guidance ?? null,
         generatedAt: (deps.now?.() ?? new Date()).toISOString(),
     };
 
     // Image first, manifest second: a manifest with no image is a cache miss forever, while
     // an image with no manifest still serves and only loses provenance.
-    await deps.store.put(key, object);
+    const stored = (await deps.store.put(key, object)) ?? object;
+    if (stored !== object) return describe(deps, key, stored, true, item);
     await deps.store.put(itemManifestKey(item.itemType), {
         bytes: Buffer.from(JSON.stringify(manifest, null, 2)),
         contentType: 'application/json; charset=utf-8',

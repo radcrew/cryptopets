@@ -15,6 +15,7 @@ import vsClashImage from '@assets/images/background/vs.png';
 import ResultStamp from '@components/game/result-stamp';
 import { strikeLabel } from '@components/game/strike-pop/label';
 import PetArt from '@components/pet/pet-art';
+import { duelTiming } from '@components/pet/interactions/panels/battle/battle-timing';
 import duel from '@components/pet/interactions/panels/battle/index.module.css';
 import BattleArena, { type ArenaStrike } from '@components/pet/interactions/panels/battle/parts/battle-arena';
 import { FighterPlate, MechanicalLog } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
@@ -39,6 +40,16 @@ const turnAround = (entry: StrikeLogEntry): StrikeLogEntry => ({
     hp2After: entry.hp1After,
 });
 
+/**
+ * The receipt or its log never arrived: a request that failed, as opposed to one that answered
+ * with something that does not hold. The API client's errors carry this mark; a check that
+ * failed, or a log or bundle that hashes to something else, is a plain error.
+ */
+const notLoaded = (error: unknown) => (error as { isAxiosError?: unknown } | null)?.isAxiosError === true;
+
+/** Said when the replay could not be fetched, which says nothing about the stone itself. */
+const NOT_LOADED = 'This replay could not be loaded. Check your connection and try again.';
+
 /** What the replay says while there is no fight to show. */
 const Waiting: React.FC<{ text: string; onClose: () => void }> = ({ text, onClose }) => {
     const dialog = useRef<HTMLDivElement>(null);
@@ -55,7 +66,8 @@ const Waiting: React.FC<{ text: string; onClose: () => void }> = ({ text, onClos
  * A past duel, played again from its stone. The fight is this browser's own re-run of the
  * signed receipt (`useVerifiedBattleReceipt`), shown only when every check passes, so what
  * plays is what the receipt commits to and nothing else. The player's pet stands on the left
- * whichever side it fought on.
+ * whichever side it fought on, and the result stamped at the end is read off that same fight,
+ * never off the list's unchecked summary.
  */
 const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     const verified = useVerifiedBattleReceipt(stone.battleId);
@@ -74,12 +86,15 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
             ? [outcome.startHp1, outcome.startHp2]
             : [outcome.startHp2, outcome.startHp1]
         : [null, null];
-    const animation = useLiveBattleAnimation(log, startMine, startTheirs, Boolean(log));
+    // Timed like the live fight: health and the log move on each blow's impact, and the stamp
+    // waits for the killing blow, the fall and the winner's cheer.
+    const timing = useMemo(() => duelTiming(log), [log]);
+    const animation = useLiveBattleAnimation(log, startMine, startTheirs, Boolean(log), timing);
 
     const mineName = (mine && names.get(mine.petId)) ?? `Pet #${mine?.petId}`;
     const theirName = `Pet #${theirs?.petId}`;
-    const last = animation.history[animation.history.length - 1];
-    const count = animation.history.length;
+    const last = animation.strike ?? undefined;
+    const count = animation.strikeCount;
     const strike = useMemo<ArenaStrike | null>(
         () =>
             last
@@ -109,12 +124,25 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     }, []);
 
     if (verified.isLoading) return <Waiting text="Replaying the fight from its stone…" onClose={onClose} />;
-    if (!outcome || !mine || !theirs) {
+    if (notLoaded(verified.error)) return <Waiting text={NOT_LOADED} onClose={onClose} />;
+    if (!outcome || !receipt || !mine || !theirs) {
         return <Waiting text="This fight cannot be replayed: its stone did not hold." onClose={onClose} />;
     }
 
-    // A stone carries no species, so a rig falls back to the DNA's for the body (docs/plan-pet-rigs.md).
-    const pet = (p: typeof mine) => ({ id: p.petId, chain: stone.chain, dna: BigInt(p.dna), rarity: p.rarity });
+    // Whether the player's pet won, from the fight just verified: the receipt's own verdict,
+    // which the replay reproduces, turned to the player's side.
+    const won = attacked === outcome.result.firstWins;
+    // Each pet's skill is its species' archetype (speciesId % 8), which is the body its rig is
+    // dressed as, so the rig matches the painting. The stone's own list carries no species.
+    const skillOf = (p: typeof mine) =>
+        String(receipt.snapshot.attacker.petId) === p.petId ? receipt.snapshot.attacker.skill : receipt.snapshot.defender.skill;
+    const pet = (p: typeof mine) => ({
+        id: p.petId,
+        chain: stone.chain,
+        dna: BigInt(p.dna),
+        rarity: p.rarity,
+        speciesId: skillOf(p),
+    });
     const art = (p: typeof mine, name: string) => <PetArt pet={{ ...pet(p), name }} />;
     const attrs = (pet: typeof mine) => extract(BigInt(pet.dna), pet.rarity, pet.level);
     const lines = animation.history.map((entry) => ({
@@ -152,8 +180,8 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
                         <div className={styles.replayEnd} aria-live="polite">
                             {animation.done && (
                                 <>
-                                    <ResultStamp won={stone.won} className={styles.replayStamp}>
-                                        {stone.won ? 'VICTORY!' : 'DEFEATED'}
+                                    <ResultStamp won={won} className={styles.replayStamp}>
+                                        {won ? 'VICTORY!' : 'DEFEATED'}
                                     </ResultStamp>
                                     <button type="button" className={duel.resultReplay} onClick={animation.replay}>
                                         <Icon as={ReplayIcon} glow="none" />
@@ -182,6 +210,7 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
 const TeamReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     const team = useTeamBattleResult(stone.battleId, true);
     if (team.isLoading) return <Waiting text="Replaying the fight from its stone…" onClose={onClose} />;
+    if (notLoaded(team.error)) return <Waiting text={NOT_LOADED} onClose={onClose} />;
     if (!team.data) return <Waiting text="This fight cannot be replayed: its log did not match its stone." onClose={onClose} />;
     const { playback } = team.data;
     const attacked = playback.fighters[0].some((f) => f.petId === stone.mine[0]?.petId);

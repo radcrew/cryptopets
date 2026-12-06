@@ -8,9 +8,11 @@
  * bound that becomes N simultaneous Workers AI calls, most of which come back
  * 429 and surface to the user as a permanent-looking failure.
  *
- * Retrying a 429 is safe: a rejected request was never billed. A 5xx may have
- * been, which is the honest cost of retrying it, and still preferable to failing
- * a request whose result gets cached forever once it succeeds.
+ * Only a wobble is retried: a 5xx or a transport failure. A 5xx may have been
+ * billed, which is the honest cost of retrying it, and still preferable to failing
+ * a request whose result gets cached forever once it succeeds. A 429 is not
+ * retried here: the free plan's allowance is daily, so the pause belongs to the
+ * whole service (generationGate.ts), not to one request's backoff.
  */
 
 export interface RetryOptions {
@@ -98,12 +100,23 @@ export const withDeadline = async <T>(work: Promise<T>, ms: number): Promise<T> 
     }
 };
 
+/** The queue is full: the caller is told to come back rather than waiting behind
+ *  more work than its response deadline could ever see finished. */
+export class QueueFullError extends Error {
+    constructor(readonly queued: number) {
+        super(`${queued} generations are already waiting`);
+        this.name = 'QueueFullError';
+    }
+}
+
 /**
  * Counting semaphore. Queued callers run FIFO as slots free up.
  *
- * This throttles rather than sheds: a queued request waits instead of failing,
- * because the alternative is telling a user their pet has no image when it is
- * only a few seconds away.
+ * This throttles rather than sheds, up to a point: a queued request waits instead
+ * of failing, because the alternative is telling a user their pet has no image
+ * when it is only a few seconds away. Past `maxQueued` waiting callers it sheds,
+ * because a queue that long outlives every response deadline and only holds
+ * memory and connections for work nobody is still waiting on.
  */
 export interface Limiter {
     run<T>(fn: () => Promise<T>): Promise<T>;
@@ -112,7 +125,7 @@ export interface Limiter {
     readonly queued: number;
 }
 
-export const createLimiter = (max: number): Limiter => {
+export const createLimiter = (max: number, maxQueued = Infinity): Limiter => {
     const limit = Math.max(1, Math.trunc(max));
     const waiting: (() => void)[] = [];
     let active = 0;
@@ -131,6 +144,7 @@ export const createLimiter = (max: number): Limiter => {
         },
         async run<T>(fn: () => Promise<T>): Promise<T> {
             if (active >= limit) {
+                if (waiting.length >= maxQueued) throw new QueueFullError(waiting.length);
                 await new Promise<void>((resolve) => waiting.push(resolve));
             }
             active++;

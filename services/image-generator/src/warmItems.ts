@@ -17,8 +17,9 @@ import { getOrCreateItemImage } from './itemPipeline.js';
 import { ITEM_CATALOG } from './items.js';
 import type { PipelineDeps } from './pipeline.js';
 import { itemImageKey } from './store.js';
+import { isRunStopper } from './warm.js';
 
-export type ItemWarmOutcome = 'cached' | 'generated' | 'would-generate' | 'failed';
+export type ItemWarmOutcome = 'cached' | 'generated' | 'would-generate' | 'failed' | 'skipped';
 
 export interface ItemWarmEvent {
     itemType: string;
@@ -35,6 +36,9 @@ export interface ItemWarmSummary {
     generated: number;
     wouldGenerate: number;
     failed: number;
+    skipped: number;
+    /** Why the run stopped early (a spent quota), when it did. */
+    stopped?: string;
     events: ItemWarmEvent[];
 }
 
@@ -54,6 +58,7 @@ export const warmItems = async (
         generated: 0,
         wouldGenerate: 0,
         failed: 0,
+        skipped: 0,
         events: [],
     };
 
@@ -65,6 +70,12 @@ export const warmItems = async (
 
     for (const item of ITEM_CATALOG) {
         const base = { itemType: item.itemType, key: item.key, name: item.name };
+        // A spent quota answers every item the same way until it resets.
+        if (summary.stopped) {
+            summary.skipped += 1;
+            record({ ...base, outcome: 'skipped' });
+            continue;
+        }
         try {
             // Checked directly rather than by calling the pipeline, so --dry-run cannot
             // generate: the pipeline's only honest answer to "is this cached" is to make it so.
@@ -87,7 +98,9 @@ export const warmItems = async (
             // One bad item must not abandon the other fourteen: a warm run is worth whatever
             // it managed, and the failure is reported rather than thrown.
             summary.failed += 1;
-            record({ ...base, outcome: 'failed', error: error instanceof Error ? error.message : String(error) });
+            const message = error instanceof Error ? error.message : String(error);
+            record({ ...base, outcome: 'failed', error: message });
+            if (isRunStopper(error)) summary.stopped = message;
         }
     }
 
@@ -101,6 +114,8 @@ export const formatItemSummary = (summary: ItemWarmSummary, elapsedMs: number): 
         summary.generated > 0 ? `${summary.generated} generated` : null,
         summary.wouldGenerate > 0 ? `${summary.wouldGenerate} would generate` : null,
         summary.failed > 0 ? `${summary.failed} failed` : null,
+        summary.skipped > 0 ? `${summary.skipped} skipped` : null,
     ].filter(Boolean);
-    return `${parts.join(', ')} in ${(elapsedMs / 1000).toFixed(1)}s`;
+    const line = `${parts.join(', ')} in ${(elapsedMs / 1000).toFixed(1)}s`;
+    return summary.stopped ? `${line}\nstopped early: ${summary.stopped}` : line;
 };

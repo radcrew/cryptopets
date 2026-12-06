@@ -36,6 +36,7 @@ import {
     MISMATCH_NOTICE_MESSAGE,
     VALIDATION_MESSAGE,
 } from '@components/pet/interactions/panels/battle/battle-utils';
+import { duelTiming } from '@components/pet/interactions/panels/battle/battle-timing';
 import type { BattleOverlayProps } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
 import type { BattleSetupProps } from '@components/pet/interactions/panels/battle/parts/battle-setup';
 import type { MechanicalLogLine } from '@components/pet/interactions/panels/battle/types';
@@ -117,9 +118,20 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     // Set when Start Battle is pressed: the wallet prompt is held until the
     // pre-fight taunts finish playing (so it doesn't pop while they're typing).
     const pendingBattleStartRef = useRef(false);
+    // Which Start Battle press is current. Cancel, done and unmount move it on, so a room
+    // minted for an attempt the player has since left cannot pull them back to
+    // `/battle/<room>`, open the overlay or start taunts behind their back.
+    const attemptRef = useRef(0);
+    useEffect(() => {
+        const attempts = attemptRef;
+        return () => {
+            attempts.current += 1;
+        };
+    }, []);
     // Latest live-replay outcome, read by handleSuccess (defined before `battle`
     // exists) for the mismatch check. Assigned during render each time `battle`
-    // updates, keeping the callback identity stable across renders.
+    // updates, keeping the callback identity stable across renders. `useBattlePets`
+    // calls handleSuccess from an effect, after this render has assigned it.
     const liveReplayRef = useRef<SimOutcome | null>(null);
 
     const activeChainKind = capabilities.activeKind;
@@ -171,11 +183,18 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     // in the background while the overlay is minimized (handleBack below), so
     // showResult can still become true and auto-reopen the overlay once the
     // battle actually resolves, instead of stalling until the player returns.
+    //
+    // Timed to the arena: health and the log move on each blow's impact, with its damage
+    // number, and the last strike is held for its fall and the winner's cheer before
+    // `done`, which is what reveals the result card below.
+    const replayLog = battle.liveReplay?.log ?? null;
+    const timing = useMemo(() => duelTiming(replayLog), [replayLog]);
     const animation = useLiveBattleAnimation(
-        battle.liveReplay?.log ?? null,
+        replayLog,
         battle.liveReplay?.startHp1 ?? null,
         battle.liveReplay?.startHp2 ?? null,
         !showResult,
+        timing,
     );
 
     // Reveal the result card once the authoritative event has arrived AND either
@@ -269,20 +288,23 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     // retained id: `battle.hash` clears once the battle settles, the hint should not.
     const hashHint = formatTxHashHint(battle.hash ?? settledBattleId ?? undefined);
 
+    // The fighter is the one frozen into the matchup, like the rival: the setup screen stays
+    // live under the overlay, and reading the selection here signed for whichever pet was
+    // picked after Start Battle, not the one the overlay shows fighting.
     const startBattle = useCallback(() => {
-        if (!selectedPet1 || !opponentInPlay) {
+        if (!fighterInPlay || !opponentInPlay) {
             setValidationError(VALIDATION_MESSAGE);
             return false;
         }
 
         setValidationError(null);
         void battle.mutate({
-            petId1: selectedPet1,
+            petId1: fighterInPlay.id,
             petId2: opponentInPlay.id,
             defenderOwner: opponentInPlay.owner,
         });
         return true;
-    }, [battle, opponentInPlay, selectedPet1]);
+    }, [battle, fighterInPlay, opponentInPlay]);
 
     // Start Battle: generate AI pre-fight taunts, then hold the wallet prompt until
     // they finish playing (handleTauntsComplete / the empty-taunts fallback effect
@@ -306,6 +328,8 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         }
         setValidationError(null);
         setMatchup({ fighter: selectedFighter, opponent });
+        attemptRef.current += 1;
+        const attempt = attemptRef.current;
 
         // Mint the shareable room URL first — the Start Battle button shows a
         // loading state (roomLoading, from useCreateBattleRoom) until this
@@ -317,6 +341,8 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
             attackerPetId: selectedFighter.id,
             defenderPetId: opponent.id,
         }).then((mintedRoomId) => {
+            // The player cancelled, finished or left while the room was minted.
+            if (attempt !== attemptRef.current) return;
             // Navigate either way. On failure that clears a previous battle's room from
             // the URL, which would otherwise be handed to this battle's accept call and
             // push its updates to a room full of the wrong spectators.
@@ -354,11 +380,20 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     // state — the wallet tx, taunts, and live-replay animation all keep
     // running; the auto-reopen effect above brings the overlay back once
     // the result is ready, so a minimized battle can't resolve unseen.
+    //
+    // A start still held for the taunts goes ahead now. The taunts stop typing once the
+    // overlay is down, so the held start would wait for a finish that never comes, and the
+    // battle the player asked for silently never began.
     const handleBack = () => {
         setOverlayOpen(false);
+        if (pendingBattleStartRef.current) {
+            pendingBattleStartRef.current = false;
+            startBattle();
+        }
     };
 
     const handleCancel = () => {
+        attemptRef.current += 1;
         setShowResult(false);
         setHasResolvedEvent(false);
         setMismatchNotice(false);
@@ -370,6 +405,7 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     };
 
     const handleDone = () => {
+        attemptRef.current += 1;
         setShowResult(false);
         setHasResolvedEvent(false);
         setMismatchNotice(false);
@@ -480,13 +516,18 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         // spinning with the reason sitting unread in `error`.
         : battle.error
         ? `Could not follow this battle: ${battle.error.message}`
+        // A read of the battle that failed is retried by the next poll, so it is said as
+        // that rather than as a battle that failed.
+        : battle.reconnecting
+        ? 'Lost touch with the battle server. Retrying…'
         : hasResolvedEvent && !animation.done
         ? 'Result in — playing out the fight…'
         : !hasResolvedEvent && animation.done && battle.liveReplay
         ? 'Finalizing…'
-        : battle.phase === 'awaiting-vrf' || battle.phase === 'resolving'
+        : battle.phase === 'awaiting-vrf' || battle.phase === 'resolving' || battle.phase === 'error'
         // The battle's own state rather than one word for six of them. A battle stalled
-        // waiting on the independent verifier looked identical to one about to finish.
+        // waiting on the independent verifier looked identical to one about to finish,
+        // and one that ended without a recorded reason said nothing at all.
         ? describeBattleStage(battle.state)
         : battle.isConfirming
         ? 'Verifying the receipt…'
@@ -529,9 +570,10 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         [battle.liveReplay, animation.history, fighterDisplayName, opponentDisplayName],
     );
     // The strike playing now, for the damage pop over its victim. Keyed on the strike itself
-    // (a stable element of the log) so a re-render never replays the pop or its sound.
-    const lastStrike = battle.liveReplay ? animation.history[animation.history.length - 1] : undefined;
-    const strikeCount = animation.history.length;
+    // (a stable element of the log) so a re-render never replays the pop or its sound. From
+    // the moment it begins, not when it lands: the arena plays the wind-up and lunge itself.
+    const lastStrike = battle.liveReplay ? (animation.strike ?? undefined) : undefined;
+    const strikeCount = animation.strikeCount;
     const liveStrike = useMemo(
         () =>
             lastStrike

@@ -133,3 +133,36 @@ look in a browser at 390 by 740, 1366 by 657 and 1920 by 945.
   its context and leave its map empty. Measured before the fix: twenty stages started and ended
   beside a live one, and the live one lost its context. After it: thirty ended stages each
   closed theirs, and the live one kept its own and went on playing.
+- Audit fixes, 2026-12-06. Each has a test in `frontend/tests/components/game/`, the stage's
+  against a stand-in for Phaser (`fake-phaser.ts`).
+  - Placement: each placeholder is measured from the page's layout (offsets up the chain of
+    offset parents), not from `getBoundingClientRect`. The page plays the first strikes itself
+    while the stage loads, by moving the placeholders and the frame, and the scene grows in as it
+    opens; a pet measured mid-move was stood at that spot for the rest of the battle. The stage is
+    also measured again when the scene's entrance ends and once a strike the page was playing has
+    settled, and each placeholder and the boxes above it are watched for size changes. Placing a
+    pet where it already stands does nothing, so none of this restarts its breathing, and a pet
+    whose spot moves mid-strike is stood on it once its strike ends.
+  - Replays: the landed strike is forgotten when no strike plays and when the cast changes, since
+    a replay numbers its strikes from 1 again and a stale landing showed the blow at once.
+  - Hidden tabs: Phaser's clock stops in a hidden tab while the page's timers run on, so strikes
+    there piled up and played at once on return. Strikes are skipped while hidden, and on return
+    whatever was scheduled is dropped and every pet is stood as the fight now is.
+  - Failures: a rig that throws leaves its pet a token rather than stopping the stage from
+    starting; a game that never starts, or fails as it is made, has its canvas and context closed
+    at once (Phaser only marks such a game, and never reaches a frame to destroy it on); a context
+    the browser takes away tells the page, which draws the pets again. Whether WebGL works is
+    asked of the browser once, since a blocked WebGL still names `WebGLRenderingContext`.
+  - Input is switched off device by device: `input: false` left Phaser's keyboard and mouse
+    listening. Phaser has no setting to skip its visibility handler, which adds a
+    `visibilitychange` listener that is never removed and assigns `window.onblur` and
+    `window.onfocus`; what it keeps alive after a stage ends is one emptied event emitter.
+  - Pets: a long, low painted pet is fitted by its width too, at most 1.6 tokens wide. A picture
+    is read as already cut out by the share of it that is fully transparent, not by its top and
+    bottom rows, so a pet standing on the bottom edge keeps its gaps rather than having them filled
+    black. Cut-outs are kept per painting and side (the last 24), not made again on every stage
+    and replay. A rigged pet greys as it falls, a pet standing back up keeps its shadow's size and
+    its cheer, and the struck pet's wobble ends by `SETTLE_MS` after the impact, so even a
+    Rebirth's hold settles before a team battle's next strike; `showLength` now counts it.
+  - The Spine runtime is a development dependency, and a test keeps every import of it, and of
+    `rig-eval.ts`, behind the dynamic import under `import.meta.env.DEV`.

@@ -72,8 +72,14 @@ const animate = (scene: Phaser.Scene, fox: FoxRig, look: RigLook): PetRig => {
             b.setPosition(r.x, r.y).setAngle(0).setScale(1);
         }
     };
+    // A timer leaves the list as it fires, so an idle that blinks for minutes keeps only the next
+    // blink and twitch in it rather than every one so far.
     const after = (ms: number, then: () => void) => {
-        timers.push(scene.time.delayedCall(ms, then));
+        const timer = scene.time.delayedCall(ms, () => {
+            timers = timers.filter((t) => t !== timer);
+            then();
+        });
+        timers.push(timer);
     };
     const loop = (targets: object | object[], props: Record<string, unknown>, duration: number, ease = 'Sine.InOut') =>
         scene.tweens.add({ targets, ...props, duration, yoyo: true, repeat: -1, ease });

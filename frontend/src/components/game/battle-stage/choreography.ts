@@ -36,6 +36,10 @@ export const LUNGE_MS = 150;
 export const IMPACT_MS = WIND_UP_MS + LUNGE_MS;
 /** After the impact (and any hold), the time both pets take to settle back. */
 export const RECOVER_MS = 240;
+/** The struck pet is knocked back, held and wobbles back into place this long after the impact,
+ *  whatever the hold: a longer hold leaves less time for the wobble, so a hard blow never runs
+ *  into the next strike. */
+export const SETTLE_MS = 370;
 
 /** Steel and ember for a weapon's blow, violet and frost for a spell, gold on a critical hit. */
 const PHYSICAL = [0xffd27a, 0xff8a5c, 0xfff3d6] as const;
@@ -100,7 +104,8 @@ export const choreographTeam = (strike: TeamStrikeView): StrikeShow =>
     stage({ ...strike, fury: strike.furyTriggered, rebirth: strike.secondChance, knockout: strike.knockedOut });
 
 /**
- * How long a strike's show runs, start to settle. Always shorter than the gap between strikes:
- * 700 ms in a duel, 650 ms in a team battle.
+ * How long a strike's show runs, start to settle: until the attacker is home and the struck pet
+ * has stopped wobbling. Always shorter than the gap between strikes: 700 ms in a duel, 650 ms in
+ * a team battle.
  */
-export const showLength = (show: StrikeShow) => IMPACT_MS + show.freezeMs + RECOVER_MS;
+export const showLength = (show: StrikeShow) => IMPACT_MS + Math.max(show.freezeMs + RECOVER_MS, SETTLE_MS);

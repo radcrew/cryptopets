@@ -1,7 +1,7 @@
 import type { Pet } from '../../types/pet';
 
-/** The fields the image service needs to address a pet. */
-export type PetArtIdentity = Pick<Pet, 'id' | 'chain' | 'assetKey'>;
+/** The fields the image service needs to address a pet, and its DNA when the caller has it. */
+export type PetArtIdentity = Pick<Pet, 'id' | 'chain' | 'assetKey'> & Partial<Pick<Pet, 'dna'>>;
 
 /**
  * URL of a pet's generated art on the image service, or `null` when the pet
@@ -21,12 +21,30 @@ export type PetArtIdentity = Pick<Pet, 'id' | 'chain' | 'assetKey'>;
  * The image service's art version, sent as a query the service itself ignores. Art is served as
  * immutable for a year, so when the service starts painting pets differently (its ART_VERSION),
  * a browser that cached a pet's old picture would never ask again; a new query is a new address,
- * and so a fresh fetch. Bump it together with the service's ART_VERSION. Version 2 is each pet
- * painted alone and cut out of its ground, on a transparent picture (docs/plan-pet-rigs.md).
- * Version 3 paints the same cut-out pictures as young animals rather than babies.
- * Version 4 is version 1's style again, kept cut out, facing right, as one of 120 animals.
+ * and so a fresh fetch. Bump it together with the service's ART_VERSION; a test reads that
+ * constant and fails when the two disagree. Version 2 is each pet painted alone and cut out of
+ * its ground, on a transparent picture (docs/plan-pet-rigs.md). Version 3 paints the same cut-out
+ * pictures as young animals rather than babies. Version 4 is version 1's style again, kept cut
+ * out, as one of 120 animals. Version 5 is the same look with every pet facing left, which the
+ * service guarantees by mirroring a picture painted the other way.
  */
-export const PET_ART_VERSION = 4;
+export const PET_ART_VERSION = 5;
+
+/**
+ * A short digest of a pet's DNA, sent as a second query the service ignores. The service paints
+ * by DNA but is addressed by token id, and a token id can name a different pet tomorrow: a local
+ * chain restarted, a test deployment redeployed. The address is cached for a year, so without
+ * the DNA in it a browser keeps showing whichever pet first had that id. FNV-1a over the decimal
+ * DNA: a cache key, not a secret, so a fast hash both platforms share is enough.
+ */
+const petDnaDigest = (dna: bigint): string => {
+    let hash = 0x811c9dc5;
+    for (const char of String(dna)) {
+        hash ^= char.charCodeAt(0);
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return hash.toString(36);
+};
 
 export const petArtUrl = (pet: PetArtIdentity, serviceUrl: string | undefined): string | null => {
     if (!serviceUrl) return null;
@@ -34,5 +52,7 @@ export const petArtUrl = (pet: PetArtIdentity, serviceUrl: string | undefined): 
     const identifier = pet.chain === 'solana' ? pet.assetKey : pet.id;
     if (!identifier) return null;
 
-    return `${serviceUrl.replace(/\/+$/, '')}/image/${pet.chain}/${identifier}.png?v=${PET_ART_VERSION}`;
+    // Absent when the caller only knows the id, as for a pet minted a moment ago.
+    const dna = pet.dna === undefined ? '' : `&d=${petDnaDigest(pet.dna)}`;
+    return `${serviceUrl.replace(/\/+$/, '')}/image/${pet.chain}/${identifier}.png?v=${PET_ART_VERSION}${dna}`;
 };

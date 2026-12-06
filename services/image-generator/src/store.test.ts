@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -8,9 +8,14 @@ import {
     MemoryImageStore,
     contentTypeFor,
     petArtDigest,
+    petFailedKey,
     petImageKey,
     petManifestKey,
+    petUncutImageKey,
+    petUncutManifestKey,
+    sniffImageType,
 } from './store.js';
+import { paintedPet } from './testing/pictures.js';
 
 const DNA = 79_34_05_61_88_13_42_07n;
 const PET = { dna: DNA, rarity: 3 };
@@ -28,13 +33,13 @@ const PET = { dna: DNA, rarity: 3 };
  *
  * If a change here is deliberate, it is an ART_VERSION bump, not a fixture edit.
  *
- * These are version 3's keys: the bump to young animals instead of babies (see ART_VERSION)
- * moved every key on purpose, and older images stay where they were under `art/v1/` and `art/v2/`.
+ * These are version 5's keys: the bump to pets the service guarantees face left (see ART_VERSION)
+ * moved every key on purpose, and older images stay where they were under `art/v1/` to `art/v4/`.
  */
 const GOLDEN_KEYS = [
-    { label: 'evm pet with a species', input: { dna: DNA, rarity: 3, speciesId: 6 }, digest: 'c16a7b451567c7bd94bf20e80a196c2c' },
-    { label: 'pet with no species', input: { dna: DNA, rarity: 3 }, digest: '370bae8dc0adde9889f7beb8909f0aaa' },
-    { label: 'rarity 0 clamped to 1', input: { dna: 1n, rarity: 0 }, digest: '32d98d00ca4aaf15302760a256172619' },
+    { label: 'evm pet with a species', input: { dna: DNA, rarity: 3, speciesId: 6 }, digest: '87cca0848a7fd2612024f8b119048a1a' },
+    { label: 'pet with no species', input: { dna: DNA, rarity: 3 }, digest: 'e2563008ae24eaf1e27e8057162027d8' },
+    { label: 'rarity 0 clamped to 1', input: { dna: 1n, rarity: 0 }, digest: '2932f451f2fdce06d9cd1c80dc53e3b7' },
 ] as const;
 
 describe('petArtDigest', () => {
@@ -43,8 +48,8 @@ describe('petArtDigest', () => {
     });
 
     it('puts the image and its manifest at the same digest', () => {
-        expect(petImageKey(GOLDEN_KEYS[0].input)).toBe(`art/v4/${GOLDEN_KEYS[0].digest}.png`);
-        expect(petManifestKey(GOLDEN_KEYS[0].input)).toBe(`art/v4/${GOLDEN_KEYS[0].digest}.json`);
+        expect(petImageKey(GOLDEN_KEYS[0].input)).toBe(`art/v5/${GOLDEN_KEYS[0].digest}.png`);
+        expect(petManifestKey(GOLDEN_KEYS[0].input)).toBe(`art/v5/${GOLDEN_KEYS[0].digest}.json`);
     });
 
     // The prompt is deliberately absent from the key: any wording tweak in
@@ -77,13 +82,36 @@ describe('key layout', () => {
         expect(petImageKey(PET)).toBe(`art/v${ART_VERSION}/${petArtDigest(PET)}.png`);
         expect(petManifestKey(PET)).toBe(`art/v${ART_VERSION}/${petArtDigest(PET)}.json`);
     });
+
+    // An uncut painting under the art's own key was served for a year and never retried.
+    it('keeps an uncut painting and a refusal note apart from the art, at the same digest', () => {
+        const digest = petArtDigest(PET);
+        expect(petUncutImageKey(PET, 'image/jpeg')).toBe(`art/v${ART_VERSION}/${digest}.uncut.jpg`);
+        expect(petUncutImageKey(PET, 'image/png')).toBe(`art/v${ART_VERSION}/${digest}.uncut.png`);
+        expect(petUncutManifestKey(PET)).toBe(`art/v${ART_VERSION}/${digest}.uncut.json`);
+        expect(petFailedKey(PET)).toBe(`art/v${ART_VERSION}/${digest}.failed.json`);
+    });
 });
 
 describe('contentTypeFor', () => {
     it('maps the extensions the store writes', () => {
         expect(contentTypeFor('art/v1/abc.png')).toBe('image/png');
+        expect(contentTypeFor('art/v1/abc.jpg')).toBe('image/jpeg');
         expect(contentTypeFor('art/v1/abc.json')).toBe('application/json');
         expect(contentTypeFor('noextension')).toBe('application/octet-stream');
+    });
+
+    // Item art from Phoenix is a JPEG under a .png key.
+    it('believes the bytes over the key when they are a picture', () => {
+        expect(contentTypeFor('art/v1/item-1.png', paintedPet(1, 'jpeg'))).toBe('image/jpeg');
+        expect(contentTypeFor('art/v1/item-1.png', paintedPet(1, 'png'))).toBe('image/png');
+        expect(contentTypeFor('art/v1/abc.json', Buffer.from('{}'))).toBe('application/json');
+    });
+
+    it('sniffs only real picture signatures', () => {
+        expect(sniffImageType(Buffer.alloc(0))).toBeUndefined();
+        expect(sniffImageType(Buffer.from('<html>'))).toBeUndefined();
+        expect(sniffImageType(paintedPet(1, 'jpeg'))).toBe('image/jpeg');
     });
 });
 
@@ -94,6 +122,17 @@ describe('MemoryImageStore', () => {
 
         await store.put('k.png', { bytes: Buffer.from('x'), contentType: 'image/png' });
         expect((await store.get('k.png'))?.bytes.toString()).toBe('x');
+    });
+
+    it('keeps the first write to a key, and returns it, unless the write says replace', async () => {
+        const store = new MemoryImageStore();
+        await store.put('k.png', { bytes: Buffer.from('first'), contentType: 'image/png' });
+
+        const kept = await store.put('k.png', { bytes: Buffer.from('second'), contentType: 'image/png' });
+        expect(kept.bytes.toString()).toBe('first');
+
+        await store.put('k.png', { bytes: Buffer.from('third'), contentType: 'image/png' }, { replace: true });
+        expect((await store.get('k.png'))?.bytes.toString()).toBe('third');
     });
 });
 
@@ -143,6 +182,34 @@ describe('FilesystemImageStore', () => {
 
     it('still allows ordinary nested keys', async () => {
         const object = { bytes: Buffer.from('x'), contentType: 'image/png' };
-        await expect(store.put('art/v1/deep/nested.png', object)).resolves.toBeUndefined();
+        await expect(store.put('art/v1/deep/nested.png', object)).resolves.toEqual(object);
+    });
+
+    // Written in place, a request arriving mid-write read a torn picture and served it as a hit.
+    it('writes through a temporary file and leaves none behind', async () => {
+        await store.put('art/v1/a.png', { bytes: paintedPet(1), contentType: 'image/png' });
+        await store.put('art/v1/b.json', { bytes: Buffer.from('{}'), contentType: 'application/json' }, { replace: true });
+
+        expect((await readdir(join(root, 'art', 'v1'))).sort()).toEqual(['a.png', 'b.json']);
+    });
+
+    it('keeps the first picture written to a key, as another instance would see it', async () => {
+        await store.put('art/v1/a.png', { bytes: Buffer.from('first'), contentType: 'image/png' });
+        const kept = await store.put('art/v1/a.png', { bytes: Buffer.from('second'), contentType: 'image/png' });
+
+        expect(kept.bytes.toString()).toBe('first');
+        expect((await store.get('art/v1/a.png'))?.bytes.toString()).toBe('first');
+    });
+
+    it('replaces a record when the write says so', async () => {
+        await store.put('art/v1/a.json', { bytes: Buffer.from('1'), contentType: 'application/json' }, { replace: true });
+        await store.put('art/v1/a.json', { bytes: Buffer.from('2'), contentType: 'application/json' }, { replace: true });
+
+        expect((await store.get('art/v1/a.json'))?.bytes.toString()).toBe('2');
+    });
+
+    it('reads a picture\'s real type back, since the disk keeps none', async () => {
+        await store.put('art/v1/item-1.png', { bytes: paintedPet(1, 'jpeg'), contentType: 'image/jpeg' });
+        expect((await store.get('art/v1/item-1.png'))?.contentType).toBe('image/jpeg');
     });
 });

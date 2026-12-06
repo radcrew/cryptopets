@@ -150,8 +150,8 @@ Checked on 2026-12-04 against Esoteric Software's own pages.
   `setSlotsToSetupPose`), named uniquely per pet, because skins with the same name are shared
   between instances. Coloured slots take the element's palette as a light and a dark colour
   (`color` and `darkColor`); build scales the torso and leg bones; spark sets the eye glow.
-- **Facing.** Parts are drawn facing right; the rival is mirrored with a negative
-  `skeleton.scaleX`.
+- **Facing.** Parts are drawn facing left, like the painted pictures (art version 5); the
+  player's own pet is mirrored with a negative `skeleton.scaleX` so the two face each other.
 - **Strikes.** The stage keeps moving the pet in code and plays clips over it: attack or cast for
   the attacker, hurt for the victim, ko for a pet that is out, victory for a winner. This
   replaces the token's squash and stretch, and keeps `StageMoods` and the hook unchanged.
@@ -309,3 +309,25 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   account ran out of free allowance again, and the user means to generate on a new Cloudflare
   account. First check when it can run: the look against version 1, how often pets face right,
   and how cleanly glowing pets cut out of white.
+- Art version 5, after an audit of version 4: version 4 had changed "facing right" to "facing
+  left" and the cut-out's thresholds without a new number, so its pictures were a mix. Version 5
+  faces left and the service makes sure of it: the facing clause leads the prompt, Phoenix is sent
+  a guidance of 6 (it was never sent, so it ran at 2), and the cut-out measures which way the
+  silhouette faces and mirrors a picture that confidently faces right before storing it (the
+  manifest records `facing` and `mirrored`). On the 17 version 4 pictures the measure mirrored
+  none wrongly but caught neither of the two right-facers (the peacock's fan and the dove's
+  raised wings outweigh the head), so it is a safety net, not a guarantee. The stage still
+  assumes every picture faces left and mirrors the player's own pet. The cut-out was rebuilt so
+  white and pale pets, white bellies and detached flames or wisps survive, with no pale fringe
+  on dark scenes. Prompt phrases the safety filter keys on were reworded, and a refused prompt
+  is retried on plainer rungs (without the archetype, then without the element, then only the
+  animal and the style); if every rung is refused the pet is noted and answered at once for
+  twelve hours, so the game shows its emoji. A 429 pauses all generation until midnight UTC (or
+  the Retry-After sent) instead of being retried on every view, and a retired model or rejected
+  token stops generation and fails `/ready`. A painting the cut-out cannot read is painted once
+  more with the next seed, then kept apart and served for minutes with `x-art-cutout: false`
+  until it is painted again. Clients ask under `?v=5`, plus `&d=` and a digest of the DNA when
+  they have it, so a token id that names a different pet after a local chain restart gets a new
+  address. A test in each package holds the two version numbers together, and one in the
+  service fails when the prompt, the generation parameters or the cut-out change without a bump.
+  The details are in `services/image-generator/README.md`. Not yet seen generated.

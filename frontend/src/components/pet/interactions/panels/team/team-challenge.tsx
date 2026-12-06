@@ -159,9 +159,13 @@ const TeamChallenge: React.FC = () => {
         <>
             {panel.inBattle && !panel.sceneOpen && (
                 <p className={styles.status} role="status">
-                    {inFlight ? 'Your team battle is still running.' : 'Your team battle has finished.'}{' '}
+                    {panel.phase === 'submitting'
+                        ? 'Your challenge is still waiting for your wallet.'
+                        : inFlight
+                          ? 'Your team battle is still running.'
+                          : 'Your team battle has finished.'}{' '}
                     <button type="button" className={styles.linkButton} onClick={panel.showScene}>
-                        {inFlight ? 'Watch it' : 'See the result'}
+                        {panel.phase === 'submitting' ? 'Show it' : inFlight ? 'Watch it' : 'See the result'}
                     </button>
                 </p>
             )}

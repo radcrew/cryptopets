@@ -1,4 +1,4 @@
-import { IMPACT_MS, RECOVER_MS, showLength, WIND_UP_MS, type StrikeShow } from './choreography';
+import { IMPACT_MS, RECOVER_MS, WIND_UP_MS, type StrikeShow } from './choreography';
 
 export type Point = { x: number; y: number };
 
@@ -45,7 +45,8 @@ const move = (line: StrikeLine, by: number) => `translate(${line.ux * by}px, ${l
  * already has an animation, since this replaces its transform for the length of the show.
  */
 export function lungeOnPage(attacker: HTMLElement | null, line: StrikeLine, show: StrikeShow): void {
-    const total = showLength(show);
+    // The attacker's part of the show: it is home once it has recovered from the blow.
+    const total = IMPACT_MS + show.freezeMs + RECOVER_MS;
     const at = (ms: number) => ms / total;
     const lunge = `${move(line, line.reach)} scale(1.06)`;
     attacker?.animate?.(
