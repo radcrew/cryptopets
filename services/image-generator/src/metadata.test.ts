@@ -36,7 +36,7 @@ describe('buildPetMetadata', () => {
         const attributes = buildPetMetadata(PET, OPTIONS).attributes;
 
         expect(attributes.filter((a) => a.display_type === undefined).map((a) => a.trait_type)).toEqual([
-            'Element', 'Body', 'Animal', 'Pattern', 'Eyes', 'Marking', 'Rarity',
+            'Element', 'Body', 'Animal', 'Persona', 'Signature', 'Pattern', 'Eyes', 'Marking', 'Rarity',
         ]);
         expect(attributes.filter((a) => a.display_type === 'number')).toEqual([
             { trait_type: 'Level', value: 4, display_type: 'number' },
@@ -66,7 +66,7 @@ describe('buildPetMetadata', () => {
 
     it('describes the pet in one sentence for the description field', () => {
         expect(buildPetMetadata(PET, OPTIONS).description).toBe(
-            'Rare Water Hummingbird (Phoenix) with dappled gradient coat, blazing eyes, and a cheeks marking.',
+            'Rare Feral Water Hummingbird (Phoenix) with brow jewel, a dappled gradient coat, blazing eyes, and a cheeks marking.',
         );
     });
 });

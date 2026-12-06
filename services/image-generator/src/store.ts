@@ -55,8 +55,13 @@ import { clampRarity } from './traits.js';
  * feet stand on, and white ground shut in between its legs (floor.ts). The prompt is unchanged, so
  * a pet already painted at version 5 is carried forward, cleaned again, rather than painted anew
  * (`CARRIED_FROM_VERSION`). Clients ask for it under `?v=6`.
+ *
+ * 7: every pet has a persona and a signature feature (traits.ts, prompt.ts), so pets are sweet,
+ * formidable, unsettling, regal, wild, mechanical, mischievous or ancient rather than one cute
+ * collectible in a hundred and twenty animal costumes. It paints pets differently, so nothing is
+ * carried forward: every pet is painted anew. Clients ask for it under `?v=7`.
  */
-export const ART_VERSION = 6;
+export const ART_VERSION = 7;
 
 /**
  * The earlier version whose stored pictures this one reuses: a pet with a picture there but none
@@ -64,7 +69,7 @@ export const ART_VERSION = 6;
  * painted (pipeline.ts). Only for a version that changes nothing about what is painted, only what
  * is done with it afterwards; null when a version paints pets differently.
  */
-export const CARRIED_FROM_VERSION: number | null = 5;
+export const CARRIED_FROM_VERSION: number | null = null;
 
 export interface StoredObject {
     bytes: Buffer;

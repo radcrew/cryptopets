@@ -7,7 +7,7 @@ import type { PipelineDeps } from './pipeline.js';
 import { createRateLimiter } from './rateLimit.js';
 import { ChainNotConfiguredError } from './readerRouter.js';
 import { handleRequest, type RouteDeps } from './routes.js';
-import { MemoryImageStore, petImageKey } from './store.js';
+import { ART_VERSION, MemoryImageStore, petImageKey, petImageKeyAt } from './store.js';
 import { blankPainting, paintedPet } from './testing/pictures.js';
 import { WorkersAiError } from './workersAi.js';
 
@@ -239,6 +239,20 @@ describe('GET /image/:chain/:tokenId.png', () => {
         expect(generate).not.toHaveBeenCalled();
     });
 
+    it("serves the pet's earlier picture briefly while the quota is spent, and says which version it is", async () => {
+        const store = new MemoryImageStore();
+        const input = { dna: PET.dna, rarity: PET.rarity, speciesId: PET.speciesId! };
+        await store.put(petImageKeyAt(input, ART_VERSION - 1), { bytes: paintedPet(3), contentType: 'image/png' });
+        const gate = createGenerationGate();
+        gate.record(new WorkersAiError('429', { kind: 'quota', status: 429 }));
+
+        const response = await handleRequest(deps({ store, gate }), 'GET', '/image/evm/7.png');
+
+        expect(response.status).toBe(200);
+        expect(response.headers['x-art-stale-from']).toBe(String(ART_VERSION - 1));
+        expect(response.headers['cache-control']).toBe('public, max-age=300');
+    });
+
     it('still serves art that already exists while the quota is spent', async () => {
         const d = deps();
         await handleRequest(d, 'GET', '/image/evm/7.png');
@@ -379,8 +393,8 @@ describe('GET /metadata/:chain/:tokenId', () => {
 
         expect(response.status).toBe(200);
         expect(metadata.name).toBe('Sparky');
-        expect(metadata.image).toBe('https://art.example.com/image/evm/7.png?v=6');
-        expect(metadata.description).toContain('Rare Water Hummingbird (Phoenix)');
+        expect(metadata.image).toBe('https://art.example.com/image/evm/7.png?v=7');
+        expect(metadata.description).toContain('Rare Feral Water Hummingbird (Phoenix)');
         expect(metadata.attributes).toEqual(
             expect.arrayContaining([
                 { trait_type: 'Element', value: 'Water' },
@@ -413,7 +427,7 @@ describe('GET /metadata/:chain/:tokenId', () => {
             'GET',
             '/metadata/evm/7',
         );
-        expect(parse<PetMetadata>(response.body).image).toBe('https://art.example.com/image/evm/7.png?v=6');
+        expect(parse<PetMetadata>(response.body).image).toBe('https://art.example.com/image/evm/7.png?v=7');
     });
 
     it('fills the external URL template when one is configured', async () => {

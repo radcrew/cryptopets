@@ -418,6 +418,25 @@ shadow under the feet, and still removes every gap between the legs. The swan's
 white head feathers, which fade into the backdrop with no outline, are still lost,
 as they were before.
 
+### Personas and signature features (version 7)
+
+Every pet has a persona and a signature feature, from its DNA (traits.ts): Adorable,
+Mighty, Eerie, Regal, Feral, Mechanical, Mischievous or Ancient, and one of sixteen
+details such as crystal horns, a third eye, a lantern tail or a cracked mask. The
+persona's word leads the creature ("an eerie fox-like creature"), and its build,
+expression and kind of art follow, so pets of one animal can be as different as a
+sweet one and a sinister one. Before version 7 every pet shared one "cute chibi
+collectible" line. Both traits are in the metadata as "Persona" and "Signature".
+
+### An earlier picture stands in while painting is paused
+
+At a free allowance of some thirty pictures a day, a new art version reaches a roster
+over days. While generation is paused (a spent quota, or a misconfiguration), a pet
+with no picture at the current version is served its newest picture from an earlier
+version, cut out (version 2 on), for five minutes with `x-art-stale-from: <version>`.
+Nothing is stored under the current version's key, so the pet is painted as soon as
+painting resumes, and the short cache lets the new picture replace the old one.
+
 ### The floor under the feet (version 6)
 
 However plainly the prompt asks for the pet alone, Phoenix paints most pets

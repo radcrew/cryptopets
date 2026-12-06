@@ -136,6 +136,12 @@ const png = (bytes: Buffer, cached: boolean, contentType = 'image/png'): RouteRe
  *  served short-lived, through the service rather than the bucket, and says what it is, so a
  *  client (or someone checking a deploy) can tell it apart from the cut-out. */
 const petPicture = (result: PetImageResult): RouteResponse => {
+    // An earlier version's picture standing in while this version's cannot be painted: short-lived
+    // like the uncut one, so the new picture replaces it once painting resumes.
+    if (result.staleFrom !== undefined) {
+        const response = picture(result.bytes, result.contentType, result.cached, UNCUT_LIFETIME);
+        return { ...response, headers: { ...response.headers, 'x-art-stale-from': String(result.staleFrom) } };
+    }
     if (!result.cutOut) {
         const response = picture(result.bytes, result.contentType, result.cached, UNCUT_LIFETIME);
         return { ...response, headers: { ...response.headers, 'x-art-cutout': 'false' } };

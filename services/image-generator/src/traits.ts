@@ -11,7 +11,8 @@
  * decimal number, not combat math, so there is nothing here to drift.
  *
  *   pair 0     element gene  -> palette family (element = pair0 % 6)
- *   pairs 1-5  combat genes  -> proportions only (build, spark)
+ *   pairs 1-5  combat genes  -> proportions only (build, spark); pair 5, mixed with others,
+ *                               also gives the persona and the signature feature
  *   pair 6     species pair  -> body archetype when speciesId is absent (v1/Solana),
  *                               and, mixed with pairs 2 and 3, which of its fifteen animals
  *   pair 7     cosmetic pair -> pattern / eyes / marking, decomposed 5 x 4 x 5 = 100
@@ -71,6 +72,33 @@ export const ELEMENT_NAMES = ['Fire', 'Water', 'Electric', 'Nature', 'Shadow', '
 
 export const RARITY_NAMES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
 
+/**
+ * Who a pet is at heart, which sets how it is drawn: its proportions, its expression and its
+ * mood. Without it every pet was the same cute collectible with a different animal's face, and
+ * none felt like anyone's own. Some are sweet, some formidable, some unsettling.
+ */
+export const PERSONA_NAMES = ['Adorable', 'Mighty', 'Eerie', 'Regal', 'Feral', 'Mechanical', 'Mischievous', 'Ancient'] as const;
+
+/** One detail each pet is remembered by, beside its animal, persona and element. */
+export const FEATURE_NAMES = [
+    'Crystal Horns',
+    'Third Eye',
+    'Lantern Tail',
+    'Mechanical Arm',
+    'Cracked Mask',
+    'Tattered Scarf',
+    'Spiked Collar',
+    'Tiny Wings',
+    'Glowing Spine',
+    'Thorn Crown',
+    'Brow Jewel',
+    'Coral Antlers',
+    'Vented Shell',
+    'Patchwork Ears',
+    'Blade Tail',
+    'Leaf Hood',
+] as const;
+
 export interface PetArtInput {
     dna: bigint;
     rarity: number;
@@ -99,6 +127,10 @@ export interface PetVisualTraits {
     build: number;
     /** 0-99 eye and aura intensity, from the INT gene. */
     spark: number;
+    /** 0-7, who it is at heart (see PERSONA_NAMES). */
+    persona: number;
+    /** 0-15, the detail it is remembered by (see FEATURE_NAMES). */
+    feature: number;
 }
 
 /** Two-digit value at pairIdx (0-indexed, LSB-first): (dna / 100^pairIdx) % 100.
@@ -124,6 +156,12 @@ export const derivePetVisualTraits = ({ dna, rarity, speciesId }: PetArtInput): 
         aura: clampRarity(rarity) - 1,
         build: Number(digitPair(dna, 1)),
         spark: Number(digitPair(dna, 4)),
+        // Pair 5 has no look of its own; mixed with others so neither lines up with the element,
+        // the animal or the coat.
+        persona: (Number(digitPair(dna, 5)) + Number(digitPair(dna, 1)) * 3 + cosmetic * 7) % PERSONA_NAMES.length,
+        feature:
+            (Number(digitPair(dna, 5)) * 5 + Number(digitPair(dna, 4)) * 3 + Number(digitPair(dna, 0)) * 11 + Number(digitPair(dna, 2)))
+            % FEATURE_NAMES.length,
     };
 };
 
@@ -136,6 +174,8 @@ export const describePetVisualTraits = (traits: PetVisualTraits): { trait: strin
     { trait: 'Element', value: ELEMENT_NAMES[traits.element]! },
     { trait: 'Body', value: BODY_NAMES[traits.body]! },
     { trait: 'Animal', value: ANIMAL_NAMES[traits.body]![traits.animal]! },
+    { trait: 'Persona', value: PERSONA_NAMES[traits.persona]! },
+    { trait: 'Signature', value: FEATURE_NAMES[traits.feature]! },
     { trait: 'Pattern', value: PATTERN_NAMES[traits.pattern]! },
     { trait: 'Eyes', value: EYE_NAMES[traits.eyes]! },
     { trait: 'Marking', value: MARKING_NAMES[traits.marking]! },

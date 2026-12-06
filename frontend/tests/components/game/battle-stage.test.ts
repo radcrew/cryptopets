@@ -18,7 +18,9 @@ const spots: Record<string, Spot> = { fighter: { x: 100, y: 100, size: 80 }, ene
 
 const show: StrikeShow = {
     style: 'physical',
+    delivery: 'melee',
     landed: true,
+    power: 1,
     freezeMs: 0,
     shake: 0,
     zoom: 1,

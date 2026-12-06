@@ -13,17 +13,40 @@ describe('buildPetPrompt', () => {
     it('renders every trait into the prompt', () => {
         const { prompt } = buildPetPrompt(derivePetVisualTraits({ dna: DNA, rarity: 3 }), DNA);
 
-        expect(prompt).toContain('a squirrel-like creature with a huge bushy curled tail'); // body 2 (Sleek), animal 5
+        expect(prompt).toContain('a feral squirrel-like creature with a huge bushy curled tail'); // persona 4, body 2, animal 5
+        expect(prompt).toContain('a wild shaggy mane'); // the persona's build and expression
+        expect(prompt).toContain('savage primal creature art'); // the persona's kind of art
+        expect(prompt).toContain('a large jewel set in its brow'); // feature 10
         expect(prompt).toContain('slender and built for speed'); // its archetype's character
         expect(prompt).toContain('dappled gradient coat'); // pattern 4
-        expect(prompt).toContain('fierce blazing eyes with an intense inner glow'); // eyes 3 + spark 61
+        expect(prompt).toContain('wide blazing eyes with an intense inner glow'); // eyes 3 + spark 61
         expect(prompt).toContain('round glowing spots on the cheeks'); // marking 3
         expect(prompt).toContain('water elemental creature'); // element 1
-        expect(prompt).toContain('sturdy frame'); // build 42
         expect(prompt).toContain('softly glowing markings'); // aura 2, Rare
-        expect(prompt).toContain('cute chibi collectible creature character'); // version 1's style
+        expect(prompt).toContain('clean stylised game art, crisp bold outlines'); // version 1's style
+        expect(prompt).not.toContain('chibi'); // no longer every pet's proportions
         expect(prompt).toContain('plain flat pure white background'); // the ground cutout.ts removes
         expect(prompt).toContain('facing left'); // so a battle can mirror one pet to face the other
+    });
+
+    // Version 7: the persona decides what kind of creature it is, so two pets of one animal can be
+    // as different as a sweet one and a sinister one.
+    it('draws each persona as its own kind of creature', () => {
+        const base = derivePetVisualTraits({ dna: DNA, rarity: 3 });
+        const as = (persona: number) => buildPetPrompt({ ...base, persona }, DNA).prompt;
+        expect(as(0)).toContain('an adorable squirrel-like creature');
+        expect(as(0)).toContain('chibi proportions');
+        expect(as(1)).toContain('a mighty squirrel-like creature');
+        expect(as(2)).toContain('an eerie squirrel-like creature');
+        expect(as(2)).toContain('creepy spooky creature art');
+        expect(as(5)).toContain('half chrome machine');
+        expect(new Set([0, 1, 2, 3, 4, 5, 6, 7].map(as)).size).toBe(8);
+    });
+
+    it('gives each pet its signature feature', () => {
+        const base = derivePetVisualTraits({ dna: DNA, rarity: 3 });
+        expect(buildPetPrompt({ ...base, feature: 2 }, DNA).prompt).toContain('a long tail ending in a glowing lantern');
+        expect(new Set(Array.from({ length: 16 }, (_, feature) => buildPetPrompt({ ...base, feature }, DNA).prompt)).size).toBe(16);
     });
 
     // A diffusion model weighs early words hardest, and the pose was the part it ignored.
@@ -72,14 +95,17 @@ describe('prompt rungs, for a prompt the safety filter refused', () => {
         expect(at(0)).toBe(buildPetPrompt(traits, DNA).prompt);
     });
 
-    it('drops the archetype, then the element, then everything but the animal and the style', () => {
+    it('drops the archetype, then the element, build and feature, then everything but the creature and the style', () => {
         expect(at(1)).not.toContain('slender and built for speed');
         expect(at(1)).toContain('water elemental creature');
+        expect(at(1)).toContain('a wild shaggy mane');
         expect(at(2)).not.toContain('water elemental creature');
+        expect(at(2)).not.toContain('a wild shaggy mane');
+        expect(at(2)).not.toContain('a large jewel set in its brow');
         expect(at(2)).toContain('dappled gradient coat');
         expect(at(3)).not.toContain('dappled gradient coat');
         for (let rung = 0; rung < PROMPT_RUNGS; rung++) {
-            expect(at(rung)).toContain('a squirrel-like creature');
+            expect(at(rung)).toContain('a feral squirrel-like creature');
             expect(at(rung)).toContain('plain flat pure white background');
             expect(at(rung).startsWith('side view of a creature facing left')).toBe(true);
         }
@@ -143,7 +169,7 @@ describe('seedFromDna', () => {
 describe('summarisePet', () => {
     it('summarises a pet in one sentence', () => {
         expect(summarisePet(derivePetVisualTraits({ dna: DNA, rarity: 3 }))).toBe(
-            'Rare Water Squirrel (Sleek) with dappled gradient coat, blazing eyes, and a cheeks marking.',
+            'Rare Feral Water Squirrel (Sleek) with brow jewel, a dappled gradient coat, blazing eyes, and a cheeks marking.',
         );
     });
 

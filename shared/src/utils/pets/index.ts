@@ -16,7 +16,7 @@ export {
     type ProgressRecord,
 } from './progression';
 export { petArtUrl, type PetArtIdentity } from './petArtUrl';
-export { PET_ANIMALS, petVisualTraits, type PetVisualInput, type PetVisualTraits } from './visualTraits';
+export { PET_ANIMALS, PET_FEATURES, PET_PERSONAS, petVisualTraits, type PetVisualInput, type PetVisualTraits } from './visualTraits';
 export { getReadyPets as getReadyPetsUnified, type ReadyPet } from './readyPets';
 export { NoActiveChainError } from './errors';
 

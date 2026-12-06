@@ -339,3 +339,15 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   carried forward, cleaned again, without painting them (`CARRIED_FROM_VERSION`). On the 16
   version 5 pictures it took 12 of the 13 floors and the moose's white patch, and nothing of any
   pet; the walrus's faint dark floor stays. Clients ask under `?v=6`.
+- Art version 7: every pet was the same sweet collectible in one of 120 animal costumes, and the
+  user found none of them felt like anyone's own. Each pet now has a persona (Adorable, Mighty,
+  Eerie, Regal, Feral, Mechanical, Mischievous, Ancient) and a signature feature (one of sixteen,
+  from crystal horns to a lantern tail), both from DNA pair 5 mixed with others, spread evenly
+  and in every pairing with every element. The persona leads the prompt and sets proportions,
+  expression, mood and the kind of art; the shared "cute chibi" line is gone. Both traits are in
+  `@shared/core` (`PET_PERSONAS`, `PET_FEATURES`) and the metadata ("Persona", "Signature"),
+  held together by the trait vectors. Every pet is painted anew (nothing carried), and while
+  painting is paused (the free allowance is some thirty pictures a day) a pet's newest earlier
+  picture stands in, served for minutes with `x-art-stale-from`, so a roster keeps its art during
+  the days a new look takes to reach it. Clients ask under `?v=7`. Not yet seen generated: the
+  day's allowance was spent when it landed.

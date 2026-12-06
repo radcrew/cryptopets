@@ -31,6 +31,12 @@
  * them to a denylist. A refusal still happens, so the pipeline retries with plainer rungs of the
  * same prompt (`PROMPT_RUNGS`): without the archetype, then without the element, then only the
  * animal and the style.
+ *
+ * Art version 7 gives each pet a persona and a signature feature (traits.ts). Until then every
+ * pet shared one "cute chibi collectible" line, so all of them came out as the same sweet
+ * creature wearing a different animal's face, and none felt like anyone's own. The persona now
+ * leads the prompt and decides the proportions, the expression and the mood, sweet or
+ * formidable or unsettling, and the feature gives each pet one detail it is remembered by.
  */
 
 import {
@@ -38,10 +44,81 @@ import {
     BODY_NAMES,
     ELEMENT_NAMES,
     EYE_NAMES,
+    FEATURE_NAMES,
     MARKING_NAMES,
+    PERSONA_NAMES,
     RARITY_NAMES,
     type PetVisualTraits,
 } from './traits.js';
+
+/**
+ * Each persona, indexed like PERSONA_NAMES: the word that leads the creature, its build and
+ * expression, and the kind of art it is drawn as. Kept as plain lists so prompt.test.ts can hold
+ * every phrase to the safety filter's words.
+ */
+const PERSONA_PROMPTS = [
+    [
+        'an adorable',
+        'chibi proportions with an oversized round head and a small soft body, big glossy sparkling eyes, a delighted beaming expression',
+        'cute collectible creature art, soft pastel highlights',
+    ],
+    [
+        'a mighty',
+        'a towering powerful heroic build, heavy armour plates and old battle scars, a proud fearless stance, a determined glare',
+        'epic heroic creature art, dramatic low-angle lighting',
+    ],
+    [
+        'an eerie',
+        'a gaunt lanky build, stitched patchwork hide, mismatched hollow glowing eyes, a crooked unsettling grin',
+        'creepy spooky creature art, ominous sickly neon glow',
+    ],
+    [
+        'a regal',
+        'a graceful slender build, flowing ornamental fins and silk ribbons, jewelled adornments, a calm noble gaze',
+        'majestic fantasy creature art, elegant and refined',
+    ],
+    [
+        'a feral',
+        'a wild shaggy mane, jagged spikes along its back, scuffed claws, a fierce untamed look',
+        'savage primal creature art, rough energetic linework',
+    ],
+    [
+        'a cybernetic',
+        'half chrome machine with exposed glowing circuitry, a robotic visor over one eye, segmented mechanical joints',
+        'cyberpunk mecha creature art, chrome reflections',
+    ],
+    [
+        'a mischievous',
+        'a sly lopsided smirk, one ear bent, a playful crouched stance, a cheeky glint in its eyes',
+        'cartoon trickster creature art, bouncy and expressive',
+    ],
+    [
+        'an ancient',
+        'a weathered stone-like hide covered in moss and carved glowing runes, crystal growths, wise old eyes',
+        'mythic guardian creature art, timeless and grand',
+    ],
+] as const;
+
+/** The detail each pet is remembered by, indexed like FEATURE_NAMES. Every one is joined to the
+ *  pet, since the cut-out keeps only what touches it. */
+const FEATURE_PROMPTS = [
+    'a pair of glowing crystal horns',
+    'a third glowing eye in the middle of its brow',
+    'a long tail ending in a glowing lantern',
+    'one mechanical robotic arm',
+    'a cracked porcelain mask over half its face',
+    'a tattered scarf streaming behind it',
+    'a spiked collar',
+    'tiny wings far too small for its body',
+    'a row of glowing plates along its spine',
+    'a crown of thorny vines on its head',
+    'a large jewel set in its brow',
+    'branching coral antlers',
+    'a shell on its back with glowing vents',
+    'stitched patchwork ears',
+    'a tail ending in a curved blade',
+    'a hood made of leaves',
+] as const;
 
 /** Palette and mood per element, indexed like ELEMENT_NAMES. The mood is on the creature:
  *  version 1 let it drift around the pet, which a cut-out cannot keep. */
@@ -215,11 +292,12 @@ const PATTERN_PROMPTS = [
     'a dappled gradient coat',
 ] as const;
 
+/** Only the eyes' shape: what they say is the persona's. */
 const EYE_PROMPTS = [
-    'large round friendly eyes',
+    'large round eyes',
     'sharp narrowed eyes',
-    'heavy-lidded sleepy eyes',
-    'fierce blazing eyes',
+    'heavy-lidded eyes',
+    'wide blazing eyes',
 ] as const;
 
 const MARKING_PROMPTS = [
@@ -249,7 +327,7 @@ const FACING = 'side view of a creature facing left, full body, standing, body a
  *  cuts away; "sticker" is deliberately absent, because it draws a white border
  *  round the pet that the cut-out cannot tell from fur. */
 const STYLE = [
-    'cute chibi collectible creature character',
+    'collectible creature character',
     'clean stylised game art, crisp bold outlines, dramatic neon rim lighting, rich saturated colours',
     'isolated on a plain flat pure white background, game sprite, character art',
     'high detail, 1:1 square composition',
@@ -273,6 +351,8 @@ const NEGATIVE_PROMPT = [
 /** Every table and fixed phrase that decides what a pet looks like, for the test that demands an
  *  ART_VERSION bump whenever any of it changes (artVersionGuard.test.ts). */
 export const PET_PROMPT_SOURCE = {
+    PERSONA_PROMPTS,
+    FEATURE_PROMPTS,
     ELEMENT_PROMPTS,
     BODY_PROMPTS,
     ANIMAL_PROMPTS,
@@ -288,7 +368,8 @@ export const PET_PROMPT_SOURCE = {
 /**
  * Rungs of the same prompt, plainer each time, for a pet whose prompt the model's safety filter
  * refused: 0 is the whole prompt, 1 drops the archetype's character, 2 drops the element's
- * phrase as well, and 3 is only the animal and the style. The pipeline climbs them in order and
+ * phrase, the persona's build and the feature as well, and 3 is only the persona's word, the
+ * animal and the style. The pipeline climbs them in order and
  * records the rung a picture was painted from in its manifest.
  */
 export const PROMPT_RUNGS = 4;
@@ -313,17 +394,21 @@ export interface PetPromptOptions {
 
 const buildDescriptor = (value: number, options: readonly string[]): string => options[value]!;
 
-/** Body girth from the HP gene (0-99) and eye glow from the INT gene (0-99). */
+/** The persona leads, right after the pose, since a diffusion model weighs early words hardest:
+ *  it decides what kind of creature this is, and the rest dresses it. Eye glow is from the INT
+ *  gene (0-99). The persona's build replaces the old girth from the HP gene, which made every
+ *  pet one of three sizes of the same creature. */
 const buildPrompt = (traits: PetVisualTraits, rung: number): string => {
-    const girth = traits.build < 33 ? 'slight wiry frame' : traits.build < 67 ? 'sturdy frame' : 'heavyset frame';
+    const [lead, build, art] = PERSONA_PROMPTS[traits.persona]!;
     const glow = traits.spark < 50 ? 'a soft inner glow' : 'an intense inner glow';
-    const animal = ANIMAL_PROMPTS[traits.body]![traits.animal]!;
+    // "an eerie fox-like creature with ...": the persona's word in place of the animal's article.
+    const creature = `${lead} ${ANIMAL_PROMPTS[traits.body]![traits.animal]!.replace(/^an? /, '')}`;
 
-    if (rung >= 3) return [FACING, animal, STYLE].join(', ');
+    if (rung >= 3) return [FACING, creature, STYLE].join(', ');
     return [
         FACING,
-        rung >= 1 ? animal : `${animal}, ${buildDescriptor(traits.body, BODY_PROMPTS)}`,
-        `a ${girth}`,
+        rung >= 1 ? creature : `${creature}, ${buildDescriptor(traits.body, BODY_PROMPTS)}`,
+        ...(rung >= 2 ? [] : [build, FEATURE_PROMPTS[traits.feature]!]),
         buildDescriptor(traits.pattern, PATTERN_PROMPTS),
         `${buildDescriptor(traits.eyes, EYE_PROMPTS)} with ${glow}`,
         buildDescriptor(traits.marking, MARKING_PROMPTS),
@@ -331,6 +416,7 @@ const buildPrompt = (traits: PetVisualTraits, rung: number): string => {
             ? []
             : [`${ELEMENT_NAMES[traits.element]!.toLowerCase()} elemental creature, ${buildDescriptor(traits.element, ELEMENT_PROMPTS)}`]),
         buildDescriptor(traits.aura, AURA_PROMPTS),
+        art,
         STYLE,
     ].join(', ');
 };
@@ -352,7 +438,9 @@ export const buildPetPrompt = (traits: PetVisualTraits, dna: bigint, options: Pe
 /** Short human-facing summary of a pet's look, for metadata `description` and
  *  for logs where the full prompt is too long to be useful. */
 export const summarisePet = (traits: PetVisualTraits): string =>
-    `${RARITY_NAMES[traits.aura]!} ${ELEMENT_NAMES[traits.element]!} ${ANIMAL_NAMES[traits.body]![traits.animal]!} (${BODY_NAMES[traits.body]!})`
-    + ` with ${PATTERN_PROMPTS[traits.pattern]!.replace(/^a /, '')},`
+    `${RARITY_NAMES[traits.aura]!} ${PERSONA_NAMES[traits.persona]!} ${ELEMENT_NAMES[traits.element]!}`
+    + ` ${ANIMAL_NAMES[traits.body]![traits.animal]!} (${BODY_NAMES[traits.body]!})`
+    + ` with ${FEATURE_NAMES[traits.feature]!.toLowerCase()},`
+    + ` ${PATTERN_PROMPTS[traits.pattern]!},`
     + ` ${EYE_NAMES[traits.eyes]!.toLowerCase()} eyes,`
     + ` and ${MARKING_NAMES[traits.marking]! === 'None' ? 'no markings' : `a ${MARKING_NAMES[traits.marking]!.toLowerCase()} marking`}.`;

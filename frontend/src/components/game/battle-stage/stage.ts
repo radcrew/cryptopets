@@ -1,19 +1,23 @@
 // A battle's stage, drawn by Phaser on a transparent canvas over the page's arena or map: the
 // pets as round tokens that breathe while they wait, each strike from the combat log played on
 // them, with the camera, sparks, shockwaves, heals, Fury and Rebirth, and a pet knocked out of a
-// team battle lying down. A pet can also be a rigged body from a `RigKit` instead of a token
-// (docs/plan-pet-rigs.md). Names, health and damage numbers stay in the page. This module is only
-// ever imported dynamically (`useBattleStage`), so Phaser sits in a chunk of its own that only
-// a battle loads.
+// team battle lying down. A blow is struck up close, swept from a little further off, or fired
+// from afar, and looks like its attacker's element (`effects.ts`). A pet can also be a rigged
+// body from a `RigKit` instead of a token (docs/plan-pet-rigs.md). Names, health and damage
+// numbers stay in the page. This module is only ever imported dynamically (`useBattleStage`), so
+// Phaser sits in a chunk of its own that only a battle loads.
 import Phaser from 'phaser';
 import type { PetVisualTraits } from '@shared/core';
 
 import {
+    FIRE_MS,
     FLOP_MS,
     FURY_COLORS,
     GLITCH_MS,
     HEAL_COLOR,
     IMPACT_MS,
+    REACH_LUNGE,
+    RECOIL_MS,
     RECOVER_MS,
     REBIRTH_COLORS,
     SETTLE_MS,
@@ -22,6 +26,7 @@ import {
     type StrikeShow,
 } from './choreography';
 import { drained } from './drain';
+import { canvasOf, elementOf, paintEffects, StrikeEffects, type Element } from './effects';
 
 /** A pet as the stage draws it. */
 export type StagePet = {
@@ -120,6 +125,11 @@ const tagFont = () => {
     return titleFont;
 };
 
+/** Lightning leaps this long before the impact, and flickers across it. */
+const BOLT_LEAD_MS = 30;
+/** How long a long weapon's sweep takes to come down on its victim. */
+const SWEEP_MS = 110;
+
 /** A painting that has not arrived by then is drawn as the pet's emoji instead. */
 const ART_TIMEOUT_MS = 4000;
 /** A stage that has not started by then never will (no WebGL, or a lost context). */
@@ -156,13 +166,6 @@ const loadPainting = (url: string | null): Promise<HTMLImageElement | null> =>
         img.onerror = () => give(null);
         img.src = forCanvas(url);
     });
-
-const canvasOf = (width: number, height = width) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    return canvas;
-};
 
 /** A pet's token: its painting (or its emoji on the dark ground) in a disc, ringed and glowing
  *  in its side's colour. */
@@ -280,6 +283,8 @@ type Actor = {
     team: 0 | 1;
     /** Its place in the cast, so neighbours breathe out of step. */
     index: number;
+    /** Its element, which its blows look like; null for a pet without traits. */
+    element: Element | null;
     /** Knocked out of the fight, as the page last said. */
     down: boolean;
     /** Drawn lying down. It follows `down` once the fall plays, which waits for the blow that
@@ -327,6 +332,10 @@ class StageScene extends Phaser.Scene {
     private shown = false;
     /** Moves on when the stage wakes from a hidden tab, which voids everything scheduled before. */
     private epoch = 0;
+    private effects!: StrikeEffects;
+    /** The strikes' effects still playing (shots in flight, lightning, sweeps and marks), which a
+     *  stage woken from a hidden tab clears away. */
+    private readonly playing = new Set<Phaser.GameObjects.GameObject>();
     onReady: () => void = () => undefined;
 
     constructor(k: number, tokens: readonly Token[], kit?: RigKit) {
@@ -345,6 +354,18 @@ class StageScene extends Phaser.Scene {
         this.textures.addCanvas('cp-shard', drawShard());
         this.textures.addCanvas('cp-ring', drawRing());
         this.textures.addCanvas('cp-shadow', drawShadow());
+        paintEffects(this);
+        this.effects = new StrikeEffects({
+            scene: this,
+            k: this.k,
+            later: (ms, then) => this.later(ms, then),
+            emit: (x, y, texture, count, config, lifeMs) => this.emit(x, y, texture, count, config, lifeMs),
+            own: (object) => {
+                this.playing.add(object);
+                object.once('destroy', () => this.playing.delete(object));
+                return object;
+            },
+        });
         this.tokens.forEach(({ key, team, canvas, pet }, index) => {
             this.textures.addCanvas(`cp-token-${index}`, canvas);
             // The same token with its colour drained, which it wears once knocked out.
@@ -368,6 +389,7 @@ class StageScene extends Phaser.Scene {
                 rig,
                 team,
                 index,
+                element: elementOf(pet.traits),
                 down: false,
                 lying: false,
                 cheering: false,
@@ -583,11 +605,16 @@ class StageScene extends Phaser.Scene {
 
     /**
      * The tab is visible again. Phaser paused its clock while it was hidden, so whatever was
-     * scheduled then would now play all at once: it is dropped, the camera is put back, and
-     * every pet is stood as the fight now is, lying down if it is out and hopping if it has won.
+     * scheduled then would now play all at once: it is dropped, any shot still in flight is
+     * cleared away, the camera is put back, and every pet is stood as the fight now is, lying
+     * down if it is out and hopping if it has won.
      */
     wake() {
         this.epoch += 1;
+        for (const effect of [...this.playing]) {
+            this.tweens.killTweensOf(effect);
+            effect.destroy();
+        }
         const cam = this.cameras.main;
         cam.resetFX();
         cam.zoomEffect.reset();
@@ -733,7 +760,6 @@ class StageScene extends Phaser.Scene {
     }
 
     strike(attacker: string, victim: string, show: StrikeShow) {
-        const { k } = this;
         const a = this.actors.get(attacker);
         const v = this.actors.get(victim);
         if (!a || !v) return;
@@ -756,10 +782,28 @@ class StageScene extends Phaser.Scene {
         const dist = Math.hypot(dx, dy) || 1;
         const ux = dx / dist;
         const uy = dy / dist;
-        // A third of the way to the victim, so the two meet without overlapping.
-        const reach = Math.min(90 * k, Math.max(16 * k, dist * 0.35));
+        // Which way leaning back is: the root is never mirrored, so this holds on either side.
         const lean = ux < 0 ? 1 : -1;
-        a.rig?.play(show.style === 'magic' ? 'cast' : 'attack');
+        a.rig?.play(show.delivery === 'ranged' ? 'cast' : 'attack');
+        if (show.delivery === 'ranged') this.shoot(show, a, v, ux, uy, lean);
+        else this.lunge(show, a, v, dist, ux, uy, lean);
+        if (show.fury) this.flare(this.centre(a));
+        this.later(IMPACT_MS, () => this.impact(show, a, v, ux, uy));
+    }
+
+    /** When a shot leaves `a`: lightning, which does not fly, leaps just before the impact; any
+     *  other shot leaves as the attacker rears back to its fullest, and flies until the impact. */
+    private fireAt(a: Actor) {
+        return a.element === 'electric' ? IMPACT_MS - BOLT_LEAD_MS : FIRE_MS;
+    }
+
+    /** Up close: a crouch leaning back, then a lunge stretched along the line. A long weapon
+     *  lunges less, and its sweep reaches the rest of the way, coming down on the impact. */
+    private lunge(show: StrikeShow, a: Actor, v: Actor, dist: number, ux: number, uy: number, lean: number) {
+        const { k } = this;
+        const long = show.delivery === 'reach';
+        // A third of the way to the victim, so the two meet without overlapping.
+        const reach = Math.min(90 * k, Math.max(16 * k, dist * 0.35)) * (long ? REACH_LUNGE : 1);
 
         // The wind-up: a crouch, leaning back...
         this.tweens.add({
@@ -785,8 +829,52 @@ class StageScene extends Phaser.Scene {
             ease: 'Cubic.In',
         });
         this.later(WIND_UP_MS, () => this.dust(a.home.x, a.home.y, -ux));
-        if (show.fury) this.flare(this.centre(a));
-        this.later(IMPACT_MS, () => this.impact(show, a, v, ux, uy));
+        if (long) {
+            // Swung from over the attacker's head where its lunge ends, down onto the victim.
+            const from = this.centre(a, reach, ux, uy);
+            from.y -= a.size * 0.35;
+            this.later(IMPACT_MS - SWEEP_MS, () => this.effects.swipe(a.element, from, this.centre(v), SWEEP_MS, a.size, show.palette));
+        }
+    }
+
+    /**
+     * From afar: the attacker never leaves its spot. It rears back, gathering itself (lightning
+     * crackles round it meanwhile), and kicks back as it lets fly; the shot lands on the impact.
+     */
+    private shoot(show: StrikeShow, a: Actor, v: Actor, ux: number, uy: number, lean: number) {
+        const { k } = this;
+        const fire = this.fireAt(a);
+        this.tweens.add({
+            targets: a.root,
+            x: a.home.x - ux * 10 * k,
+            y: a.home.y - uy * 10 * k,
+            scaleX: 0.9,
+            scaleY: 1.12,
+            angle: 8 * lean,
+            duration: fire,
+            ease: 'Quad.Out',
+        });
+        this.tweens.add({
+            targets: a.root,
+            x: a.home.x - ux * 22 * k,
+            y: a.home.y - uy * 22 * k,
+            scaleX: 1.12,
+            scaleY: 0.9,
+            angle: 3 * lean,
+            delay: fire,
+            duration: RECOIL_MS,
+            ease: 'Quad.Out',
+        });
+        this.later(fire, () => this.dust(a.home.x, a.home.y, -ux));
+        // From the front of the attacker's token to the front of the victim's.
+        const from = this.centre(a, a.size * 0.35, ux, uy);
+        const to = this.centre(v, -v.size * 0.15, ux, uy);
+        if (a.element === 'electric') {
+            this.effects.charge(this.centre(a), a.size, fire);
+            this.later(fire, () => this.effects.bolt(from, to, a.size));
+        } else {
+            this.later(fire, () => this.effects.shot(a.element, from, to, IMPACT_MS - fire, a.size, show.palette));
+        }
     }
 
     private impact(show: StrikeShow, a: Actor, v: Actor, ux: number, uy: number) {
@@ -794,18 +882,34 @@ class StageScene extends Phaser.Scene {
         const hold = Math.max(show.freezeMs, 70);
         const push = (show.landed ? 18 : 6) * k;
 
-        // The attacker squashes against the blow, holds on a hard one, then springs home.
-        this.tweens.add({ targets: a.root, scaleX: 0.9, scaleY: 1.1, angle: 0, duration: 60, ease: 'Quad.Out' });
-        this.tweens.add({
-            targets: a.root,
-            x: a.home.x,
-            y: a.home.y,
-            scaleX: 1,
-            scaleY: 1,
-            delay: show.freezeMs,
-            duration: RECOVER_MS,
-            ease: 'Back.Out',
-        });
+        if (show.delivery === 'ranged') {
+            // The shooter springs back from its recoil, once the recoil is over and the frame has
+            // held on a hard blow.
+            this.tweens.add({
+                targets: a.root,
+                x: a.home.x,
+                y: a.home.y,
+                scaleX: 1,
+                scaleY: 1,
+                angle: 0,
+                delay: Math.max(show.freezeMs, this.fireAt(a) + RECOIL_MS - IMPACT_MS),
+                duration: RECOVER_MS,
+                ease: 'Back.Out',
+            });
+        } else {
+            // The attacker squashes against the blow, holds on a hard one, then springs home.
+            this.tweens.add({ targets: a.root, scaleX: 0.9, scaleY: 1.1, angle: 0, duration: 60, ease: 'Quad.Out' });
+            this.tweens.add({
+                targets: a.root,
+                x: a.home.x,
+                y: a.home.y,
+                scaleX: 1,
+                scaleY: 1,
+                delay: show.freezeMs,
+                duration: RECOVER_MS,
+                ease: 'Back.Out',
+            });
+        }
 
         // The victim is knocked back and squashed, flashes bright, then wobbles back into place,
         // home `SETTLE_MS` after the impact however long it was held, so it is still before the
@@ -848,8 +952,11 @@ class StageScene extends Phaser.Scene {
             this.camera(show, this.centre(v, push / 2, ux, uy));
         }
 
+        // A weapon leaves its mark across the victim; then the blow bursts in the attacker's
+        // element, or in the show's own colours for a pet without one.
         const at = this.centre(v, push / 2, ux, uy);
-        this.burst(at, show);
+        if (show.delivery !== 'ranged') this.effects.mark(a.element, at, v.size, ux, uy, show);
+        if (!this.effects.hit(a.element, at, v.size, show)) this.burst(at, show);
         if (show.rebirth) this.pillar(at);
         if (show.heal) this.rise(this.centre(a));
     }

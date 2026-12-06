@@ -2,11 +2,20 @@ import type { StrikeLogEntry, TeamStrikeView } from '@shared/core';
 
 export type Side = 'fighter' | 'enemy';
 
+/** How a blow reaches its victim: a lunge to strike it up close, a shorter lunge with a long
+ *  sweep that reaches across to it, or a shot fired from where the attacker stands. */
+export type Delivery = 'melee' | 'reach' | 'ranged';
+
 /** How one strike is staged: how hard it lands, what it sheds, and what else it sets off. */
 export type StrikeShow = {
     style: 'physical' | 'magic';
+    /** How the blow reaches its victim. A spell is always cast from afar. */
+    delivery: Delivery;
     /** False for a blow that did no damage: it lands with a puff rather than a burst. */
     landed: boolean;
+    /** How big the impact is drawn, 1 for a plain blow: an element advantage and a critical hit
+     *  make it bigger, a disadvantage smaller, and a blow that did no damage only fizzles. */
+    power: number;
     /** How long the frame holds at the moment of impact, in milliseconds (a hit-stop). */
     freezeMs: number;
     /** How far the camera shakes on impact, in pixels; 0 for a plain push. */
@@ -34,6 +43,14 @@ export const WIND_UP_MS = 110;
 export const LUNGE_MS = 150;
 /** ...and the blow lands this long after the strike begins. */
 export const IMPACT_MS = WIND_UP_MS + LUNGE_MS;
+/** A shot leaves its attacker this long after the strike begins, as the attacker rears back to
+ *  its fullest, and flies until the impact. */
+export const FIRE_MS = 90;
+/** How long a shooter's kick back takes as it lets fly. */
+export const RECOIL_MS = 80;
+/** A long weapon's lunge goes this share of the way a short one's does; its sweep reaches the
+ *  rest. */
+export const REACH_LUNGE = 0.55;
 /** After the impact (and any hold), the time both pets take to settle back. */
 export const RECOVER_MS = 240;
 /** The struck pet is knocked back, held and wobbles back into place this long after the impact,
@@ -70,13 +87,17 @@ type StrikeFacts = {
     rebirth: boolean;
     /** A team battle's blow that put its victim out of the fight. */
     knockout?: boolean;
+    /** How far the attacker's weapon reaches, where the log knows it; a duel's never does. */
+    range?: Delivery;
 };
 
 /**
  * Stages one strike. Everything here is read off the log, so a replay of the same log plays the
  * same show, and the show never claims more than the log says: a critical hit holds the frame
  * and shakes the camera, a knockout shakes it too, an element advantage throws off more sparks
- * and a disadvantage fewer, and a blow that did no damage only puffs.
+ * and a bigger impact and a disadvantage fewer and a smaller one, and a blow that did no damage
+ * only puffs. A spell is cast from afar; a weapon strikes as far as the attacker's range, and
+ * up close where the range is not known.
  */
 const stage = (s: StrikeFacts): StrikeShow => {
     const landed = Number(s.damage) > 0;
@@ -85,7 +106,11 @@ const stage = (s: StrikeFacts): StrikeShow => {
     const colours = s.isMagic ? MAGIC : PHYSICAL;
     return {
         style: s.isMagic ? 'magic' : 'physical',
+        delivery: s.isMagic ? 'ranged' : (s.range ?? 'melee'),
         landed,
+        // Grown with the sparks, but by their square root, so a critical hit's burst is bigger
+        // without swallowing the pets around it.
+        power: landed ? Math.sqrt((base / 22) * element) : 0.5,
         freezeMs: s.rebirth ? 140 : s.crit ? 90 : s.knockout ? 60 : 0,
         shake: s.crit ? 9 : s.rebirth || s.knockout ? 6 : 0,
         zoom: s.crit || s.rebirth || s.knockout ? 1.05 : 1,
@@ -97,7 +122,8 @@ const stage = (s: StrikeFacts): StrikeShow => {
     };
 };
 
-/** Stages a duel's strike: the pet that struck, the one it struck, and how. */
+/** Stages a duel's strike: the pet that struck, the one it struck, and how. A duel has no range,
+ *  so a weapon's blow is struck up close and a spell is cast from afar. */
 export const choreograph = (entry: StrikeLogEntry): DuelShow => {
     const attacker: Side = entry.attacker === 1 ? 'fighter' : 'enemy';
     return {
@@ -107,9 +133,21 @@ export const choreograph = (entry: StrikeLogEntry): DuelShow => {
     };
 };
 
-/** Stages a team battle's strike; which tiles are involved is on the strike itself. */
-export const choreographTeam = (strike: TeamStrikeView): StrikeShow =>
-    stage({ ...strike, fury: strike.furyTriggered, rebirth: strike.secondChance, knockout: strike.knockedOut });
+/**
+ * Stages a team battle's strike; which tiles are involved is on the strike itself. `range` is the
+ * attacker's, where it is known. Today's team rules field every pet at Melee range (Attributes
+ * 2.0 brings Range later), and neither the snapshot nor the playback carries one, so without it a
+ * long shot, which only a Ranged pet can make, is fired from afar and any other blow is struck up
+ * close, as in a duel.
+ */
+export const choreographTeam = (strike: TeamStrikeView, range?: Delivery): StrikeShow =>
+    stage({
+        ...strike,
+        fury: strike.furyTriggered,
+        rebirth: strike.secondChance,
+        knockout: strike.knockedOut,
+        range: range ?? (strike.longShot ? 'ranged' : 'melee'),
+    });
 
 /**
  * How long a strike's show runs, start to settle: until the attacker is home and the struck pet

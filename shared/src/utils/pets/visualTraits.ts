@@ -1,5 +1,5 @@
 /**
- * A pet's visual traits, from its DNA, rarity and species: the same eight indices the image
+ * A pet's visual traits, from its DNA, rarity and species: the same indices the image
  * service paints a pet's art from (`services/image-generator/src/traits.ts`,
  * `derivePetVisualTraits`), so the game can build a pet's rig from exactly what its painting
  * shows. That service imports nothing from the monorepo, so this is a port rather than a shared
@@ -26,7 +26,34 @@ export interface PetVisualTraits {
     build: number;
     /** 0-99 eye and aura intensity, from the INT gene. */
     spark: number;
+    /** 0-7, who it is at heart, which sets how it is drawn: see `PET_PERSONAS`. */
+    persona: number;
+    /** 0-15, the detail it is remembered by: see `PET_FEATURES`. */
+    feature: number;
 }
+
+/** Personas, named as the image service names them (its PERSONA_NAMES). */
+export const PET_PERSONAS = ['Adorable', 'Mighty', 'Eerie', 'Regal', 'Feral', 'Mechanical', 'Mischievous', 'Ancient'] as const;
+
+/** Signature features, named as the image service names them (its FEATURE_NAMES). */
+export const PET_FEATURES = [
+    'Crystal Horns',
+    'Third Eye',
+    'Lantern Tail',
+    'Mechanical Arm',
+    'Cracked Mask',
+    'Tattered Scarf',
+    'Spiked Collar',
+    'Tiny Wings',
+    'Glowing Spine',
+    'Thorn Crown',
+    'Brow Jewel',
+    'Coral Antlers',
+    'Vented Shell',
+    'Patchwork Ears',
+    'Blade Tail',
+    'Leaf Hood',
+] as const;
 
 /** The animals of each body archetype, indexed [body][animal], named as the image service
  *  names them (its ANIMAL_NAMES). */
@@ -68,5 +95,7 @@ export const petVisualTraits = ({ dna, rarity, speciesId }: PetVisualInput): Pet
         aura: clampRarity(rarity) - 1,
         build: digitPair(dna, 1),
         spark: digitPair(dna, 4),
+        persona: (digitPair(dna, 5) + digitPair(dna, 1) * 3 + cosmetic * 7) % 8,
+        feature: (digitPair(dna, 5) * 5 + digitPair(dna, 4) * 3 + digitPair(dna, 0) * 11 + digitPair(dna, 2)) % 16,
     };
 };

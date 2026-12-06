@@ -6,6 +6,7 @@ import { ArtRefusedError, getOrCreatePetImage, REFUSED_RETRY_MS, UNCUT_RETRY_MS,
 import { PROMPT_RUNGS, seedFromDna, type PetPromptSpec } from './prompt.js';
 import type { ArtManifest, ImageStore, StoredObject } from './store.js';
 import {
+    ART_VERSION,
     MemoryImageStore,
     petFailedKey,
     petImageKey,
@@ -80,7 +81,7 @@ describe('getOrCreatePetImage', () => {
         expect(result.cutOut).toBe(true);
         expect(result.key).toBe(petImageKey(PET));
         expect(result.contentType).toBe('image/png');
-        expect(result.summary).toContain('Rare Water');
+        expect(result.summary).toContain('Rare Feral Water');
         const stored = (await store.get(petImageKey(PET)))!.bytes;
         expect(stored.subarray(1, 4).toString()).toBe('PNG');
         expect(alphaAt(stored, 1, 1)).toBe(0); // the white ground is gone
@@ -111,7 +112,7 @@ describe('getOrCreatePetImage', () => {
         expect(manifest.rarity).toBe(3);
         expect(manifest.speciesId).toBe(6);
         expect(manifest.model).toBe(CONFIG.model);
-        expect(manifest.prompt).toContain('a hummingbird-like creature'); // speciesId 6 (Phoenix), animal 5 by its DNA
+        expect(manifest.prompt).toContain('a feral hummingbird-like creature'); // speciesId 6 (Phoenix), animal 5 by its DNA
         expect(manifest.seed).toBe(seedFromDna(DNA));
         expect(manifest).toMatchObject({ size: 512, steps: 25, guidance: 6, rung: 0, attempt: 0, cutOut: true });
         expect(['left', 'right', 'unsure']).toContain(manifest.facing);
@@ -350,7 +351,7 @@ describe('a prompt the safety filter refuses', () => {
         // PET is a Sleek squirrel: rung 1 drops the archetype's character.
         expect(prompts[0]).toContain('slender and built for speed');
         expect(prompts[1]).not.toContain('slender and built for speed');
-        expect(prompts[1]).toContain('a squirrel-like creature');
+        expect(prompts[1]).toContain('a feral squirrel-like creature');
         expect(await manifestAt(store, petManifestKey(PET))).toMatchObject({ rung: 1, attempt: 0 });
         // Logged with the traits, so the phrase that trips the filter can be found.
         expect(warn.mock.calls.some(([line]) => String(line).includes('"animal":5'))).toBe(true);
@@ -434,6 +435,28 @@ describe('failures that concern every pet', () => {
         expect(result).toMatchObject({ cutOut: false, cached: true });
         expect(generate).not.toHaveBeenCalled();
     });
+
+    it("lets the pet's newest earlier picture stand in while generation is paused, storing nothing", async () => {
+        const store = new MemoryImageStore();
+        const gate = createGenerationGate(() => START);
+        gate.record(new WorkersAiError('429', { kind: 'quota', status: 429 }));
+        await store.put(petImageKeyAt(PET, ART_VERSION - 2), { bytes: paintedPet(2), contentType: 'image/png' });
+        await store.put(petImageKeyAt(PET, ART_VERSION - 1), { bytes: paintedPet(1), contentType: 'image/png' });
+        const generate = vi.fn() as unknown as Generate;
+
+        const result = await getOrCreatePetImage(deps(store, generate, { gate }), PET);
+
+        expect(result).toMatchObject({ staleFrom: ART_VERSION - 1, key: petImageKeyAt(PET, ART_VERSION - 1), cutOut: true });
+        expect(result.bytes.equals(paintedPet(1))).toBe(true);
+        expect(generate).not.toHaveBeenCalled();
+        expect(await store.get(petImageKey(PET))).toBeNull();
+    });
+
+    it('still says paused when the pet has no earlier picture either', async () => {
+        const gate = createGenerationGate(() => START);
+        gate.record(new WorkersAiError('429', { kind: 'quota', status: 429 }));
+        await expect(getOrCreatePetImage(deps(new MemoryImageStore(), vi.fn() as unknown as Generate, { gate }), PET)).rejects.toBeInstanceOf(GenerationPausedError);
+    });
 });
 
 describe('two instances painting one pet', () => {
@@ -464,7 +487,15 @@ describe('two instances painting one pet', () => {
     });
 });
 
-describe('carrying a version 5 picture forward', () => {
+describe("carrying an earlier version's picture forward", () => {
+    it('carries nothing at version 7, which paints every pet anew', async () => {
+        const store = new MemoryImageStore();
+        await store.put(petImageKeyAt(PET, 6), { bytes: paintedPet(1), contentType: 'image/png' });
+        const { generate, calls } = fakeGenerator();
+        await getOrCreatePetImage(deps(store, generate), PET);
+        expect(calls()).toBe(1);
+    });
+
     /** A version 5 cut-out: a teal pet standing on a lavender oval of floor, its ground transparent. */
     const storedCutOut = (): Buffer => {
         const size = 200;
@@ -493,7 +524,7 @@ describe('carrying a version 5 picture forward', () => {
         await store.put(petManifestKeyAt(PET, 5), { bytes: Buffer.from(JSON.stringify(earlier)), contentType: 'application/json' });
         const { generate, calls } = fakeGenerator();
 
-        const result = await getOrCreatePetImage(deps(store, generate), PET);
+        const result = await getOrCreatePetImage(deps(store, generate, { carryFrom: 5 }), PET);
 
         expect(calls()).toBe(0);
         expect(result).toMatchObject({ key: petImageKey(PET), cached: false, cutOut: true });
@@ -501,18 +532,18 @@ describe('carrying a version 5 picture forward', () => {
         expect(alphaAt(result.bytes, 35, 178)).toBe(0);
         expect(alphaAt(result.bytes, 100, 100)).toBe(255);
         const manifest = await manifestAt(store, petManifestKey(PET));
-        expect(manifest).toMatchObject({ artVersion: 6, carriedFrom: 5, prompt: 'the version 5 prompt', seed: 42, cutOut: true });
+        expect(manifest).toMatchObject({ artVersion: ART_VERSION, carriedFrom: 5, prompt: 'the version 5 prompt', seed: 42, cutOut: true });
         expect(manifest.floor).toBeGreaterThan(1000);
 
         // Asked again, it is this version's own picture now.
-        expect(await getOrCreatePetImage(deps(store, generate), PET)).toMatchObject({ cached: true });
+        expect(await getOrCreatePetImage(deps(store, generate, { carryFrom: 5 }), PET)).toMatchObject({ cached: true });
         expect(calls()).toBe(0);
     });
 
-    it('paints the pet as usual when version 5 never painted it', async () => {
+    it('paints the pet as usual when the earlier version never painted it', async () => {
         const store = new MemoryImageStore();
         const { generate, calls } = fakeGenerator();
-        await getOrCreatePetImage(deps(store, generate), PET);
+        await getOrCreatePetImage(deps(store, generate, { carryFrom: 5 }), PET);
         expect(calls()).toBe(1);
         expect((await manifestAt(store, petManifestKey(PET))).carriedFrom).toBeUndefined();
     });

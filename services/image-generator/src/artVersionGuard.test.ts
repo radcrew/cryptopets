@@ -30,7 +30,7 @@ import { paint, paintedPet, type Rgb } from './testing/pictures.js';
 import { derivePetVisualTraits } from './traits.js';
 import { buildRequestBody } from './workersAi.js';
 
-const PINNED_PET = { artVersion: 6, hash: '49d305dc303eeb5b2bb430fdc50dc38ff44d62607bb3cd833d9ec8608163ab5d' };
+const PINNED_PET = { artVersion: 7, hash: '3e847ad509d435eccbb569bd86366130dcbb04507771953c5ed6ecd4e1a3014e' };
 const PINNED_ITEM = { artVersion: 1, hash: '4424826cefba9d05a95c61dde09f9621606908e04234e14b43471276bda330f0' };
 
 const sha = (value: unknown): string =>

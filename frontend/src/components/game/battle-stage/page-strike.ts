@@ -1,4 +1,4 @@
-import { IMPACT_MS, RECOVER_MS, WIND_UP_MS, type StrikeShow } from './choreography';
+import { FIRE_MS, IMPACT_MS, REACH_LUNGE, RECOIL_MS, RECOVER_MS, WIND_UP_MS, type StrikeShow } from './choreography';
 
 export type Point = { x: number; y: number };
 
@@ -41,18 +41,35 @@ const move = (line: StrikeLine, by: number) => `translate(${line.ux * by}px, ${l
 
 /**
  * A strike played on the page's own elements: the attacker winds up, lunges along the line,
- * holds on a hard blow and settles back. `attacker` should be a wrapper of its own if the pet
- * already has an animation, since this replaces its transform for the length of the show.
+ * holds on a hard blow and settles back. A long weapon lunges less, and a shot is fired from
+ * where the attacker stands: it rears back and recoils as it lets fly, and never lunges.
+ * `attacker` should be a wrapper of its own if the pet already has an animation, since this
+ * replaces its transform for the length of the show.
  */
 export function lungeOnPage(attacker: HTMLElement | null, line: StrikeLine, show: StrikeShow): void {
     // The attacker's part of the show: it is home once it has recovered from the blow.
     const total = IMPACT_MS + show.freezeMs + RECOVER_MS;
     const at = (ms: number) => ms / total;
-    const lunge = `${move(line, line.reach)} scale(1.06)`;
+    const lean = `rotate(${line.ux < 0 ? 4 : -4}deg)`;
+    if (show.delivery === 'ranged') {
+        const recoil = `${move(line, -16)} scale(1.05, 0.95)`;
+        attacker?.animate?.(
+            [
+                { transform: 'none', offset: 0 },
+                { transform: `${move(line, -8)} ${lean} scale(0.96, 1.05)`, offset: at(FIRE_MS) },
+                { transform: recoil, offset: at(FIRE_MS + RECOIL_MS) },
+                { transform: recoil, offset: at(IMPACT_MS + show.freezeMs) },
+                { transform: 'none', offset: 1 },
+            ],
+            { duration: total, easing: 'ease-in-out' },
+        );
+        return;
+    }
+    const lunge = `${move(line, line.reach * (show.delivery === 'reach' ? REACH_LUNGE : 1))} scale(1.06)`;
     attacker?.animate?.(
         [
             { transform: 'none', offset: 0 },
-            { transform: `${move(line, -10)} rotate(${line.ux < 0 ? 4 : -4}deg)`, offset: at(WIND_UP_MS) },
+            { transform: `${move(line, -10)} ${lean}`, offset: at(WIND_UP_MS) },
             { transform: lunge, offset: at(IMPACT_MS) },
             { transform: lunge, offset: at(IMPACT_MS + show.freezeMs) },
             { transform: 'none', offset: 1 },

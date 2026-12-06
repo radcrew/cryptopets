@@ -19,7 +19,9 @@ const cast: StagePet[] = [
 
 const show: StrikeShow = {
     style: 'physical',
+    delivery: 'melee',
     landed: true,
+    power: 1,
     freezeMs: 0,
     shake: 0,
     zoom: 1,

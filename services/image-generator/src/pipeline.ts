@@ -72,6 +72,9 @@ export interface PipelineDeps {
     uncutRetryMs?: number;
     /** How long a pet whose every prompt was refused is left alone. */
     refusedRetryMs?: number;
+    /** The earlier version whose pictures are carried forward; `CARRIED_FROM_VERSION` unless set,
+     *  which only tests do, so the carrying is tested whatever the current version says. */
+    carryFrom?: number | null;
 }
 
 export interface PetImageResult extends StoredObject {
@@ -86,6 +89,10 @@ export interface PetImageResult extends StoredObject {
     /** False when the bytes are a painting the cut-out could not read: served for a
      *  short while, then painted again. */
     cutOut: boolean;
+    /** The earlier art version these bytes are from, when this version's picture cannot be painted
+     *  yet (generation is paused) and the pet's last picture stands in: served for a short while,
+     *  never stored as this version's. */
+    staleFrom?: number;
 }
 
 /** Every rung of the pet's prompt was refused; the pet is left alone for a while. */
@@ -188,14 +195,42 @@ const resolvePetImage = async (deps: PipelineDeps, input: PetArtInput, key: stri
         return describeUncut(uncut, true, input);
     }
 
-    // A stale uncut painting still beats no picture while generation is paused.
+    // A stale uncut painting still beats no picture while generation is paused, and so does the
+    // pet's picture from an earlier version: a new look reaches a whole roster over days at a
+    // free allowance of some thirty pictures a day, and meanwhile a pet keeps the look it had
+    // rather than falling back to its emoji.
     try {
         gateFor(deps).check();
     } catch (error) {
         if (uncut) return describeUncut(uncut, true, input);
+        const earlier = await readEarlier(deps, input);
+        if (earlier) return earlier;
         throw error;
     }
     return generateAndStore(deps, key, input);
+};
+
+/** The oldest art version whose picture can stand in for this one: version 2 was the first cut
+ *  out of its ground, which a battle needs. */
+const EARLIEST_STAND_IN = 2;
+
+/** The pet's newest picture from an earlier version, to stand in while this version's cannot be
+ *  painted; null when it has none. */
+const readEarlier = async (deps: PipelineDeps, input: PetArtInput): Promise<PetImageResult | null> => {
+    for (let version = ART_VERSION - 1; version >= EARLIEST_STAND_IN; version--) {
+        const key = petImageKeyAt(input, version);
+        const object = await deps.store.get(key);
+        if (!object) continue;
+        return {
+            ...object,
+            key,
+            cached: true,
+            cutOut: true,
+            staleFrom: version,
+            summary: summarisePet(derivePetVisualTraits(input)),
+        };
+    }
+    return null;
 };
 
 /**
@@ -206,8 +241,9 @@ const resolvePetImage = async (deps: PipelineDeps, input: PetArtInput, key: stri
  * bytes there that are not a picture.
  */
 const carryForward = async (deps: PipelineDeps, input: PetArtInput, key: string): Promise<PetImageResult | null> => {
-    if (CARRIED_FROM_VERSION === null) return null;
-    const earlier = await deps.store.get(petImageKeyAt(input, CARRIED_FROM_VERSION));
+    const from = deps.carryFrom === undefined ? CARRIED_FROM_VERSION : deps.carryFrom;
+    if (from === null) return null;
+    const earlier = await deps.store.get(petImageKeyAt(input, from));
     if (!earlier) return null;
     let picture: ReturnType<typeof decodePicture>;
     try {
@@ -222,7 +258,7 @@ const carryForward = async (deps: PipelineDeps, input: PetArtInput, key: string)
     const stored = (await deps.store.put(key, object)) ?? object;
     if (stored !== object) return describe(deps, key, stored, true, input);
 
-    const before = await readJson<ArtManifest>(deps.store, petManifestKeyAt(input, CARRIED_FROM_VERSION));
+    const before = await readJson<ArtManifest>(deps.store, petManifestKeyAt(input, from));
     const traits = derivePetVisualTraits(input);
     const manifest: ArtManifest = {
         // What painted it is the earlier manifest's to say; with none, only the pet is known.
@@ -242,7 +278,7 @@ const carryForward = async (deps: PipelineDeps, input: PetArtInput, key: string)
         cutOut: true,
         floor: underneath.floor,
         ground: underneath.ground,
-        carriedFrom: CARRIED_FROM_VERSION,
+        carriedFrom: from,
     };
     await deps.store.put(petManifestKey(input), encodeManifest(manifest));
     return describe(deps, key, object, false, input);

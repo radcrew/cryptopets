@@ -47,26 +47,73 @@ export class Emitter {
     }
 }
 
-/** A game object: an image, a container, an emitter or a rope, keeping the state set on it. */
+/** A game object: an image, a container, an emitter, a rope or a graphics, keeping the state set
+ *  on it. */
 export class FakeObject extends Emitter {
     x = 0;
     y = 0;
     scaleX = 1;
     scaleY = 1;
     angle = 0;
+    rotation = 0;
     alpha = 1;
     visible = true;
     tint: number | null = null;
     tintMode = 0;
     emitting = true;
     destroyed = false;
+    name = '';
     children: FakeObject[] = [];
+    /** An emitter's config, as the stage made it. */
+    config: Record<string, unknown> = {};
+    /** How many times a graphics was cleared, and how many lines it has stroked. */
+    clears = 0;
+    strokes = 0;
 
     constructor(
         readonly kind: string,
         public texture?: string,
     ) {
         super();
+    }
+
+    setName(name: string) {
+        this.name = name;
+        return this;
+    }
+    setRotation(rotation: number) {
+        this.rotation = rotation;
+        return this;
+    }
+    setFlipY() {
+        return this;
+    }
+    clear() {
+        this.clears += 1;
+        return this;
+    }
+    lineStyle() {
+        return this;
+    }
+    beginPath() {
+        return this;
+    }
+    moveTo() {
+        return this;
+    }
+    lineTo() {
+        return this;
+    }
+    arc() {
+        return this;
+    }
+    strokePath() {
+        this.strokes += 1;
+        return this;
+    }
+    lineBetween() {
+        this.strokes += 1;
+        return this;
     }
 
     setOrigin() {
@@ -174,6 +221,7 @@ export type FakeTween = {
     delay: number;
     duration: number;
     ease?: string;
+    onUpdate?: () => void;
     onComplete?: () => void;
     paused: boolean;
     pause(): void;
@@ -181,7 +229,7 @@ export type FakeTween = {
     isPaused(): boolean;
 };
 
-const SETTINGS = new Set(['targets', 'delay', 'duration', 'ease', 'easeParams', 'yoyo', 'repeat', 'repeatDelay', 'onComplete']);
+const SETTINGS = new Set(['targets', 'delay', 'duration', 'ease', 'easeParams', 'yoyo', 'repeat', 'repeatDelay', 'onUpdate', 'onComplete']);
 
 export class FakeTweens {
     /** The tweens still running. */
@@ -196,6 +244,7 @@ export class FakeTweens {
             delay: Number(config.delay ?? 0),
             duration: Number(config.duration ?? 0),
             ease: config.ease as string | undefined,
+            onUpdate: config.onUpdate as (() => void) | undefined,
             onComplete: config.onComplete as (() => void) | undefined,
             paused: false,
             pause() {
@@ -222,7 +271,8 @@ export class FakeTweens {
         return this.running.filter((t) => t.targets.includes(target));
     }
 
-    /** Plays a tween to its end: its targets take its final values and its `onComplete` runs. */
+    /** Plays a tween to its end: its targets take its final values, then its `onUpdate` and its
+     *  `onComplete` run. */
     finish(tween: FakeTween) {
         this.running = this.running.filter((t) => t !== tween);
         for (const target of tween.targets) {
@@ -231,6 +281,7 @@ export class FakeTweens {
                 if (typeof end === 'number') (target as Record<string, number>)[key] = end;
             }
         }
+        tween.onUpdate?.();
         tween.onComplete?.();
     }
 }
@@ -308,10 +359,15 @@ export class Scene {
     add = {
         image: (x: number, y: number, texture: string) => this.make('image', texture).setPosition(x, y),
         container: (x: number, y: number, children: FakeObject[] = []) => this.make('container').setPosition(x, y).add(children),
-        particles: (x: number, y: number, texture: string) => this.make('particles', texture).setPosition(x, y),
+        particles: (x: number, y: number, texture: string, config: Record<string, unknown> = {}) => {
+            const emitter = this.make('particles', texture).setPosition(x, y);
+            emitter.config = config;
+            return emitter;
+        },
         rope: (x: number, y: number, texture: string) => this.make('rope', texture).setPosition(x, y),
         /** Text keeps what it says where an image keeps its texture. */
         text: (x: number, y: number, text: string) => this.make('text', text).setPosition(x, y),
+        graphics: () => this.make('graphics'),
     };
 
     private make(kind: string, texture?: string) {
@@ -410,7 +466,7 @@ const Phaser = {
     WEBGL: 2,
     Scale: { NONE: 0 },
     TintModes: { MULTIPLY: 0, FILL: 1, ADD: 2 },
-    BlendModes: { ADD: 1 },
+    BlendModes: { NORMAL: 0, ADD: 1 },
     Math: { Easing: { Quadratic: { Out: (v: number) => v, InOut: (v: number) => v } } },
     Core: { Events: CoreEvents },
 };

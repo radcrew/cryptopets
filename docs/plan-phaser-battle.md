@@ -166,3 +166,33 @@ look in a browser at 390 by 740, 1366 by 657 and 1920 by 945.
     Rebirth's hold settles before a team battle's next strike; `showLength` now counts it.
   - The Spine runtime is a development dependency, and a test keeps every import of it, and of
     `rig-eval.ts`, behind the dynamic import under `import.meta.env.DEV`.
+- Strike effects, 2026-12-06: a blow is delivered one of three ways, and looks like its attacker's
+  element.
+  - Delivery is the show's (`StrikeShow.delivery`, `choreography.ts`). A spell is always cast from
+    afar. A weapon's blow is struck up close in a duel, which has no range, and in a team battle as
+    far as the attacker's Range where it is known. Today's team rules field every pet at Melee
+    (Attributes 2.0 brings Range), and neither the snapshot nor the playback carries one, so a team
+    battle strikes as a duel does, except that a long shot, which only a Ranged pet can make, is
+    fired from afar. `choreographTeam` takes the range for when it arrives.
+  - Up close, the attacker lunges and leaves claw marks across its victim. A long weapon (reach)
+    lunges a little over half as far and sweeps a bright arc down onto the victim, leaving one long
+    slash. From afar, the attacker never leaves its spot: it rears back, kicks back as its shot
+    leaves at `FIRE_MS`, and the shot lands on `IMPACT_MS`. Timings are otherwise unchanged, so
+    `showLength` stays under 650 ms. Without the stage, the page's pictures recoil for a shot.
+  - The element is the attacker's, read off its traits by the stage (`effects.ts`, every texture
+    painted in code). Fire: a fireball trailing embers, and flame tongues and embers. Water: a
+    lobbed orb dripping water, and a splash with a flat crown and falling drops. Electric: no shot,
+    but a forked bolt that leaps 30 ms before the impact and is drawn three times on new paths,
+    with sparks crackling round the attacker as it rears and arcs over the victim. Nature: three
+    leaves spiralling round the line, and leaves and spores. Shadow: a dark orb weaving in violet
+    smoke, and black smoke with tendrils lashing out. Cosmic: a spinning comet trailing stars, and
+    a turning starburst with twinkles. A pet without traits strikes in its show's colours, as
+    before. The burst grows with `StrikeShow.power` (an advantage, a critical hit and a knockout
+    bigger, a disadvantage smaller, a miss fizzles), and every effect is sized by the pet it
+    leaves or lands on, so a team map's small tiles get smaller ones. Effects still in flight are
+    cleared when the stage wakes from a hidden tab.
+  - Checked in Chrome with emoji tokens, slowed down to freeze shots mid-flight, in a duel at 960
+    and 390 pixels wide and on a team map. The first impacts washed out white under the struck
+    pet's own flash and stayed inside its token, so the bursts were made bigger and fire's flash
+    orange. Phaser's tweens keep the wall clock (`Date.now()`) while the stage's `later` keeps the
+    game loop's; in play both run in real time, so a shot's flight still ends on its impact.
