@@ -123,8 +123,26 @@ button.tile:focus-visible {
     box-shadow: 0 0 0 2px #ff6b8a;
 }
 
+/* A pet knocked out of a team battle: its tile drained of colour and edged in the K.O. neon,
+   its HP read out as K.O. The picture is the page's own, hidden while the stage draws the pets. */
 .knockedOut {
-    opacity: 0.35;
+    border-color: rgb(255 61 110 / 45%);
+    background: rgb(255 61 110 / 6%);
+    box-shadow: none;
+}
+
+.knockedOut .tokenArt,
+.knockedOut .tokenName,
+.knockedOut .hpTrack {
+    filter: grayscale(1);
+    opacity: 0.45;
+}
+
+.knockedOut .tokenSub {
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #ff3d6e;
+    text-shadow: 0 0 8px rgb(255 61 110 / 70%);
 }
 
 /* The tactics table: the zone's slots set into a wooden frame with a brass edge. Border-box,

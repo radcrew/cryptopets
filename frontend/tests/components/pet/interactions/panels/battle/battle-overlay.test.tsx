@@ -21,6 +21,7 @@ vi.mock('@components/pet/pet-art', async (importOriginal) => ({
 }));
 
 import BattleOverlay, {
+    FighterPlate,
     type BattleOverlayProps,
 } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
 
@@ -308,6 +309,37 @@ describe('BattleOverlay', () => {
         rerender(<BattleOverlay {...baseProps({ onDone, resultDialogueDone: true })} />);
         await user.keyboard('{Escape}');
         expect(onDone).toHaveBeenCalledOnce();
+    });
+
+    it("reads a knocked-out pet's HP as K.O. on its plate, and greys the plate", () => {
+        const { container, rerender } = render(<FighterPlate side="isEnemy" name="Rival" hp={40} pet={null} attrs={null} />);
+        expect(screen.getByText('40% HP')).toBeInTheDocument();
+        expect(container.firstElementChild).not.toHaveClass('plateOut');
+
+        rerender(<FighterPlate side="isEnemy" name="Rival" hp={0} pet={null} attrs={null} />);
+        expect(screen.getByText('K.O.')).toBeInTheDocument();
+        expect(screen.queryByText('0% HP')).toBeNull();
+        expect(container.firstElementChild).toHaveClass('plateOut');
+    });
+
+    it("tips the page's own picture of a knocked-out pet over and tags it, once the blow lands", () => {
+        vi.useFakeTimers();
+        try {
+            const finish = { ...strike(), entry: { ...strike().entry, hp2After: 0n } };
+            render(<BattleOverlay {...baseProps({ showResult: false, fighter, liveLog: [], liveStrike: finish })} />);
+            const rival = () => document.querySelector(`[data-art="${opponent.name}"]`)!.parentElement!;
+            // The blow is on its way: the rival still stands.
+            expect(rival()).not.toHaveClass('sceneAvatarOut');
+            expect(screen.queryByText('K.O.', { selector: '[class*="sceneKo"]' })).toBeNull();
+
+            act(() => {
+                vi.advanceTimersByTime(260);
+            });
+            expect(rival()).toHaveClass('sceneAvatarOut');
+            expect(screen.getByText('K.O.', { selector: '[class*="sceneKo"]' })).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("pops a strike's damage when the blow lands, not as the attacker sets off", () => {

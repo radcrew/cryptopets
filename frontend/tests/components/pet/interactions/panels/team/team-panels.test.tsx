@@ -293,7 +293,7 @@ describe('TeamBattleScene', () => {
                 vi.advanceTimersByTime(IMPACT_MS);
             });
             expect(victim()).toHaveClass('knockedOut');
-            expect(victim()).toHaveTextContent('Out');
+            expect(victim()).toHaveTextContent('K.O.');
             expect(screen.getByText('200 / 300 HP')).toBeInTheDocument();
             expect(screen.getByText('Mine 1 hits Theirs 0 for 100. Theirs 0 is knocked out.')).toBeInTheDocument();
         } finally {

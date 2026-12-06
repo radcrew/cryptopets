@@ -9,7 +9,9 @@ import Phaser from 'phaser';
 import type { PetVisualTraits } from '@shared/core';
 
 import {
+    FLOP_MS,
     FURY_COLORS,
+    GLITCH_MS,
     HEAL_COLOR,
     IMPACT_MS,
     RECOVER_MS,
@@ -19,6 +21,7 @@ import {
     WIND_UP_MS,
     type StrikeShow,
 } from './choreography';
+import { drained } from './drain';
 
 /** A pet as the stage draws it. */
 export type StagePet = {
@@ -66,6 +69,9 @@ export interface PetRig {
     play(clip: RigClip): void;
     /** Tints the whole rig, or clears the tint with null. */
     tint(colour: number | null): void;
+    /** A still copy of its picture, standing at its feet as the rig does and facing the same way,
+     *  for the ghost that rises from it when it is knocked out. Without one, the token rises. */
+    soul?(): Phaser.GameObjects.Image;
 }
 
 /** Makes rigged bodies: any scene plugin they need, the files to load, and a rig per pet, or
@@ -86,12 +92,33 @@ const FEET = (TOKEN / 2 + DISC / 2) / TOKEN;
 /** Each side's rim and glow, the colours the page gives each pet's name and glow. */
 const RIM = ['rgb(125, 214, 255)', 'rgb(255, 123, 203)'] as const;
 
-/** A pet knocked out is squashed flat where it stood, tipped back a little, dimmed and greyed.
- *  (A round token tipped right over would look much as it does standing.) */
+/** A pet knocked out is squashed flat where it stood and tipped back a little, its colour drained
+ *  to a cold grey (`drain.ts`), with a K.O. tag over it and a thread of smoke rising from it.
+ *  (A round token tipped right over would look much as it does standing.) Its picture is already
+ *  grey, so the tint only cools it, and it stays solid enough to read at a glance. */
 const DOWN_SCALE = { scaleX: 1.2, scaleY: 0.45 };
 const DOWN_ANGLE = 12;
-const DOWN_ALPHA = 0.6;
-const DOWN_TINT = 0x707070;
+const DOWN_ALPHA = 0.85;
+const DOWN_TINT = 0xc8d0e8;
+
+/** The K.O. tag, in a hotter neon than the rival's pink, tipped a little as if stamped. */
+const KO_COLOUR = '#ff3d6e';
+const KO_STROKE = '#16040c';
+const KO_ANGLE = -7;
+/** The ghost that rises from a pet as it falls. */
+const SOUL_TINT = 0xbfe9ff;
+/** The smoke a fallen pet gives off. */
+const SMOKE_TINTS = [0x8a93a8, 0x5d6478];
+
+/** The page's title font, which the K.O. tag is set in, read once from its stylesheet. */
+let titleFont: string | null = null;
+const tagFont = () => {
+    if (titleFont === null) {
+        const named = typeof document === 'undefined' ? '' : getComputedStyle(document.documentElement).getPropertyValue('--cp-title-font');
+        titleFont = named.trim() || 'sans-serif';
+    }
+    return titleFont;
+};
 
 /** A painting that has not arrived by then is drawn as the pet's emoji instead. */
 const ART_TIMEOUT_MS = 4000;
@@ -275,6 +302,10 @@ type Actor = {
     home: { x: number; y: number };
     /** The token's diameter on screen, in stage pixels. */
     size: number;
+    /** The K.O. tag over it, while it lies knocked out. */
+    tag: Phaser.GameObjects.Text | null;
+    /** The smoke rising from it, while it lies knocked out. */
+    smoke: Phaser.GameObjects.Particles.ParticleEmitter | null;
 };
 
 type Burst = Phaser.Types.GameObjects.Particles.ParticleEmitterConfig;
@@ -316,6 +347,8 @@ class StageScene extends Phaser.Scene {
         this.textures.addCanvas('cp-shadow', drawShadow());
         this.tokens.forEach(({ key, team, canvas, pet }, index) => {
             this.textures.addCanvas(`cp-token-${index}`, canvas);
+            // The same token with its colour drained, which it wears once knocked out.
+            this.textures.addCanvas(`cp-token-${index}-out`, drained(canvas));
             const shadow = this.add.image(0, 0, 'cp-shadow');
             const body = this.add.image(0, 0, `cp-token-${index}`).setOrigin(0.5, FEET);
             const root = this.add.container(0, 0, [shadow, body]);
@@ -345,6 +378,8 @@ class StageScene extends Phaser.Scene {
                 shadow,
                 home: { x: 0, y: 0 },
                 size: 1,
+                tag: null,
+                smoke: null,
             });
         });
         this.cast = this.add
@@ -396,19 +431,144 @@ class StageScene extends Phaser.Scene {
             .setAngle(lying ? this.fall(actor) : 0)
             .setAlpha(lying ? DOWN_ALPHA : 1);
         actor.body.setY(0).setScale(actor.size / DISC);
-        if (lying) actor.body.setTint(DOWN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
-        else actor.body.clearTint();
         actor.shadow
             .setY(0)
             .setDisplaySize(actor.size * 0.85, actor.size * 0.22)
             .setAlpha(lying ? 0.4 : 1);
-        if (actor.rig) {
-            actor.rig.fit(actor.size, actor.team);
-            actor.rig.tint(lying ? DOWN_TINT : null);
-            actor.rig.play(lying ? 'ko' : actor.cheering ? 'victory' : 'idle');
-        }
+        actor.rig?.fit(actor.size, actor.team);
+        this.drain(actor, lying);
+        this.markOut(actor, lying);
         if (!lying) this.idle(actor);
         if (actor.cheering && !lying) this.hop(actor);
+    }
+
+    /** Drains a pet's colour as it is knocked out, or gives it back as it stands up again. */
+    private drain(actor: Actor, out: boolean) {
+        actor.body.setTexture(out ? `cp-token-${actor.index}-out` : `cp-token-${actor.index}`);
+        if (out) actor.body.setTint(DOWN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
+        else actor.body.clearTint();
+        actor.rig?.tint(out ? DOWN_TINT : null);
+        actor.rig?.play(out ? 'ko' : actor.cheering ? 'victory' : 'idle');
+    }
+
+    /**
+     * What a knocked-out pet keeps for as long as it lies there: a K.O. tag over it and a thread of
+     * smoke rising from it, stood where it lies now. `stamp` slams the tag down, as it does the
+     * moment the pet lands; otherwise it is simply there. Out of it, both go.
+     */
+    private markOut(actor: Actor, out: boolean, stamp = false) {
+        if (!out) {
+            if (actor.tag) this.tweens.killTweensOf(actor.tag);
+            actor.tag?.destroy();
+            actor.tag = null;
+            actor.smoke?.destroy();
+            actor.smoke = null;
+            return;
+        }
+        const { k } = this;
+        const x = actor.home.x;
+        const top = actor.home.y - actor.size * 0.62;
+        const px = Math.round(Math.max(13 * k, actor.size * 0.3));
+        if (actor.tag) {
+            actor.tag.setPosition(x, top).setFontSize(px);
+        } else {
+            const tag = this.add
+                .text(x, top, 'K.O.', {
+                    fontFamily: tagFont(),
+                    fontSize: `${px}px`,
+                    fontStyle: 'bold',
+                    color: KO_COLOUR,
+                    stroke: KO_STROKE,
+                    strokeThickness: Math.max(2, Math.round(px * 0.14)),
+                })
+                .setOrigin(0.5, 1)
+                .setShadow(0, 0, KO_COLOUR, px * 0.22, true, false)
+                .setAngle(KO_ANGLE)
+                .setDepth(3);
+            actor.tag = tag;
+            if (stamp) {
+                tag.setScale(2.4).setAlpha(0);
+                this.tweens.add({ targets: tag, scale: 1, alpha: 1, duration: 320, ease: 'Back.Out' });
+            }
+            // A slow flicker, as a neon sign does.
+            this.tweens.add({ targets: tag, alpha: { from: 1, to: 0.72 }, delay: stamp ? 320 : 0, duration: 900, ease: 'Sine.InOut', yoyo: true, repeat: -1 });
+        }
+        const smokeAt = { x, y: actor.home.y - actor.size * 0.12 };
+        if (actor.smoke) {
+            actor.smoke.setPosition(smokeAt.x, smokeAt.y);
+        } else {
+            actor.smoke = this.add
+                .particles(smokeAt.x, smokeAt.y, 'cp-spark', {
+                    frequency: 380,
+                    quantity: 1,
+                    lifespan: { min: 1500, max: 2200 },
+                    speedX: { min: -8 * k, max: 8 * k },
+                    speedY: { min: -30 * k, max: -16 * k },
+                    scale: { start: 0.25 * k, end: 0.8 * k },
+                    alpha: { start: 0.3, end: 0 },
+                    tint: SMOKE_TINTS,
+                })
+                .setDepth(0.9);
+        }
+    }
+
+    /** A pet's signal breaking up as the blow takes it: it jitters from side to side and flickers. */
+    private glitch(actor: Actor) {
+        const { root, home, size } = actor;
+        const jolt = size * 0.07;
+        this.tweens.add({
+            targets: root,
+            x: { from: home.x - jolt, to: home.x + jolt },
+            duration: GLITCH_MS / 6,
+            yoyo: true,
+            repeat: 2,
+            onComplete: () => root.setX(home.x),
+        });
+        this.tweens.add({ targets: root, alpha: { from: 1, to: 0.25 }, duration: GLITCH_MS / 6, yoyo: true, repeat: 2 });
+        // Its glow goes out in a few last sparks, drifting up in its own side's colour and fading.
+        const at = this.centre(actor);
+        const { k } = this;
+        this.emit(
+            at.x,
+            at.y,
+            'cp-spark',
+            14,
+            {
+                lifespan: { min: 600, max: 1100 },
+                speed: { min: 30 * k, max: 110 * k },
+                angle: { min: -160, max: -20 },
+                gravityY: -40 * k,
+                scale: { start: 0.45 * k, end: 0 },
+                alpha: { start: 0.9, end: 0 },
+                tint: [actor.team === 0 ? 0x7dd6ff : 0xff7bcb, 0xb8c0d8],
+                blendMode: Phaser.BlendModes.ADD,
+            },
+            1100,
+        );
+    }
+
+    /** A ghost of the pet rising from where it fell, and fading as it goes. */
+    private soul(actor: Actor) {
+        const ghost =
+            actor.rig?.soul?.() ??
+            this.add.image(0, 0, `cp-token-${actor.index}`).setOrigin(0.5, FEET).setScale(actor.size / DISC);
+        ghost
+            .setPosition(actor.home.x, actor.home.y)
+            .setTint(SOUL_TINT)
+            .setTintMode(Phaser.TintModes.FILL)
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setAlpha(0.5)
+            .setDepth(2);
+        this.tweens.add({
+            targets: ghost,
+            y: actor.home.y - actor.size * 0.9,
+            alpha: 0,
+            scaleX: ghost.scaleX * 1.12,
+            scaleY: ghost.scaleY * 1.12,
+            duration: 1500,
+            ease: 'Sine.Out',
+            onComplete: () => ghost.destroy(),
+        });
     }
 
     /** One strike that `actor` played a part in has ended; once none is left, a pet whose spot
@@ -455,24 +615,35 @@ class StageScene extends Phaser.Scene {
             this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
             actor.body.setY(0).setScale(actor.size / DISC);
             const home = { x: actor.home.x, y: actor.home.y, scaleX: 1, scaleY: 1 };
-            actor.rig?.tint(down ? DOWN_TINT : null);
-            actor.rig?.play(down ? 'ko' : actor.cheering ? 'victory' : 'idle');
             if (down) {
-                actor.body.setTint(DOWN_TINT).setTintMode(Phaser.TintModes.MULTIPLY);
-                // A flop flat onto the ground that bounces on landing, and a puff where it lands.
-                this.tweens.add({
-                    targets: actor.root,
-                    ...home,
-                    ...DOWN_SCALE,
-                    angle: this.fall(actor),
-                    alpha: DOWN_ALPHA,
-                    duration: 520,
-                    ease: 'Bounce.Out',
+                // Its signal breaks up first, still in its own colours.
+                this.glitch(actor);
+                this.later(GLITCH_MS, () => {
+                    if (!actor.lying) return;
+                    this.tweens.killTweensOf(actor.root);
+                    // Then its colour drains and it flops flat onto the ground, bouncing as it
+                    // lands, with a puff where it lands and a ghost of it rising and fading.
+                    this.drain(actor, true);
+                    this.tweens.add({
+                        targets: actor.root,
+                        ...home,
+                        ...DOWN_SCALE,
+                        angle: this.fall(actor),
+                        alpha: DOWN_ALPHA,
+                        duration: FLOP_MS,
+                        ease: 'Bounce.Out',
+                    });
+                    this.tweens.add({ targets: actor.shadow, alpha: 0.4, duration: 300 });
+                    this.later(260, () => this.dust(actor.home.x, actor.home.y, actor.team === 0 ? -1 : 1));
+                    this.soul(actor);
+                    // The K.O. tag slams down as it hits the ground.
+                    this.later(FLOP_MS - 220, () => {
+                        if (actor.lying) this.markOut(actor, true, true);
+                    });
                 });
-                this.tweens.add({ targets: actor.shadow, alpha: 0.4, duration: 300 });
-                this.later(260, () => this.dust(actor.home.x, actor.home.y, actor.team === 0 ? -1 : 1));
             } else {
-                actor.body.clearTint();
+                this.markOut(actor, false);
+                this.drain(actor, false);
                 // Back on its feet, it is stood at rest afresh: its shadow at its own size rather
                 // than wherever the last breath left it, and hopping again if it has won.
                 this.tweens.add({

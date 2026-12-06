@@ -90,25 +90,31 @@ const BattleArena: React.FC<BattleArenaProps> = ({
     );
 
     const pop = strike && landed === strike.id ? <StrikePop key={strike.id} cue={strike} /> : null;
+    // A pet out of the fight, once the blow that put it out has landed. The stage draws its own
+    // knockout; these are for the page's pictures, where there is no stage or until it arrives.
+    const out = (side: Side) => moods.down.has(side) && strike !== null && landed === strike.id;
+    const koTag = <span className={styles.sceneKo} aria-hidden>K.O.</span>;
 
     return (
         <div ref={setArena} className={styles.sceneArena} data-stage={live ? 'live' : undefined}>
             <div className={styles.sceneFighter}>
                 <span ref={fighterRef} className={styles.sceneActor}>
-                    <span className={clsx(styles.sceneAvatar, styles.isFighter)} aria-hidden>
+                    <span className={clsx(styles.sceneAvatar, styles.isFighter, out('fighter') && styles.sceneAvatarOut)} aria-hidden>
                         {fighterAvatar}
                     </span>
                 </span>
+                {out('fighter') && koTag}
                 {strike?.victim === 'fighter' && pop}
                 <span className={clsx(styles.sceneLabel, styles.isFighter)}>{fighterName}</span>
             </div>
             {center}
             <div className={styles.sceneFighter}>
                 <span ref={enemyRef} className={styles.sceneActor}>
-                    <span className={clsx(styles.sceneAvatar, styles.isEnemy)} aria-hidden>
+                    <span className={clsx(styles.sceneAvatar, styles.isEnemy, out('enemy') && styles.sceneAvatarOut)} aria-hidden>
                         {enemyAvatar}
                     </span>
                 </span>
+                {out('enemy') && koTag}
                 {strike?.victim === 'enemy' && pop}
                 <span className={clsx(styles.sceneLabel, styles.isEnemy)}>{opponentName}</span>
             </div>

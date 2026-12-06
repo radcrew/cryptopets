@@ -41,6 +41,14 @@ export const RECOVER_MS = 240;
  *  into the next strike. */
 export const SETTLE_MS = 370;
 
+/** A pet knocked out glitches, its signal breaking up, for this long before it falls. */
+export const GLITCH_MS = 240;
+/** How long its fall takes, from the glitch's end until it lies still. */
+export const FLOP_MS = 520;
+/** From the start of a knockout until its K.O. tag stands over the fallen pet: the glitch, the
+ *  fall and the tag slamming down as it lands. */
+export const KNOCKOUT_MS = GLITCH_MS + FLOP_MS + 320;
+
 /** Steel and ember for a weapon's blow, violet and frost for a spell, gold on a critical hit. */
 const PHYSICAL = [0xffd27a, 0xff8a5c, 0xfff3d6] as const;
 const MAGIC = [0xb58cff, 0x7dd6ff, 0xf2e8ff] as const;

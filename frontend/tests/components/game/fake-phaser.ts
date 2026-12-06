@@ -127,6 +127,16 @@ export class FakeObject extends Emitter {
     setBlendMode() {
         return this;
     }
+    setX(x: number) {
+        this.x = x;
+        return this;
+    }
+    setFontSize() {
+        return this;
+    }
+    setShadow() {
+        return this;
+    }
     setDepth() {
         return this;
     }
@@ -300,6 +310,8 @@ export class Scene {
         container: (x: number, y: number, children: FakeObject[] = []) => this.make('container').setPosition(x, y).add(children),
         particles: (x: number, y: number, texture: string) => this.make('particles', texture).setPosition(x, y),
         rope: (x: number, y: number, texture: string) => this.make('rope', texture).setPosition(x, y),
+        /** Text keeps what it says where an image keeps its texture. */
+        text: (x: number, y: number, text: string) => this.make('text', text).setPosition(x, y),
     };
 
     private make(kind: string, texture?: string) {

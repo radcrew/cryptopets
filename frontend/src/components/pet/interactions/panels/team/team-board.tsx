@@ -249,7 +249,7 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({ fighters, actor, victi
                             <PetArt pet={f.art} mirror={f.side === 0} />
                         </span>
                         <span className={styles.tokenName}>{f.name}</span>
-                        <span className={styles.tokenSub}>{f.note ?? (f.hp > 0 ? `${f.hp} HP` : 'Out')}</span>
+                        <span className={styles.tokenSub}>{f.note ?? (f.hp > 0 ? `${f.hp} HP` : 'K.O.')}</span>
                         <div className={styles.hpTrack}>
                             <div className={styles.hpFill} style={{ width: `${pct}%` }} />
                         </div>

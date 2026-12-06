@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IMPACT_MS, showLength, type StrikeShow } from '@components/game/battle-stage/choreography';
+import { FLOP_MS, GLITCH_MS, IMPACT_MS, showLength, type StrikeShow } from '@components/game/battle-stage/choreography';
 import { createBattleStage, type PetRig, type RigKit, type Spot, type StagePet } from '@components/game/battle-stage/stage';
 
 import { CoreEvents, FakeObject, games, stubCanvasContexts, type Scene } from './fake-phaser';
@@ -171,12 +171,14 @@ describe('the stage', () => {
         stage.strike('enemy', 'fighter', show);
         expect(scene.time.pending()).toHaveLength(waiting);
         stage.setDown('enemy', true, IMPACT_MS + 120);
-        const sparks = scene.objects.filter((o) => o.kind === 'particles').length;
 
         hidden = false;
         game.events.emit(CoreEvents.VISIBLE);
+        // Stood as it now is, the fallen pet has its tag and its smoke at once.
+        expect(scene.objects.filter((o) => o.kind === 'text' && !o.destroyed)).toHaveLength(1);
+        const sparks = scene.objects.filter((o) => o.kind === 'particles').length;
         expect(actor('enemy').root.scaleY).toBeCloseTo(0.45);
-        expect(actor('enemy').root.alpha).toBeCloseTo(0.6);
+        expect(actor('enemy').root.alpha).toBeCloseTo(0.85);
         expect(actor('fighter').root.x).toBe(100);
         expect(scene.cameras.main.resetFX).toHaveBeenCalled();
 
@@ -186,7 +188,7 @@ describe('the stage', () => {
         expect(scene.tweens.running.filter((t) => t.ease === 'Bounce.Out')).toEqual([]);
     });
 
-    it('greys a rigged pet as it falls, not as the blow that puts it out stops flashing', async () => {
+    it('greys a rigged pet as it falls, after its glitch, not as the blow that puts it out stops flashing', async () => {
         const { kit, rigs } = recordingKit();
         const { stage, scene } = await start(kit);
         stage.place(spots);
@@ -199,8 +201,76 @@ describe('the stage', () => {
         expect(rig.tint).toHaveBeenLastCalledWith(0xffa0a0);
         scene.time.advance(70);
         expect(rig.tint).toHaveBeenLastCalledWith(null);
+        // The knockout starts with its glitch, still in its own colours, and greys as it falls.
         scene.time.advance(50);
-        expect(rig.tint).toHaveBeenLastCalledWith(0x707070);
+        expect(rig.tint).toHaveBeenLastCalledWith(null);
+        scene.time.advance(GLITCH_MS);
+        expect(rig.tint).toHaveBeenLastCalledWith(0xc8d0e8);
+        expect(rig.play).toHaveBeenLastCalledWith('ko');
+    });
+
+    it('plays a knockout: a glitch, then the colour drained, a fall, a ghost rising and a K.O. tag slammed down', async () => {
+        const { stage, scene, actor } = await start();
+        stage.place(spots);
+        const enemy = actor('enemy');
+        const made = () => scene.objects.length;
+        stage.setDown('enemy', true);
+        scene.time.advance(0);
+
+        // Its signal breaks up: it flickers and jitters, still in its own colours.
+        expect(scene.tweens.of(enemy.root).some((t) => 'alpha' in t.props)).toBe(true);
+        expect(enemy.body.texture).toBe('cp-token-1');
+
+        const before = made();
+        scene.time.advance(GLITCH_MS);
+        // Then its colour drains and it falls, and a ghost of it rises and fades.
+        expect(enemy.body.texture).toBe('cp-token-1-out');
+        expect(scene.tweens.of(enemy.root).find((t) => t.ease === 'Bounce.Out')).toBeDefined();
+        const ghost = scene.objects.slice(before).find((o) => o.kind === 'image' && o.texture === 'cp-token-1')!;
+        expect(ghost.tint).toBe(0xbfe9ff);
+        expect(scene.tweens.of(ghost)[0]!.props).toMatchObject({ alpha: 0 });
+
+        // As it lands, the K.O. tag slams down over it, and smoke starts to rise from it.
+        expect(scene.objects.some((o) => o.kind === 'text')).toBe(false);
+        scene.time.advance(FLOP_MS - 220);
+        const tag = scene.objects.find((o) => o.kind === 'text')!;
+        expect(tag.texture).toBe('K.O.');
+        expect(tag.y).toBeLessThan(enemy.home.y);
+        expect(scene.tweens.of(tag).some((t) => t.ease === 'Back.Out')).toBe(true);
+        expect(scene.objects.some((o) => o.kind === 'particles' && !o.destroyed && o.x === enemy.home.x)).toBe(true);
+    });
+
+    it('stands a knocked-out pet up again in its own colours, without its tag or smoke', async () => {
+        const { stage, scene, actor } = await start();
+        stage.place(spots);
+        stage.setDown('enemy', true);
+        scene.time.advance(0);
+        scene.time.advance(GLITCH_MS);
+        scene.time.advance(FLOP_MS);
+        const tag = scene.objects.find((o) => o.kind === 'text')!;
+        // The smoke is the last emitter made where it lies; its last sparks and its dust came first.
+        const smoke = scene.objects.filter((o) => o.kind === 'particles' && o.x === actor('enemy').home.x).at(-1)!;
+
+        stage.setDown('enemy', false);
+        scene.time.advance(0);
+        expect(tag.destroyed).toBe(true);
+        expect(smoke.destroyed).toBe(true);
+        expect(actor('enemy').body.texture).toBe('cp-token-1');
+    });
+
+    it('keeps one tag over a fallen pet stood on a new spot, and moves it there', async () => {
+        const { stage, scene, actor } = await start();
+        stage.place(spots);
+        stage.setDown('enemy', true);
+        scene.time.advance(0);
+        scene.time.advance(GLITCH_MS);
+        scene.time.advance(FLOP_MS);
+
+        stage.place({ ...spots, enemy: { x: 420, y: 100, size: 80 } });
+        const tags = scene.objects.filter((o) => o.kind === 'text' && !o.destroyed);
+        expect(tags).toHaveLength(1);
+        expect(tags[0]!.x).toBe(actor('enemy').home.x);
+        expect(actor('enemy').body.texture).toBe('cp-token-1-out');
     });
 
     it("stands a pet back up at its own shadow's size, hopping again if it has won", async () => {

@@ -162,8 +162,10 @@ export const FighterPlate: React.FC<{
     attrs: Attrs | null;
 }> = ({ side, name, hp, pet, attrs }) => {
     const skill = pet ? getPetSkill(pet.speciesId) : null;
+    // A pet left with no HP is out: its plate drains of colour and reads K.O.
+    const out = hp <= 0;
     return (
-        <div className={clsx(styles.plate, styles[side])}>
+        <div className={clsx(styles.plate, styles[side], out && styles.plateOut)}>
             <div className={styles.plateHead}>
                 {pet ? (
                     <span
@@ -179,7 +181,7 @@ export const FighterPlate: React.FC<{
 
             <div className={styles.plateHpRow}>
                 {/* A share of the pet's starting HP, as the gauge below draws it. */}
-                <span className={styles.plateHpVal}>{hp}% HP</span>
+                <span className={styles.plateHpVal}>{out ? 'K.O.' : `${hp}% HP`}</span>
             </div>
             <div className={styles.plateGaugeTrack}>
                 <div className={styles.plateGaugeFill} style={{ width: `${hp}%` }} />

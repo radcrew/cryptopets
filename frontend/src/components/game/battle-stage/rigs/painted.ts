@@ -6,6 +6,7 @@
 // A pet whose painting the canvas may not read stays its token.
 import type Phaser from 'phaser';
 
+import { drained } from '../drain';
 import type { PetRig, RigClip, RigKit, StagePet } from '../stage';
 
 /** The painting is worked on at this size, in pixels. */
@@ -277,6 +278,9 @@ export const fitScale = (width: number, height: number, size: number) =>
 const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetRig => {
     const h = cut.height;
     scene.textures.addCanvas(key, cut);
+    // The same picture with its colour drained, which the pet wears once knocked out.
+    const outKey = `${key}-out`;
+    scene.textures.addCanvas(outKey, drained(cut));
     // Points down the strip's middle, top to bottom; moving one sideways bends the pet there.
     const points = Array.from({ length: SEGMENTS + 1 }, (_, i) => ({ x: 0, y: (i / SEGMENTS) * h }));
     const rope = scene.add.rope(0, 0, key, undefined, points, false);
@@ -341,6 +345,7 @@ const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetR
             view.setScale(team === 0 ? -scale : scale, scale);
         },
         play(clip) {
+            if ((clip === 'ko') !== (mood === 'ko')) rope.setTexture(clip === 'ko' ? outKey : key);
             mood = clip;
             if (clip === 'attack') {
                 // Back for the wind-up, then hard forward as the blow lands.
@@ -368,6 +373,11 @@ const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetR
         },
         tint(colour) {
             rope.setColors(colour ?? 0xffffff);
+        },
+        soul() {
+            // The picture in its own colours, its feet where the rope's are, at the rig's size and
+            // facing the way it faces.
+            return scene.add.image(0, 0, key).setOrigin(0.5, (h - PAD) / h).setScale(view.scaleX, view.scaleY);
         },
     };
 };

@@ -828,6 +828,27 @@
     transition: width 0.55s ease;
 }
 
+/* A knocked-out fighter's plate: drained of colour, its HP read out as K.O. in hot neon. */
+.plate.plateOut .plateHead,
+.plate.plateOut .plateGaugeTrack,
+.plate.plateOut .plateMeta {
+    filter: grayscale(1);
+    opacity: 0.55;
+    transition: filter 0.4s ease, opacity 0.4s ease;
+}
+
+.plate.plateOut .plateHpVal {
+    color: #ff3d6e;
+    letter-spacing: 2px;
+    text-shadow: 0 0 14px rgb(255 61 110 / 75%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .plate.plateOut .plateHpVal {
+        animation: cp-ko-flicker 1.8s ease-in-out infinite;
+    }
+}
+
 .plate.isFighter .plateGaugeFill {
     background: linear-gradient(90deg, #0fffae, #7dd6ff);
     box-shadow: 0 0 12px rgb(15 255 174 / 55%);
@@ -994,6 +1015,50 @@
 
 .sceneAvatar.isFighter {
     filter: drop-shadow(0 0 26px rgb(125 214 255 / 75%));
+}
+
+/* A knocked-out pet as the page draws it (where there is no stage, or until it arrives):
+   drained of colour and tipped over backwards, with a K.O. tag over it. The stage draws its own
+   knockout, so the tag is hidden while it is live, as the page's pictures are. */
+.sceneAvatar.sceneAvatarOut {
+    filter: grayscale(1) brightness(0.75);
+    opacity: 0.85;
+    animation: none;
+    transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1), filter 0.3s ease;
+}
+
+.sceneAvatar.isFighter.sceneAvatarOut {
+    transform: rotate(-78deg) translateX(-12%);
+}
+
+.sceneAvatar.isEnemy.sceneAvatarOut {
+    transform: rotate(78deg) translateX(12%);
+}
+
+.sceneKo {
+    position: absolute;
+    top: 2%;
+    left: 50%;
+    z-index: 3;
+    transform: translateX(-50%) rotate(-7deg);
+    font-family: var(--cp-title-font);
+    font-size: clamp(18px, 3.2vw, 30px);
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #ff3d6e;
+    -webkit-text-stroke: 1px #16040c;
+    text-shadow: 0 0 14px rgb(255 61 110 / 80%);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sceneKo {
+        animation: cp-ko-stamp 0.32s cubic-bezier(0.3, 1.6, 0.5, 1) both, cp-ko-flicker 1.8s ease-in-out 0.32s infinite;
+    }
+}
+
+.sceneArena[data-stage='live'] .sceneKo {
+    display: none;
 }
 
 .sceneAvatar.isEnemy {
@@ -1411,6 +1476,19 @@
 }
 
 /* Local copy of the shared float keyframe (other panels still use the global). */
+@keyframes cp-ko-stamp {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) rotate(-7deg) scale(2.4);
+    }
+}
+
+@keyframes cp-ko-flicker {
+    50% {
+        opacity: 0.72;
+    }
+}
+
 @keyframes cp-float {
     0%,
     100% {

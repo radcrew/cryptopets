@@ -4,13 +4,15 @@ import {
     choreograph,
     choreographTeam,
     IMPACT_MS,
+    KNOCKOUT_MS,
     showLength,
     type StrikeShow,
 } from '@components/game/battle-stage/choreography';
 import { prefersStill } from '@components/game/battle-stage/page-strike';
 
-/** How long a knocked-out pet takes to fall once the blow that put it there has settled. */
-const FALL_MS = 600;
+/** How long a knocked-out pet's knockout plays once the blow that put it there has settled: its
+ *  glitch, its fall and its K.O. tag slamming down. */
+const FALL_MS = KNOCKOUT_MS;
 /** A beat of the winner's cheer, seen before the result replaces the fight. */
 const CHEER_BEAT_MS = 700;
 /** Under reduced motion nothing falls or hops, so the last blow needs only long enough to read. */
