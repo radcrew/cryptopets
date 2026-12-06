@@ -12,6 +12,13 @@ vi.mock('@components/pet/interactions/panels/battle/battle-dialogue', () => ({
 // The Phaser stage needs WebGL, which the test browser does not have.
 const stageModule = vi.hoisted(() => ({ createBattleStage: vi.fn(async (..._args: unknown[]) => null) }));
 vi.mock('@components/game/battle-stage/stage', () => stageModule);
+// Which way each picture faces, as a marker with no text of its own.
+vi.mock('@components/pet/pet-art', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    default: ({ pet, mirror }: { pet: { name: string }; mirror?: boolean }) => (
+        <i data-art={pet.name} data-mirror={String(Boolean(mirror))} />
+    ),
+}));
 
 import BattleOverlay, {
     type BattleOverlayProps,
@@ -75,6 +82,14 @@ describe('BattleOverlay', () => {
     it('renders nothing when closed', () => {
         const { container } = render(<BattleOverlay {...baseProps({ open: false })} />);
         expect(container).toBeEmptyDOMElement();
+    });
+
+    it('turns your fighter in the arena to face the rival from the first frame', () => {
+        render(<BattleOverlay {...baseProps({ showResult: false, fighter, liveLog: [] })} />);
+        // Pets are painted facing left: the page's own pictures, shown until the stage takes over,
+        // face each other as the stage will draw them.
+        expect(document.querySelector(`[data-art="${fighter.name}"]`)?.getAttribute('data-mirror')).toBe('true');
+        expect(document.querySelector(`[data-art="${opponent.name}"]`)?.getAttribute('data-mirror')).toBe('false');
     });
 
     it('shows the pre-result phase with taunts and status', () => {

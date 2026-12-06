@@ -18,6 +18,8 @@ type PetStageProps = {
     /** Stands beside another stage (two fighters, two parents, a pet and its partner), so on a
      *  phone it gets half the width and shrinks to fit it. */
     paired?: boolean;
+    /** Turns the pet's painting to face right, toward a stage beside it (see PetArt). */
+    mirror?: boolean;
     className?: string;
 };
 
@@ -27,7 +29,7 @@ type PetStageProps = {
  * Before a pet is chosen the pedestal holds a ghostly "?" and says what to do, so choosing
  * one swaps a figure onto a stage that is already there and nothing below it moves.
  */
-const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, paired, className }) => (
+const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, paired, mirror, className }) => (
     <div className={clsx(styles.stage, styles[tone], paired && styles.paired, className)}>
         <div className={styles.spot}>
             <span className={styles.beam} aria-hidden />
@@ -35,7 +37,7 @@ const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, pai
                 className={clsx(styles.figure, !pet && styles.empty)}
                 style={pet ? ({ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties) : undefined}
             >
-                {pet ? <PetArt pet={pet} fill emojiClassName={styles.emoji} /> : <span className={styles.ghost}>?</span>}
+                {pet ? <PetArt pet={pet} fill emojiClassName={styles.emoji} mirror={mirror} /> : <span className={styles.ghost}>?</span>}
             </div>
             <span className={styles.pedestal} aria-hidden />
             {pet ? (

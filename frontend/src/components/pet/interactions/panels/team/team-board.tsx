@@ -135,7 +135,7 @@ export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId
                                 }}
                             >
                                 <span className={styles.tokenArt} aria-hidden>
-                                    <PetArt pet={member.art} />
+                                    <PetArt pet={member.art} mirror={side === 0} />
                                 </span>
                                 <span className={styles.tokenName}>{member.label}</span>
                                 {member.sub && <span className={styles.tokenSub}>{member.sub}</span>}
@@ -246,7 +246,7 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({ fighters, actor, victi
                     >
                         {/* The pet's art is what a strike moves (team-battle-scene.tsx). */}
                         <span className={styles.tokenArt} data-art>
-                            <PetArt pet={f.art} />
+                            <PetArt pet={f.art} mirror={f.side === 0} />
                         </span>
                         <span className={styles.tokenName}>{f.name}</span>
                         <span className={styles.tokenSub}>{f.note ?? (f.hp > 0 ? `${f.hp} HP` : 'Out')}</span>

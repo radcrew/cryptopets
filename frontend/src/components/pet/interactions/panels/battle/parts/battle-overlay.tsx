@@ -278,7 +278,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
 
     const fighterHp = liveHp1Percent ?? (fighter ? getLifePercent(fighter) : 100);
     const enemyHp = liveHp2Percent ?? (opponent ? getLifePercent(opponent) : 100);
-    const fighterAvatar = fighter ? <PetArt pet={fighter} /> : <Icon as={UnknownIcon} glow="none" noGap />;
+    const fighterAvatar = fighter ? <PetArt pet={fighter} mirror /> : <Icon as={UnknownIcon} glow="none" noGap />;
     const enemyAvatar = opponent ? <PetArt pet={opponent} /> : <Icon as={UnknownIcon} glow="none" noGap />;
     const fighterAttrs = fighter ? extract(fighter.dna, fighter.rarity, fighter.level) : null;
     const enemyAttrs = opponent ? extract(opponent.dna, opponent.rarity, opponent.level) : null;

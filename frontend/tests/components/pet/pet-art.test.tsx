@@ -159,6 +159,22 @@ describe('PetArt', () => {
         expect(screen.getByRole('img')).toHaveAttribute('alt', 'Ada');
     });
 
+    it('turns the painting round when mirrored, and leaves the emoji as it is', async () => {
+        const PetArt = await loadPetArt();
+        const { unmount } = render(<PetArt pet={pet()} mirror />);
+        expect(screen.getByRole('img').style.transform).toBe('scaleX(-1)');
+        unmount();
+
+        render(<PetArt pet={pet()} />);
+        expect(screen.getByRole('img').style.transform).toBe('');
+    });
+
+    it('mirrors a filling painting too, as the battle setup stands it', async () => {
+        const PetArt = await loadPetArt();
+        render(<PetArt pet={pet()} fill mirror />);
+        expect(screen.getByRole('img').style.transform).toBe('scaleX(-1)');
+    });
+
     describe('fill', () => {
         it('sizes to 1em by default, inheriting the surrounding avatar font-size', async () => {
             const PetArt = await loadPetArt();

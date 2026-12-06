@@ -143,7 +143,7 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
         rarity: p.rarity,
         speciesId: skillOf(p),
     });
-    const art = (p: typeof mine, name: string) => <PetArt pet={{ ...pet(p), name }} />;
+    const art = (p: typeof mine, name: string, mirror = false) => <PetArt pet={{ ...pet(p), name }} mirror={mirror} />;
     const attrs = (pet: typeof mine) => extract(BigInt(pet.dna), pet.rarity, pet.level);
     const lines = animation.history.map((entry) => ({
         text: describeMechanicalLogEntry(entry, mineName, theirName),
@@ -168,7 +168,7 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
                             <FighterPlate side="isEnemy" name={theirName} hp={animation.hp2Percent} attrs={attrs(theirs)} />
                         </div>
                         <BattleArena
-                            fighterAvatar={art(mine, mineName)}
+                            fighterAvatar={art(mine, mineName, true)}
                             enemyAvatar={art(theirs, theirName)}
                             fighterPet={pet(mine)}
                             enemyPet={pet(theirs)}

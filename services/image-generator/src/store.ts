@@ -214,6 +214,36 @@ export const sniffImageType = (bytes: Buffer): 'image/png' | 'image/jpeg' | unde
 
 /** Filesystem store for local development. Not for production: instances do not
  *  share a disk, so each one would generate its own copy of every pet. */
+/** Waits between tries at removing a temporary file, in milliseconds: about three seconds in all. */
+const REMOVE_WAITS_MS = [50, 150, 300, 600, 900, 1200];
+
+/**
+ * Removes a file, trying again for a few seconds while it will not go. On Windows a hard link
+ * cannot be removed while the file it shares is open under its other name, and a picture just
+ * moved into place is read at once (by the request that asked for it, and by antivirus software
+ * looking at a new file), so a single try failed and left a `.tmp` beside every picture. `put`
+ * does not wait for it: the picture is already in place, and a reply need not wait for the tidying.
+ */
+export const removeSoon = async (
+    path: string,
+    remove: (path: string) => Promise<void> = unlink,
+    waits: readonly number[] = REMOVE_WAITS_MS,
+): Promise<boolean> => {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            await remove(path);
+            return true;
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === 'ENOENT') return true;
+            if (attempt >= waits.length) {
+                console.warn(`could not remove ${path}: ${(error as Error).message}`);
+                return false;
+            }
+        }
+        await new Promise((resolve) => setTimeout(resolve, waits[attempt]));
+    }
+};
+
 export class FilesystemImageStore implements ImageStore {
     constructor(private readonly root: string) {}
 
@@ -270,7 +300,9 @@ export class FilesystemImageStore implements ImageStore {
             }
             throw error;
         } finally {
-            await unlink(temporary).catch(() => undefined);
+            // One try now, which almost always works; while the file is held open, the tries
+            // after it go on in the background.
+            await unlink(temporary).catch(() => void removeSoon(temporary));
         }
     }
 }

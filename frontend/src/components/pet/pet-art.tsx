@@ -73,9 +73,16 @@ type PetArtProps = {
      * (size, glow, float) does not land on the art. See `fill`.
      */
     emojiClassName?: string;
+    /**
+     * Turns the painting round to face right. Pets are painted facing left, which suits a pet
+     * on the right of a battle; the one on the left is turned to face it, as the battle stage
+     * draws it, so a pet faces its rival from the first frame rather than once the stage has
+     * loaded. The emoji fallback stays as it is, as it does on the stage.
+     */
+    mirror?: boolean;
 };
 
-const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName }) => {
+const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false }) => {
     const [failed, setFailed] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -148,6 +155,7 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName }) =>
                               // larger than the emoji it replaced.
                               objectFit: 'cover',
                               opacity: loaded ? 1 : 0,
+                              transform: mirror ? 'scaleX(-1)' : undefined,
                           }
                         : {
                               gridArea: '1 / 1',
@@ -155,6 +163,7 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName }) =>
                               height: '1em',
                               objectFit: 'contain',
                               opacity: loaded ? 1 : 0,
+                              transform: mirror ? 'scaleX(-1)' : undefined,
                           }
                 }
             />

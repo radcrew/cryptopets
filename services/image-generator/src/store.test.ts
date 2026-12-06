@@ -13,6 +13,7 @@ import {
     petManifestKey,
     petUncutImageKey,
     petUncutManifestKey,
+    removeSoon,
     sniffImageType,
 } from './store.js';
 import { paintedPet } from './testing/pictures.js';
@@ -211,5 +212,34 @@ describe('FilesystemImageStore', () => {
     it('reads a picture\'s real type back, since the disk keeps none', async () => {
         await store.put('art/v1/item-1.png', { bytes: paintedPet(1, 'jpeg'), contentType: 'image/jpeg' });
         expect((await store.get('art/v1/item-1.png'))?.contentType).toBe('image/jpeg');
+    });
+});
+
+describe('removeSoon', () => {
+    const busy = () => Object.assign(new Error('EPERM: operation not permitted'), { code: 'EPERM' });
+
+    it('tries again while the file will not go, as a hard link to an open file on Windows', async () => {
+        let tries = 0;
+        const removed = await removeSoon('x.tmp', async () => {
+            tries += 1;
+            if (tries < 3) throw busy();
+        }, [0, 0, 0]);
+        expect(removed).toBe(true);
+        expect(tries).toBe(3);
+    });
+
+    it('counts a file already gone as removed', async () => {
+        const gone = Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+        expect(await removeSoon('x.tmp', async () => Promise.reject(gone), [0])).toBe(true);
+    });
+
+    it('gives up after its last wait rather than trying for ever', async () => {
+        let tries = 0;
+        const removed = await removeSoon('x.tmp', async () => {
+            tries += 1;
+            throw busy();
+        }, [0, 0]);
+        expect(removed).toBe(false);
+        expect(tries).toBe(3);
     });
 });
