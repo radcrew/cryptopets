@@ -179,7 +179,9 @@ describe('the stage', () => {
         // Stood as it now is, the fallen pet has its tag and its smoke at once.
         expect(scene.objects.filter((o) => o.kind === 'text' && !o.destroyed)).toHaveLength(1);
         const sparks = scene.objects.filter((o) => o.kind === 'particles').length;
-        expect(actor('enemy').root.scaleY).toBeCloseTo(0.45);
+        // Slumped where it stood, tipped toward its rival.
+        expect(actor('enemy').root.angle).toBe(-9);
+        expect(actor('enemy').root.scaleY).toBeCloseTo(0.8);
         expect(actor('enemy').root.alpha).toBeCloseTo(0.85);
         expect(actor('fighter').root.x).toBe(100);
         expect(scene.cameras.main.resetFX).toHaveBeenCalled();
@@ -328,7 +330,40 @@ describe('the stage', () => {
 
         scene.time.advance(showLength(show));
         expect(actor('fighter').root.x).toBe(120);
+        // Slumped on its new spot.
         expect(actor('enemy').root.x).toBe(320);
-        expect(actor('enemy').root.scaleY).toBeCloseTo(0.45);
+        expect(actor('enemy').root.angle).toBe(-9);
+        expect(actor('enemy').root.scaleY).toBeCloseTo(0.8);
+    });
+});
+
+describe('a knocked-out pet', () => {
+    it('slumps where it stood, tipped toward its rival, keeping its own shape', async () => {
+        const { stage, scene, actor } = await start();
+        stage.place(spots);
+        stage.setDown('fighter', true);
+        stage.setDown('enemy', true);
+        scene.time.advance(0);
+        scene.time.advance(GLITCH_MS);
+
+        // Your pet, on the left, faces right and tips right; the rival tips left. Neither is
+        // squashed flat or turned onto its side.
+        const fall = (key: string) => scene.tweens.of(actor(key).root).find((t) => t.ease === 'Bounce.Out')!.props;
+        expect(fall('fighter')).toMatchObject({ angle: 9, scaleY: 0.8 });
+        expect(fall('enemy')).toMatchObject({ angle: -9, scaleY: 0.8 });
+        expect(fall('enemy').x).toBe(actor('enemy').home.x);
+        expect(fall('enemy').y).toBeGreaterThan(actor('enemy').home.y);
+    });
+
+    it('wears its K.O. tag over its head, not across its face', async () => {
+        const { stage, scene, actor } = await start();
+        stage.place(spots);
+        stage.setDown('enemy', true);
+        scene.time.advance(0);
+        scene.time.advance(GLITCH_MS);
+        scene.time.advance(FLOP_MS);
+        const tag = scene.objects.find((o) => o.kind === 'text')!;
+        // A token stands its own size tall; sagged to 0.8 of that, its head is about 0.8 above its feet.
+        expect(actor('enemy').home.y - tag.y).toBeGreaterThan(actor('enemy').size * 0.8);
     });
 });

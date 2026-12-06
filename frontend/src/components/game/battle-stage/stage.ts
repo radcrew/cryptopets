@@ -97,12 +97,19 @@ const FEET = (TOKEN / 2 + DISC / 2) / TOKEN;
 /** Each side's rim and glow, the colours the page gives each pet's name and glow. */
 const RIM = ['rgb(125, 214, 255)', 'rgb(255, 123, 203)'] as const;
 
-/** A pet knocked out is squashed flat where it stood and tipped back a little, its colour drained
- *  to a cold grey (`drain.ts`), with a K.O. tag over it and a thread of smoke rising from it.
- *  (A round token tipped right over would look much as it does standing.) Its picture is already
- *  grey, so the tint only cools it, and it stays solid enough to read at a glance. */
-const DOWN_SCALE = { scaleX: 1.2, scaleY: 0.45 };
-const DOWN_ANGLE = 12;
+/**
+ * A pet knocked out slumps where it stood: it sinks a little, sags to this share of its height,
+ * spreads slightly and tips forward toward the blow, its colour drained to a cold grey
+ * (`drain.ts`), with a K.O. tag over its head and a thread of smoke rising from it. Its picture is
+ * already grey, so the tint only cools it, and it stays solid enough to read at a glance.
+ *
+ * It was once squashed flat, which read as a flattened sticker, and then tipped over onto its
+ * side, which turned every side-on picture into a creature standing on a wall. Slumping keeps
+ * each pet's own shape, whatever animal it is.
+ */
+const DOWN_SAG = { scaleX: 1.04, scaleY: 0.8 };
+const DOWN_TILT = 9;
+const DOWN_SINK = 0.04;
 const DOWN_ALPHA = 0.85;
 const DOWN_TINT = 0xc8d0e8;
 
@@ -447,11 +454,8 @@ class StageScene extends Phaser.Scene {
     private pose(actor: Actor) {
         const { lying } = actor;
         this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
-        actor.root
-            .setPosition(actor.home.x, actor.home.y)
-            .setScale(lying ? DOWN_SCALE.scaleX : 1, lying ? DOWN_SCALE.scaleY : 1)
-            .setAngle(lying ? this.fall(actor) : 0)
-            .setAlpha(lying ? DOWN_ALPHA : 1);
+        const at = lying ? this.lyingAt(actor) : { x: actor.home.x, y: actor.home.y, angle: 0, scaleX: 1, scaleY: 1 };
+        actor.root.setPosition(at.x, at.y).setScale(at.scaleX, at.scaleY).setAngle(at.angle).setAlpha(lying ? DOWN_ALPHA : 1);
         actor.body.setY(0).setScale(actor.size / DISC);
         actor.shadow
             .setY(0)
@@ -489,7 +493,9 @@ class StageScene extends Phaser.Scene {
         }
         const { k } = this;
         const x = actor.home.x;
-        const top = actor.home.y - actor.size * 0.62;
+        // Over its head as it slumps: a painted pet stands about 1.35 times its spot, a token about
+        // its spot, each sagged to DOWN_SAG of that.
+        const top = actor.home.y - actor.size * (actor.rig ? 1.35 : 1) * DOWN_SAG.scaleY - actor.size * 0.04;
         const px = Math.round(Math.max(13 * k, actor.size * 0.3));
         if (actor.tag) {
             actor.tag.setPosition(x, top).setFontSize(px);
@@ -627,9 +633,17 @@ class StageScene extends Phaser.Scene {
         }
     }
 
-    /** Which way a pet tips as it goes down: back toward its own side's edge, away from the fight. */
-    private fall(actor: Actor) {
-        return actor.team === 0 ? -DOWN_ANGLE : DOWN_ANGLE;
+    /** How a fallen pet's group stands: slumped where it stood, sagging and tipped forward toward
+     *  its rival, where the blow came from. */
+    private lyingAt(actor: Actor) {
+        // Your pet, on the left, faces right, so forward is a turn to the right.
+        const forward = actor.team === 0 ? 1 : -1;
+        return {
+            x: actor.home.x,
+            y: actor.home.y + actor.size * DOWN_SINK,
+            angle: forward * DOWN_TILT,
+            ...DOWN_SAG,
+        };
     }
 
     setDown(key: string, down: boolean, delayMs = 0) {
@@ -648,14 +662,12 @@ class StageScene extends Phaser.Scene {
                 this.later(GLITCH_MS, () => {
                     if (!actor.lying) return;
                     this.tweens.killTweensOf(actor.root);
-                    // Then its colour drains and it flops flat onto the ground, bouncing as it
-                    // lands, with a puff where it lands and a ghost of it rising and fading.
+                    // Then its colour drains and it slumps where it stood, settling with a
+                    // bounce, with a puff at its feet and a ghost of it rising out of it.
                     this.drain(actor, true);
                     this.tweens.add({
                         targets: actor.root,
-                        ...home,
-                        ...DOWN_SCALE,
-                        angle: this.fall(actor),
+                        ...this.lyingAt(actor),
                         alpha: DOWN_ALPHA,
                         duration: FLOP_MS,
                         ease: 'Bounce.Out',

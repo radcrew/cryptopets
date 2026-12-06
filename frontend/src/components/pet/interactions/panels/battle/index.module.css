@@ -1018,21 +1018,23 @@
 }
 
 /* A knocked-out pet as the page draws it (where there is no stage, or until it arrives):
-   drained of colour and tipped over backwards, with a K.O. tag over it. The stage draws its own
+   drained of colour and slumped where it stood, tipped toward its rival, as the stage draws it,
+   with a K.O. tag over it. The stage draws its own
    knockout, so the tag is hidden while it is live, as the page's pictures are. */
 .sceneAvatar.sceneAvatarOut {
     filter: grayscale(1) brightness(0.75);
     opacity: 0.85;
     animation: none;
+    transform-origin: 50% 100%;
     transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1), filter 0.3s ease;
 }
 
 .sceneAvatar.isFighter.sceneAvatarOut {
-    transform: rotate(-78deg) translateX(-12%);
+    transform: translateY(4%) rotate(9deg) scale(1.04, 0.8);
 }
 
 .sceneAvatar.isEnemy.sceneAvatarOut {
-    transform: rotate(78deg) translateX(12%);
+    transform: translateY(4%) rotate(-9deg) scale(1.04, 0.8);
 }
 
 .sceneKo {
