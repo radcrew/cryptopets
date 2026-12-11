@@ -1,8 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { StrikeLogEntry, TeamStrikeView } from '@shared/core';
 
-import { choreograph, choreographTeam, IMPACT_MS, showLength, type Delivery, type StrikeShow } from '@components/game/battle-stage/choreography';
-import { lungeOnPage, type StrikeLine } from '@components/game/battle-stage/page-strike';
+import {
+    ARCHETYPE_DELIVERY,
+    choreograph,
+    choreographTeam,
+    deliveryOf,
+    FIRE_MS,
+    IMPACT_MS,
+    showLength,
+    type Delivery,
+    type StrikeShow,
+} from '@components/game/battle-stage/choreography';
+import { lungeOnPage, shootOnPage, type StrikeLine } from '@components/game/battle-stage/page-strike';
 
 const entry = (over: Partial<StrikeLogEntry> = {}): StrikeLogEntry => ({
     round: 1,
@@ -46,15 +56,33 @@ const teamStrike = (over: Partial<TeamStrikeView> = {}): TeamStrikeView => ({
 const RANGES: Delivery[] = ['melee', 'reach', 'ranged'];
 
 describe('how a blow is delivered', () => {
-    it("strikes a duel's weapon blow up close and casts its spell from afar, a duel having no range", () => {
+    // Decided per strike, from whether it was a spell, the same pet lunged one turn and shot the
+    // next, which looked like a fault. A pet fights its archetype's way on every strike.
+    it("fights each duel pet its archetype's way on every strike, spell or weapon", () => {
+        const styles = { fighter: 'melee', enemy: 'ranged' } as const;
+        for (const isMagic of [false, true]) {
+            expect(choreograph(entry({ attacker: 1, isMagic }), styles).delivery).toBe('melee');
+            expect(choreograph(entry({ attacker: 2, isMagic }), styles).delivery).toBe('ranged');
+        }
+        // A spell still looks like one.
+        expect(choreograph(entry({ isMagic: true }), styles).style).toBe('magic');
         expect(choreograph(entry()).delivery).toBe('melee');
-        expect(choreograph(entry({ isMagic: true })).delivery).toBe('ranged');
     });
 
-    it("strikes a team battle's weapon blow as far as the attacker's range, and casts a spell from afar whatever it is", () => {
+    it('gives the casters a ranged style, Cunning a reach, and the rest melee', () => {
+        expect(ARCHETYPE_DELIVERY).toEqual(['melee', 'melee', 'melee', 'reach', 'melee', 'ranged', 'ranged', 'melee']);
+        expect(deliveryOf(5)).toBe('ranged'); // Sage
+        expect(deliveryOf(6)).toBe('ranged'); // Rebirth
+        expect(deliveryOf(3)).toBe('reach'); // Cunning
+        expect(deliveryOf(0)).toBe('melee'); // Tank
+        expect(deliveryOf(undefined)).toBe('melee');
+        expect(deliveryOf(99)).toBe('melee');
+    });
+
+    it("strikes a team battle's blow as the attacker fights, spell or weapon", () => {
         for (const range of RANGES) {
             expect(choreographTeam(teamStrike(), range).delivery).toBe(range);
-            expect(choreographTeam(teamStrike({ isMagic: true }), range).delivery).toBe('ranged');
+            expect(choreographTeam(teamStrike({ isMagic: true }), range).delivery).toBe(range);
         }
     });
 
@@ -132,5 +160,45 @@ describe('a strike played on the page', () => {
         const reach = Math.max(...toward('reach'));
         expect(reach).toBeGreaterThan(0);
         expect(reach).toBeLessThan(Math.max(...toward('melee')));
+    });
+});
+
+describe('a shot fired on the page, where the stage cannot draw one', () => {
+    const line: StrikeLine = { from: { x: 100, y: 100 }, to: { x: 400, y: 100 }, ux: 1, uy: 0, reach: 90 };
+
+    it('flies a glowing ball in the attacker\'s element from it toward the victim, gone once the blow lands', () => {
+        vi.useFakeTimers();
+        try {
+            const frame = document.createElement('div');
+            document.body.append(frame);
+            const shot = shootOnPage(frame, line, 0)!;
+            expect(document.body.contains(shot)).toBe(true);
+            expect(shot.style.boxShadow).toContain('#ff7a2e'); // Fire
+            vi.advanceTimersByTime(IMPACT_MS + 40);
+            expect(document.body.contains(shot)).toBe(false);
+            frame.remove();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('leaves only once the attacker has reared back', () => {
+        const frame = document.createElement('div');
+        const animate = vi.fn();
+        const make = document.createElement.bind(document);
+        const spy = vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+            const el = make(tag);
+            (el as unknown as { animate: typeof animate }).animate = animate;
+            return el;
+        });
+        try {
+            shootOnPage(frame, line, undefined);
+            const frames = animate.mock.calls[0]![0] as { opacity: number; offset: number }[];
+            expect(frames[1]).toMatchObject({ opacity: 0, offset: FIRE_MS / IMPACT_MS });
+            expect(frames.at(-1)).toMatchObject({ opacity: 1, offset: 1 });
+        } finally {
+            spy.mockRestore();
+            document.querySelectorAll('[data-page-shot]').forEach((el) => el.remove());
+        }
     });
 });

@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { getPetAvatar, petVisualTraits, type Pet, type StrikeLogEntry } from '@shared/core';
 
-import { choreograph, type Side } from '@components/game/battle-stage/choreography';
+import { choreograph, deliveryOf, type Side } from '@components/game/battle-stage/choreography';
 import type { StagePet } from '@components/game/battle-stage/stage';
 import { useBattleStage } from '@components/game/battle-stage/useBattleStage';
 import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
@@ -69,9 +69,14 @@ const BattleArena: React.FC<BattleArenaProps> = ({
     );
     const staged = useMemo(() => {
         if (!strike) return null;
-        const show = choreograph(strike.entry);
+        // Each pet fights its archetype's way on every strike: its body is its archetype.
+        const styles = {
+            fighter: deliveryOf(cast?.[0]?.traits?.body),
+            enemy: deliveryOf(cast?.[1]?.traits?.body),
+        };
+        const show = choreograph(strike.entry, styles);
         return { id: strike.id, attacker: show.attacker, victim: show.victim, show };
-    }, [strike]);
+    }, [strike, cast]);
     // The fight's ending, read off the log: a pet left with no HP is out, and the other has won.
     const moods = useMemo(() => {
         const down = new Set<Side>();

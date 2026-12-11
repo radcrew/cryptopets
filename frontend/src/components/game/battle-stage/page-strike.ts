@@ -120,3 +120,54 @@ export function landOnPage(
         { duration: after + 80, easing: 'ease-out' },
     );
 }
+
+/** The colour each element glows in, indexed like the elements: Fire, Water, Electric, Nature,
+ *  Shadow, Cosmic. */
+const ELEMENT_GLOW = ['#ff7a2e', '#3fd0ff', '#ffe14d', '#6fe36b', '#b07bff', '#d7b8ff'] as const;
+
+/**
+ * A shot fired on the page, where the stage cannot draw one: a glowing ball in the attacker's
+ * element colour, flying from just in front of the attacker to just short of the victim between
+ * the shot leaving (`FIRE_MS`) and the blow landing (`IMPACT_MS`). Without it a ranged attacker
+ * only recoiled and nothing reached the victim, so the attack looked to do nothing. It is hung on
+ * the document's body in the viewport's coordinates, because the frame shakes as the blow lands
+ * and the team map's frame is no positioned box to hang it on; it is gone once the blow lands.
+ */
+export function shootOnPage(frame: HTMLElement | null, line: StrikeLine, element: number | undefined): HTMLElement | null {
+    if (!frame || typeof document === 'undefined') return null;
+    const box = frame.getBoundingClientRect();
+    const colour = (element === undefined ? undefined : ELEMENT_GLOW[element]) ?? '#fff3d6';
+    const shot = document.createElement('span');
+    shot.dataset.pageShot = '';
+    Object.assign(shot.style, {
+        position: 'fixed',
+        left: '0',
+        top: '0',
+        width: '18px',
+        height: '18px',
+        marginLeft: '-9px',
+        marginTop: '-9px',
+        borderRadius: '50%',
+        pointerEvents: 'none',
+        zIndex: '1000',
+        opacity: '0',
+        background: `radial-gradient(circle, #fff 0 22%, ${colour} 46%, transparent 72%)`,
+        boxShadow: `0 0 16px 6px ${colour}`,
+    });
+    document.body.append(shot);
+    const at = (x: number, y: number) => `translate(${box.left + x}px, ${box.top + y}px)`;
+    const from = at(line.from.x + line.ux * 24, line.from.y + line.uy * 24);
+    const to = at(line.to.x - line.ux * 16, line.to.y - line.uy * 16);
+    const leaves = FIRE_MS / IMPACT_MS;
+    shot.animate?.(
+        [
+            { transform: from, opacity: 0, offset: 0 },
+            { transform: from, opacity: 0, offset: leaves },
+            { transform: from, opacity: 1, offset: Math.min(1, leaves + 0.04) },
+            { transform: to, opacity: 1, offset: 1 },
+        ],
+        { duration: IMPACT_MS, easing: 'linear' },
+    );
+    setTimeout(() => shot.remove(), IMPACT_MS + 40);
+    return shot;
+}

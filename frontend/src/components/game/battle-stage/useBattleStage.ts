@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { IMPACT_MS, RECOVER_MS, type StrikeShow } from './choreography';
 import type { BattleStage, RigKit, Spot, StagePet } from './stage';
-import { landOnPage, lungeOnPage, prefersStill, strikeLine } from './page-strike';
+import { landOnPage, lungeOnPage, prefersStill, shootOnPage, strikeLine } from './page-strike';
 
 /** A strike to stage, between two pets named by key: `id` changes with every strike, so each
  *  one plays once. */
@@ -277,6 +277,10 @@ export function useBattleStage(
             const victimEl = findRef.current(strike.victim);
             const line = strikeLine(box, attackerEl, victimEl);
             lungeOnPage(attackerEl, line, show);
+            // A ranged attacker stays put, so the shot itself has to be seen reaching the victim.
+            if (show.delivery === 'ranged') {
+                shootOnPage(box, line, castRef.current?.find((pet) => pet.key === strike.attacker)?.traits?.element);
+            }
             land = () => landOnPage(box, victimEl, line, show);
             // The page's own strike moves the pets and the frame until the victim and the camera
             // are back, 80 ms after the attacker is.

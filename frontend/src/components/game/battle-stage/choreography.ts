@@ -96,8 +96,9 @@ type StrikeFacts = {
  * same show, and the show never claims more than the log says: a critical hit holds the frame
  * and shakes the camera, a knockout shakes it too, an element advantage throws off more sparks
  * and a bigger impact and a disadvantage fewer and a smaller one, and a blow that did no damage
- * only puffs. A spell is cast from afar; a weapon strikes as far as the attacker's range, and
- * up close where the range is not known.
+ * only puffs. How the blow reaches the victim is the attacker's own way of fighting (`range`),
+ * the same on every strike: a spell or a weapon changes the colours and the burst, not whether the
+ * pet lunges or shoots. Up close where it is not known.
  */
 const stage = (s: StrikeFacts): StrikeShow => {
     const landed = Number(s.damage) > 0;
@@ -106,7 +107,7 @@ const stage = (s: StrikeFacts): StrikeShow => {
     const colours = s.isMagic ? MAGIC : PHYSICAL;
     return {
         style: s.isMagic ? 'magic' : 'physical',
-        delivery: s.isMagic ? 'ranged' : (s.range ?? 'melee'),
+        delivery: s.range ?? 'melee',
         landed,
         // Grown with the sparks, but by their square root, so a critical hit's burst is bigger
         // without swallowing the pets around it.
@@ -122,23 +123,36 @@ const stage = (s: StrikeFacts): StrikeShow => {
     };
 };
 
-/** Stages a duel's strike: the pet that struck, the one it struck, and how. A duel has no range,
- *  so a weapon's blow is struck up close and a spell is cast from afar. */
-export const choreograph = (entry: StrikeLogEntry): DuelShow => {
+/**
+ * How each skill archetype fights, indexed like the archetypes, which are also a pet's body
+ * (`PetVisualTraits.body`): Tank, Shell, Swift, Fury and Bloodlust close in, Cunning strikes from
+ * a step away with a long sweep, and Sage and Rebirth, the casters, fire from where they stand.
+ * A pet always fights its own way: deciding it per strike, from whether the strike was a spell,
+ * had the same pet lunge one turn and shoot the next, which looked like a fault.
+ */
+export const ARCHETYPE_DELIVERY: readonly Delivery[] = ['melee', 'melee', 'melee', 'reach', 'melee', 'ranged', 'ranged', 'melee'];
+
+/** How a pet of archetype `body` fights; up close when its archetype is not known. */
+export const deliveryOf = (body: number | undefined): Delivery =>
+    (body === undefined ? undefined : ARCHETYPE_DELIVERY[body]) ?? 'melee';
+
+/** Stages a duel's strike: the pet that struck, the one it struck, and how. A duel has no range of
+ *  its own, so each side fights its archetype's way (`styles`, from `deliveryOf`). */
+export const choreograph = (entry: StrikeLogEntry, styles: Partial<Record<Side, Delivery>> = {}): DuelShow => {
     const attacker: Side = entry.attacker === 1 ? 'fighter' : 'enemy';
     return {
         attacker,
         victim: attacker === 'fighter' ? 'enemy' : 'fighter',
-        ...stage({ ...entry, fury: entry.furyTriggered, rebirth: entry.rebirthTriggered }),
+        ...stage({ ...entry, fury: entry.furyTriggered, rebirth: entry.rebirthTriggered, range: styles[attacker] }),
     };
 };
 
 /**
- * Stages a team battle's strike; which tiles are involved is on the strike itself. `range` is the
- * attacker's, where it is known. Today's team rules field every pet at Melee range (Attributes
- * 2.0 brings Range later), and neither the snapshot nor the playback carries one, so without it a
- * long shot, which only a Ranged pet can make, is fired from afar and any other blow is struck up
- * close, as in a duel.
+ * Stages a team battle's strike; which tiles are involved is on the strike itself. `range` is how
+ * the attacker fights: its own range once team rules give pets one (Attributes 2.0 brings Range
+ * later; today every pet is fielded at Melee and neither the snapshot nor the playback carries
+ * one), and its archetype's way until then (`deliveryOf`). Without either, a long shot, which only
+ * a Ranged pet can make, is fired from afar and any other blow is struck up close.
  */
 export const choreographTeam = (strike: TeamStrikeView, range?: Delivery): StrikeShow =>
     stage({

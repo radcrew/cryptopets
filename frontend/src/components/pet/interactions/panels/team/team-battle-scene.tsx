@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import PetArt, { petArtUrl } from '@components/pet/pet-art';
-import { choreographTeam } from '@components/game/battle-stage/choreography';
+import { choreographTeam, deliveryOf } from '@components/game/battle-stage/choreography';
 import type { StagePet } from '@components/game/battle-stage/stage';
 import { useBattleStage } from '@components/game/battle-stage/useBattleStage';
 import PulseMoment from '@components/game/pulse-moment';
@@ -150,10 +150,14 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                       id: shown,
                       attacker: `${strike.side}-${strike.actor}`,
                       victim: `${enemy}-${strike.victim}`,
-                      show: choreographTeam(strike),
+                      // The attacker fights its archetype's way, which is its skill.
+                      show: choreographTeam(
+                          strike,
+                          deliveryOf(result?.playback.fighters[strike.side]?.find((f) => f.slot === strike.actor)?.skill),
+                      ),
                   }
                 : null,
-        [strike, shown, enemy],
+        [strike, shown, enemy, result],
     );
     // Read off the strike playing now, not the one landed: the stage times the fall to the blow
     // itself, so it is told as the strike begins.

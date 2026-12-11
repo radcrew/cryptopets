@@ -118,6 +118,24 @@ describe('useBattleStage', () => {
         expect(result.current.landed).toBe(1);
     });
 
+    it('fires a ranged strike as a shot the page draws, where WebGL is missing, gone once it lands', () => {
+        vi.useFakeTimers();
+        const { frame, host, find } = layout();
+        const ranged: StagedStrike = { ...strikeOf(1), show: { ...show, delivery: 'ranged' } };
+        renderHook(() => useBattleStage(frame, host, cast, ranged, find));
+        expect(document.querySelectorAll('[data-page-shot]')).toHaveLength(1);
+        act(() => {
+            vi.advanceTimersByTime(IMPACT_MS + 40);
+        });
+        expect(document.querySelectorAll('[data-page-shot]')).toHaveLength(0);
+    });
+
+    it('fires no shot for a melee strike the page plays', () => {
+        const { frame, host, find } = layout();
+        renderHook(() => useBattleStage(frame, host, cast, strikeOf(1), find));
+        expect(document.querySelectorAll('[data-page-shot]')).toHaveLength(0);
+    });
+
     it('starts the stage with the cast, stands each pet on its placeholder, and hands it each strike', async () => {
         vi.stubGlobal('WebGLRenderingContext', class {});
         const stage = fakeStage();

@@ -168,17 +168,21 @@ look in a browser at 390 by 740, 1366 by 657 and 1920 by 945.
     `rig-eval.ts`, behind the dynamic import under `import.meta.env.DEV`.
 - Strike effects, 2026-12-06: a blow is delivered one of three ways, and looks like its attacker's
   element.
-  - Delivery is the show's (`StrikeShow.delivery`, `choreography.ts`). A spell is always cast from
-    afar. A weapon's blow is struck up close in a duel, which has no range, and in a team battle as
-    far as the attacker's Range where it is known. Today's team rules field every pet at Melee
-    (Attributes 2.0 brings Range), and neither the snapshot nor the playback carries one, so a team
-    battle strikes as a duel does, except that a long shot, which only a Ranged pet can make, is
-    fired from afar. `choreographTeam` takes the range for when it arrives.
+  - Delivery is the show's (`StrikeShow.delivery`, `choreography.ts`), and it is how the attacker
+    fights, the same on every strike (`ARCHETYPE_DELIVERY`, `deliveryOf`): Tank, Shell, Swift, Fury
+    and Bloodlust close in, Cunning strikes from a step away with a long sweep, and Sage and Rebirth
+    fire from afar. A spell or a weapon changes the colours and the burst, not the delivery: first
+    deciding it per strike, a spell from afar and a weapon up close, had one pet lunge one turn and
+    shoot the next, which looked like a fault. A team battle passes the attacker's archetype too,
+    and will pass its Range once team rules give pets one (Attributes 2.0; today every pet is
+    fielded at Melee and neither the snapshot nor the playback carries one).
   - Up close, the attacker lunges and leaves claw marks across its victim. A long weapon (reach)
     lunges a little over half as far and sweeps a bright arc down onto the victim, leaving one long
     slash. From afar, the attacker never leaves its spot: it rears back, kicks back as its shot
     leaves at `FIRE_MS`, and the shot lands on `IMPACT_MS`. Timings are otherwise unchanged, so
-    `showLength` stays under 650 ms. Without the stage, the page's pictures recoil for a shot.
+    `showLength` stays under 650 ms. Without the stage, the page's picture recoils for a shot and the
+    page draws the shot itself (`shootOnPage`), a glowing ball in the element's colour, so a ranged
+    attack is never a recoil with nothing reaching the victim.
   - The element is the attacker's, read off its traits by the stage (`effects.ts`, every texture
     painted in code). Fire: a fireball trailing embers, and flame tongues and embers. Water: a
     lobbed orb dripping water, and a splash with a flat crown and falling drops. Electric: no shot,
