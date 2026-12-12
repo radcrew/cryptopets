@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useBattleConfig, useChainCapabilities, usePetCooldowns, usePetList } from '@shared/core';
+import { useChainCapabilities, usePetCooldowns, usePetList } from '@shared/core';
 
 import TimeTint from '@components/game/time-tint';
 import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
@@ -14,7 +14,7 @@ import Places from './parts/places';
 import PulseMoon from './parts/pulse-moon';
 import ShorePet from './parts/shore-pet';
 import VillageLife from './parts/village-life';
-import { CROP_FROM_TOP, FRAME, WALK } from './village';
+import { CROP_FROM_TOP, FRAME, OPEN_ON_X, WALK } from './village';
 import styles from './index.module.css';
 
 /** More than this and the beach turns into a crowd; the party (the dock's Pets key) has everyone. */
@@ -51,7 +51,6 @@ const worldFor = ({ width, height }: Size) => {
 const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) => {
     const { isConnected } = useChainCapabilities();
     const { pets, isLoading, progressSettled } = usePetList();
-    const { data: battleConfig } = useBattleConfig();
     const { openPet, openSummon } = useParty();
     const scene = useRef<HTMLElement>(null);
     const worldEl = useRef<HTMLDivElement>(null);
@@ -68,7 +67,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     }, []);
     const world = size ? worldFor(size) : null;
 
-    // The village pans by dragging (a mouse) or swiping (a finger), and starts centred on it.
+    // The village pans by dragging (a mouse) or swiping (a finger), and opens on `OPEN_ON_X`.
     const dragScroll = useDragScroll<HTMLDivElement>();
     const viewport = useRef<HTMLDivElement | null>(null);
     const viewportRef = useCallback(
@@ -79,14 +78,15 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
         [dragScroll],
     );
     // Until the player pans it, a village wider than the screen shows a hint at each edge. The
-    // scroll that centres it is not theirs, so it is let pass.
+    // scroll that opens it on its spot is not theirs, so it is let pass.
     const [panned, setPanned] = useState(false);
     const centring = useRef(false);
     const worldWidth = world?.width ?? null;
     useLayoutEffect(() => {
         const el = viewport.current;
         if (!el || worldWidth === null) return;
-        const left = (worldWidth - el.clientWidth) / 2;
+        const spot = (OPEN_ON_X / FRAME.width) * worldWidth - el.clientWidth / 2;
+        const left = Math.min(Math.max(0, spot), Math.max(0, worldWidth - el.clientWidth));
         if (Math.abs(el.scrollLeft - left) < 1) return;
         centring.current = true;
         el.scrollLeft = left;
@@ -135,7 +135,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                     <VillageLife />
                     <Lighthouse />
                     <PulseMoon />
-                    <Places teamBattles={Boolean(battleConfig?.team?.enabled)} painting={village} />
+                    <Places painting={village} />
 
                     {/* Over the village and its places, under the pets. */}
                     <TimeTint />

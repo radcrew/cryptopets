@@ -88,11 +88,12 @@
     --nudge: 4px;
 }
 
-/* A notice on a plank, in the places' driftwood and brass, standing clear above the dock. */
+/* A notice on a plank, in the places' driftwood and brass, hung in the sky just under the HUD:
+   down by the dock it covered the signs of the places on the beach. */
 .sign {
     position: absolute;
     left: 50%;
-    bottom: calc(var(--dock-space, 100px) + 14px);
+    top: calc(var(--hud-space, 78px) + 12px);
     z-index: 3;
     transform: translateX(-50%);
     margin: 0;
@@ -106,6 +107,14 @@
     font-size: 14px;
     text-align: center;
     color: var(--isle-parchment);
+}
+
+/* On a phone the sky under the HUD is the moon's, and the open grass above the dock is free. */
+@container shore (max-width: 600px) {
+    .sign {
+        top: auto;
+        bottom: calc(var(--dock-space, 100px) + 14px);
+    }
 }
 
 div.sign {

@@ -80,7 +80,11 @@ as state.
   not laid over it: cut-outs pasted on a backdrop kept their own light and perspective and
   read as stickers. The painting is made from a sketch with each building set where it will
   stand, at the size its distance gives it, so the model repaints them all under one moon with
-  shadows and spilled light; the buttons are then measured onto the painted buildings.
+  shadows and spilled light; the buttons are then measured onto the painted buildings. The
+  sketch's buildings decide what the painting's look like, so each is first painted alone, from
+  text, as a real structure (a marble hall, a hatchery in a tree, a barracks yard), never as a
+  symbol: an egg in a nest, a trophy on a temple and coloured tents read as icons even once
+  painted in.
 
 ## Animation libraries
 
@@ -319,23 +323,32 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   painting, so the code draws only their glow and embers; every place's lanterns, stars and
   blossoms were moved onto the painting's own.
 - The painted Shore: done. The home page is one painting of the island's village
-  (`assets/isle/shore/village.webp`, 149 KB): the Hall on a headland with a stair down to the
-  beach, the Nest in the roots of an old tree, the training yard, the Ledger Stones, a pier with
-  the market stall at its foot, the war camp round its fire, the Arena on a rise, the lighthouse
-  out at sea and the Tower on a far island in fog, still to come. A first try laid cut-out
-  buildings over a painted beach, and they read as stickers (see Illustration pipeline).
-  Everything over the painting is placed in its 1600 by 900 frame (`components/shore/village.ts`),
-  inside a box with the painting's proportions that covers the scene (`worldFor`): a wide window
-  crops sky and foreground, 30% of the cut from the top so the moon stays whole; a narrow one
-  makes the village wider than the screen, and it pans sideways by swipe or drag
-  (`useDragScroll`), starting centred, with a chevron at each edge until the player pans, so
-  every place is reachable on a phone instead of four hiding in the More sheet. Each place is a
+  (`assets/isle/shore/village.webp`, 150 KB): the Hall of Champions, a marble hall with
+  banners, bronze beasts and braziers, on a headland with a stair down to the beach; the Nest,
+  a hatchery in the hollow of an old tree with eggs in baskets on its porch; a barracks training
+  yard; a merchant's stall beside a pier; the Arena on a rise; the Ledger Stones, a runestone
+  circle in the lower right corner of the open ground; the lighthouse out at sea and the Tower
+  on a far island in fog, still to come. The moon hangs on the right of the sky, in from the
+  corner, where a short wide window would crop it under the HUD's keys. Team battles have no
+  place of their own: they are the Arena's second mode (`game/arena-modes`), so the war camp
+  that stood for them was taken out, and their page grows out of the Arena
+  (`transitionNameForPath`). A first try laid cut-out buildings over a painted beach, and they
+  read as stickers; a second painted symbols in (an egg, a trophy, tents), and they read as
+  icons (see Illustration pipeline). Everything over the painting is placed in its 1600 by 900
+  frame (`components/shore/village.ts`), inside a box with the painting's proportions that
+  covers the scene (`worldFor`): a wide window crops sky and foreground, 30% of the cut from the
+  top so the moon stays whole; a narrow one makes the village wider than the screen, and it pans
+  sideways by swipe or drag (`useDragScroll`), opening just right of centre (`OPEN_ON_X`) so a
+  phone sees the moon, with a chevron at each edge until the player pans, so every place is
+  reachable on a phone instead of four hiding in the More sheet. The wallet notice hangs under
+  the HUD, or above the dock on a phone, clear of the places' signs. Each place is a
   button over its painted building, holding that piece of the painting, which brightens on hover
   or focus so the building lights up where it stands; it is also what the page grows out of. Its
   name is on a small plank sign. The Pulse is the painted moon, its halo flaring on every drand
   round with the round written faintly beneath it, in place of the orb in the sky; the
-  lighthouse flashes on the same beat. Windows, torches, lanterns and the camp's fire flicker,
-  the Hall, the egg, the runes and the Arena's gate breathe their light, the moonlight glints,
+  lighthouse flashes on the same beat. Windows, braziers, torches and lanterns flicker, the
+  Hall's doors, the hatchery, the market, the runes and the Arena's gate breathe their light,
+  the sea glints,
   stars twinkle and fireflies drift, all at points measured on the painting. The pets walk the
   open ground in front of the village as themselves, with no frame, their rarity a glow at
   their edges and pooled at their feet. The pages with no place of their own keep the quiet

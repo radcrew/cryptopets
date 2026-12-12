@@ -8,46 +8,51 @@ import styles from './village-life.module.css';
 
 /** Stars in the open sky, clear of the moon, the Hall and the Tower. */
 const STARS: [number, number][] = [
-    [140, 60], [420, 40], [560, 118], [628, 32], [980, 70], [1082, 150], [1182, 40], [1340, 92],
-    [1480, 140], [1560, 60], [362, 96], [690, 205], [920, 210], [1410, 230],
+    [60, 40], [188, 70], [305, 109], [232, 154], [600, 60], [700, 140], [820, 40], [900, 190],
+    [1040, 80], [1250, 120], [1180, 30], [1420, 60], [1570, 90], [1330, 210],
 ];
 
-/** Windows: the Arena's row of arches and the Tower's two lights. */
+/** Windows: the Arena's row of arches, the Tower's lights, the hatchery's round windows, the
+ *  barracks' door and the Hall's open doors. */
 const WINDOWS: [number, number][] = [
-    [1263, 430], [1284, 418], [1309, 407], [1333, 400], [1355, 395], [1376, 392], [1399, 393],
-    [1426, 395], [1452, 399], [1474, 407], [1495, 418], [1252, 262], [1254, 300],
+    [1225, 427], [1251, 414], [1277, 401], [1299, 392], [1323, 389], [1352, 383], [1378, 385],
+    [1405, 385], [1429, 390], [1456, 399], [1478, 408], [1495, 181], [1490, 214], [1489, 249],
+    [200, 555], [128, 608], [576, 540], [427, 281],
 ];
 
-/** Open flames and lanterns: the Arena's torches, the lanterns by the stones and the pier, the
- *  stall's lantern, and the camp's fire. */
+/** Open flames and lanterns: the Hall's braziers, the Arena's torches, the market's lanterns
+ *  and the small fire inside the stone circle. */
 const FLAMES: [number, number, number][] = [
-    [1236, 446, 18], [1543, 444, 18], [817, 485, 14], [907, 432, 10], [932, 563, 14], [1040, 498, 12], [1182, 628, 30],
+    [330, 300, 16], [500, 330, 16], [1190, 445, 18], [1533, 450, 18], [844, 475, 12], [876, 480, 10],
+    [954, 490, 12], [1507, 677, 14],
 ];
 
-/** Glows that breathe slowly: the Hall's lit interior, the egg in the nest, the runes on the
- *  stones and the Arena's gate, each in its own light. */
+/** Glows that breathe slowly: the Hall's lit doors, the hatchery's windows, the market's
+ *  lamplight on the sand, the runes on the stones and the Arena's gate, each in its own light. */
 const GLOWS: { x: number; y: number; r: number; color: string; seconds: number }[] = [
-    { x: 272, y: 262, r: 30, color: '#ffd890', seconds: 4.2 },
-    { x: 300, y: 585, r: 40, color: '#ffd27a', seconds: 3.4 },
-    { x: 790, y: 540, r: 48, color: '#b58cff', seconds: 2.8 },
-    { x: 1389, y: 490, r: 40, color: '#ff4fb0', seconds: 2.4 },
+    { x: 427, y: 290, r: 36, color: '#ffd890', seconds: 4.2 },
+    { x: 170, y: 580, r: 52, color: '#ffd27a', seconds: 3.4 },
+    { x: 845, y: 580, r: 40, color: '#ffc46a', seconds: 3.8 },
+    { x: 1440, y: 630, r: 60, color: '#b58cff', seconds: 2.8 },
+    { x: 1363, y: 500, r: 42, color: '#ff4fb0', seconds: 2.4 },
 ];
 
-/** Glints on the path of moonlight across the sea: centre, top and width. */
+/** Glints on the sea: the moon's path below it, and the lighthouse's reflection below its islet.
+ *  Centre, top and width. */
 const GLINTS: [number, number, number][] = [
-    [800, 318, 60], [790, 346, 48], [806, 376, 38], [796, 404, 30],
+    [1300, 306, 40], [1290, 318, 30], [985, 360, 10], [985, 385, 8],
 ];
 
-/** Fireflies drifting in the grass round the old tree and the camp. */
+/** Fireflies drifting in the grass round the old tree and over the open ground. */
 const FIREFLIES: [number, number][] = [
-    [150, 560], [220, 700], [330, 520], [420, 640], [90, 760], [380, 780], [560, 700], [1350, 720],
-    [1480, 620], [1300, 800],
+    [60, 620], [150, 470], [330, 720], [250, 820], [420, 600], [700, 760], [1150, 760], [1250, 700],
+    [1580, 520], [40, 780],
 ];
 
 /**
  * What moves in the village, over its still painting: stars twinkle, windows and flames flicker,
- * the Hall, the egg, the runes and the Arena's gate breathe their light, the moonlight glints on
- * the sea, and fireflies drift. Pure decoration, still under reduced motion.
+ * the Hall's doors, the hatchery, the market, the runes and the Arena's gate breathe their light,
+ * the sea glints, and fireflies drift. Pure decoration, still under reduced motion.
  */
 const VillageLife: React.FC = () => (
     <svg className={styles.life} viewBox={`0 0 ${FRAME.width} ${FRAME.height}`} preserveAspectRatio="none" aria-hidden>
@@ -63,7 +68,7 @@ const VillageLife: React.FC = () => (
                 <stop offset="1" stopColor="#d8f27a" stopOpacity="0" />
             </radialGradient>
             {GLOWS.map(({ color }, i) => (
-                <radialGradient key={color} id={`village-glow-${i}`}>
+                <radialGradient key={`${color}-${i}`} id={`village-glow-${i}`}>
                     <stop offset="0" stopColor={color} stopOpacity=".55" />
                     <stop offset="1" stopColor={color} stopOpacity="0" />
                 </radialGradient>

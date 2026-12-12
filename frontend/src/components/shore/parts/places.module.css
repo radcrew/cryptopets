@@ -128,10 +128,6 @@
     --tag: var(--cp-emerald);
 }
 
-.team {
-    --tag: var(--cp-violet);
-}
-
 .arena {
     --tag: var(--cp-magenta);
 }

@@ -13,12 +13,11 @@ type Place = {
     opens: string;
     /** Its sign hangs above it rather than at its foot, where something else stands. */
     signAbove?: boolean;
-    /** Shown only while the backend accepts team battles, as in the More sheet. */
-    requiresTeamBattles?: boolean;
 };
 
 /** Each place is a door to a page that already exists. The Tower stands on an island out at sea,
- *  in fog, since its mode is still to come; its sign hangs above it, clear of the Arena. */
+ *  in fog, since its mode is still to come; its sign hangs above it, clear of the Arena. Team
+ *  battles have no place of their own: they are the Arena's second mode (game/arena-modes). */
 const PLACES: readonly Place[] = [
     { id: 'tower', label: 'Tower · soon', opens: 'a preview of the Tower', signAbove: true },
     { id: 'hall', label: 'Hall of Champions', opens: 'the leaderboard' },
@@ -26,8 +25,7 @@ const PLACES: readonly Place[] = [
     { id: 'training', label: 'Training', opens: 'the Training Ground' },
     { id: 'stones', label: 'Ledger Stones', opens: 'the stones of your battles' },
     { id: 'bag', label: 'Bag', opens: 'your inventory' },
-    { id: 'team', label: 'Team 3v3', opens: 'team battles', requiresTeamBattles: true },
-    { id: 'arena', label: 'Arena', opens: 'the Battle Arena' },
+    { id: 'arena', label: 'Arena', opens: 'the Battle Arena: duels and team battles' },
 ];
 
 /**
@@ -43,12 +41,12 @@ const lightStyle = (painting: string, [x, y, w, h]: Box): React.CSSProperties =>
 });
 
 /** The places in the village painting, each a button over its building. */
-const Places: React.FC<{ teamBattles: boolean; painting: string }> = ({ teamBattles, painting }) => {
+const Places: React.FC<{ painting: string }> = ({ painting }) => {
     const navigate = useIsleNavigate();
 
     return (
         <>
-            {PLACES.filter((place) => teamBattles || !place.requiresTeamBattles).map(({ id, label, opens, signAbove }) => (
+            {PLACES.map(({ id, label, opens, signAbove }) => (
                 <button
                     key={id}
                     type="button"

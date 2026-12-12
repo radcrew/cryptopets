@@ -45,6 +45,10 @@ describe('transitionNameForPath', () => {
         expect(transitionNameForPath('/breed')).toBe('place-nest');
     });
 
+    it('gives team battles to the Arena, whose second mode they are', () => {
+        expect(transitionNameForPath('/team-battle')).toBe('place-arena');
+    });
+
     it('leaves a page with no building unnamed', () => {
         expect(transitionNameForPath('/levelup')).toBeUndefined();
         expect(transitionNameForPath('/main')).toBeUndefined();
