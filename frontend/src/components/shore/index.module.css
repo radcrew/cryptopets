@@ -1,11 +1,10 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   Layers, back to front: the painted cove, the Pulse, places, pets. The painting's horizon sits
-   at 38% from the top at every window shape (`.cove`). Its shoreline runs from about 49% at both
-   ends to 52% in the bay, with wet sand to 56% under the Pulse, so the back row of places
-   (`--place-back`) and the front row (`--place-floor`) in parts/places.module.css both stand
-   on sand, never in the water. */
-/* A size container, so the places and pets scale with the scene rather than the window:
-   a scene is not always as wide as the viewport. */
+   The scene is a window on the village: `.viewport` scrolls sideways when the village is wider
+   than the screen, and `.world` is the village itself, the painting's proportions, sized and
+   placed by index.tsx (worldFor) to cover the scene. Everything in the world is laid out in the
+   painting's frame, so it stays on the painting at any window shape. */
+/* A size container, so the signs and pets scale with the scene rather than the window: a scene
+   is not always as wide as the viewport. */
 .shore {
     container: shore / inline-size;
     position: relative;
@@ -14,13 +13,12 @@
     height: clamp(340px, 52vh, 500px);
     margin-bottom: var(--cp-spacing-md);
     border-radius: 24px;
+    background: #0b0f2a;
     box-shadow: 0 0 0 1px rgb(181 140 255 / 25%), 0 20px 50px rgb(0 0 0 / 45%);
 }
 
-/* The home screen: edge to edge under the HUD and the dock, places raised to clear the dock. */
+/* The home screen: edge to edge under the HUD and the dock. */
 .full {
-    --place-floor: 35%;
-    --place-back: 44%;
     flex: 1;
     height: auto;
     min-height: 0;
@@ -29,72 +27,85 @@
     box-shadow: none;
 }
 
-/* Below the HUD, which floats over the top of the scene and is two rows tall on a phone. */
-.full .pulse {
-    top: max(9%, calc(var(--hud-space, 78px) + 6px));
-}
-
-/* The painted cove. Covering the scene with its position at 38% down lines the painting's 38%
-   (its horizon) up with the scene's 38% whatever the scene's shape: a wide window crops sky and
-   sand, a tall one crops the ends of the beach. The colour behind it shows only while it loads. */
-.cove {
+.viewport {
     position: absolute;
     inset: 0;
-    background-color: #0b0f2a;
-    background-position: 50% 38%;
-    background-size: cover;
-    background-repeat: no-repeat;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
 }
 
-.star {
+/* Until it is measured (and in tests), the village simply fills the scene. */
+.world {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.painting {
     position: absolute;
-    width: 2px;
-    height: 2px;
-    border-radius: 50%;
-    background: #fff;
-    opacity: 0.5;
-    animation: twinkle 3s ease-in-out infinite;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+    pointer-events: none;
 }
 
-/* The Pulse hangs at the top of the sky, centred over its reflection. */
-.pulse {
+/* A village wider than the screen, not yet explored: a soft chevron at each edge says there is
+   more to either side, until the player pans. */
+.unexplored::before,
+.unexplored::after {
     position: absolute;
-    left: 50%;
-    top: 5%;
-    z-index: 2;
-    width: clamp(72px, 13cqw, 150px);
-    transform: translateX(-50%);
+    top: 50%;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 54px;
+    border-radius: 14px;
+    background: rgb(8 10 28 / 55%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--isle-brass) 45%, transparent);
+    color: var(--isle-parchment);
+    font: 400 26px / 1 var(--cp-display-font);
+    pointer-events: none;
+    animation: nudge 2.4s ease-in-out infinite;
 }
 
-/* The Pulse's light on the water: a shimmer over the painting's path of moonlight, from the
-   horizon down to the surf. */
-.reflection {
-    position: absolute;
-    top: 38%;
-    left: 50%;
-    width: clamp(90px, 12cqw, 180px);
-    height: 12%;
-    transform: translateX(-50%);
-    background: radial-gradient(ellipse 50% 100% at 50% 0%, rgb(220 200 255 / 38%), rgb(125 214 255 / 10%) 55%, transparent 75%);
-    filter: blur(2px);
-    mix-blend-mode: screen;
-    animation: shimmer 3.2s ease-in-out infinite;
+.unexplored::before {
+    content: '‹';
+    left: 8px;
+    --nudge: -4px;
 }
 
+.unexplored::after {
+    content: '›';
+    right: 8px;
+    --nudge: 4px;
+}
+
+/* A notice on a plank, in the places' driftwood and brass, standing clear above the dock. */
 .sign {
     position: absolute;
     left: 50%;
-    bottom: 9%;
+    bottom: calc(var(--dock-space, 100px) + 14px);
     z-index: 3;
     transform: translateX(-50%);
     margin: 0;
     padding: 8px 16px;
-    border-radius: 999px;
-    background: rgb(8 10 28 / 82%);
-    border: 1px solid rgb(181 140 255 / 40%);
+    border-radius: 6px;
+    background: linear-gradient(180deg, var(--isle-wood-hi), var(--isle-wood-lo));
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--isle-brass) 55%, transparent),
+        inset 0 1px 0 rgb(255 255 255 / 10%),
+        0 6px 14px rgb(0 0 0 / 55%);
     font-size: 14px;
     text-align: center;
-    color: var(--cp-text-body-dark);
+    color: var(--isle-parchment);
 }
 
 div.sign {
@@ -105,7 +116,6 @@ div.sign {
     gap: 10px;
     width: max-content;
     max-width: calc(100% - 32px);
-    border-radius: 22px;
     padding: 10px 12px 10px 18px;
 }
 
@@ -122,19 +132,23 @@ div.sign {
     cursor: pointer;
 }
 
-@keyframes twinkle {
+@keyframes nudge {
     0%,
     100% {
-        opacity: 0.15;
+        translate: 0 -50%;
+        opacity: 0.6;
     }
+
     50% {
+        translate: var(--nudge) -50%;
         opacity: 1;
     }
 }
 
-@keyframes shimmer {
-    50% {
-        transform: translateX(-50%) scaleX(0.85);
-        opacity: 0.75;
+@media (prefers-reduced-motion: reduce) {
+    .unexplored::before,
+    .unexplored::after {
+        animation: none;
+        translate: 0 -50%;
     }
 }

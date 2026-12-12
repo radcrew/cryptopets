@@ -1,0 +1,56 @@
+/* CSS Module — class names are local; reference via `import styles from './pulse-moon.module.css'`.
+   Laid over the painted moon: a square box on its centre, its width the moon's diameter. */
+.moon {
+    position: absolute;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+}
+
+/* On the beat the moon's halo blazes out and settles back into the painted glow. */
+.flare {
+    position: absolute;
+    inset: -45%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(236 230 255 / 0%) 52%, rgb(214 204 255 / 55%) 60%, rgb(181 140 255 / 18%) 78%, transparent);
+    mix-blend-mode: screen;
+    pointer-events: none;
+    animation: flare 1.6s ease-out both;
+}
+
+/* The round, written small and silver under the moon, as a star chart would label it. */
+.round {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 10px);
+    transform: translateX(-50%);
+    font: 400 clamp(9px, 0.7cqw, 12px) var(--cp-display-font);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgb(226 222 255 / 62%);
+    text-shadow: 0 0 8px rgb(181 140 255 / 55%);
+}
+
+.round b {
+    font-weight: 400;
+    color: rgb(240 236 255 / 85%);
+}
+
+@keyframes flare {
+    0% {
+        opacity: 1;
+        transform: scale(0.86);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1.25);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flare {
+        animation: none;
+        opacity: 0;
+    }
+}

@@ -1,32 +1,13 @@
 /* CSS Module — class names are local; reference via `import styles from './lighthouse.module.css'`.
-   Stands on the horizon: its foot (the islet) sits on the sea's far edge, the tower above it.
-   Its box has the painting's own proportions, so the light can be placed on the painted lamp. */
-.lighthouse {
-    position: absolute;
-    left: 63%;
-    /* The horizon in the Shore's painting. */
-    top: 38%;
-    width: clamp(26px, 3.2cqw, 52px);
-    aspect-ratio: 351 / 557;
-    transform: translate(-50%, -94%);
-    pointer-events: none;
-}
-
-.painting {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-/* The flash and its beams, centred on the painted lamp (48% across, 17% down the painting). */
+   The flash and its beams, centred on the painted lamp (LAMP in ../village.ts), their reach a
+   fixed share of the village's width so they keep their size against the painting. */
 .light {
     position: absolute;
-    left: 48.3%;
-    top: 16.9%;
-    width: 250%;
+    width: 15%;
     aspect-ratio: 120 / 44;
     transform: translate(-50%, -50%);
     overflow: visible;
+    pointer-events: none;
 }
 
 /* Each beat: the lamp blazes and settles to a glow, and the beams sweep out and fade. */

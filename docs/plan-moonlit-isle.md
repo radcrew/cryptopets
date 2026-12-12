@@ -75,13 +75,12 @@ as state.
   building's door) sits in that middle third.
 - **Budget.** At most 150 KB per place, compressed. A painting that will not fit at 1920 wide
   and WebP quality 60 is exported narrower (1760 or 1600) or very slightly softened, rather
-  than at a lower quality, which shows as blocks in the dark skies. The Shore has a second
-  150 KB for the buildings standing on it, which are separate cut-out paintings.
-- **Buildings are cut out.** A building that stands on a scene, and must stay a button that
-  moves with the layout, is painted alone on a flat white ground, from a picture of its old
-  drawing so it keeps its look, and cut out with the image service's cut-out (`cutout.ts`). A
-  building with an open front needs a closed back in its prompt, or the white seen through it
-  cannot be reached and is kept.
+  than at a lower quality, which shows as blocks in the dark skies.
+- **Buildings live in the painting.** A building the player taps is painted into its scene,
+  not laid over it: cut-outs pasted on a backdrop kept their own light and perspective and
+  read as stickers. The painting is made from a sketch with each building set where it will
+  stand, at the size its distance gives it, so the model repaints them all under one moon with
+  shadows and spilled light; the buttons are then measured onto the painted buildings.
 
 ## Animation libraries
 
@@ -319,14 +318,25 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   with FLUX.3 Image Klein (see Illustration pipeline). The arena's braziers burn in the
   painting, so the code draws only their glow and embers; every place's lanterns, stars and
   blossoms were moved onto the painting's own.
-- The painted Shore: done. The home page's cove is a painting (`assets/isle/shore/beach.webp`,
-  149 KB), anchored at 38% down (`background-position: 50% 38%` with `cover`), so its horizon
-  stays at the scene's 38% at every window shape; its shoreline runs from 49% to 52%, with wet
-  sand to 56% in the bay, which keeps both rows of places on sand. It replaced the CSS sky, sea,
-  waves, surf and floating lanterns; a few stars still twinkle in the sky and the moonlight
-  shimmers on the water. Each place on it, and the lighthouse, is a painting cut out of a white
-  ground with the image service's own cut-out (`*.webp` beside the beach, 129 KB together, drawn
-  at up to twice their size on screen), in place of the SVG drawings in `place-art.tsx`, so their
-  flags, flames and floating trophy no longer move; the lighthouse still flashes on every drand
-  round, over its painted lamp. The pages with no place of their own show the same cove behind
-  their panels.
+- The painted Shore: done. The home page is one painting of the island's village
+  (`assets/isle/shore/village.webp`, 149 KB): the Hall on a headland with a stair down to the
+  beach, the Nest in the roots of an old tree, the training yard, the Ledger Stones, a pier with
+  the market stall at its foot, the war camp round its fire, the Arena on a rise, the lighthouse
+  out at sea and the Tower on a far island in fog, still to come. A first try laid cut-out
+  buildings over a painted beach, and they read as stickers (see Illustration pipeline).
+  Everything over the painting is placed in its 1600 by 900 frame (`components/shore/village.ts`),
+  inside a box with the painting's proportions that covers the scene (`worldFor`): a wide window
+  crops sky and foreground, 30% of the cut from the top so the moon stays whole; a narrow one
+  makes the village wider than the screen, and it pans sideways by swipe or drag
+  (`useDragScroll`), starting centred, with a chevron at each edge until the player pans, so
+  every place is reachable on a phone instead of four hiding in the More sheet. Each place is a
+  button over its painted building, holding that piece of the painting, which brightens on hover
+  or focus so the building lights up where it stands; it is also what the page grows out of. Its
+  name is on a small plank sign. The Pulse is the painted moon, its halo flaring on every drand
+  round with the round written faintly beneath it, in place of the orb in the sky; the
+  lighthouse flashes on the same beat. Windows, torches, lanterns and the camp's fire flicker,
+  the Hall, the egg, the runes and the Arena's gate breathe their light, the moonlight glints,
+  stars twinkle and fireflies drift, all at points measured on the painting. The pets walk the
+  open ground in front of the village as themselves, with no frame, their rarity a glow at
+  their edges and pooled at their feet. The pages with no place of their own keep the quiet
+  beach (`beach.webp`) behind their panels.
