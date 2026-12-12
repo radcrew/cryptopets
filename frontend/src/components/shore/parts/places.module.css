@@ -1,7 +1,7 @@
 /* CSS Module — class names are local; reference via `import styles from './places.module.css'`.
    Each place stands on the land, in the back row on the high ground (`--place-back`) or the
    front row by the beach (`--place-floor`), and is sized by width alone; its aspect ratio
-   matches its art's viewBox so the drawing never stretches. */
+   matches its painting's, so the painting never stretches. */
 .place {
     position: absolute;
     z-index: 1;
@@ -38,18 +38,19 @@
     background: radial-gradient(closest-side, rgb(4 4 16 / 60%), transparent);
 }
 
+/* The place's painting, its foot on the box's bottom edge. The shadow lifts it off the sand at
+   night, as the old drawings' outlines did. */
 .art {
     position: absolute;
     inset: 0;
     display: block;
-    pointer-events: none;
-}
-
-.art svg {
     width: 100%;
     height: 100%;
-    display: block;
-    overflow: visible;
+    object-fit: contain;
+    object-position: 50% 100%;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 4px 8px rgb(2 3 14 / 55%));
 }
 
 .tag {
@@ -76,16 +77,17 @@
     left: max(2%, 32px);
     bottom: var(--place-back, 44%);
     width: clamp(90px, 11cqw, 140px);
-    aspect-ratio: 160 / 190;
+    aspect-ratio: 688 / 860;
 }
 
-/* On the high ground behind the team camp: a mode still to come. */
+/* On the high ground behind the team camp: a mode still to come. Narrower than its old drawing,
+   since the painting is slimmer and would otherwise climb into the HUD. */
 .tower {
     --tag: var(--cp-cyan);
     right: 13%;
     bottom: var(--place-back, 44%);
-    width: clamp(64px, 7cqw, 104px);
-    aspect-ratio: 120 / 320;
+    width: clamp(56px, 6cqw, 96px);
+    aspect-ratio: 432 / 1467;
 }
 
 .nest {
@@ -93,7 +95,7 @@
     left: 17%;
     bottom: var(--place-floor, 31%);
     width: clamp(66px, 8cqw, 100px);
-    aspect-ratio: 120 / 110;
+    aspect-ratio: 707 / 564;
 }
 
 .training {
@@ -101,7 +103,7 @@
     left: 31%;
     bottom: var(--place-floor, 31%);
     width: clamp(58px, 7cqw, 88px);
-    aspect-ratio: 120 / 130;
+    aspect-ratio: 501 / 627;
 }
 
 /* Between the training ground and the market, left of the Pulse's light on the water. */
@@ -110,7 +112,7 @@
     left: 42%;
     bottom: var(--place-floor, 31%);
     width: clamp(62px, 7cqw, 96px);
-    aspect-ratio: 120 / 110;
+    aspect-ratio: 646 / 571;
 }
 
 .bag {
@@ -118,7 +120,7 @@
     left: 57%;
     bottom: var(--place-floor, 31%);
     width: clamp(84px, 9cqw, 120px);
-    aspect-ratio: 150 / 124;
+    aspect-ratio: 637 / 574;
 }
 
 .team {
@@ -126,7 +128,7 @@
     right: 21%;
     bottom: var(--place-floor, 31%);
     width: clamp(92px, 10cqw, 136px);
-    aspect-ratio: 170 / 124;
+    aspect-ratio: 891 / 569;
 }
 
 .arena {
@@ -134,7 +136,7 @@
     right: 2%;
     bottom: var(--place-floor, 31%);
     width: clamp(136px, 17cqw, 220px);
-    aspect-ratio: 220 / 150;
+    aspect-ratio: 911 / 538;
 }
 
 /* Too many doors for a narrow beach: these stay one tap away in the dock's More sheet. */
@@ -162,100 +164,5 @@
     /* In far enough that its sign, wider than the Tower, clears the edge. */
     .tower {
         right: max(4%, 20px);
-    }
-}
-
-/* Motion shared by the drawings. */
-.flag {
-    transform-box: fill-box;
-    transform-origin: 0 50%;
-    animation: flag-wave 1.6s ease-in-out infinite;
-}
-
-.flame {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: flicker 0.2s ease-in-out infinite alternate;
-}
-
-.float {
-    animation: float 3.4s ease-in-out infinite;
-}
-
-.glow {
-    animation: glow 3s ease-in-out infinite;
-}
-
-.window {
-    fill: #ff9ad8;
-    animation: glow 2.6s ease-in-out infinite;
-}
-
-.sparkle {
-    animation: glow 1.4s ease-in-out infinite;
-}
-
-.rune {
-    animation: glow 2.4s ease-in-out infinite;
-}
-
-.spotLeft,
-.spotRight {
-    transform-box: view-box;
-    animation: sweep 5s ease-in-out infinite alternate;
-}
-
-.spotLeft {
-    transform-origin: 84px 70px;
-}
-
-.spotRight {
-    transform-origin: 136px 70px;
-    animation-delay: -2.5s;
-}
-
-.pennant {
-    font-family: var(--cp-display-font);
-    font-size: 9px;
-    fill: #fff;
-}
-
-@keyframes flag-wave {
-    50% {
-        transform: scaleX(0.78) skewY(7deg);
-    }
-}
-
-@keyframes flicker {
-    from {
-        transform: scale(1, 1) rotate(-2deg);
-    }
-    to {
-        transform: scale(0.9, 1.1) rotate(2deg);
-    }
-}
-
-@keyframes float {
-    50% {
-        transform: translateY(-4px);
-    }
-}
-
-@keyframes glow {
-    0%,
-    100% {
-        opacity: 0.45;
-    }
-    50% {
-        opacity: 1;
-    }
-}
-
-@keyframes sweep {
-    from {
-        transform: rotate(-10deg);
-    }
-    to {
-        transform: rotate(10deg);
     }
 }

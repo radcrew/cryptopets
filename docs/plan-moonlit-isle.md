@@ -75,7 +75,13 @@ as state.
   building's door) sits in that middle third.
 - **Budget.** At most 150 KB per place, compressed. A painting that will not fit at 1920 wide
   and WebP quality 60 is exported narrower (1760 or 1600) or very slightly softened, rather
-  than at a lower quality, which shows as blocks in the dark skies.
+  than at a lower quality, which shows as blocks in the dark skies. The Shore has a second
+  150 KB for the buildings standing on it, which are separate cut-out paintings.
+- **Buildings are cut out.** A building that stands on a scene, and must stay a button that
+  moves with the layout, is painted alone on a flat white ground, from a picture of its old
+  drawing so it keeps its look, and cut out with the image service's cut-out (`cutout.ts`). A
+  building with an open front needs a closed back in its prompt, or the white seen through it
+  cannot be reached and is kept.
 
 ## Animation libraries
 
@@ -312,4 +318,15 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   (`scene.webp`, 148 to 150 KB) in place of their four SVG layers, repainted from those layers
   with FLUX.3 Image Klein (see Illustration pipeline). The arena's braziers burn in the
   painting, so the code draws only their glow and embers; every place's lanterns, stars and
-  blossoms were moved onto the painting's own. The Shore is still drawn in CSS.
+  blossoms were moved onto the painting's own.
+- The painted Shore: done. The home page's cove is a painting (`assets/isle/shore/beach.webp`,
+  149 KB), anchored at 38% down (`background-position: 50% 38%` with `cover`), so its horizon
+  stays at the scene's 38% at every window shape; its shoreline runs from 49% to 52%, with wet
+  sand to 56% in the bay, which keeps both rows of places on sand. It replaced the CSS sky, sea,
+  waves, surf and floating lanterns; a few stars still twinkle in the sky and the moonlight
+  shimmers on the water. Each place on it, and the lighthouse, is a painting cut out of a white
+  ground with the image service's own cut-out (`*.webp` beside the beach, 129 KB together, drawn
+  at up to twice their size on screen), in place of the SVG drawings in `place-art.tsx`, so their
+  flags, flames and floating trophy no longer move; the lighthouse still flashes on every drand
+  round, over its painted lamp. The pages with no place of their own show the same cove behind
+  their panels.

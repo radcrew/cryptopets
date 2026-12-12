@@ -1,8 +1,9 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   Layers, back to front: sky, the Pulse, sea, land, places, pets. The horizon sits at 38%
-   from the top. The land is a cove: its shoreline runs from about 47% at both ends down to
-   57% in the bay, so the back row of places (`--place-back`) and the front row
-   (`--place-floor`) in parts/places.module.css both stand on it, never in the water. */
+   Layers, back to front: the painted cove, the Pulse, places, pets. The painting's horizon sits
+   at 38% from the top at every window shape (`.cove`). Its shoreline runs from about 49% at both
+   ends to 52% in the bay, with wet sand to 56% under the Pulse, so the back row of places
+   (`--place-back`) and the front row (`--place-floor`) in parts/places.module.css both stand
+   on sand, never in the water. */
 /* A size container, so the places and pets scale with the scene rather than the window:
    a scene is not always as wide as the viewport. */
 .shore {
@@ -33,12 +34,16 @@
     top: max(9%, calc(var(--hud-space, 78px) + 6px));
 }
 
-.sky {
+/* The painted cove. Covering the scene with its position at 38% down lines the painting's 38%
+   (its horizon) up with the scene's 38% whatever the scene's shape: a wide window crops sky and
+   sand, a tall one crops the ends of the beach. The colour behind it shows only while it loads. */
+.cove {
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse 50% 45% at 50% 14%, rgb(181 140 255 / 30%), transparent 70%),
-        radial-gradient(ellipse 70% 14% at 50% 38%, rgb(255 154 216 / 22%), transparent 70%),
-        linear-gradient(180deg, #070a1f 0%, #121040 24%, #2a1754 36%, #3b1d58 42%);
+    background-color: #0b0f2a;
+    background-position: 50% 38%;
+    background-size: cover;
+    background-repeat: no-repeat;
 }
 
 .star {
@@ -61,105 +66,19 @@
     transform: translateX(-50%);
 }
 
-/* The sea, out at the horizon and behind the land. */
-.sea {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 38%;
-    height: 24%;
-    overflow: hidden;
-    background: linear-gradient(180deg, #2a3a82 0%, #1c2a6b 18%, #0c1640 100%);
-}
-
-/* The Pulse's light on the water: a soft path of moonlight down to the bay. */
+/* The Pulse's light on the water: a shimmer over the painting's path of moonlight, from the
+   horizon down to the surf. */
 .reflection {
     position: absolute;
-    top: 0;
+    top: 38%;
     left: 50%;
-    width: clamp(90px, 14cqw, 200px);
-    height: 100%;
+    width: clamp(90px, 12cqw, 180px);
+    height: 12%;
     transform: translateX(-50%);
-    background: radial-gradient(ellipse 50% 100% at 50% 0%, rgb(220 200 255 / 50%), rgb(125 214 255 / 12%) 55%, transparent 75%);
+    background: radial-gradient(ellipse 50% 100% at 50% 0%, rgb(220 200 255 / 38%), rgb(125 214 255 / 10%) 55%, transparent 75%);
     filter: blur(2px);
+    mix-blend-mode: screen;
     animation: shimmer 3.2s ease-in-out infinite;
-}
-
-.waveBack,
-.waveMid,
-.waveFront {
-    position: absolute;
-    left: 0;
-    width: 200%;
-    height: 100%;
-    animation: drift 14s linear infinite;
-}
-
-.waveBack path {
-    fill: #23357d;
-    opacity: 0.8;
-}
-
-.waveMid {
-    top: 18%;
-    animation-duration: 9s;
-}
-
-.waveMid path {
-    fill: #1a2a6a;
-}
-
-.waveFront {
-    top: 42%;
-    animation-duration: 6s;
-}
-
-.waveFront path {
-    fill: #132056;
-}
-
-/* The land, from just below the horizon to the bottom of the scene. Stretched to the scene
-   rather than scaled, so the cove keeps its shape at any width. */
-.land {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 47%;
-    bottom: 0;
-    width: 100%;
-    height: 53%;
-}
-
-/* Surf along the shoreline: a thin moonlit line over a wider soft glow. */
-.surf,
-.surfGlow {
-    fill: none;
-    vector-effect: non-scaling-stroke;
-    stroke-linecap: round;
-}
-
-.surf {
-    stroke: #e4eaff;
-    stroke-width: 2;
-    stroke-opacity: 0.55;
-    animation: surf 4s ease-in-out infinite;
-}
-
-.surfGlow {
-    stroke: #9fd8ff;
-    stroke-width: 10;
-    stroke-opacity: 0.14;
-}
-
-.lantern {
-    position: absolute;
-    bottom: 16%;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--cp-amber);
-    box-shadow: 0 0 14px 6px rgb(255 207 112 / 45%);
-    animation: flicker 2.4s ease-in-out infinite;
 }
 
 .sign {
@@ -217,30 +136,5 @@ div.sign {
     50% {
         transform: translateX(-50%) scaleX(0.85);
         opacity: 0.75;
-    }
-}
-
-@keyframes surf {
-    50% {
-        stroke-opacity: 0.25;
-    }
-}
-
-@keyframes drift {
-    to {
-        transform: translateX(-50%);
-    }
-}
-
-@keyframes flicker {
-    0%,
-    100% {
-        opacity: 0.8;
-    }
-    40% {
-        opacity: 1;
-    }
-    60% {
-        opacity: 0.65;
     }
 }

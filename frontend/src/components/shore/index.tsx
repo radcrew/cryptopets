@@ -7,10 +7,10 @@ import TimeTint from '@components/game/time-tint';
 import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
 import { useParty } from '@contexts/party';
 import { useLevelGlow } from '@hooks/useLevelGlow';
+import beach from '@assets/isle/shore/beach.webp';
 import { shoreGroups } from './groups';
 import Lighthouse from './parts/lighthouse';
 import Places from './parts/places';
-import ShoreDefs from './parts/shore-defs';
 import ShorePet from './parts/shore-pet';
 import styles from './index.module.css';
 
@@ -21,18 +21,13 @@ const MAX_WALKERS = 8;
  *  shows fewer pets rather than stacking them on top of each other. */
 const WALKER_ROOM = 90;
 
-/** Fixed rather than random so the sky is the same on every render and every visit. */
-const STARS = Array.from({ length: 48 }, (_, i) => ({
+/** Fixed rather than random so the sky is the same on every render and every visit. They twinkle
+ *  over the painting's own stars, so they keep to the sky, above the horizon at 38%. */
+const STARS = Array.from({ length: 32 }, (_, i) => ({
     left: (i * 37.7) % 100,
-    top: (i * 23.3) % 54,
+    top: (i * 23.3) % 34,
     delay: -((i * 0.61) % 3),
 }));
-
-const LANTERNS = [12, 34, 48, 66, 90];
-
-/** The cove's shoreline, in the land drawing's 1000 by 500 box: high ground at both ends, where
- *  the Hall and the Tower stand, and a bay in the middle under the Pulse. */
-const SHORELINE = 'M0 30 C110 4 250 10 330 52 C410 92 590 92 670 52 C750 10 890 4 1000 30';
 
 /** The strip of sand pets walk on, in percent of the scene's height. Full screen it sits
  *  higher, clear of the dock that floats over the bottom of the screen. */
@@ -91,8 +86,8 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
             onPointerMove={onPointerMove}
             onPointerLeave={() => setLookX(null)}
         >
-            <ShoreDefs />
-            <div className={styles.sky} aria-hidden>
+            {/* The painted cove (docs/plan-moonlit-isle.md). The URL is quoted, as every asset's is. */}
+            <div className={styles.cove} style={{ backgroundImage: `url("${beach}")` }} aria-hidden>
                 {STARS.map((s, i) => (
                     <span
                         key={i}
@@ -100,43 +95,14 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                         style={{ left: `${s.left}%`, top: `${s.top}%`, animationDelay: `${s.delay}s` }}
                     />
                 ))}
+                <div className={styles.reflection} />
             </div>
             <div className={styles.pulse}>
                 <PulseOrb />
             </div>
-            <div className={styles.sea} aria-hidden>
-                <div className={styles.reflection} />
-                {[styles.waveBack, styles.waveMid, styles.waveFront].map((wave) => (
-                    <svg key={wave} className={wave} viewBox="0 0 200 60" preserveAspectRatio="none">
-                        <path d="M0 18 Q25 6 50 18 T100 18 T150 18 T200 18 V60 H0 Z" />
-                    </svg>
-                ))}
-            </div>
             <Lighthouse />
-            <svg className={styles.land} viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden>
-                <defs>
-                    <linearGradient id="shore-land" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#8a739c" />
-                        <stop offset=".05" stopColor="#5d4a78" />
-                        <stop offset=".22" stopColor="#2f2e52" />
-                        <stop offset=".6" stopColor="#1f1f3a" />
-                        <stop offset="1" stopColor="#141428" />
-                    </linearGradient>
-                </defs>
-                <path d={`${SHORELINE} V500 H0 Z`} fill="url(#shore-land)" />
-                <path className={styles.surfGlow} d={SHORELINE} />
-                <path className={styles.surf} d={SHORELINE} />
-            </svg>
-            {LANTERNS.map((x, i) => (
-                <span
-                    key={x}
-                    className={styles.lantern}
-                    style={{ left: `${x}%`, animationDelay: `${-i * 0.7}s` }}
-                    aria-hidden
-                />
-            ))}
 
-            {/* Over the sky, sea and land; under the Pulse, the places and the pets. */}
+            {/* Over the cove; under the Pulse, the places and the pets. */}
             <TimeTint />
 
             <Places teamBattles={Boolean(battleConfig?.team?.enabled)} />

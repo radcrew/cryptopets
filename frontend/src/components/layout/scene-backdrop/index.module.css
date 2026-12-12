@@ -13,53 +13,7 @@
     background: radial-gradient(ellipse at 50% 40%, rgb(3 4 14 / 20%), rgb(3 4 14 / 55%) 75%);
 }
 
-.star {
-    position: absolute;
-    width: 2px;
-    height: 2px;
-    border-radius: 50%;
-    background: #fff;
-    opacity: 0.5;
-    animation: twinkle 3s ease-in-out infinite;
-}
-
-/* ---- The Shore at night ---- */
+/* ---- The Shore at night: its painting's colour, shown only while the painting loads ---- */
 .shore {
-    background: radial-gradient(ellipse 60% 45% at 62% 10%, rgb(181 140 255 / 26%), transparent 70%),
-        linear-gradient(180deg, #070a1f 0%, #121040 40%, #2a1754 62%, #3b1d58 70%);
+    background-color: #0b0f2a;
 }
-
-/* The sea behind a page: it fades in from the sky rather than starting at a drawn line,
-   since a hard horizon would cut straight across the page's trays and cards. */
-.sea {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 62%;
-    height: 22%;
-    background: linear-gradient(180deg, rgb(28 42 107 / 0%) 0%, rgb(28 42 107 / 75%) 35%, #0c1640 100%);
-}
-
-.sand {
-    position: absolute;
-    left: -12%;
-    right: -12%;
-    bottom: -36%;
-    height: 56%;
-    border-radius: 50% 50% 0 0 / 26% 26% 0 0;
-    background: radial-gradient(ellipse 70% 55% at 50% 0%, #5a466e, #3a2a4e 45%, #221833 80%);
-    /* A soft line of surf where it meets the water, not a hard edge. */
-    box-shadow: 0 -6px 30px rgb(159 216 255 / 14%);
-    filter: blur(0.6px);
-}
-
-@keyframes twinkle {
-    0%,
-    100% {
-        opacity: 0.15;
-    }
-    50% {
-        opacity: 1;
-    }
-}
-
