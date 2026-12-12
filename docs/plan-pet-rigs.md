@@ -7,6 +7,12 @@ turn, mouths that bite and tails that sway, while every pet still looks the way 
 Work happens on `feat/frontend-pet-rigs`, branched from the Phaser battle stage
 (`docs/plan-phaser-battle.md`), which the rigs plug into.
 
+Superseded in part on 2026-12-12 by `docs/plan-sky-islands.md` (Predefined pets): every pet
+becomes one of 120 predefined Spine species on nine skeletons by body shape, instead of the two
+skeleton families below and the pets' own paintings as their characters. This plan's findings
+on the runtime, the licence, runtime skins and clip timing still hold, and that plan relies on
+them.
+
 ## Summary
 
 - **It fits.** A pet's look is already a pure function of its DNA: `derivePetVisualTraits`
