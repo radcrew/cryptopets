@@ -68,12 +68,15 @@ const painting = async (asset, seed) => {
     return file;
 };
 
-/** The painting keyed off its screen, as raw RGBA, or the painting as it is when it has none. */
+/** The painting keyed off its screen, as raw RGBA, or the painting as it is when it has none.
+ *  It is trimmed to the subject, unless the asset says `"trim": false`: a pet's poses keep the
+ *  whole frame, so every pose of a species stays at one scale with its feet on one line. */
 const keyed = async (asset, file) => {
     const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     if (!asset.screen) return { image: sharp(file), width: info.width, height: info.height };
     const { rgba, pieces, kept } = keyScreen(data, info.width, info.height, { screen: asset.screen, keep: asset.keep ?? 0.2 });
     const raw = { width: info.width, height: info.height, channels: 4 };
+    if (asset.trim === false) return { image: sharp(Buffer.from(rgba.buffer), { raw }), width: info.width, height: info.height, pieces, kept };
     const box = opaqueBox(rgba, info.width, info.height, 6);
     if (!box) throw new Error(`${asset.id}: nothing is left once the screen is keyed out`);
     const [left, top, width, height] = box;

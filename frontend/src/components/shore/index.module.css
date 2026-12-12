@@ -36,6 +36,24 @@
     pointer-events: none;
 }
 
+/* Where Phaser draws the scene (useSkyHub), under the HTML: faded in once it draws. */
+.canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    pointer-events: none;
+
+    & canvas {
+        display: block;
+    }
+}
+
+.live .canvas {
+    opacity: 1;
+}
+
 /* Until it is measured (and in tests), the world simply fills the scene. */
 .world {
     position: absolute;
@@ -63,12 +81,18 @@
     color: #fff6dc;
 }
 
-/* On a phone the sky under the HUD is the Tower's, and the open air above the dock is free. */
-@container shore (max-width: 600px) {
-    .sign {
-        top: auto;
-        bottom: calc(var(--dock-space, 100px) + 14px);
-    }
+/* In the tall layout (a phone, a tablet held upright) the sky under the HUD is the Tower's, and
+   the frame leaves the air above the dock free, for a compact notice. */
+.tall .sign {
+    top: auto;
+    bottom: calc(var(--dock-space, 100px) + 8px);
+    padding: 6px 12px;
+    font-size: 12.5px;
+}
+
+.tall div.sign {
+    gap: 8px;
+    padding: 6px 8px 6px 12px;
 }
 
 div.sign {

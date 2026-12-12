@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IMPACT_MS, RECOVER_MS, type StrikeShow } from './choreography';
 import type { BattleStage, RigKit, Spot, StagePet } from './stage';
 import { landOnPage, lungeOnPage, prefersStill, shootOnPage, strikeLine } from './page-strike';
+import { canDraw, savingData } from '../can-draw';
 
 /** A strike to stage, between two pets named by key: `id` changes with every strike, so each
  *  one plays once. */
@@ -14,29 +15,6 @@ export type StageMoods = {
     down?: ReadonlySet<string>;
     /** The pets that have won it. */
     cheering?: ReadonlySet<string>;
-};
-
-/** Whether this browser will hand out a WebGL context, once asked; null until then. */
-let webgl: boolean | null = null;
-
-/**
- * Whether this browser could draw the stage at all. A browser with WebGL switched off or blocked
- * still has `WebGLRenderingContext`, so the first time this is asked a context is requested, and
- * closed again at once; the answer holds for the life of the page.
- */
-const canDraw = () => {
-    if (typeof globalThis.WebGLRenderingContext === 'undefined' || typeof document === 'undefined') return false;
-    if (webgl === null) {
-        try {
-            const probe = document.createElement('canvas');
-            const gl = (probe.getContext('webgl') ?? probe.getContext('experimental-webgl')) as WebGLRenderingContext | null;
-            webgl = Boolean(gl);
-            gl?.getExtension('WEBGL_lose_context')?.loseContext();
-        } catch {
-            webgl = false;
-        }
-    }
-    return webgl;
 };
 
 /**
@@ -61,10 +39,6 @@ const rigKit = (): Promise<RigKit | undefined> => {
     }
     return import('./rigs/painted').then((rigs) => rigs.createPaintedRigKit()).catch(() => undefined);
 };
-
-/** Whether the browser asks pages to save data, where it says. */
-const savingData = () =>
-    Boolean((globalThis.navigator as (Navigator & { connection?: { saveData?: boolean } }) | undefined)?.connection?.saveData);
 
 /**
  * Fetches the stage (Phaser, most of what a battle downloads) in the background while the

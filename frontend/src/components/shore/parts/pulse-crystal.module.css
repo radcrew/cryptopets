@@ -49,6 +49,13 @@
     }
 }
 
+/* Drawn by the canvas: the crystal keeps its place for the round beside it. */
+.live .crystal,
+.live .flare {
+    visibility: hidden;
+    animation: none;
+}
+
 @keyframes float {
     0%,
     100% {

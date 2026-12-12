@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useChainCapabilities, usePetCooldowns, usePetList, type Pet } from '@shared/core';
+import { useChainCapabilities, usePetCooldowns, usePetList, usePulseRound, type Pet } from '@shared/core';
 
+import type { HubArt, HubView } from '@components/game/sky-hub/scene';
+import { useSkyHub } from '@components/game/sky-hub/useSkyHub';
 import TimeTint from '@components/game/time-tint';
 import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
 import type { PlaceId } from '@constants/places';
@@ -9,7 +11,7 @@ import { useParty } from '@contexts/party';
 import { useLevelGlow } from '@hooks/useLevelGlow';
 import { useSkyLight } from '@hooks/useTimeOfDay';
 import { shoreGroups } from './groups';
-import { type Fit, fitWorld, lawnOn, slotBox, WIDE } from './layout';
+import { fitWorld, lawnOn, slotBox, WIDE } from './layout';
 import Bridges from './parts/bridges';
 import Clouds from './parts/clouds';
 import Islands from './parts/islands';
@@ -48,6 +50,10 @@ const spaceFor = (el: HTMLElement, fullscreen: boolean) => {
  * depths, and the player's pets wandering the islands' lawns. Each island is a door to a page that
  * already exists. It owns no game state: everything comes from the same shared hooks the HUD and
  * the party use. Tapping a pet opens its sheet. Full screen, it is the home page.
+ *
+ * It is drawn twice over. The HTML islands are on screen at once and are the whole scene where
+ * Phaser cannot start; once the browser is idle, Phaser draws the scene in 2.5D under them
+ * (useSkyHub), and the HTML keeps only its buttons, signs and pets, moving with the scene's drift.
  */
 const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) => {
     const { isConnected } = useChainCapabilities();
@@ -56,19 +62,41 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     const light = useSkyLight();
     const art = THEME.islands[light];
     const scene = useRef<HTMLElement>(null);
-    const worldEl = useRef<HTMLDivElement>(null);
-    const [fit, setFit] = useState<Fit | null>(null);
+    const [worldEl, setWorldEl] = useState<HTMLDivElement | null>(null);
+    const [canvasHost, setCanvasHost] = useState<HTMLDivElement | null>(null);
+    const [view, setView] = useState<HubView | null>(null);
+    const fit = view?.fit ?? null;
 
     useEffect(() => {
         const el = scene.current;
         if (!el || typeof ResizeObserver === 'undefined') return undefined;
-        const observer = new ResizeObserver(([entry]) =>
-            setFit(fitWorld({ width: entry.contentRect.width, height: entry.contentRect.height }, spaceFor(el, fullscreen))),
-        );
+        const observer = new ResizeObserver(([entry]) => {
+            const { width, height } = entry.contentRect;
+            const fitted = fitWorld({ width, height }, spaceFor(el, fullscreen));
+            setView({ layout: fitted.layout, fit: fitted, width, height });
+        });
         observer.observe(el);
         return () => observer.disconnect();
     }, [fullscreen]);
     const layout = fit?.layout ?? WIDE;
+
+    // The same pictures for the canvas, by day or by night.
+    const hubArt = useMemo<HubArt>(
+        () => ({
+            sky: THEME.sky[light],
+            pulse: THEME.pulse,
+            clouds: [...new Set(THEME.clouds.map((c) => c.src))],
+            islands: Object.fromEntries(Object.entries(art).map(([id, a]) => [id, a.src])) as HubArt['islands'],
+            night: light === 'night',
+        }),
+        [art, light],
+    );
+    const hub = useSkyHub(canvasHost, hubArt, view, worldEl);
+    const { round } = usePulseRound();
+    const { beat } = hub;
+    useEffect(() => {
+        beat();
+    }, [round, beat]);
     const worldWidth = fit?.width ?? UNMEASURED_WIDTH;
 
     // Each lawn holds as many pets as fit across it at this size.
@@ -103,31 +131,43 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     // percents, so moving within one only re-renders the pets when it matters.
     const [lookX, setLookX] = useState<number | null>(null);
     const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-        const box = (worldEl.current ?? e.currentTarget).getBoundingClientRect();
+        const box = (worldEl ?? e.currentTarget).getBoundingClientRect();
         const x = Math.round(((e.clientX - box.left) / box.width) * 100);
         setLookX((prev) => (prev === x ? prev : x));
+        // The scene leans toward the pointer: -1 to 1 across the whole scene each way.
+        const all = e.currentTarget.getBoundingClientRect();
+        hub.lean(((e.clientX - all.left) / all.width) * 2 - 1, ((e.clientY - all.top) / all.height) * 2 - 1);
     };
 
     return (
         <section
             ref={scene}
-            className={clsx(styles.shore, fullscreen && styles.full)}
+            className={clsx(styles.shore, fullscreen && styles.full, hub.live && styles.live, layout.name === 'tall' && styles.tall)}
             aria-label="The Sky Islands"
             onPointerMove={onPointerMove}
-            onPointerLeave={() => setLookX(null)}
+            onPointerLeave={() => {
+                setLookX(null);
+                hub.lean(null, null);
+            }}
             style={{ '--walker-size': `${Math.round(Math.min(64, Math.max(34, worldWidth * 0.042)))}px` } as React.CSSProperties}
         >
-            <img className={styles.sky} src={THEME.sky[light]} alt="" draggable={false} />
-            <Clouds clouds={THEME.clouds} front={false} />
+            {!hub.live && <img className={styles.sky} src={THEME.sky[light]} alt="" draggable={false} />}
+            {!hub.live && <Clouds clouds={THEME.clouds} front={false} />}
+            <div ref={setCanvasHost} className={styles.canvas} aria-hidden />
 
             <div
-                ref={worldEl}
+                ref={setWorldEl}
                 className={styles.world}
                 style={fit ? { left: fit.left, top: fit.top, width: fit.width, height: fit.height } : undefined}
             >
-                <Bridges layout={layout} />
-                <Islands layout={layout} art={art} />
-                <PulseCrystal src={THEME.pulse} style={{ ...slotBox(layout, layout.pulse), minWidth: 26 }} />
+                {!hub.live && <Bridges layout={layout} />}
+                <Islands layout={layout} art={art} live={hub.live} onHighlight={hub.highlight} />
+                <PulseCrystal
+                    src={THEME.pulse}
+                    live={hub.live}
+                    roundShown={layout.name === 'wide'}
+                    style={{ ...slotBox(layout, layout.pulse), minWidth: 26 }}
+                />
 
                 {placed.map(({ group, lawn, slot }) => (
                     <ShorePet
@@ -151,7 +191,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                 ))}
             </div>
 
-            <Clouds clouds={THEME.clouds} front />
+            {!hub.live && <Clouds clouds={THEME.clouds} front />}
             <TimeTint />
 
             {candidates.map((pet) => (

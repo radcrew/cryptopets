@@ -98,11 +98,20 @@ change:
   place's view transition name (`constants/places`), so pages still grow out of it.
 - **Bridges are drawn in code.** Planks and ropes along a curve between two slots, so they fit
   every layout without a picture per bridge and screen shape.
-- **The home screen is all DOM.** The islands are HTML and CSS with Motion, so buttons, focus,
-  screen readers and view transitions keep working. The pets on the islands are pictures too: a
-  pet wanders, hops, sleeps and reacts as an image moved and squashed by Motion, wearing its
-  pose pictures, so the home screen loads no canvas and no Phaser. Phaser stays the battles'
-  engine, where pets are living paintings (see On the stage).
+- **One Phaser scene draws the home screen** (decided on 2026-12-12, for true 2.5D): the sky,
+  clouds at several depths, the bridges, the islands, the Pulse crystal and, from phase 4, the
+  pets as living paintings. A camera drifts and leans toward the pointer, so each layer moves at
+  its own speed, and can later pan and zoom between islands. Phaser (370 KB gzipped, measured, shared
+  with the battle stage) is loaded only once the HTML version below is on screen, so the first
+  screen is never held up.
+- **HTML stays over and under it.** Over the canvas, the island buttons (invisible, with their
+  real-text signs), the Pulse's round and the pets' buttons follow the camera, so a tap, the
+  keyboard, screen readers and the view transitions keep working. Under it, the first version's
+  HTML islands stand in while Phaser loads, and for good where WebGL is missing, under reduced
+  motion or when the browser asks to save data.
+- **Walking behind buildings** needs each building painted apart from its island, as its own
+  picture anchored at its base, so pets and buildings sort by depth. Until the islands are split,
+  pets walk the lawns in front of their buildings.
 
 ## Seasons
 
@@ -265,7 +274,7 @@ starters are minted on each chain.
 
 | Approach | What it means | Effect on the game |
 |---|---|---|
-| A. Preset pose pictures (chosen) | Each species drawn in a few poses, brought to life as living paintings | None: the Phaser stage stays, and the home screen needs no canvas |
+| A. Preset pose pictures (chosen) | Each species drawn in a few poses, brought to life as living paintings | None: Phaser draws the battles and the home screen, as a 2D engine |
 | B. Spine rigs | Each species split into parts and rigged on a skeleton per body shape | A Spine licence, a person in its editor, and its runtime on the stage |
 | C. Real-time 3D | The browser draws live 3D models | A 3D engine (Three.js or Babylon.js) in place of Phaser on the stage, and a 3D or mixed hub |
 
@@ -318,8 +327,8 @@ CLAUDE.md.
 |---|---|---|
 | 1. Lock the look | Mockups of the hub and every page; a motion test of the pets on the stage. | Done on 2026-12-12. |
 | 2. Island kit | `scripts/sky-art/` (the ComfyUI driver, the keyer and the asset list); the sky (day and night), one picture per island on a transparent ground, the Pulse crystal, clouds and the dock icons. | Every asset is within budget and checked on light and dark grounds. |
-| 3. Island hub | The layout, the theme manifest and the island components, replacing the village on the Shore; links, transition names and tests kept. Pets walk as today's pictures until phase 4. | The Shore works at every size with the default theme. |
-| 4. Preset pets pilot | The fox, the owl and the crab: pose sheets, masks and anchors; the pose `RigKit` with the new ending and soft edges; pets on the islands in their poses; the art service composing still pictures. | The three species draw with every trait on the stage, the islands and the cards; the trait vectors are unchanged. |
+| 3. Island hub | The layout, the theme manifest and the HTML islands, replacing the village on the Shore; then the Phaser hub scene over them (sky, clouds, bridges, islands, the Pulse, the camera) with the HTML following its camera. Links, transition names and tests kept. Pets walk as today's pictures until phase 4. | The Shore works at every size with the default theme, with and without WebGL. |
+| 4. Preset pets pilot | The fox, the owl and the crab: pose sheets, masks and anchors; the pose `RigKit` with the new ending and soft edges; pets in the hub scene as living paintings, walking the lawns and bridges, with the islands split so they pass behind buildings; the art service composing still pictures. | The three species draw with every trait on the stage, the islands and the cards; the trait vectors are unchanged. |
 | 5. Launch roster | About 24 species, covering all nine body shapes. | Every pet of those species draws from its pose sheet. |
 | 6. Seasons | The six island skins, pet costumes, and the schedule that picks one. | A season switch changes the hub's art and the costumes, and nothing else. |
 | 7. Other pages | The interface kit and island backdrops on every page. | No page shows the Moonlit Isle look except the autumn skin. |

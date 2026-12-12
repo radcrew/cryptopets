@@ -51,10 +51,11 @@ export const WIDE: Layout = {
     ],
 };
 
-/** The same islands as a path up the sky, for a scene taller than it is wide. */
+/** The same islands as a path up the sky, for a scene taller than it is wide. The frame runs on
+ *  below the Nest, so a notice above the dock does not cover it. */
 export const TALL: Layout = {
     name: 'tall',
-    frame: { width: 900, height: 1500 },
+    frame: { width: 900, height: 1640 },
     islands: {
         tower: { x: 680, y: 150, w: 230 },
         hall: { x: 230, y: 330, w: 300 },
