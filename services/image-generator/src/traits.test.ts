@@ -80,13 +80,19 @@ describe('describePetVisualTraits', () => {
         expect(labels.map((l) => l.trait)).toEqual([
             'Element',
             'Body',
+            'Animal',
+            'Persona',
+            'Signature',
             'Pattern',
             'Eyes',
             'Marking',
             'Rarity',
         ]);
         expect(labels[0]!.value).toBe('Water');
-        expect(labels[4]!.value).toBe('Cheeks');
-        expect(labels[5]!.value).toBe('Rare');
+        expect(labels[2]!.value).toBe('Squirrel'); // Sleek, animal 5 by its DNA
+        expect(labels[3]!.value).toBe('Feral');
+        expect(labels[4]!.value).toBe('Brow Jewel');
+        expect(labels[7]!.value).toBe('Cheeks');
+        expect(labels[8]!.value).toBe('Rare');
     });
 });

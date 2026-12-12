@@ -16,13 +16,20 @@
  * - **Already-generated pets are never regenerated.** The store is checked before
  *   any inference, so re-running after a partial failure costs only the pets that
  *   are actually missing. Runs are resumable by construction.
+ *
+ * One failure does stop the run: the account's quota. Once Workers AI answers 429
+ * every remaining pet would get the same answer until the allowance resets, so the
+ * walk stops there, marks the rest skipped, and says so, rather than reading the
+ * chain for every remaining pet to report each as failed.
  */
 
 import type { PetReader } from './chain.js';
 import { UnknownPetError } from './chain.js';
+import { GenerationPausedError, GenerationUnavailableError } from './generationGate.js';
 import { getOrCreatePetImage, type PipelineDeps } from './pipeline.js';
 import { createLimiter } from './retry.js';
 import { petImageKey } from './store.js';
+import { WorkersAiError } from './workersAi.js';
 
 /**
  * Chains an id range can enumerate. Solana is deliberately absent: pets there are
@@ -58,7 +65,7 @@ export interface WarmOptions {
     onProgress?: (event: WarmEvent) => void;
 }
 
-export type WarmOutcome = 'cached' | 'generated' | 'would-generate' | 'missing' | 'failed';
+export type WarmOutcome = 'cached' | 'generated' | 'would-generate' | 'missing' | 'failed' | 'skipped';
 
 export interface WarmEvent {
     tokenId: string;
@@ -74,8 +81,18 @@ export interface WarmSummary {
     wouldGenerate: number;
     missing: number;
     failed: number;
+    /** Not attempted, because the run stopped first. */
+    skipped: number;
+    /** Why the run stopped early, when it did. */
+    stopped?: string;
     events: WarmEvent[];
 }
+
+/** A failure every remaining pet would share: the quota is spent, or generation is off. */
+export const isRunStopper = (error: unknown): boolean =>
+    error instanceof GenerationPausedError
+    || error instanceof GenerationUnavailableError
+    || (error instanceof WorkersAiError && (error.kind === 'quota' || error.kind === 'misconfigured'));
 
 export interface WarmDeps extends PipelineDeps {
     reader: PetReader;
@@ -89,6 +106,7 @@ export const warmPets = async (deps: WarmDeps, options: WarmOptions): Promise<Wa
         wouldGenerate: 0,
         missing: 0,
         failed: 0,
+        skipped: 0,
         events: [],
     };
 
@@ -110,8 +128,11 @@ export const warmPets = async (deps: WarmDeps, options: WarmOptions): Promise<Wa
 
     // warmOne never throws: a failure is an event, so one bad pet cannot reject
     // the batch and abandon the pets after it.
+    let stopped: string | undefined;
     const events = await Promise.all(ids.map((tokenId) => limiter.run(async () => {
-        const event = await warmOne(deps, options, tokenId);
+        if (stopped) return { tokenId, outcome: 'skipped' } as WarmEvent;
+        const { event, stop } = await warmOne(deps, options, tokenId);
+        if (stop) stopped ??= event.error;
         // Streamed as it completes, so a long run shows progress. Order follows
         // completion, while the summary below stays in id order.
         options.onProgress?.(event);
@@ -128,13 +149,19 @@ export const warmPets = async (deps: WarmDeps, options: WarmOptions): Promise<Wa
             case 'would-generate': summary.wouldGenerate++; break;
             case 'missing': summary.missing++; break;
             case 'failed': summary.failed++; break;
+            case 'skipped': summary.skipped++; break;
         }
     }
+    if (stopped) summary.stopped = stopped;
 
     return summary;
 };
 
-const warmOne = async (deps: WarmDeps, options: WarmOptions, tokenId: string): Promise<WarmEvent> => {
+const warmOne = async (
+    deps: WarmDeps,
+    options: WarmOptions,
+    tokenId: string,
+): Promise<{ event: WarmEvent; stop?: boolean }> => {
     try {
         const pet = await deps.reader.read(options.chain, tokenId);
         const input = {
@@ -149,24 +176,25 @@ const warmOne = async (deps: WarmDeps, options: WarmOptions, tokenId: string): P
         // second read of the same key for every pet, which against R2 is a
         // network round-trip per pet in the collection.
         if (options.dryRun) {
-            return await deps.store.get(petImageKey(input))
-                ? { tokenId, outcome: 'cached' }
-                : { tokenId, outcome: 'would-generate' };
+            return {
+                event: await deps.store.get(petImageKey(input))
+                    ? { tokenId, outcome: 'cached' }
+                    : { tokenId, outcome: 'would-generate' },
+            };
         }
 
         // Resumable by construction: the pipeline pays only for what is missing,
         // so re-running after a partial failure costs nothing for what succeeded.
         const result = await getOrCreatePetImage(deps, input);
-        return { tokenId, outcome: result.cached ? 'cached' : 'generated' };
+        return { event: { tokenId, outcome: result.cached ? 'cached' : 'generated' } };
     } catch (error) {
         // A gap in the range is expected, not a failure: ids are not dense once
         // pets can be burned, and callers routinely warm past the current supply.
-        if (error instanceof UnknownPetError) return { tokenId, outcome: 'missing' };
+        if (error instanceof UnknownPetError) return { event: { tokenId, outcome: 'missing' } };
 
         return {
-            tokenId,
-            outcome: 'failed',
-            error: error instanceof Error ? error.message : String(error),
+            event: { tokenId, outcome: 'failed', error: error instanceof Error ? error.message : String(error) },
+            stop: isRunStopper(error),
         };
     }
 };
@@ -178,8 +206,10 @@ export const formatSummary = (summary: WarmSummary, elapsedMs: number): string =
         summary.wouldGenerate > 0 ? `would gen    ${summary.wouldGenerate}` : `generated    ${summary.generated}`,
         `not minted   ${summary.missing}`,
         `failed       ${summary.failed}`,
+        ...(summary.skipped > 0 ? [`skipped      ${summary.skipped}`] : []),
         `elapsed      ${Math.round(elapsedMs / 1000)}s`,
     ];
+    if (summary.stopped) lines.push('', `stopped early: ${summary.stopped}`);
 
     // Failures are listed rather than just counted: a run that quietly reports
     // "12 failed" gives no way to tell an RPC blip from a bad deploy.

@@ -15,7 +15,7 @@ vi.mock('@shared/core', async () => {
     };
 });
 
-import { useResultDialogue } from '@hooks/battle/useResultDialogue';
+import { RESULT_DIALOGUE_WAIT_MS, useResultDialogue } from '@hooks/battle/useResultDialogue';
 
 const pet = (name: string, over: Partial<Pet> = {}): Pet =>
     ({ id: name, name, level: 1, rarity: 'common', dna: 1, winCount: 0, lossCount: 0, ...over }) as Pet;
@@ -122,6 +122,44 @@ describe('useResultDialogue', () => {
 
         expect(result.current.attackerName).toBe('Captured Hero');
         expect(result.current.defenderName).toBe('Captured Foe');
+    });
+
+    it('stops holding Leave for a dialogue that never arrives', () => {
+        // The request has no deadline, and a lapsed session disables it for good: Leave stayed
+        // disabled and the player was kept on the result screen.
+        vi.useFakeTimers();
+        try {
+            useBattleDialogue.mockReturnValue({ turns: [], isLoading: true, isFetched: false });
+            const { result } = renderHook(() => useResultDialogue(baseArgs()));
+            expect(result.current.resultDialogueDone).toBe(false);
+
+            act(() => {
+                vi.advanceTimersByTime(RESULT_DIALOGUE_WAIT_MS - 1);
+            });
+            expect(result.current.resultDialogueDone).toBe(false);
+
+            act(() => {
+                vi.advanceTimersByTime(1);
+            });
+            expect(result.current.resultDialogueDone).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('does not start that wait before the result is on screen', () => {
+        vi.useFakeTimers();
+        try {
+            useBattleDialogue.mockReturnValue({ turns: [], isLoading: true, isFetched: false });
+            const { result } = renderHook(() => useResultDialogue(baseArgs({ showResult: false })));
+
+            act(() => {
+                vi.advanceTimersByTime(RESULT_DIALOGUE_WAIT_MS * 2);
+            });
+            expect(result.current.resultDialogueDone).toBe(false);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('uses default names when nothing is available', () => {

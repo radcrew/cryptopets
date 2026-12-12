@@ -91,7 +91,12 @@ export const petAccountDiscriminator = (): Buffer =>
 export interface SolanaChainConfig {
     rpcUrl: string;
     programId: string;
+    /** How long one RPC call may take. A provider that accepts the connection and then
+     *  says nothing would otherwise hold the request, and its socket, forever. */
+    timeoutMs?: number;
 }
+
+const DEFAULT_RPC_TIMEOUT_MS = 10_000;
 
 interface RpcAccount {
     account: { data: [string, string] };
@@ -105,11 +110,13 @@ const rpc = async <T>(
     method: string,
     params: unknown[],
     fetchImpl: typeof fetch,
+    timeoutMs: number,
 ): Promise<T> => {
     const response = await fetchImpl(rpcUrl, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        signal: AbortSignal.timeout(timeoutMs),
     });
 
     if (!response.ok) {
@@ -155,6 +162,7 @@ export class SolanaPetReader implements PetReader {
                 },
             ],
             this.fetchImpl,
+            this.config.timeoutMs ?? DEFAULT_RPC_TIMEOUT_MS,
         );
 
         // No account means no such pet. This is the Solana equivalent of EVM's

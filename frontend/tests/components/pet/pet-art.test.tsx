@@ -38,7 +38,7 @@ describe('PetArt', () => {
         const PetArt = await loadPetArt();
         render(<PetArt pet={pet()} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=7&d=1l3t5xz`);
     });
 
     it('addresses a Solana pet by its Core asset pubkey, as the service expects', async () => {
@@ -46,7 +46,7 @@ describe('PetArt', () => {
         const asset = 'So11111111111111111111111111111111111111112';
         render(<PetArt pet={pet({ chain: 'solana', assetKey: asset })} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/solana/${asset}.png`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/solana/${asset}.png?v=7&d=1l3t5xz`);
     });
 
     // Progressive enhancement: nothing configured means nothing changes.
@@ -149,7 +149,7 @@ describe('PetArt', () => {
         const PetArt = await loadPetArt();
         render(<PetArt pet={pet()} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=7&d=1l3t5xz`);
     });
 
     it('labels the image with the pet name, so the card is readable to a screen reader', async () => {
@@ -157,6 +157,22 @@ describe('PetArt', () => {
         render(<PetArt pet={pet({ name: 'Ada' })} />);
 
         expect(screen.getByRole('img')).toHaveAttribute('alt', 'Ada');
+    });
+
+    it('turns the painting round when mirrored, and leaves the emoji as it is', async () => {
+        const PetArt = await loadPetArt();
+        const { unmount } = render(<PetArt pet={pet()} mirror />);
+        expect(screen.getByRole('img').style.transform).toBe('scaleX(-1)');
+        unmount();
+
+        render(<PetArt pet={pet()} />);
+        expect(screen.getByRole('img').style.transform).toBe('');
+    });
+
+    it('mirrors a filling painting too, as the battle setup stands it', async () => {
+        const PetArt = await loadPetArt();
+        render(<PetArt pet={pet()} fill mirror />);
+        expect(screen.getByRole('img').style.transform).toBe('scaleX(-1)');
     });
 
     describe('fill', () => {

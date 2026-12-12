@@ -28,11 +28,12 @@ import {
     petAccountDiscriminator,
 } from './solana.js';
 import { MemoryImageStore } from './store.js';
+import { paintedPet } from './testing/pictures.js';
 
 const CONFIG: WorkersAiConfig = {
     accountId: 'acct',
     apiToken: 'token',
-    model: '@cf/bytedance/stable-diffusion-xl-lightning',
+    model: '@cf/leonardo/phoenix-1.0',
     apiBase: 'https://api.cloudflare.com/client/v4/accounts',
     size: 1024,
     steps: 8,
@@ -110,7 +111,7 @@ describe('solana, over a real socket', () => {
         const reader = createReaderRouter({
             solana: new SolanaPetReader({ rpcUrl, programId: 'CrYPtoPeTs1111111111111111111111111111111111' }),
         });
-        const app = await appFor(reader, (async () => Buffer.from('PNG')) as NonNullable<PipelineDeps['generate']>);
+        const app = await appFor(reader, (async () => paintedPet(1)) as NonNullable<PipelineDeps['generate']>);
         return { ...app, calls: rpc.calls };
     };
 
@@ -208,7 +209,7 @@ describe('evm, over a real socket', () => {
                 petCoreAddress: '0x0BB0e03259Cf9DA7B0A3e258e2D17d68D7be9d33',
             }),
         });
-        const generate = vi.fn(async () => Buffer.from('PNG'));
+        const generate = vi.fn(async () => paintedPet(1));
         const app = await appFor(reader, generate as unknown as NonNullable<PipelineDeps['generate']>);
         return { ...app, calls: rpc.calls, generate };
     };

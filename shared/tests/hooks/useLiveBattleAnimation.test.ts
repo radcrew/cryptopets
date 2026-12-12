@@ -40,6 +40,8 @@ describe('useLiveBattleAnimation', () => {
             flourish: null,
             done: true,
             history: [],
+            strike: null,
+            strikeCount: 0,
             replay: expect.any(Function),
         });
     });
@@ -132,6 +134,80 @@ describe('useLiveBattleAnimation', () => {
         act(() => { vi.advanceTimersByTime(700); }); // plays through again, same log reference
         expect(result.current.done).toBe(true);
         expect(result.current.history).toEqual(log);
+    });
+
+    it('never shows a pet still standing at 0%', () => {
+        // 1 HP of 500 is 0.2%, which whole-number division floors to 0: a pet reading 0
+        // while it fights on.
+        const log = [entry({ hp1After: 1n, hp2After: 0n })];
+        const { result } = renderHook(() => useLiveBattleAnimation(log, 500n, 100n, true));
+        act(() => { vi.advanceTimersByTime(700); });
+        expect(result.current.hp1Percent).toBe(1);
+        expect(result.current.hp2Percent).toBe(0);
+    });
+
+    describe('with the renderer timing', () => {
+        const log = [
+            entry({ attacker: 1, hp1After: 100n, hp2After: 80n }),
+            entry({ attacker: 2, hp1After: 0n, hp2After: 80n }),
+        ];
+        const timing = { impactMs: 260, tailMs: 1500 };
+
+        it('starts each strike at once, but moves HP, the log and the flourish only on its impact', () => {
+            const { result } = renderHook(() => useLiveBattleAnimation(log, 100n, 100n, true, timing));
+
+            act(() => { vi.advanceTimersByTime(700); });
+            // The strike is playing: the attacker is on its way, nothing has landed.
+            expect(result.current.strike).toBe(log[0]);
+            expect(result.current.strikeCount).toBe(1);
+            expect(result.current.hp2Percent).toBe(100);
+            expect(result.current.history).toEqual([]);
+            expect(result.current.flourish).toBeNull();
+
+            act(() => { vi.advanceTimersByTime(259); });
+            expect(result.current.hp2Percent).toBe(100);
+
+            act(() => { vi.advanceTimersByTime(1); });
+            expect(result.current.hp2Percent).toBe(80);
+            expect(result.current.history).toEqual([log[0]]);
+            expect(result.current.flourish).not.toBeNull();
+        });
+
+        it('keeps the last strike on screen for its tail before reporting done', () => {
+            const { result } = renderHook(() => useLiveBattleAnimation(log, 100n, 100n, true, timing));
+
+            act(() => { vi.advanceTimersByTime(700); });
+            act(() => { vi.advanceTimersByTime(700); });
+            // The killing blow has begun: it is the strike on screen, and the fight is not over.
+            expect(result.current.strike).toBe(log[1]);
+            expect(result.current.done).toBe(false);
+
+            act(() => { vi.advanceTimersByTime(260); });
+            expect(result.current.hp1Percent).toBe(0);
+            expect(result.current.done).toBe(false);
+
+            act(() => { vi.advanceTimersByTime(1239); });
+            expect(result.current.done).toBe(false);
+
+            act(() => { vi.advanceTimersByTime(1); });
+            expect(result.current.done).toBe(true);
+            // The ending holds: the last strike stays the one on screen, and the whole log is in.
+            expect(result.current.strike).toBe(log[1]);
+            expect(result.current.strikeCount).toBe(2);
+            expect(result.current.history).toEqual(log);
+        });
+
+        it('starts a replay with nothing landed', () => {
+            const { result } = renderHook(() => useLiveBattleAnimation(log, 100n, 100n, true, timing));
+            for (let i = 0; i < 4; i++) act(() => { vi.advanceTimersByTime(1500); });
+            expect(result.current.done).toBe(true);
+
+            act(() => { result.current.replay(); });
+            expect(result.current.strike).toBeNull();
+            expect(result.current.history).toEqual([]);
+            expect(result.current.hp1Percent).toBe(100);
+            expect(result.current.done).toBe(false);
+        });
     });
 
     it('restarts from the top when a new log array is provided', () => {

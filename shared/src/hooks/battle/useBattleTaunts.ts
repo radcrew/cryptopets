@@ -17,11 +17,19 @@ interface TauntsLine {
 const STREAM_PATH = '/api/battle-dialogue/taunts/stream';
 
 /**
+ * The longest the taunts may take, start to finish. A battle's start is held until its taunts
+ * finish, so a stream that stalls must not hold it with "The fighters are talking…" on screen
+ * for good: past this the stream is cut, whatever lines arrived still play, and with none the
+ * battle starts at once.
+ */
+export const TAUNTS_DEADLINE_MS = 10_000;
+
+/**
  * Generate the AI pre-fight taunts for a matchup, streamed from
  * `POST /api/battle-dialogue/taunts/stream`. Called imperatively on "Start Battle"
  * so it runs in parallel with the wallet confirmation, updating `turns` as each
  * line lands. AI-only: there is no templated fallback, so a failure leaves `turns`
- * empty (the battle still proceeds).
+ * empty (the battle still proceeds). So does a stream that outlives `TAUNTS_DEADLINE_MS`.
  *
  * Transport: the streamed body is read incrementally where supported (browsers).
  * Where it isn't (React Native has no readable `response.body`), the same NDJSON
@@ -50,6 +58,9 @@ export const useBattleTaunts = () => {
             abortRef.current = controller;
             setTurns([]);
             setIsLoading(true);
+            // Cut off like any other abort, except that this one is still the current stream,
+            // so `finally` below ends the loading state with whatever arrived.
+            const deadline = setTimeout(() => controller.abort(), TAUNTS_DEADLINE_MS);
 
             const apply = (line: string) => {
                 const trimmed = line.trim();
@@ -104,6 +115,7 @@ export const useBattleTaunts = () => {
                 // Network/stream failure: leave turns empty, the battle proceeds
                 // without banter.
             } finally {
+                clearTimeout(deadline);
                 if (abortRef.current === controller) {
                     setIsLoading(false);
                     abortRef.current = null;

@@ -3,12 +3,14 @@ import { UnknownPetError, type OnChainPet, type PetReader } from './chain.js';
 import type { WorkersAiConfig } from './config.js';
 import type { PipelineDeps } from './pipeline.js';
 import { MemoryImageStore, petImageKey } from './store.js';
+import { paintedPet } from './testing/pictures.js';
 import { ChainNotEnumerableError, formatSummary, warmPets, type WarmDeps } from './warm.js';
+import { WorkersAiError } from './workersAi.js';
 
 const CONFIG: WorkersAiConfig = {
     accountId: 'acct',
     apiToken: 'token',
-    model: '@cf/bytedance/stable-diffusion-xl-lightning',
+    model: '@cf/leonardo/phoenix-1.0',
     apiBase: 'https://api.cloudflare.com/client/v4/accounts',
     size: 1024,
     steps: 8,
@@ -55,7 +57,7 @@ const deps = (store = new MemoryImageStore(), reader_ = reader()): TestDeps => {
     let calls = 0;
     // A spy, so tests can assert generation did NOT happen; and distinct bytes per
     // call, so nothing passes by two generations coincidentally matching.
-    const generate = vi.fn(async () => Buffer.from(`image-${++calls}`));
+    const generate = vi.fn(async () => paintedPet(++calls));
     return {
         config: CONFIG,
         store,
@@ -151,7 +153,7 @@ describe('warmPets', () => {
             peak = Math.max(peak, live);
             await new Promise((r) => setTimeout(r, 10));
             live--;
-            return Buffer.from('png');
+            return paintedPet(1);
         });
         const d = {
             ...deps(new MemoryImageStore(), reader(['1', '2', '3', '4', '5', '6'])),
@@ -172,7 +174,7 @@ describe('warmPets', () => {
             peak = Math.max(peak, live);
             await new Promise((r) => setTimeout(r, 5));
             live--;
-            return Buffer.from('png');
+            return paintedPet(1);
         });
         const d = {
             ...deps(new MemoryImageStore(), reader(['1', '2', '3', '4', '5', '6'])),
@@ -230,6 +232,29 @@ describe('warmPets', () => {
 
         expect(summary.total).toBe(0);
         expect(vi.mocked(d.reader.read)).not.toHaveBeenCalled();
+    });
+});
+
+describe('warmPets and the quota', () => {
+    // Once Workers AI answers 429, every remaining pet gets the same answer until the
+    // allowance resets; the walk used to read the chain and fail each one regardless.
+    it('stops at the first quota error and skips the rest without reading the chain', async () => {
+        const ids = ['1', '2', '3', '4', '5', '6'];
+        const d = deps(new MemoryImageStore(), reader(ids));
+        let calls = 0;
+        d.generate = vi.fn(async () => {
+            if (++calls === 2) throw new WorkersAiError('Workers AI returned 429', { kind: 'quota', status: 429 });
+            return paintedPet(calls);
+        }) as unknown as NonNullable<PipelineDeps['generate']>;
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        const summary = await warmPets(d, { chain: 'evm', from: 1, to: 6, concurrency: 1 });
+        warn.mockRestore();
+
+        expect(summary).toMatchObject({ generated: 1, failed: 1, skipped: 4 });
+        expect(summary.stopped).toMatch(/paused/);
+        expect(vi.mocked(d.reader.read)).toHaveBeenCalledTimes(2);
+        expect(formatSummary(summary, 0)).toContain('stopped early');
     });
 });
 

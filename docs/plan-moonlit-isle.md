@@ -54,19 +54,37 @@ as state.
 
 ## Illustration pipeline
 
-- **Layered SVG, in the repository.** Each place is a folder under
-  `frontend/src/assets/isle/<place>/` with up to four layers: `sky`, `far`, `mid` and
-  `near`. Layers let parallax, lighting and weather move independently. Vector art stays
-  sharp at every size, is small, and can be recoloured.
+- **One painting per place, in the repository.** Each place is
+  `frontend/src/assets/isle/<place>/scene.webp`, a 16:9 painting. The places began as layered
+  SVG (`sky`, `far`, `mid` and `near`), which is in git history; each painting was made from a
+  render of those layers, so it keeps their composition.
 - **Motion stays in code.** Flames, twinkling, lantern sway and fog are elements drawn over
-  the layers, so the layers stay static images and can be swapped without touching code.
-- **Painted art can replace a layer later.** A commissioned or generated raster layer
-  (WebP) takes the same file slot and composition. The image generator service could
-  produce them, which is a separate decision about its credentials and a style prompt.
-- **Composition rules.** Layers are 1600 by 900 and cover the screen from the bottom
-  centre, so a phone in portrait sees the middle third. Anything that must be seen on a
-  phone (the moon, a building's door) sits in that middle third.
-- **Budget.** At most 150 KB per place, compressed.
+  the painting, in its 1600 by 900 frame, so the painting stays a static image and can be
+  swapped without touching code. Where the painting has its own fire (the arena's braziers),
+  the code adds only the glow and the embers.
+- **How a painting is made.** With FLUX.3 Image Klein, an AI image model by Black Forest
+  Labs, run locally in ComfyUI with its image-edit workflow. The reference is a picture of the
+  place as it is, and the prompt describes the whole finished picture, naming every element
+  where it already stands, so the layout survives and what moves over it still lines up. The
+  chosen painting goes back in as the reference at 2048 by 1152 for detail, then is exported
+  as WebP. The points the overlays use (lanterns, stars, blossoms) are measured off the
+  painting rather than guessed. The paintings are AI-generated: check the FLUX Kommunity
+  License's terms on disclosing that before a public release.
+- **Composition rules.** The painting covers the screen from the bottom centre, so a phone in
+  portrait sees the middle third. Anything that must be seen on a phone (the moon, a
+  building's door) sits in that middle third.
+- **Budget.** At most 150 KB per place, compressed. A painting that will not fit at 1920 wide
+  and WebP quality 60 is exported narrower (1760 or 1600) or very slightly softened, rather
+  than at a lower quality, which shows as blocks in the dark skies.
+- **Buildings live in the painting.** A building the player taps is painted into its scene,
+  not laid over it: cut-outs pasted on a backdrop kept their own light and perspective and
+  read as stickers. The painting is made from a sketch with each building set where it will
+  stand, at the size its distance gives it, so the model repaints them all under one moon with
+  shadows and spilled light; the buttons are then measured onto the painted buildings. The
+  sketch's buildings decide what the painting's look like, so each is first painted alone, from
+  text, as a real structure (a marble hall, a hatchery in a tree, a barracks yard), never as a
+  symbol: an egg in a nest, a trophy on a temple and coloured tents read as icons even once
+  painted in.
 
 ## Animation libraries
 
@@ -75,7 +93,8 @@ as state.
   entrances, flip cards, the tactics board, numbers that count up, pets' reactions.
 - **PixiJS** (`pixi.js`, MIT). A WebGL 2D renderer for the battle show and dense particle
   effects, where the DOM is too slow. Added in the battle phase and loaded only on battle
-  pages, so no other page pays for it.
+  pages, so no other page pays for it. Since replaced by Phaser, which draws the pets as well
+  as their effects (`docs/plan-phaser-battle.md`).
 - **Not adopted.** Rive and Lottie need animations authored in their own editors, which this
   repository has no pipeline for. GSAP overlaps Motion, and its licence is not open source.
 - **Rules.** Both libraries respect `prefers-reduced-motion` (Motion through
@@ -298,3 +317,39 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   the next large saving, and a change to how the app starts rather than to its look.
 - Phase 8 left for later: the frame-rate check on a mid-range phone, which phases 7 and 8 both
   ask for and this environment cannot run.
+- Painted scenes: done. The arena, the Nest, the Hall and the Market are each one painting
+  (`scene.webp`, 148 to 150 KB) in place of their four SVG layers, repainted from those layers
+  with FLUX.3 Image Klein (see Illustration pipeline). The arena's braziers burn in the
+  painting, so the code draws only their glow and embers; every place's lanterns, stars and
+  blossoms were moved onto the painting's own.
+- The painted Shore: done. The home page is one painting of the island's village
+  (`assets/isle/shore/village.webp`, 150 KB): the Hall of Champions, a marble hall with
+  banners, bronze beasts and braziers, on a headland with a stair down to the beach; the Nest,
+  a hatchery in the hollow of an old tree with eggs in baskets on its porch; a barracks training
+  yard; a merchant's stall beside a pier; the Arena on a rise; the Ledger Stones, a runestone
+  circle in the lower right corner of the open ground; the lighthouse out at sea and the Tower
+  on a far island in fog, still to come. The moon hangs on the right of the sky, in from the
+  corner, where a short wide window would crop it under the HUD's keys. Team battles have no
+  place of their own: they are the Arena's second mode (`game/arena-modes`), so the war camp
+  that stood for them was taken out, and their page grows out of the Arena
+  (`transitionNameForPath`). A first try laid cut-out buildings over a painted beach, and they
+  read as stickers; a second painted symbols in (an egg, a trophy, tents), and they read as
+  icons (see Illustration pipeline). Everything over the painting is placed in its 1600 by 900
+  frame (`components/shore/village.ts`), inside a box with the painting's proportions that
+  covers the scene (`worldFor`): a wide window crops sky and foreground, 30% of the cut from the
+  top so the moon stays whole; a narrow one makes the village wider than the screen, and it pans
+  sideways by swipe or drag (`useDragScroll`), opening just right of centre (`OPEN_ON_X`) so a
+  phone sees the moon, with a chevron at each edge until the player pans, so every place is
+  reachable on a phone instead of four hiding in the More sheet. The wallet notice hangs under
+  the HUD, or above the dock on a phone, clear of the places' signs. Each place is a
+  button over its painted building, holding that piece of the painting, which brightens on hover
+  or focus so the building lights up where it stands; it is also what the page grows out of. Its
+  name is on a small plank sign. The Pulse is the painted moon, its halo flaring on every drand
+  round with the round written faintly beneath it, in place of the orb in the sky; the
+  lighthouse flashes on the same beat. Windows, braziers, torches and lanterns flicker, the
+  Hall's doors, the hatchery, the market, the runes and the Arena's gate breathe their light,
+  the sea glints,
+  stars twinkle and fireflies drift, all at points measured on the painting. The pets walk the
+  open ground in front of the village as themselves, with no frame, their rarity a glow at
+  their edges and pooled at their feet. The pages with no place of their own keep the quiet
+  beach (`beach.webp`) behind their panels.

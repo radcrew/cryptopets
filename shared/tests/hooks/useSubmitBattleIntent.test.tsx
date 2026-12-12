@@ -275,6 +275,17 @@ describe('refusing to sign against guesses', () => {
         expect(signTypedDataAsync).not.toHaveBeenCalled();
         expect(result.current.error?.message).toMatch(/serves no evm chain/);
     });
+
+    it('forgets a refusal on clearError, so the next attempt does not open showing it', async () => {
+        chain.current = { kind: 'none' } as never;
+        const { result } = renderHook(() => useSubmitBattleIntent());
+        await act(async () => void (await result.current.submit(VARS)));
+        expect(result.current.error).not.toBeNull();
+
+        act(() => result.current.clearError());
+
+        expect(result.current.error).toBeNull();
+    });
 });
 
 

@@ -180,7 +180,10 @@ export function useSubmitBattleIntent() {
         [activeChain, apiClient, config, session, signTypedDataAsync],
     );
 
-    return { submit, isPending, error };
+    /** Forgets the last refusal, so the next attempt does not open showing this one's. */
+    const clearError = useCallback(() => setError(null), []);
+
+    return { submit, isPending, error, clearError };
 }
 
 async function signEvmIntent(

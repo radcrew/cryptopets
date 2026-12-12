@@ -6,21 +6,22 @@ import PetArt from '@components/pet/pet-art';
 import Icon, { HeartIcon, RingIcon } from '@components/ui/icon';
 import styles from './shore-pet.module.css';
 
-/** The width of the beach pets walk across, in percent of the scene. */
-const X_MIN = 6;
-const X_MAX = 94;
-
 type Spot = { x: number; y: number };
 /** The strip of sand pets walk on, in percent of the scene's height. */
 export type Lane = { min: number; max: number };
+/** How far across the scene pets may walk, in percent of its width. */
+export type Reach = { min: number; max: number };
+
+/** The whole width of the scene, less a margin at each side. */
+const FULL_REACH: Reach = { min: 6, max: 94 };
 
 /** The stretch of beach a group keeps to: its own columns, less a margin, so two groups never
  *  wander into each other however long the page stays open. A pair keeps to two columns. */
 type Band = { min: number; max: number };
 
-const bandFor = (slot: number, span: number, slots: number): Band => {
-    const width = (X_MAX - X_MIN) / Math.max(slots, 1);
-    const left = X_MIN + slot * width;
+const bandFor = (slot: number, span: number, slots: number, reach: Reach): Band => {
+    const width = (reach.max - reach.min) / Math.max(slots, 1);
+    const left = reach.min + slot * width;
     return { min: left + width * span * 0.2, max: left + width * span * 0.8 };
 };
 
@@ -90,6 +91,8 @@ type ShorePetProps = {
     slot: number;
     slots: number;
     lane: Lane;
+    /** How far across the scene the pets may walk; the whole width by default. */
+    reach?: Reach;
     /** Where the pointer is across the beach, in percent, or null when it is elsewhere. */
     lookX: number | null;
 };
@@ -99,11 +102,11 @@ type ShorePetProps = {
  * and between strolls it turns to face the pointer, or a pair with no pointer about turns to
  * face each other. While a pet's battle cooldown runs it sleeps where it lies, with the time
  * left, and its spouse waits beside it. A pet that has levelled up since the player last saw
- * it glows with its new level. Frames are drawn in the rarity's material (styles/rarity.css).
- * Tapping a pet opens its sheet.
+ * it glows with its new level. It stands on the sand as itself, no frame round it, its rarity a
+ * glow at its edges and pooled at its feet. Tapping a pet opens its sheet.
  */
-const ShorePet: React.FC<ShorePetProps> = ({ walkers, slot, slots, lane, lookX }) => {
-    const band = bandFor(slot, walkers.length, slots);
+const ShorePet: React.FC<ShorePetProps> = ({ walkers, slot, slots, lane, reach = FULL_REACH, lookX }) => {
+    const band = bandFor(slot, walkers.length, slots, reach);
     const [start] = useState(() => startSpot(walkers[0].pet.id, band, lane));
     const walk = useWander(start, band, lane, walkers.some((w) => w.resting !== null));
     const pair = walkers.length > 1;

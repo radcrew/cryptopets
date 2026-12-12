@@ -1,17 +1,35 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import type { StrikeLogEntry } from '@shared/core';
+import { getPetAvatar, petVisualTraits, type Pet, type StrikeLogEntry } from '@shared/core';
 
-import { choreograph } from '@components/game/battle-stage/choreography';
-import { useStrikeShow } from '@components/game/battle-stage/useStrikeShow';
+import { choreograph, deliveryOf, type Side } from '@components/game/battle-stage/choreography';
+import type { StagePet } from '@components/game/battle-stage/stage';
+import { useBattleStage } from '@components/game/battle-stage/useBattleStage';
 import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
+import { petArtUrl } from '@components/pet/pet-art';
 import styles from '../index.module.css';
 
 export type ArenaStrike = StrikeCue & { victim: 'fighter' | 'enemy'; entry: StrikeLogEntry };
 
+/** What the stage needs to draw a pet: who it is, for its painting, and its DNA, rarity and
+ *  species, for its emoji and the traits a rig dresses itself from. */
+type ArenaPet = Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'rarity' | 'speciesId'>;
+
+/** A pet on the stage, keyed by the side it stands on, the way the arena names its two pets. */
+const stagePet = (side: Side, pet: ArenaPet): StagePet => ({
+    key: side,
+    art: petArtUrl(pet),
+    emoji: getPetAvatar(pet.dna),
+    team: side === 'fighter' ? 0 : 1,
+    traits: petVisualTraits({ dna: pet.dna, rarity: pet.rarity, speciesId: pet.speciesId }),
+});
+
 type BattleArenaProps = {
     fighterAvatar: React.ReactNode;
     enemyAvatar: React.ReactNode;
+    /** The two pets, for the stage to draw; while either is unknown the page draws them. */
+    fighterPet?: ArenaPet | null;
+    enemyPet?: ArenaPet | null;
     fighterName: string;
     opponentName: string;
     /** The strike playing now, or null before the first one. */
@@ -22,47 +40,90 @@ type BattleArenaProps = {
 
 /**
  * The duel itself: the two pets facing off, each strike from the combat log staged by
- * `choreograph` and played by `useStrikeShow` (the lunge, the hold on a critical hit, the
- * recoil, the camera, and the PixiJS effects). The damage number and its sound land on the
- * impact rather than as the attacker sets off.
+ * `choreograph` and played on the Phaser stage by `useBattleStage` (the wind-up and lunge, the
+ * hold on a critical hit, the knockback, the camera, and the sparks), and at the end the loser
+ * lies flat and the winner hops for joy. The page keeps the
+ * layout, the names and the damage numbers; each pet's picture stays as the placeholder the
+ * stage stands it on, and plays the fight itself wherever the stage cannot start. The damage
+ * number and its sound land on the impact rather than as the attacker sets off.
  */
-const BattleArena: React.FC<BattleArenaProps> = ({ fighterAvatar, enemyAvatar, fighterName, opponentName, strike, center }) => {
-    const arena = useRef<HTMLDivElement>(null);
-    const fxHost = useRef<HTMLDivElement>(null);
+const BattleArena: React.FC<BattleArenaProps> = ({
+    fighterAvatar,
+    enemyAvatar,
+    fighterPet,
+    enemyPet,
+    fighterName,
+    opponentName,
+    strike,
+    center,
+}) => {
+    // Elements rather than refs, so a remounted arena starts a stage of its own.
+    const [arena, setArena] = useState<HTMLDivElement | null>(null);
+    const [stageHost, setStageHost] = useState<HTMLDivElement | null>(null);
     const fighterRef = useRef<HTMLSpanElement>(null);
     const enemyRef = useRef<HTMLSpanElement>(null);
 
-    const show = useMemo(() => (strike ? choreograph(strike.entry) : null), [strike]);
-    const staged = useMemo(() => (strike && show ? { id: strike.id, show } : null), [strike, show]);
-    const landed = useStrikeShow(arena, fxHost, staged, (who) => {
-        const side = who === 'attacker' ? show?.attacker : show?.victim;
-        return side === 'fighter' ? fighterRef.current : enemyRef.current;
-    });
+    const cast = useMemo(
+        () => (fighterPet && enemyPet ? [stagePet('fighter', fighterPet), stagePet('enemy', enemyPet)] : null),
+        [fighterPet, enemyPet],
+    );
+    const staged = useMemo(() => {
+        if (!strike) return null;
+        // Each pet fights its archetype's way on every strike: its body is its archetype.
+        const styles = {
+            fighter: deliveryOf(cast?.[0]?.traits?.body),
+            enemy: deliveryOf(cast?.[1]?.traits?.body),
+        };
+        const show = choreograph(strike.entry, styles);
+        return { id: strike.id, attacker: show.attacker, victim: show.victim, show };
+    }, [strike, cast]);
+    // The fight's ending, read off the log: a pet left with no HP is out, and the other has won.
+    const moods = useMemo(() => {
+        const down = new Set<Side>();
+        if (strike && Number(strike.entry.hp1After) <= 0) down.add('fighter');
+        if (strike && Number(strike.entry.hp2After) <= 0) down.add('enemy');
+        const cheering = new Set<Side>(down.size === 1 ? [down.has('fighter') ? 'enemy' : 'fighter'] : []);
+        return { down, cheering };
+    }, [strike]);
+    const { landed, live } = useBattleStage(
+        arena,
+        stageHost,
+        cast,
+        staged,
+        (key) => (key === 'fighter' ? fighterRef.current : enemyRef.current),
+        moods,
+    );
 
     const pop = strike && landed === strike.id ? <StrikePop key={strike.id} cue={strike} /> : null;
+    // A pet out of the fight, once the blow that put it out has landed. The stage draws its own
+    // knockout; these are for the page's pictures, where there is no stage or until it arrives.
+    const out = (side: Side) => moods.down.has(side) && strike !== null && landed === strike.id;
+    const koTag = <span className={styles.sceneKo} aria-hidden>K.O.</span>;
 
     return (
-        <div ref={arena} className={styles.sceneArena}>
+        <div ref={setArena} className={styles.sceneArena} data-stage={live ? 'live' : undefined}>
             <div className={styles.sceneFighter}>
                 <span ref={fighterRef} className={styles.sceneActor}>
-                    <span className={clsx(styles.sceneAvatar, styles.isFighter)} aria-hidden>
+                    <span className={clsx(styles.sceneAvatar, styles.isFighter, out('fighter') && styles.sceneAvatarOut)} aria-hidden>
                         {fighterAvatar}
                     </span>
                 </span>
+                {out('fighter') && koTag}
                 {strike?.victim === 'fighter' && pop}
                 <span className={clsx(styles.sceneLabel, styles.isFighter)}>{fighterName}</span>
             </div>
             {center}
             <div className={styles.sceneFighter}>
                 <span ref={enemyRef} className={styles.sceneActor}>
-                    <span className={clsx(styles.sceneAvatar, styles.isEnemy)} aria-hidden>
+                    <span className={clsx(styles.sceneAvatar, styles.isEnemy, out('enemy') && styles.sceneAvatarOut)} aria-hidden>
                         {enemyAvatar}
                     </span>
                 </span>
+                {out('enemy') && koTag}
                 {strike?.victim === 'enemy' && pop}
                 <span className={clsx(styles.sceneLabel, styles.isEnemy)}>{opponentName}</span>
             </div>
-            <div ref={fxHost} className={styles.sceneFx} aria-hidden />
+            <div ref={setStageHost} className={clsx(styles.sceneFx, styles.sceneStage)} aria-hidden />
         </div>
     );
 };

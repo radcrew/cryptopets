@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     DEFAULT_RETRY,
     DeadlineExceeded,
+    QueueFullError,
     createLimiter,
     withDeadline,
     withRetry,
@@ -235,5 +236,21 @@ describe('createLimiter', () => {
         const limiter = createLimiter(2);
         const results = await Promise.all([1, 2, 3, 4].map((n) => limiter.run(async () => n * 10)));
         expect(results).toEqual([10, 20, 30, 40]);
+    });
+
+    // A queue longer than any response deadline only holds memory and connections for work
+    // nobody is still waiting on.
+    it('sheds a caller once the queue is full, and admits callers again as it drains', async () => {
+        const limiter = createLimiter(1, 1);
+        let release!: () => void;
+        const running = limiter.run(() => new Promise<void>((resolve) => { release = resolve; }));
+        const queued = limiter.run(async () => 'queued');
+
+        await expect(limiter.run(async () => 'shed')).rejects.toBeInstanceOf(QueueFullError);
+
+        release();
+        await running;
+        expect(await queued).toBe('queued');
+        expect(await limiter.run(async () => 'later')).toBe('later');
     });
 });

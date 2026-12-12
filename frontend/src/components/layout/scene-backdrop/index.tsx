@@ -13,10 +13,12 @@ import {
     TRAINER_PATH,
 } from '@constants/interactionRoutes';
 import TimeTint from '@components/game/time-tint';
+import beach from '@assets/isle/shore/beach.webp';
 import ArenaScene from './arena';
 import HallScene from './hall';
 import MarketScene from './market';
 import NestScene from './nest';
+import layers from './layers.module.css';
 import styles from './index.module.css';
 
 export type Scene = 'shore' | 'arena' | 'nest' | 'hall' | 'market';
@@ -39,36 +41,17 @@ const SCENE_BY_PATH: [string, Scene][] = [
 export const sceneFor = (pathname: string): Scene =>
     SCENE_BY_PATH.find(([path]) => pathname === path || pathname.startsWith(`${path}/`))?.[1] ?? 'shore';
 
-/** Fixed rather than random, so a scene looks the same on every visit. */
-const STARS = Array.from({ length: 60 }, (_, i) => ({ left: (i * 37.7) % 100, top: (i * 23.3) % 60, delay: -((i * 0.61) % 3) }));
-const Stars: React.FC = () => (
-    <>
-        {STARS.map((s, i) => (
-            <span
-                key={i}
-                className={styles.star}
-                style={{ left: `${s.left}%`, top: `${s.top}%`, animationDelay: `${s.delay}s` }}
-            />
-        ))}
-    </>
-);
-
 /**
  * The world behind every page: the arena for battles, the nest for breeding and marriage, the
  * Hall of Champions for the leaderboard and the Ledger, the market for the bag, and the Shore
- * at night for everything else. Every place but the Shore is an illustrated Moonlit Isle scene
- * (`./arena`, `./nest`, `./hall`, `./market`). Pure decoration; `dim` darkens it under a
- * page's panels.
+ * at night for everything else. Every place is a painted Moonlit Isle scene (`./arena`,
+ * `./nest`, `./hall`, `./market`, and the Shore's cove, which the home page shows too). Pure
+ * decoration; `dim` darkens it under a page's panels.
  */
 const SceneBackdrop: React.FC<{ scene: Scene; dim?: boolean }> = ({ scene, dim = false }) => (
     <div className={clsx(styles.backdrop, styles[scene])} aria-hidden>
-        {scene === 'shore' && (
-            <>
-                <Stars />
-                <div className={styles.sea} />
-                <div className={styles.sand} />
-            </>
-        )}
+        {/* The URL is quoted: Vite inlines a small asset as a data URL with quotes inside it. */}
+        {scene === 'shore' && <div className={layers.layer} style={{ backgroundImage: `url("${beach}")` }} />}
         {scene === 'arena' && <ArenaScene />}
         {scene === 'nest' && <NestScene />}
         {scene === 'hall' && <HallScene />}

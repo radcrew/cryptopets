@@ -1,12 +1,11 @@
 /* CSS Module — class names are local; reference via `import styles from './lighthouse.module.css'`.
-   Stands on the horizon: its foot (the islet) sits on the sea's top edge, the tower above it. */
-.lighthouse {
+   The flash and its beams, centred on the painted lamp (LAMP in ../village.ts), their reach a
+   fixed share of the village's width so they keep their size against the painting. */
+.light {
     position: absolute;
-    left: 63%;
-    /* The horizon: the top of the Shore's sea. */
-    top: 38%;
-    width: clamp(64px, 10cqw, 130px);
-    transform: translate(-50%, -84%);
+    width: 15%;
+    aspect-ratio: 120 / 44;
+    transform: translate(-50%, -50%);
     overflow: visible;
     pointer-events: none;
 }

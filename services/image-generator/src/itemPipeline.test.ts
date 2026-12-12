@@ -6,12 +6,14 @@ import { buildItemPrompt, hasSubject, seedFromItemType } from './itemPrompt.js';
 import { ITEM_CATALOG } from './items.js';
 import type { PipelineDeps } from './pipeline.js';
 import { itemImageKey, itemManifestKey, MemoryImageStore } from './store.js';
+import { paintedPet } from './testing/pictures.js';
 import { warmItems } from './warmItems.js';
+import { WorkersAiError } from './workersAi.js';
 
 const CONFIG: WorkersAiConfig = {
     accountId: 'acct',
     apiToken: 'token',
-    model: '@cf/bytedance/stable-diffusion-xl-lightning',
+    model: '@cf/leonardo/phoenix-1.0',
     apiBase: 'https://api.cloudflare.com/client/v4/accounts',
     size: 1024,
     steps: 8,
@@ -21,7 +23,7 @@ const CONFIG: WorkersAiConfig = {
 };
 
 const deps = (overrides: Partial<PipelineDeps> = {}): PipelineDeps & { generate: ReturnType<typeof vi.fn> } => {
-    const generate = vi.fn(async () => Buffer.from('painted-bytes'));
+    const generate = vi.fn(async () => paintedPet(1, 'jpeg'));
     return {
         config: CONFIG,
         store: new MemoryImageStore(),
@@ -76,6 +78,25 @@ describe('getOrCreateItemImage', () => {
         expect(manifest.model).toBe(CONFIG.model);
         expect(manifest.seed).toBe(seedFromItemType('201'));
         expect(manifest.generatedAt).toBe('2026-08-08T12:00:00.000Z');
+    });
+
+    // Item art was stored as JPEG bytes labelled image/png.
+    it('stores the picture under its real content type', async () => {
+        const d = deps();
+        await getOrCreateItemImage(d, '1');
+
+        expect((await d.store.get(itemImageKey('1')))?.contentType).toBe('image/jpeg');
+        const manifest = JSON.parse((await d.store.get(itemManifestKey('1')))!.bytes.toString()) as ItemArtManifest;
+        expect(manifest.contentType).toBe('image/jpeg');
+    });
+
+    it('stores nothing when the model returns bytes that are no picture', async () => {
+        const d = deps({ generate: vi.fn(async () => Buffer.from('<html>oops</html>')) as unknown as NonNullable<PipelineDeps['generate']> });
+
+        const error = await getOrCreateItemImage(d, '1').catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(WorkersAiError);
+        expect((error as WorkersAiError).retryable).toBe(true);
+        expect(await d.store.get(itemImageKey('1'))).toBeNull();
     });
 
     it('refuses an item type nobody defined rather than painting something', async () => {
@@ -152,7 +173,7 @@ describe('warmItems', () => {
     it('reports a failure and keeps going rather than abandoning the rest', async () => {
         const generate = vi.fn(async () => {
             if (generate.mock.calls.length === 2) throw new Error('model unavailable');
-            return Buffer.from('painted-bytes');
+            return paintedPet(1, 'jpeg');
         });
         const d = deps({ generate: generate as unknown as NonNullable<PipelineDeps['generate']> });
 
@@ -161,5 +182,23 @@ describe('warmItems', () => {
         expect(summary.failed).toBe(1);
         expect(summary.generated).toBe(ITEM_CATALOG.length - 1);
         expect(summary.events.find((e) => e.outcome === 'failed')?.error).toBe('model unavailable');
+    });
+
+    it('stops at the first quota error rather than asking for every item again', async () => {
+        const generate = vi.fn(async () => {
+            if (generate.mock.calls.length === 2) {
+                throw new WorkersAiError('Workers AI returned 429', { kind: 'quota', status: 429 });
+            }
+            return paintedPet(1, 'jpeg');
+        });
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const d = deps({ generate: generate as unknown as NonNullable<PipelineDeps['generate']> });
+
+        const summary = await warmItems(d);
+        warn.mockRestore();
+
+        expect(generate).toHaveBeenCalledTimes(2);
+        expect(summary).toMatchObject({ generated: 1, failed: 1, skipped: ITEM_CATALOG.length - 2 });
+        expect(summary.stopped).toMatch(/paused/);
     });
 });

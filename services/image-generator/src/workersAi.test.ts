@@ -39,7 +39,22 @@ const respond = (body: string | Buffer, init: ResponseInit): typeof fetch =>
     vi.fn(async () => new Response(body, init)) as unknown as typeof fetch;
 
 describe('buildRequestBody', () => {
-    it('sends SDXL knobs for the stable-diffusion family', () => {
+    // Phoenix's guidance defaults to 2 upstream, loose enough that "facing left" was often
+    // ignored; it was never sent at all.
+    it('sends Phoenix its guidance, with its size, steps and seed', () => {
+        expect(buildRequestBody(config({ model: '@cf/leonardo/phoenix-1.0', size: 512, steps: 25, guidance: 6 }), SPEC))
+            .toEqual({
+                prompt: SPEC.prompt,
+                negative_prompt: SPEC.negativePrompt,
+                height: 512,
+                width: 512,
+                num_steps: 25,
+                seed: SPEC.seed,
+                guidance: 6,
+            });
+    });
+
+    it('sends SDXL knobs for the stable-diffusion family, and no guidance when none is configured', () => {
         expect(buildRequestBody(config(), SPEC)).toEqual({
             prompt: SPEC.prompt,
             negative_prompt: SPEC.negativePrompt,
@@ -52,7 +67,7 @@ describe('buildRequestBody', () => {
 
     it('sends flux only its documented input, and caps steps', () => {
         const body = buildRequestBody(
-            config({ model: '@cf/black-forest-labs/flux-1-schnell', steps: 20 }),
+            config({ model: '@cf/black-forest-labs/flux-1-schnell', steps: 20, guidance: 6 }),
             SPEC,
         );
 
@@ -63,6 +78,7 @@ describe('buildRequestBody', () => {
         expect(body).not.toHaveProperty('seed');
         expect(body).not.toHaveProperty('negative_prompt');
         expect(body).not.toHaveProperty('width');
+        expect(body).not.toHaveProperty('guidance');
     });
 });
 
@@ -107,6 +123,34 @@ describe('generateImage', () => {
         await expect(generateImage(config(), SPEC, fetchImpl, NO_RETRY)).rejects.toThrow(/400.*bad request/s);
     });
 
+    it.each([401, 403, 404, 410])('marks a %i as a misconfiguration, not worth retrying', async (status) => {
+        const fetchImpl = respond('{"errors":[{"message":"gone"}]}', { status });
+        const error = await generateImage(config(), SPEC, fetchImpl, instantRetry(3)).catch((e: unknown) => e);
+
+        expect(error).toMatchObject({ kind: 'misconfigured', status, retryable: false });
+        expect(vi.mocked(fetchImpl)).toHaveBeenCalledTimes(1);
+    });
+
+    // Matched on the text whatever the status, and never retried as is: the same prompt is
+    // refused again, so the pipeline tries a plainer one instead.
+    it('recognises a safety refusal by its text, at any status', async () => {
+        for (const status of [400, 422, 500]) {
+            const fetchImpl = respond('{"errors":[{"message":"Input prompt contains NSFW content"}]}', { status });
+            const error = await generateImage(config(), SPEC, fetchImpl, instantRetry(3)).catch((e: unknown) => e);
+
+            expect(error).toMatchObject({ kind: 'refused', retryable: false });
+            expect(vi.mocked(fetchImpl)).toHaveBeenCalledTimes(1);
+        }
+    });
+
+    it('recognises a safety refusal that arrives in a 200 envelope', async () => {
+        const fetchImpl = respond(
+            JSON.stringify({ success: false, errors: [{ code: 3030, message: 'Input prompt contains NSFW content' }] }),
+            { headers: { 'content-type': 'application/json' } },
+        );
+        await expect(generateImage(config(), SPEC, fetchImpl, NO_RETRY)).rejects.toMatchObject({ kind: 'refused' });
+    });
+
     it('reports Cloudflare-level failures that arrive with HTTP 200', async () => {
         const fetchImpl = respond(
             JSON.stringify({ success: false, errors: [{ code: 3036, message: 'Account limited' }] }),
@@ -135,12 +179,14 @@ describe('generateImage retrying', () => {
                 : new Response(PNG, { headers: { 'content-type': 'image/png' } })) as unknown as typeof fetch;
     };
 
-    it('retries a 429 and returns the eventual image', async () => {
-        const fetchImpl = flaky(2, { status: 429 });
-        const bytes = await generateImage(config(), SPEC, fetchImpl, instantRetry(3));
+    // The free plan's allowance is daily: three attempts a few seconds apart bought three
+    // refusals per request until midnight. The pause belongs to generationGate.ts.
+    it('does not retry a 429, and marks it as the quota', async () => {
+        const fetchImpl = flaky(2, { status: 429, headers: { 'retry-after': '120' } });
+        const error = await generateImage(config(), SPEC, fetchImpl, instantRetry(3)).catch((e: unknown) => e);
 
-        expect(bytes.equals(PNG)).toBe(true);
-        expect(vi.mocked(fetchImpl)).toHaveBeenCalledTimes(3);
+        expect(error).toMatchObject({ kind: 'quota', status: 429, retryable: false, retryAfterMs: 120_000 });
+        expect(vi.mocked(fetchImpl)).toHaveBeenCalledTimes(1);
     });
 
     it('retries a 5xx', async () => {
@@ -168,18 +214,18 @@ describe('generateImage retrying', () => {
     });
 
     it('gives up after the configured attempts and surfaces the last error', async () => {
-        const fetchImpl = flaky(99, { status: 429 });
-        await expect(generateImage(config(), SPEC, fetchImpl, instantRetry(3))).rejects.toThrow(/429/);
+        const fetchImpl = flaky(99, { status: 503 });
+        await expect(generateImage(config(), SPEC, fetchImpl, instantRetry(3))).rejects.toThrow(/503/);
         expect(vi.mocked(fetchImpl)).toHaveBeenCalledTimes(3);
     });
 
     // Regression: attempts used to be read into config and never passed on, so
     // CF_MAX_ATTEMPTS was a documented env var that did nothing.
     it('honours config.attempts when the caller passes no retry options', async () => {
-        const fetchImpl = flaky(99, { status: 429 });
+        const fetchImpl = flaky(99, { status: 503 });
         const started = Date.now();
 
-        await expect(generateImage(config({ attempts: 1 }), SPEC, fetchImpl)).rejects.toThrow(/429/);
+        await expect(generateImage(config({ attempts: 1 }), SPEC, fetchImpl)).rejects.toThrow(/503/);
 
         expect(vi.mocked(fetchImpl)).toHaveBeenCalledTimes(1);
         // attempts: 1 also means no backoff sleep, so this returns immediately.
@@ -222,7 +268,7 @@ describe('generateImage retrying', () => {
 
     it('falls back to backoff when Retry-After is unparseable', async () => {
         const delays: number[] = [];
-        const fetchImpl = flaky(1, { status: 429, headers: { 'retry-after': 'soon-ish' } });
+        const fetchImpl = flaky(1, { status: 503, headers: { 'retry-after': 'soon-ish' } });
 
         await generateImage(config(), SPEC, fetchImpl, {
             attempts: 2,
@@ -237,7 +283,7 @@ describe('generateImage retrying', () => {
 
     it('waits the Retry-After the upstream asked for', async () => {
         const delays: number[] = [];
-        const fetchImpl = flaky(1, { status: 429, headers: { 'retry-after': '3' } });
+        const fetchImpl = flaky(1, { status: 503, headers: { 'retry-after': '3' } });
 
         await generateImage(config(), SPEC, fetchImpl, {
             attempts: 2,

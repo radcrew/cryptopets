@@ -112,14 +112,13 @@ describe('ShoreScene', () => {
         expect(screen.getByText('at /breed')).toBeInTheDocument();
     });
 
-    it('only shows the team camp while the backend accepts team battles', () => {
-        const { unmount } = renderShore();
-        expect(screen.queryByRole('button', { name: /^Team 3v3:/ })).toBeNull();
-        unmount();
-
+    // Team battles are the Arena's second mode, reached from inside it, so they have no camp of
+    // their own on the beach even while the backend accepts them.
+    it('opens battles of every kind from the Arena alone', () => {
         useBattleConfig.mockReturnValue({ data: { team: { enabled: true } } });
         renderShore();
-        expect(screen.getByRole('button', { name: /^Team 3v3:/ })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Team 3v3:/ })).toBeNull();
+        expect(screen.getByRole('button', { name: /^Arena:/ })).toBeInTheDocument();
     });
 
     it("opens a pet's sheet on tap", async () => {

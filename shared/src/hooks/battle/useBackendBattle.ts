@@ -48,12 +48,17 @@ export interface BattleStateSummary {
  * `hasReceipt` in useBattlePets, so verification never started, no result was ever
  * produced, and the poll below never stopped either. A battle that had settled
  * correctly showed "Receipt signed. Checking it…" indefinitely.
+ *
+ * `expired` is where the backend ends a battle orphaned in `accepted` (`expireOrphanedAccepts`).
+ * Missing here, such a battle was polled forever, a duel's Start Battle stayed disabled, and the
+ * team screen called it failed while still asking about it every second.
  */
 const TERMINAL_STATES = new Set([
     'signed',
     'published',
     'batched',
     'rejected',
+    'expired',
     'forfeited',
     'verification_failed',
     'signing_failed',

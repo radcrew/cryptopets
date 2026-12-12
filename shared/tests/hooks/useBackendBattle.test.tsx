@@ -97,6 +97,18 @@ describe('reading the authoritative endpoint', () => {
         await waitFor(() => expect(result.current.isSettled).toBe(true));
     });
 
+    it('stops polling a battle the backend expired, since it never leaves that state', async () => {
+        // `expireOrphanedAccepts` ends a battle stuck in `accepted` here. Left out, it was
+        // polled forever and a duel's Start Battle stayed disabled.
+        get.mockResolvedValue({ data: summary('expired') });
+        const { result } = renderHook(() => useBackendBattle('btl_0001', { pollIntervalMs: 20 }), { wrapper });
+
+        await waitFor(() => expect(result.current.isSettled).toBe(true));
+        const reads = get.mock.calls.length;
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        expect(get.mock.calls.length).toBe(reads);
+    });
+
     it('does not treat an in-flight state as settled', async () => {
         const { result } = renderHook(() => useBackendBattle('btl_0001'), { wrapper });
         await waitFor(() => expect(result.current.data).toBeDefined());

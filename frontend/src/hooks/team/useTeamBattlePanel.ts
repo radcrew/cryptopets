@@ -41,6 +41,9 @@ export interface SquadMember {
 const SIGNED_STATES = new Set(['signed', 'published', 'batched']);
 const FAILED_STATES = new Set(['rejected', 'forfeited', 'verification_failed', 'signing_failed', 'expired']);
 
+/** What the scene is put away under while the challenge is being signed and has no battle id yet. */
+const SIGNING = 'signing';
+
 /**
  * How often an unfinished battle is re-read. Team battles have no battle room to push their
  * changes, so polling is the only signal, and at the default five seconds it added up to that
@@ -199,7 +202,11 @@ export function useTeamBattlePanel() {
             defenderOwner: opponent.defenderOwner,
             defensePlanHash: opponent.planHash,
         });
-        if (accepted) setBattleId(accepted.battleId);
+        if (accepted) {
+            setBattleId(accepted.battleId);
+            // Put away while it was being signed: the battle it became stays put away too.
+            setHiddenBattle((hidden) => (hidden === SIGNING ? accepted.battleId : hidden));
+        }
     }, [challenge, opponent, squad]);
 
     /** Back to the opponent list, keeping the squad for the next challenge. */
@@ -226,10 +233,13 @@ export function useTeamBattlePanel() {
     };
 
     // The battle scene, from signing to the result. A running battle can be put away and brought
-    // back; a new battle always opens it again.
+    // back; a new battle always opens it again. So can one still waiting on the wallet: the
+    // request cannot be called off from here, but an unanswered prompt must not trap the player
+    // in front of it, and if it is signed after all the battle it starts stays put away.
     const inBattle = inFlight || phase === 'result' || phase === 'failed';
-    const sceneOpen = inBattle && (battleId === null || hiddenBattle !== battleId);
-    const hideScene = useCallback(() => setHiddenBattle(battleId), [battleId]);
+    const sceneKey = battleId ?? SIGNING;
+    const sceneOpen = inBattle && hiddenBattle !== sceneKey;
+    const hideScene = useCallback(() => setHiddenBattle(sceneKey), [sceneKey]);
     const showScene = useCallback(() => setHiddenBattle(null), []);
 
     return {

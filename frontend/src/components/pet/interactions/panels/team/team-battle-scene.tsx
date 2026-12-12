@@ -1,17 +1,20 @@
 import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import PetArt from '@components/pet/pet-art';
-import { choreographTeam } from '@components/game/battle-stage/choreography';
-import { useStrikeShow } from '@components/game/battle-stage/useStrikeShow';
+import PetArt, { petArtUrl } from '@components/pet/pet-art';
+import { choreographTeam, deliveryOf } from '@components/game/battle-stage/choreography';
+import type { StagePet } from '@components/game/battle-stage/stage';
+import { useBattleStage } from '@components/game/battle-stage/useBattleStage';
 import PulseMoment from '@components/game/pulse-moment';
 import ResultStamp from '@components/game/result-stamp';
 import StrikePop from '@components/game/strike-pop';
 import { strikeLabel } from '@components/game/strike-pop/label';
 import NeonButton from '@components/ui/neon-button';
-import { describeStrike, type TeamBattleResult } from '@shared/core';
+import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
+import { describeStrike, getPetAvatar, petVisualTraits, type TeamBattleResult } from '@shared/core';
 
 import BattleResultArt from '../battle/battle-result-art';
+import { teamFinishTail } from '../battle/battle-timing';
 import duel from '../battle/index.module.css';
 import { teamPetArt } from './art';
 import { BattleBoard, type BoardFighter } from './team-board';
@@ -34,7 +37,7 @@ export interface TeamBattleSceneProps {
     rivalLabel: string;
     /** Back to the arena for another challenge. */
     onDone: () => void;
-    /** Closes the scene while the battle keeps running. */
+    /** Closes the scene while the battle keeps running, or while the wallet is still asked. */
     onHide?: () => void;
     /** Milliseconds per strike. */
     stepMs?: number;
@@ -56,9 +59,12 @@ const SIDE_NAMES = ['Your squad', 'Rival team'] as const;
  * Until the result arrives only your squad is on the map. The defenders' half stays unknown, as
  * it does on the challenge screen, and the verified result is what reveals them.
  *
- * Each strike is staged as the duel's are (`choreographTeam`, `useStrikeShow`): the striker's
- * pet lunges toward its victim's tile, the victim flashes, the map pushes in or shakes, and the
- * PixiJS effects layer draws the sparks. The damage pops on the impact.
+ * Each strike is staged as the duel's are (`choreographTeam`, `useBattleStage`): once the verified
+ * result reveals both teams, the Phaser stage draws every pet over its tile, the striker lunges
+ * toward its victim's tile, the victim is knocked back and flashes, the camera shakes, and a pet
+ * knocked out flops over and stays down. The map, names and health stay in the page, and the
+ * damage pops on the impact. Health, the log and a fighter going out change on that impact too,
+ * and the last strike is held long enough for its fall before the result replaces the map.
  *
  * Everything drawn after the fight comes from the verified receipt and its combat log
  * (`useTeamBattleResult`); this component computes nothing about the fight itself. It borrows
@@ -81,38 +87,27 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
     const frames = useMemo(() => result?.playback.frames ?? [], [result]);
     const [index, setIndex] = useState(0);
     const [playing, setPlaying] = useState(true);
-    const finished = result !== null && index >= frames.length;
-    const dialog = useDialogFocus(
-        phase === 'running' ? onHide : finished || phase === 'failed' ? onDone : undefined,
+    // One step past the last strike: the time it stays on screen, for the blow, its damage and
+    // the fall, before the result replaces the map. A fight with no strikes has nothing to hold.
+    const end = frames.length > 0 ? frames.length + 1 : 0;
+    const finished = result !== null && index >= end;
+    const tail = useMemo(() => teamFinishTail(frames[frames.length - 1]?.strike), [frames]);
+    // While the wallet is still asked, Back puts the scene away too: the request cannot be called
+    // off from here, but the player need not sit in front of it.
+    const hideable = phase === 'running' || phase === 'submitting';
+    const dialog = useBattleSceneFocus(
+        hideable ? onHide : finished || phase === 'failed' ? onDone : undefined,
         finished,
     );
 
     useEffect(() => {
         if (!result || !playing || finished) return undefined;
-        const timer = setTimeout(() => setIndex((i) => i + 1), stepMs);
+        const timer = setTimeout(() => setIndex((i) => i + 1), index < frames.length ? stepMs : tail);
         return () => clearTimeout(timer);
-    }, [finished, index, playing, result, stepMs]);
+    }, [finished, frames.length, index, playing, result, stepMs, tail]);
 
     const shown = Math.min(index, frames.length);
     const frame = shown > 0 ? frames[shown - 1] : undefined;
-    const fighters = useMemo<BoardFighter[]>(() => {
-        if (!result) return lineup;
-        return result.playback.fighters.flat().map((f) => ({
-            side: f.side,
-            slot: f.slot,
-            x: f.x,
-            row: f.row,
-            art: teamPetArt(f.petId, f.dna, name(f.side, f.slot)),
-            name: name(f.side, f.slot),
-            startHp: f.startHp,
-            hp: frame ? frame.hp[f.side][f.slot] ?? f.startHp : f.startHp,
-        }));
-    }, [frame, lineup, name, result]);
-    const log = frames.slice(0, shown).map((f) => ({
-        side: f.strike.side,
-        round: f.strike.round,
-        text: describeStrike(f.strike, name),
-    }));
     const strike = frame?.strike;
     const enemy = strike ? (strike.side === 0 ? 1 : 0) : 0;
     // Keyed on the frame's own strike, so a re-render never replays the pop or its sound.
@@ -130,22 +125,93 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
         [strike, shown],
     );
 
-    // The strike staged on the map. The map is the camera; the effects layer sits over it.
-    const board = useRef<HTMLDivElement>(null);
-    const fxHost = useRef<HTMLDivElement>(null);
-    const staged = useMemo(() => (strike ? { id: shown, show: choreographTeam(strike) } : null), [strike, shown]);
-    const landed = useStrikeShow(board, fxHost, staged, (who) => {
-        if (!strike) return null;
-        const at = who === 'attacker' ? `${strike.side}-${strike.actor}` : `${enemy}-${strike.victim}`;
-        return board.current?.querySelector<HTMLElement>(`[data-fighter="${at}"] [data-art]`) ?? null;
-    });
+    // The pets the stage draws over the map once the result reveals them, keyed by tile as the
+    // map's `data-fighter` names them; the strike staged now; and who is out of the fight.
+    // Elements rather than refs: the map is remounted when the result shows and again on a
+    // replay, and each new map needs a stage of its own.
+    const [board, setBoard] = useState<HTMLDivElement | null>(null);
+    const [stageHost, setStageHost] = useState<HTMLDivElement | null>(null);
+    const cast = useMemo<StagePet[] | null>(
+        () =>
+            result?.playback.fighters.flat().map((f) => ({
+                key: `${f.side}-${f.slot}`,
+                art: petArtUrl(teamPetArt(f.petId, f.dna, '')),
+                emoji: getPetAvatar(BigInt(f.dna)),
+                team: f.side,
+                // A fighter's skill is its species' archetype (speciesId % 8), which is its body.
+                traits: petVisualTraits({ dna: BigInt(f.dna), rarity: f.rarity, speciesId: f.skill }),
+            })) ?? null,
+        [result],
+    );
+    const staged = useMemo(
+        () =>
+            strike
+                ? {
+                      id: shown,
+                      attacker: `${strike.side}-${strike.actor}`,
+                      victim: `${enemy}-${strike.victim}`,
+                      // The attacker fights its archetype's way, which is its skill.
+                      show: choreographTeam(
+                          strike,
+                          deliveryOf(result?.playback.fighters[strike.side]?.find((f) => f.slot === strike.actor)?.skill),
+                      ),
+                  }
+                : null,
+        [strike, shown, enemy, result],
+    );
+    // Read off the strike playing now, not the one landed: the stage times the fall to the blow
+    // itself, so it is told as the strike begins.
+    const down = useMemo(
+        () =>
+            new Set(
+                result && frame
+                    ? result.playback.fighters
+                          .flat()
+                          .filter((f) => (frame.hp[f.side][f.slot] ?? f.startHp) <= 0)
+                          .map((f) => `${f.side}-${f.slot}`)
+                    : [],
+            ),
+        [frame, result],
+    );
+    const { landed, live } = useBattleStage(
+        board,
+        stageHost,
+        cast,
+        staged,
+        (key) => board?.querySelector<HTMLElement>(`[data-fighter="${key}"] [data-art]`) ?? null,
+        { down },
+    );
+
+    // The strikes whose blow has landed, which is what the map's health, its "Out" marks and the
+    // log show: they change with the damage number, on the stage's impact, rather than as the
+    // striker sets off. Once finished, every strike has.
+    const hits = finished ? frames.length : shown > 0 && landed === shown ? shown : Math.max(0, shown - 1);
+    const hitFrame = hits > 0 ? frames[hits - 1] : undefined;
+    const fighters = useMemo<BoardFighter[]>(() => {
+        if (!result) return lineup;
+        return result.playback.fighters.flat().map((f) => ({
+            side: f.side,
+            slot: f.slot,
+            x: f.x,
+            row: f.row,
+            art: teamPetArt(f.petId, f.dna, name(f.side, f.slot)),
+            name: name(f.side, f.slot),
+            startHp: f.startHp,
+            hp: hitFrame ? hitFrame.hp[f.side][f.slot] ?? f.startHp : f.startHp,
+        }));
+    }, [hitFrame, lineup, name, result]);
+    const log = frames.slice(0, hits).map((f) => ({
+        side: f.strike.side,
+        round: f.strike.round,
+        text: describeStrike(f.strike, name),
+    }));
 
     // The newest strike stays in view as the log grows.
     const logRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const el = logRef.current;
         if (el) el.scrollTop = el.scrollHeight;
-    }, [shown]);
+    }, [hits]);
 
     const battleLog = (
         <div className={duel.sceneMechLog}>
@@ -317,7 +383,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
             aria-label="Team battle"
             tabIndex={-1}
         >
-            {onHide && phase === 'running' && (
+            {onHide && hideable && (
                 <RoundKey icon="back" className={duel.sceneBack} onClick={onHide} aria-label="Back" />
             )}
             <div className={duel.sceneLayout}>
@@ -357,7 +423,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                             ))}
                         </div>
 
-                        <div ref={board} className={styles.sceneBoard}>
+                        <div ref={setBoard} className={styles.sceneBoard} data-stage={live ? 'live' : undefined}>
                             <BattleBoard
                                 fighters={fighters}
                                 actor={strike ? { side: strike.side, slot: strike.actor } : null}
@@ -365,7 +431,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                 concealedSide={result ? undefined : 1}
                                 victimPop={cue && landed === cue.id && <StrikePop key={cue.id} cue={cue} />}
                             />
-                            <div ref={fxHost} className={duel.sceneFx} aria-hidden />
+                            <div ref={setStageHost} className={duel.sceneFx} aria-hidden />
                         </div>
 
                         {result ? (
@@ -380,7 +446,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                 <NeonButton
                                     size="sm"
                                     tone="violet"
-                                    onClick={() => setIndex(frames.length)}
+                                    onClick={() => setIndex(end)}
                                 >
                                     Skip to result
                                 </NeonButton>
@@ -413,60 +479,5 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
         </div>
     );
 };
-
-const FOCUSABLE = 'button:not([disabled]), [href], select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-/**
- * What a modal dialog owes the keyboard: focus moves into the scene when it opens and again when
- * the result replaces the fight (the focused button may have gone), Tab and Shift+Tab stay inside
- * it, Escape does what closing means in that phase, and focus goes back where it was afterwards.
- * The key listener is attached here rather than as a prop, since the dialog element itself is
- * not an interactive control.
- */
-function useDialogFocus(onEscape: (() => void) | undefined, finished: boolean) {
-    const ref = useRef<HTMLDivElement>(null);
-    const escapeRef = useRef(onEscape);
-    escapeRef.current = onEscape;
-
-    useEffect(() => {
-        const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        return () => previous?.focus();
-    }, []);
-
-    // The fight and the result render different roots, so both the focus and the listener move
-    // with `finished`.
-    useEffect(() => {
-        const root = ref.current;
-        if (!root) return undefined;
-        root.focus();
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && escapeRef.current) {
-                e.preventDefault();
-                escapeRef.current();
-                return;
-            }
-            if (e.key !== 'Tab') return;
-            const focusable = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)];
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-            if (!first || !last) {
-                e.preventDefault();
-                return;
-            }
-            const active = document.activeElement;
-            if (e.shiftKey && (active === first || active === root)) {
-                e.preventDefault();
-                last.focus();
-            } else if (!e.shiftKey && active === last) {
-                e.preventDefault();
-                first.focus();
-            }
-        };
-        root.addEventListener('keydown', onKeyDown);
-        return () => root.removeEventListener('keydown', onKeyDown);
-    }, [finished]);
-
-    return { ref };
-}
 
 export default TeamBattleScene;

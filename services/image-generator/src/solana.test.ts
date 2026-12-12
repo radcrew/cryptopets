@@ -186,6 +186,18 @@ describe('SolanaPetReader', () => {
         await expect(new SolanaPetReader(CONFIG, fetchImpl).read('solana', ASSET))
             .rejects.toThrow(/HTTP 503/);
     });
+
+    // A provider that accepts the connection and then says nothing held the request forever.
+    it('gives up on an RPC that never answers', async () => {
+        const fetchImpl = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));
+        })) as unknown as typeof fetch;
+
+        const started = Date.now();
+        await expect(new SolanaPetReader({ ...CONFIG, timeoutMs: 30 }, fetchImpl).read('solana', ASSET)).rejects.toThrow();
+        expect(Date.now() - started).toBeLessThan(2_000);
+        expect(vi.mocked(fetchImpl).mock.calls[0]![1]!.signal).toBeInstanceOf(AbortSignal);
+    });
 });
 
 describe('base58Decode', () => {

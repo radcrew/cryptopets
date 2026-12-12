@@ -16,6 +16,8 @@ export default defineConfig({
                 'src/main.ts',
                 'src/cli.ts',
                 'src/warmCli.ts',
+                // Pictures the specs paint, not code under test.
+                'src/testing/**',
             ],
         },
     },

@@ -11,6 +11,13 @@ import {
     type PetChain,
 } from '@shared/core';
 
+/**
+ * The longest Leave waits on the result dialogue. The request has no deadline of its own, and a
+ * session that lapses disables the query for good, so without this a dialogue that never came
+ * kept Leave disabled and the player on the result screen.
+ */
+export const RESULT_DIALOGUE_WAIT_MS = 6_000;
+
 interface UseResultDialogueArgs {
     activeChainKind: PetChain | null;
     /** Stable per-battle key (tx hash); null until the battle is confirming. */
@@ -27,7 +34,8 @@ export interface UseResultDialogue {
     /** AI result-phase reactions to play on the result screen. */
     resultTurns: DialogueTurn[];
     dialogueLoading: boolean;
-    /** True once the result dialogue has played (or there was nothing to play). */
+    /** True once the result dialogue has played, there was nothing to play, or the wait for it
+     *  ran out (`RESULT_DIALOGUE_WAIT_MS`). Gates Leave. */
     resultDialogueDone: boolean;
     /** Mark the dialogue finished (called from the typewriter's onComplete). */
     markResultDialogueDone: () => void;
@@ -103,6 +111,14 @@ export const useResultDialogue = ({
             resultTurns.length === 0 && (dialogueFetched || settledBattleId === null);
         if (nothingToPlay) setResultDialogueDone(true);
     }, [battleOutcome, dialogueFetched, resultTurns.length, settledBattleId]);
+
+    // Nor when it is still on its way after a few seconds: the dialogue keeps playing if it
+    // comes, but Leave stops waiting for it.
+    useEffect(() => {
+        if (!showResult || battleOutcome === null || resultDialogueDone) return undefined;
+        const timer = setTimeout(() => setResultDialogueDone(true), RESULT_DIALOGUE_WAIT_MS);
+        return () => clearTimeout(timer);
+    }, [showResult, battleOutcome, resultDialogueDone]);
 
     const markResultDialogueDone = useCallback(() => setResultDialogueDone(true), []);
     const resetResultDialogue = useCallback(() => setResultDialogueDone(false), []);

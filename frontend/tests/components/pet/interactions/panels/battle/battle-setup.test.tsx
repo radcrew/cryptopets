@@ -38,6 +38,13 @@ vi.mock('@components/pet/interactions/panels/battle/parts/pending-battle-notice'
 vi.mock('@components/pet/interactions/panels/battle/parts/open-to-challenges-toggle', () => ({
     default: () => null,
 }));
+// Which way each picture faces, without the art service: a marker that keeps no text, so the
+// names on the page are counted as before.
+vi.mock('@components/pet/pet-art', () => ({
+    default: ({ pet, mirror }: { pet: { name: string }; mirror?: boolean }) => (
+        <i data-art={pet.name} data-mirror={String(Boolean(mirror))} />
+    ),
+}));
 
 import BattleSetup, {
     type BattleSetupProps,
@@ -139,6 +146,21 @@ describe('BattleSetup (fighter-vs-rival showdown)', () => {
         // Each stands on the arena floor and in its roster below: the card is the second copy.
         expect(screen.getAllByText('Alpha')).toHaveLength(2);
         expect(screen.getAllByText('Foe o1')).toHaveLength(2);
+    });
+
+    it('turns your fighter to face the rival, and only your fighter', () => {
+        const { container } = render(
+            <BattleSetup
+                {...baseProps({
+                    selectedFighter: readyPet('1', 'Alpha').pet,
+                    opponent: opp('o1'),
+                })}
+            />,
+        );
+        // Pets are painted facing left; the fighter stands on the left of the showdown.
+        const turned = [...container.querySelectorAll('[data-mirror="true"]')].map((el) => el.getAttribute('data-art'));
+        expect(turned).toEqual(['Alpha']);
+        expect(container.querySelector('[data-art="Foe o1"]')?.getAttribute('data-mirror')).toBe('false');
     });
 
     it('wires the Random and Refresh opponent controls', async () => {

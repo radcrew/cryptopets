@@ -1,69 +1,103 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useBattleConfig, useChainCapabilities, usePetCooldowns, usePetList } from '@shared/core';
+import { useChainCapabilities, usePetCooldowns, usePetList } from '@shared/core';
 
-import PulseOrb from '@components/game/pulse-orb';
 import TimeTint from '@components/game/time-tint';
 import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
 import { useParty } from '@contexts/party';
+import { useDragScroll } from '@hooks/useDragScroll';
 import { useLevelGlow } from '@hooks/useLevelGlow';
+import village from '@assets/isle/shore/village.webp';
 import { shoreGroups } from './groups';
 import Lighthouse from './parts/lighthouse';
 import Places from './parts/places';
-import ShoreDefs from './parts/shore-defs';
+import PulseMoon from './parts/pulse-moon';
 import ShorePet from './parts/shore-pet';
+import VillageLife from './parts/village-life';
+import { CROP_FROM_TOP, FRAME, OPEN_ON_X, WALK } from './village';
 import styles from './index.module.css';
 
 /** More than this and the beach turns into a crowd; the party (the dock's Pets key) has everyone. */
 const MAX_WALKERS = 8;
 
-/** The width one walking pet needs for its portrait and its name, in pixels. A narrower beach
- *  shows fewer pets rather than stacking them on top of each other. */
+/** The width one walking pet needs for itself and its name, in pixels. A narrower stretch of
+ *  ground shows fewer pets rather than stacking them on top of each other. */
 const WALKER_ROOM = 90;
 
-/** Fixed rather than random so the sky is the same on every render and every visit. */
-const STARS = Array.from({ length: 48 }, (_, i) => ({
-    left: (i * 37.7) % 100,
-    top: (i * 23.3) % 54,
-    delay: -((i * 0.61) % 3),
-}));
+type Size = { width: number; height: number };
 
-const LANTERNS = [12, 34, 48, 66, 90];
-
-/** The cove's shoreline, in the land drawing's 1000 by 500 box: high ground at both ends, where
- *  the Hall and the Tower stand, and a bay in the middle under the Pulse. */
-const SHORELINE = 'M0 30 C110 4 250 10 330 52 C410 92 590 92 670 52 C750 10 890 4 1000 30';
-
-/** The strip of sand pets walk on, in percent of the scene's height. Full screen it sits
- *  higher, clear of the dock that floats over the bottom of the screen. */
-const LANE = { min: 81, max: 88 };
-const FULLSCREEN_LANE = { min: 69, max: 77 };
+/**
+ * The village painting's box: the painting's own proportions, as large as it must be to cover
+ * the scene. A wide scene crops sky and foreground (`CROP_FROM_TOP` of the cut from the top); a
+ * narrow one is wider than the screen and pans sideways, so every place stays reachable.
+ */
+const worldFor = ({ width, height }: Size) => {
+    const scale = Math.max(width / FRAME.width, height / FRAME.height);
+    const w = FRAME.width * scale;
+    const h = FRAME.height * scale;
+    return { width: w, height: h, top: (height - h) * CROP_FROM_TOP, pans: w > width + 2 };
+};
 
 /**
  * The Quiet Shore: the home screen as a place rather than a dashboard.
  *
- * The player's own pets stroll on the sand, the Pulse beats in the sky with the real
- * drand round, and each building is a door to a page that already exists. It owns no
- * game state: everything comes from the same shared hooks the HUD and the party use.
- * Tapping a pet opens its sheet. Full screen, it is the home page.
+ * One painting of the island's village (docs/plan-moonlit-isle.md), and everything else laid
+ * over it in its own frame: the lights that flicker in it, the moon that is the Pulse and beats
+ * with the real drand round, the lighthouse that flashes with it, each building as a door to a
+ * page that already exists, and the player's pets strolling on the sand. It owns no game state:
+ * everything comes from the same shared hooks the HUD and the party use. Tapping a pet opens its
+ * sheet. Full screen, it is the home page.
  */
 const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) => {
     const { isConnected } = useChainCapabilities();
     const { pets, isLoading, progressSettled } = usePetList();
-    const { data: battleConfig } = useBattleConfig();
     const { openPet, openSummon } = useParty();
     const scene = useRef<HTMLElement>(null);
-    const [width, setWidth] = useState<number | null>(null);
+    const worldEl = useRef<HTMLDivElement>(null);
+    const [size, setSize] = useState<Size | null>(null);
 
     useEffect(() => {
         const el = scene.current;
         if (!el || typeof ResizeObserver === 'undefined') return undefined;
-        const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+        const observer = new ResizeObserver(([entry]) =>
+            setSize({ width: entry.contentRect.width, height: entry.contentRect.height }),
+        );
         observer.observe(el);
         return () => observer.disconnect();
     }, []);
+    const world = size ? worldFor(size) : null;
 
-    const room = width === null ? MAX_WALKERS : Math.max(3, Math.floor(width / WALKER_ROOM));
+    // The village pans by dragging (a mouse) or swiping (a finger), and opens on `OPEN_ON_X`.
+    const dragScroll = useDragScroll<HTMLDivElement>();
+    const viewport = useRef<HTMLDivElement | null>(null);
+    const viewportRef = useCallback(
+        (el: HTMLDivElement | null) => {
+            viewport.current = el;
+            return dragScroll(el);
+        },
+        [dragScroll],
+    );
+    // Until the player pans it, a village wider than the screen shows a hint at each edge. The
+    // scroll that opens it on its spot is not theirs, so it is let pass.
+    const [panned, setPanned] = useState(false);
+    const centring = useRef(false);
+    const worldWidth = world?.width ?? null;
+    useLayoutEffect(() => {
+        const el = viewport.current;
+        if (!el || worldWidth === null) return;
+        const spot = (OPEN_ON_X / FRAME.width) * worldWidth - el.clientWidth / 2;
+        const left = Math.min(Math.max(0, spot), Math.max(0, worldWidth - el.clientWidth));
+        if (Math.abs(el.scrollLeft - left) < 1) return;
+        centring.current = true;
+        el.scrollLeft = left;
+    }, [worldWidth]);
+    const onScroll = () => {
+        if (centring.current) centring.current = false;
+        else setPanned(true);
+    };
+
+    const reach = world ? (world.width * (WALK.x.max - WALK.x.min)) / 100 : null;
+    const room = reach === null ? MAX_WALKERS : Math.max(3, Math.floor(reach / WALKER_ROOM));
     const cap = Math.min(MAX_WALKERS, room);
     // Married pairs walk together. Only the pets that would walk are read: a spouse further down
     // the list is found from its partner's marriage, which names it.
@@ -74,11 +108,11 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     const { statusFor } = usePetCooldowns(walkers);
     const { hasRisen, acknowledge } = useLevelGlow(walkers, Boolean(progressSettled));
 
-    // Where the pointer is across the beach, so pets at rest can turn toward it. Rounded to
+    // Where the pointer is across the village, so pets at rest can turn toward it. Rounded to
     // whole percents, so moving within one only re-renders the beach when it matters.
     const [lookX, setLookX] = useState<number | null>(null);
     const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-        const box = e.currentTarget.getBoundingClientRect();
+        const box = (worldEl.current ?? e.currentTarget).getBoundingClientRect();
         const x = Math.round(((e.clientX - box.left) / box.width) * 100);
         setLookX((prev) => (prev === x ? prev : x));
     };
@@ -86,82 +120,51 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     return (
         <section
             ref={scene}
-            className={clsx(styles.shore, fullscreen && styles.full)}
+            className={clsx(styles.shore, fullscreen && styles.full, world?.pans && !panned && styles.unexplored)}
             aria-label="The Quiet Shore"
             onPointerMove={onPointerMove}
             onPointerLeave={() => setLookX(null)}
         >
-            <ShoreDefs />
-            <div className={styles.sky} aria-hidden>
-                {STARS.map((s, i) => (
-                    <span
-                        key={i}
-                        className={styles.star}
-                        style={{ left: `${s.left}%`, top: `${s.top}%`, animationDelay: `${s.delay}s` }}
-                    />
-                ))}
-            </div>
-            <div className={styles.pulse}>
-                <PulseOrb />
-            </div>
-            <div className={styles.sea} aria-hidden>
-                <div className={styles.reflection} />
-                {[styles.waveBack, styles.waveMid, styles.waveFront].map((wave) => (
-                    <svg key={wave} className={wave} viewBox="0 0 200 60" preserveAspectRatio="none">
-                        <path d="M0 18 Q25 6 50 18 T100 18 T150 18 T200 18 V60 H0 Z" />
-                    </svg>
-                ))}
-            </div>
-            <Lighthouse />
-            <svg className={styles.land} viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden>
-                <defs>
-                    <linearGradient id="shore-land" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#8a739c" />
-                        <stop offset=".05" stopColor="#5d4a78" />
-                        <stop offset=".22" stopColor="#2f2e52" />
-                        <stop offset=".6" stopColor="#1f1f3a" />
-                        <stop offset="1" stopColor="#141428" />
-                    </linearGradient>
-                </defs>
-                <path d={`${SHORELINE} V500 H0 Z`} fill="url(#shore-land)" />
-                <path className={styles.surfGlow} d={SHORELINE} />
-                <path className={styles.surf} d={SHORELINE} />
-            </svg>
-            {LANTERNS.map((x, i) => (
-                <span
-                    key={x}
-                    className={styles.lantern}
-                    style={{ left: `${x}%`, animationDelay: `${-i * 0.7}s` }}
-                    aria-hidden
-                />
-            ))}
+            <div ref={viewportRef} className={styles.viewport} onScroll={onScroll}>
+                <div
+                    ref={worldEl}
+                    className={styles.world}
+                    style={world ? { width: world.width, height: world.height, top: world.top } : undefined}
+                >
+                    <img className={styles.painting} src={village} alt="" draggable={false} />
+                    <VillageLife />
+                    <Lighthouse />
+                    <PulseMoon />
+                    <Places painting={village} />
 
-            {/* Over the sky, sea and land; under the Pulse, the places and the pets. */}
-            <TimeTint />
+                    {/* Over the village and its places, under the pets. */}
+                    <TimeTint />
 
-            <Places teamBattles={Boolean(battleConfig?.team?.enabled)} />
+                    {groups.map((group) => (
+                        <ShorePet
+                            key={group.map((pet) => pet.id).join('+')}
+                            walkers={group.map((pet) => ({
+                                pet,
+                                resting: statusFor(pet).battleOnCooldown ? statusFor(pet).battleLabel : null,
+                                married: Boolean(spouses[pet.id]) || group.length > 1,
+                                risen: hasRisen(pet),
+                                onOpen: () => {
+                                    acknowledge(pet);
+                                    openPet(String(pet.id));
+                                },
+                            }))}
+                            slot={walkers.indexOf(group[0])}
+                            slots={walkers.length}
+                            lane={WALK.y}
+                            reach={WALK.x}
+                            lookX={lookX}
+                        />
+                    ))}
+                </div>
+            </div>
 
             {candidates.map((pet) => (
                 <MarriageWitness key={pet.id} pet={pet} onRead={onRead} />
-            ))}
-            {groups.map((group) => (
-                <ShorePet
-                    key={group.map((pet) => pet.id).join('+')}
-                    walkers={group.map((pet) => ({
-                        pet,
-                        resting: statusFor(pet).battleOnCooldown ? statusFor(pet).battleLabel : null,
-                        married: Boolean(spouses[pet.id]) || group.length > 1,
-                        risen: hasRisen(pet),
-                        onOpen: () => {
-                            acknowledge(pet);
-                            openPet(String(pet.id));
-                        },
-                    }))}
-                    slot={walkers.indexOf(group[0])}
-                    slots={walkers.length}
-                    lane={fullscreen ? FULLSCREEN_LANE : LANE}
-                    lookX={lookX}
-                />
             ))}
 
             {isConnected && !isLoading && pets.length === 0 && (

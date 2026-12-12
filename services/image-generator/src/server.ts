@@ -4,33 +4,62 @@
  */
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { createCachingReader } from './cachingReader.js';
 import { EvmPetReader, parsePetCoreAddress } from './chain.js';
 import { loadServerConfig, loadStoreSelection, loadWorkersAiConfig } from './config.js';
+import { createGenerationGate } from './generationGate.js';
+import { createRateLimiter } from './rateLimit.js';
 import { createReaderRouter } from './readerRouter.js';
 import { createLimiter } from './retry.js';
-import { handleRequest, type RouteDeps } from './routes.js';
+import { handleRequest, type RouteDeps, type RouteResponse } from './routes.js';
 import { createStore, describeStore } from './storeFactory.js';
 
-export const createRequestListener = (deps: RouteDeps) =>
+export interface ListenerOptions {
+    /** Header naming the caller's address behind a proxy; see RateLimitConfig. */
+    clientHeader?: string;
+}
+
+/**
+ * The caller's address, for the rate limit. Behind a proxy the socket's address is the
+ * proxy's, so a configured header is read instead, and its last entry taken: that is the one
+ * the trusted proxy added, while anything before it is whatever the caller chose to send.
+ */
+const clientAddress = (req: IncomingMessage, header: string | undefined): string => {
+    const raw = header ? req.headers[header] : undefined;
+    const value = Array.isArray(raw) ? raw[raw.length - 1] : raw;
+    const last = value?.split(',').pop()?.trim();
+    return last || req.socket.remoteAddress || 'unknown';
+};
+
+const failure = (status: number, error: string): RouteResponse => ({
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+    body: Buffer.from(JSON.stringify({ error })),
+});
+
+export const createRequestListener = (deps: RouteDeps, options: ListenerOptions = {}) =>
     async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
         const method = req.method ?? 'GET';
-        // Only the path is routed; query strings are ignored so a cache-busting
-        // ?v=2 cannot become a second cache entry for the same pet.
-        const path = new URL(req.url ?? '/', 'http://localhost').pathname;
         const started = Date.now();
+        let path = '?';
 
-        let response;
+        let response: RouteResponse | undefined;
         try {
-            response = await handleRequest(deps, method, path);
+            // Only the path is routed; query strings are ignored so a cache-busting
+            // ?v=2 cannot become a second cache entry for the same pet. Parsed inside
+            // the try: a request target such as "//[" makes URL throw, and thrown out of
+            // this async listener it was an unhandled rejection that ended the process.
+            try {
+                path = new URL(req.url ?? '/', 'http://localhost').pathname;
+            } catch {
+                response = failure(400, 'Malformed request target');
+            }
+            response ??= await handleRequest(deps, method, path, clientAddress(req, options.clientHeader));
         } catch (error) {
             // handleRequest maps expected failures itself; reaching here means a
             // genuine bug, which must not take the process down.
             console.error(`unhandled error for ${method} ${path}`, error);
-            response = {
-                status: 500,
-                headers: { 'content-type': 'application/json' },
-                body: Buffer.from(JSON.stringify({ error: 'Internal error' })),
-            };
+            response = failure(500, 'Internal error');
         }
 
         res.writeHead(response.status, response.headers);
@@ -41,7 +70,14 @@ export const createRequestListener = (deps: RouteDeps) =>
         }
     };
 
-export const buildDeps = async (): Promise<{ deps: RouteDeps; port: number; store: string; chains: string[] }> => {
+export const buildDeps = async (): Promise<{
+    deps: RouteDeps;
+    port: number;
+    store: string;
+    chains: string[];
+    listener: ListenerOptions;
+    warnings: string[];
+}> => {
     const server = loadServerConfig();
     const config = loadWorkersAiConfig();
     const selection = loadStoreSelection();
@@ -63,9 +99,13 @@ export const buildDeps = async (): Promise<{ deps: RouteDeps; port: number; stor
         deps: {
             config,
             store,
-            reader,
+            reader: createCachingReader(reader),
+            probeReader: reader,
             probeChains: chains,
-            limiter: createLimiter(config.maxConcurrent),
+            limiter: createLimiter(config.maxConcurrent, config.maxQueued),
+            // One gate for pets and items: a quota spent painting one is spent for the other.
+            gate: createGenerationGate(),
+            rateLimiter: createRateLimiter(server.rateLimit),
             publicBaseUrl: server.publicBaseUrl,
             responseTimeoutMs: server.responseTimeoutMs,
             ...(server.externalUrlTemplate ? { externalUrlTemplate: server.externalUrlTemplate } : {}),
@@ -73,19 +113,23 @@ export const buildDeps = async (): Promise<{ deps: RouteDeps; port: number; stor
         port: server.port,
         store: describeStore(selection),
         chains,
+        listener: server.rateLimit.clientHeader ? { clientHeader: server.rateLimit.clientHeader } : {},
+        warnings: server.warnings,
     };
 };
 
 export const start = async (): Promise<Server> => {
-    const { deps, port, store, chains } = await buildDeps();
-    const server = createServer(createRequestListener(deps));
+    const { deps, port, store, chains, listener, warnings } = await buildDeps();
+    const server = createServer(createRequestListener(deps, listener));
 
     await new Promise<void>((resolve) => server.listen(port, resolve));
     console.log(`image-generator listening on :${port}`);
     console.log(`  store   ${store}`);
-    console.log(`  model   ${deps.config.model}`);
+    console.log(`  model   ${deps.config.model} (${deps.config.size}px, ${deps.config.steps} steps`
+        + `${deps.config.guidance === undefined ? '' : `, guidance ${deps.config.guidance}`})`);
     console.log(`  base    ${deps.publicBaseUrl}`);
     console.log(`  chains  ${chains.join(', ')}`);
+    for (const warning of warnings) console.warn(`\n  WARNING  ${warning}\n`);
 
     // Stop accepting connections and let the process end once in-flight requests
     // drain; a generation can take tens of seconds and cutting it off wastes an

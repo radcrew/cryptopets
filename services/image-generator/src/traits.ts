@@ -11,8 +11,10 @@
  * decimal number, not combat math, so there is nothing here to drift.
  *
  *   pair 0     element gene  -> palette family (element = pair0 % 6)
- *   pairs 1-5  combat genes  -> proportions only (build, spark)
- *   pair 6     species pair  -> body archetype when speciesId is absent (v1/Solana)
+ *   pairs 1-5  combat genes  -> proportions only (build, spark); pair 5, mixed with others,
+ *                               also gives the persona and the signature feature
+ *   pair 6     species pair  -> body archetype when speciesId is absent (v1/Solana),
+ *                               and, mixed with pairs 2 and 3, which of its fifteen animals
  *   pair 7     cosmetic pair -> pattern / eyes / marking, decomposed 5 x 4 x 5 = 100
  *
  * Traits are plain indices; palette and geometry live elsewhere so this
@@ -36,6 +38,27 @@ export const BODY_NAMES = [
     'Fanged',
 ] as const;
 
+/**
+ * The animals of each body archetype, indexed [body][animal]. A body is a pet's skill archetype,
+ * so there can only be eight; which animal of its archetype a pet is comes from its DNA, which
+ * widens the collection without touching the skill: 120 animals in all. Each row keeps its
+ * archetype's character (sturdy, armoured, quick, clever, headstrong, wise birds, bright and
+ * changing, hunters). A name appears once, so an animal always means one skill.
+ */
+export const ANIMAL_NAMES = [
+    ['Bear', 'Ox', 'Rhino', 'Elephant', 'Hippo', 'Bison', 'Yak', 'Buffalo', 'Gorilla', 'Walrus', 'Moose', 'Camel', 'Panda', 'Mammoth', 'Polar Bear'],
+    ['Turtle', 'Crocodile', 'Armadillo', 'Tortoise', 'Crab', 'Snail', 'Pangolin', 'Hedgehog', 'Lobster', 'Beetle', 'Alligator', 'Porcupine', 'Ankylosaurus', 'Hermit Crab', 'Iguana'],
+    ['Fox', 'Horse', 'Rabbit', 'Deer', 'Cheetah', 'Squirrel', 'Antelope', 'Greyhound', 'Hare', 'Zebra', 'Kangaroo', 'Gazelle', 'Otter', 'Ferret', 'Chipmunk'],
+    ['Cat', 'Tiger', 'Monkey', 'Raccoon', 'Lynx', 'Weasel', 'Lemur', 'Leopard', 'Mouse', 'Chameleon', 'Meerkat', 'Mongoose', 'Red Panda', 'Jackal', 'Gecko'],
+    ['Bull', 'Pig', 'Ram', 'Boar', 'Goat', 'Lion', 'Badger', 'Wolverine', 'Tasmanian Devil', 'Hyena', 'Bulldog', 'Warthog', 'Baboon', 'Komodo Dragon', 'Donkey'],
+    ['Owl', 'Eagle', 'Crane', 'Raven', 'Parrot', 'Heron', 'Falcon', 'Swan', 'Stork', 'Pelican', 'Hawk', 'Toucan', 'Penguin', 'Peacock', 'Ibis'],
+    ['Phoenix', 'Rooster', 'Duck', 'Butterfly', 'Frog', 'Hummingbird', 'Chicken', 'Goose', 'Robin', 'Canary', 'Flamingo', 'Dove', 'Sparrow', 'Axolotl', 'Dragonfly'],
+    ['Wolf', 'Panther', 'Bat', 'Husky', 'Coyote', 'Jaguar', 'Snake', 'Vulture', 'Dingo', 'Puma', 'Velociraptor', 'Stoat', 'Spider', 'Shark', 'Crow'],
+] as const;
+
+/** Animals per archetype. */
+export const ANIMALS_PER_BODY = 15;
+
 export const PATTERN_NAMES = ['Solid', 'Spotted', 'Striped', 'Patched', 'Dappled'] as const;
 
 export const EYE_NAMES = ['Round', 'Sharp', 'Sleepy', 'Blazing'] as const;
@@ -48,6 +71,33 @@ export const MARKING_NAMES = ['None', 'Mask', 'Blaze', 'Cheeks', 'Crown'] as con
 export const ELEMENT_NAMES = ['Fire', 'Water', 'Electric', 'Nature', 'Shadow', 'Cosmic'] as const;
 
 export const RARITY_NAMES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
+
+/**
+ * Who a pet is at heart, which sets how it is drawn: its proportions, its expression and its
+ * mood. Without it every pet was the same cute collectible with a different animal's face, and
+ * none felt like anyone's own. Some are sweet, some formidable, some unsettling.
+ */
+export const PERSONA_NAMES = ['Adorable', 'Mighty', 'Eerie', 'Regal', 'Feral', 'Mechanical', 'Mischievous', 'Ancient'] as const;
+
+/** One detail each pet is remembered by, beside its animal, persona and element. */
+export const FEATURE_NAMES = [
+    'Crystal Horns',
+    'Third Eye',
+    'Lantern Tail',
+    'Mechanical Arm',
+    'Cracked Mask',
+    'Tattered Scarf',
+    'Spiked Collar',
+    'Tiny Wings',
+    'Glowing Spine',
+    'Thorn Crown',
+    'Brow Jewel',
+    'Coral Antlers',
+    'Vented Shell',
+    'Patchwork Ears',
+    'Blade Tail',
+    'Leaf Hood',
+] as const;
 
 export interface PetArtInput {
     dna: bigint;
@@ -63,6 +113,8 @@ export interface PetVisualTraits {
     element: number;
     /** 0-7, silhouette (see BODY_NAMES). */
     body: number;
+    /** 0-14, which animal of its body's archetype (see ANIMAL_NAMES). */
+    animal: number;
     /** 0-4, coat pattern. */
     pattern: number;
     /** 0-3, eye style. */
@@ -75,6 +127,10 @@ export interface PetVisualTraits {
     build: number;
     /** 0-99 eye and aura intensity, from the INT gene. */
     spark: number;
+    /** 0-7, who it is at heart (see PERSONA_NAMES). */
+    persona: number;
+    /** 0-15, the detail it is remembered by (see FEATURE_NAMES). */
+    feature: number;
 }
 
 /** Two-digit value at pairIdx (0-indexed, LSB-first): (dna / 100^pairIdx) % 100.
@@ -85,16 +141,27 @@ const mod = (value: number, m: number): number => ((Math.trunc(value) % m) + m) 
 
 export const derivePetVisualTraits = ({ dna, rarity, speciesId }: PetArtInput): PetVisualTraits => {
     const cosmetic = Number(digitPair(dna, 7));
+    const species = Number(digitPair(dna, 6));
+    // Which of its archetype's fifteen animals: one pair holds only a hundred values, too few to
+    // spread over fifteen evenly beside the body it also gives, so three pairs are mixed.
+    const animal = (species * 7 + Number(digitPair(dna, 3)) * 3 + Number(digitPair(dna, 2))) % ANIMALS_PER_BODY;
 
     return {
         element: Number(digitPair(dna, 0) % 6n),
-        body: mod(speciesId ?? Number(digitPair(dna, 6)), BODY_NAMES.length),
+        body: mod(speciesId ?? species, BODY_NAMES.length),
+        animal,
         pattern: cosmetic % PATTERN_NAMES.length,
         eyes: Math.floor(cosmetic / 5) % EYE_NAMES.length,
         marking: Math.floor(cosmetic / 20) % MARKING_NAMES.length,
         aura: clampRarity(rarity) - 1,
         build: Number(digitPair(dna, 1)),
         spark: Number(digitPair(dna, 4)),
+        // Pair 5 has no look of its own; mixed with others so neither lines up with the element,
+        // the animal or the coat.
+        persona: (Number(digitPair(dna, 5)) + Number(digitPair(dna, 1)) * 3 + cosmetic * 7) % PERSONA_NAMES.length,
+        feature:
+            (Number(digitPair(dna, 5)) * 5 + Number(digitPair(dna, 4)) * 3 + Number(digitPair(dna, 0)) * 11 + Number(digitPair(dna, 2)))
+            % FEATURE_NAMES.length,
     };
 };
 
@@ -106,6 +173,9 @@ export const clampRarity = (rarity: number): number => Math.min(5, Math.max(1, M
 export const describePetVisualTraits = (traits: PetVisualTraits): { trait: string; value: string }[] => [
     { trait: 'Element', value: ELEMENT_NAMES[traits.element]! },
     { trait: 'Body', value: BODY_NAMES[traits.body]! },
+    { trait: 'Animal', value: ANIMAL_NAMES[traits.body]![traits.animal]! },
+    { trait: 'Persona', value: PERSONA_NAMES[traits.persona]! },
+    { trait: 'Signature', value: FEATURE_NAMES[traits.feature]! },
     { trait: 'Pattern', value: PATTERN_NAMES[traits.pattern]! },
     { trait: 'Eyes', value: EYE_NAMES[traits.eyes]! },
     { trait: 'Marking', value: MARKING_NAMES[traits.marking]! },

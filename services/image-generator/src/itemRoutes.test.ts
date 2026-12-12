@@ -6,11 +6,12 @@ import type { ItemMetadata } from './itemMetadata.js';
 import type { PipelineDeps } from './pipeline.js';
 import { handleRequest, type RouteDeps } from './routes.js';
 import { MemoryImageStore } from './store.js';
+import { paintedPet } from './testing/pictures.js';
 
 const CONFIG: WorkersAiConfig = {
     accountId: 'acct',
     apiToken: 'token',
-    model: '@cf/bytedance/stable-diffusion-xl-lightning',
+    model: '@cf/leonardo/phoenix-1.0',
     apiBase: 'https://api.cloudflare.com/client/v4/accounts',
     size: 1024,
     steps: 8,
@@ -97,6 +98,13 @@ describe('GET /items/:id.json', () => {
         expect(body.attributes.map((a) => a.trait_type)).not.toContain('Slot');
     });
 
+    // The catalog changes with a deploy; a year-long immutable copy would outlive it.
+    it('is cached for minutes, not a year, and readable from any origin', async () => {
+        const res = await get('/items/1.json');
+        expect(res.headers['cache-control']).toBe('public, max-age=300');
+        expect(res.headers['access-control-allow-origin']).toBe('*');
+    });
+
     it('links back into the game when a template is configured', async () => {
         const res = await get('/items/1.json', { itemExternalUrlTemplate: 'https://play.example.com/items/{id}' });
         expect(JSON.parse(res.body.toString()).external_url).toBe('https://play.example.com/items/1');
@@ -124,8 +132,8 @@ describe('GET /items/:id.svg', () => {
         expect(Number(res.headers['content-length'])).toBe(res.body.length);
     });
 
-    it('caches hard, because static art only moves on a deploy', async () => {
-        expect((await get('/items/3.svg')).headers['cache-control']).toContain('immutable');
+    it('caches for minutes, because the catalog it is drawn from moves on a deploy', async () => {
+        expect((await get('/items/3.svg')).headers['cache-control']).toBe('public, max-age=300');
     });
 
     it('404s an unknown item', async () => {
@@ -156,7 +164,7 @@ describe('the metadata and fallback routes are self-contained', () => {
 
 describe('GET /items/:id.png', () => {
     const painted = (overrides: Partial<RouteDeps> = {}) => {
-        const generate = vi.fn(async () => Buffer.from('painted-bytes'));
+        const generate = vi.fn(async () => paintedPet(1, 'jpeg'));
         const d = deps({ generate: generate as unknown as NonNullable<PipelineDeps['generate']>, ...overrides });
         return { d, generate };
     };
@@ -166,7 +174,8 @@ describe('GET /items/:id.png', () => {
         const res = await handleRequest(d, 'GET', '/items/1.png');
 
         expect(res.status).toBe(200);
-        expect(res.headers['content-type']).toBe('image/png');
+        // What the bytes are, not what the key says: Phoenix answers with a JPEG.
+        expect(res.headers['content-type']).toBe('image/jpeg');
         expect(res.headers['x-art-cache']).toBe('miss');
         expect(generate).toHaveBeenCalledOnce();
     });

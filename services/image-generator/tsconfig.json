@@ -19,6 +19,7 @@
         "sourceMap": true
     },
     "include": ["src/**/*"],
-    // Specs run through vitest's own esbuild pipeline, so they stay out of dist/.
-    "exclude": ["node_modules", "dist", "src/**/*.test.ts"]
+    // Specs run through vitest's own esbuild pipeline, so they stay out of dist/, and so do
+    // the pictures they paint (src/testing).
+    "exclude": ["node_modules", "dist", "src/**/*.test.ts", "src/testing/**"]
 }

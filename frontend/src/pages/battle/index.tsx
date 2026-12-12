@@ -4,6 +4,7 @@ import BattlePanel from '@components/pet/interactions/panels/battle';
 import DefensePanel from '@components/pet/interactions/panels/defense';
 import { TabSwitch } from '@components/ui';
 import ArenaModes from '@components/game/arena-modes';
+import { usePrefetchBattleStage } from '@components/game/battle-stage/useBattleStage';
 
 /**
  * Top-level `/battle` page: picking a fight, and the standing consent that lets others pick
@@ -27,6 +28,7 @@ type TabId = (typeof TABS)[number]['id'];
 
 const BattlePage: React.FC = () => {
     const [tab, setTab] = useState<TabId>('battle');
+    usePrefetchBattleStage();
 
     return (
         <InteractionStandalone action="battle" minPets={1} showWhileLoading>

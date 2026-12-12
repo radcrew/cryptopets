@@ -106,7 +106,8 @@ const CombatantCard: React.FC<{
         <div className={clsx(styles.combatant, rival && styles.combatantRival)}>
             <div className={styles.combatantColLabel}>{label}</div>
             <div className={styles.combatantStage}>
-                <PetStage pet={pet} tone={rival ? 'flame' : 'sea'} emptyHint={emptyLabel} paired />
+                {/* Your fighter, on the left, is turned to face the rival, as it will in the fight. */}
+                <PetStage pet={pet} tone={rival ? 'flame' : 'sea'} emptyHint={emptyLabel} paired mirror={!rival} />
                 {pet && (
                     <EquippedBadges equipped={equipped} rarity={pet.rarity} size="md" corner="top-right" />
                 )}

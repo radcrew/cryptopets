@@ -1,7 +1,17 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { UnknownPetError, type OnChainPet, type PetReader } from './chain.js';
+import { createGenerationGate } from './generationGate.js';
 import { checkReadiness } from './readiness.js';
 import { MemoryImageStore, type ImageStore } from './store.js';
+import { WorkersAiError } from './workersAi.js';
+
+let logged: MockInstance<typeof console.error>;
+beforeEach(() => {
+    logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => {
+    logged.mockRestore();
+});
 
 const PET: OnChainPet = {
     tokenId: '1',
@@ -57,10 +67,23 @@ describe('checkReadiness', () => {
         });
 
         expect(report.ready).toBe(false);
-        expect(statusOf(report, 'chain:evm')).toMatchObject({ ok: false });
-        expect(statusOf(report, 'chain:evm')?.error).toContain('ECONNREFUSED');
+        expect(statusOf(report, 'chain:evm')).toMatchObject({ ok: false, error: 'the chain RPC did not answer' });
+        // The detail goes to the log, not the public report.
+        expect(logged.mock.calls.flat().join(' ')).toContain('ECONNREFUSED');
         // The store was fine; a readiness report has to say which half broke.
         expect(statusOf(report, 'store')?.ok).toBe(true);
+    });
+
+    // viem's message names the whole RPC URL, which for a hosted provider holds its API key.
+    it('never puts an upstream message in the public report', async () => {
+        const report = await checkReadiness({
+            store: brokenStore(new Error('AccessDenied for bucket secret-bucket')),
+            reader: throwingReader(new Error('HTTP request failed. URL: https://rpc.example/v2/SECRET-KEY')),
+        });
+
+        const body = JSON.stringify(report);
+        expect(body).not.toContain('SECRET-KEY');
+        expect(body).not.toContain('secret-bucket');
     });
 
     // The failure this exists to catch: wrong R2 credentials boot fine and only
@@ -72,8 +95,32 @@ describe('checkReadiness', () => {
         });
 
         expect(report.ready).toBe(false);
-        expect(statusOf(report, 'store')?.error).toContain('AccessDenied');
+        expect(statusOf(report, 'store')?.error).toBe('the store could not be read');
+        expect(logged.mock.calls.flat().join(' ')).toContain('AccessDenied');
         expect(statusOf(report, 'chain:evm')?.ok).toBe(true);
+    });
+
+    // A retired model or a rejected token boots fine and fails on the first painting.
+    it('is not ready once Workers AI has said the configuration is wrong', async () => {
+        const gate = createGenerationGate();
+        gate.record(new WorkersAiError('Workers AI returned 410 for the model', { kind: 'misconfigured', status: 410 }));
+
+        const report = await checkReadiness({ store: new MemoryImageStore(), reader: okReader(), gate });
+
+        expect(report.ready).toBe(false);
+        expect(statusOf(report, 'generation')).toMatchObject({ ok: false, error: 'the configured model has been retired (410)' });
+    });
+
+    it('stays ready while the quota is spent, and says until when', async () => {
+        const gate = createGenerationGate(() => Date.UTC(2026, 6, 29, 12));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        gate.record(new WorkersAiError('429', { kind: 'quota', status: 429 }));
+        warn.mockRestore();
+
+        const report = await checkReadiness({ store: new MemoryImageStore(), reader: okReader(), gate });
+
+        expect(report.ready).toBe(true);
+        expect(statusOf(report, 'generation')?.note).toContain('2026-07-30T00:00:00.000Z');
     });
 
     it('reports both failures rather than stopping at the first', async () => {

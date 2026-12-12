@@ -5,6 +5,7 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    bonusFromEquipment,
     computeProgression,
     deriveBattleSeed,
     hashBattleReceipt,
@@ -108,18 +109,35 @@ function signWithTestKey(digest: Hex): Hex {
     return bytesToHex(out);
 }
 
-function buildReceipt(overrides: Partial<BattleReceipt> = {}, beacon = BEACON): BattleReceipt {
+/**
+ * The same pets with the attacker heavily geared, so the fight is a different fight. Schema
+ * version 2 is stated: an absent version means 1, which cannot carry equipment at all.
+ */
+const GEARED_SNAPSHOT: BattleSnapshot = {
+    ...SNAPSHOT,
+    schemaVersion: 2,
+    attacker: {
+        ...SNAPSHOT.attacker,
+        equipment: [
+            { slot: 0, itemType: 1n, hp: 0, atk: 400, def: 0, int: 400, mdef: 0 },
+            { slot: 1, itemType: 11n, hp: 300, atk: 0, def: 200, int: 0, mdef: 200 },
+        ],
+    },
+};
+
+function buildReceipt(overrides: Partial<BattleReceipt> = {}, beacon = BEACON, snapshot = SNAPSHOT): BattleReceipt {
     const seed = deriveBattleSeed({
         domain: DOMAIN,
         drandRandomness: beacon.randomness,
         battleId: 'btl_0001',
-        snapshotHash: hashBattleSnapshot(SNAPSHOT),
+        snapshotHash: hashBattleSnapshot(snapshot),
         rulesetHash: RULESET_HASH,
     });
     const outcome = simulate(
-        SNAPSHOT.attacker.dna, SNAPSHOT.attacker.rarity, SNAPSHOT.attacker.level, SNAPSHOT.attacker.skill,
-        SNAPSHOT.defender.dna, SNAPSHOT.defender.rarity, SNAPSHOT.defender.level, SNAPSHOT.defender.skill,
+        snapshot.attacker.dna, snapshot.attacker.rarity, snapshot.attacker.level, snapshot.attacker.skill,
+        snapshot.defender.dna, snapshot.defender.rarity, snapshot.defender.level, snapshot.defender.skill,
         seed.value, SOURCE_DEFAULT_RULESET.skillConfig,
+        bonusFromEquipment(snapshot.attacker.equipment), bonusFromEquipment(snapshot.defender.equipment),
     );
     return {
         domain: DOMAIN,
@@ -127,7 +145,7 @@ function buildReceipt(overrides: Partial<BattleReceipt> = {}, beacon = BEACON): 
         intentHash: `0x${'11'.repeat(32)}`,
         commitmentHash: `0x${'22'.repeat(32)}`,
         defenseAuthorizationHash: `0x${'33'.repeat(32)}`,
-        snapshot: SNAPSHOT,
+        snapshot,
         beacon,
         seed: seed.hex,
         rulesetVersion: SOURCE_DEFAULT_RULESET.version,
@@ -138,7 +156,7 @@ function buildReceipt(overrides: Partial<BattleReceipt> = {}, beacon = BEACON): 
             winnerHpRemaining: outcome.result.winnerHpRemaining,
         },
         combatLogHash: hashCombatLog(outcome),
-        progression: computeProgression(SNAPSHOT, outcome.result.firstWins),
+        progression: computeProgression(snapshot, outcome.result.firstWins),
         sequence: 1,
         previousReceiptHash: null,
         attackerPreviousReceiptHash: null,
@@ -218,6 +236,30 @@ describe('an honest receipt', () => {
 
         await waitFor(() => expect(result.current.data).toBeDefined());
         expect(get.mock.calls.map((c) => c[0]).some((url: string) => url.includes('/combat-log'))).toBe(false);
+    });
+
+    it('animates a geared fight with its gear, not the ungeared fight the same seed would give', async () => {
+        // The replay has to total the equipment the snapshot froze, as the verifier and the
+        // backend do. Without it the receipt still verified, and the fight on screen was a
+        // different one beside a result card that was right.
+        const receipt = buildReceipt({}, BEACON, GEARED_SNAPSHOT);
+        const ungeared = simulate(
+            SNAPSHOT.attacker.dna, SNAPSHOT.attacker.rarity, SNAPSHOT.attacker.level, SNAPSHOT.attacker.skill,
+            SNAPSHOT.defender.dna, SNAPSHOT.defender.rarity, SNAPSHOT.defender.level, SNAPSHOT.defender.skill,
+            BigInt(receipt.seed), SOURCE_DEFAULT_RULESET.skillConfig,
+        );
+        // The gear changes the fight; otherwise this case would prove nothing.
+        expect(hashCombatLog(ungeared)).not.toBe(receipt.combatLogHash);
+
+        serve(receipt);
+        const { result } = renderVerified();
+
+        await waitFor(() => expect(result.current.data).toBeDefined());
+        expect(result.current.data!.verified).toBe(true);
+        const outcome = result.current.data!.outcome!;
+        expect(hashCombatLog(outcome)).toBe(receipt.combatLogHash);
+        expect(outcome.result.firstWins).toBe(receipt.result.attackerWon);
+        expect(outcome.startHp1).not.toBe(ungeared.startHp1);
     });
 
     it('runs all five checks', async () => {
