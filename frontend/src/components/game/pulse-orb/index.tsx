@@ -7,7 +7,7 @@ const RUNES = 'THE PULSE ✦ EVERY THREE SECONDS ✦ NOBODY KNOWS THE NEXT BEAT 
 
 /**
  * The Pulse: the drand beat every battle is seeded from, as the orb a fight waits on before it
- * resolves. On the Shore the Pulse is the village's painted moon instead (shore/parts/pulse-moon).
+ * resolves. On the home screen the Pulse is the crystal over the Arena instead (shore/parts/pulse-crystal).
  *
  * It fills its container's width, so placement and size belong to the caller.
  * The round is the real quicknet round by the local clock. The core, the shockwave

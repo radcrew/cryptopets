@@ -1,0 +1,42 @@
+/* CSS Module — class names are local; reference via `import styles from './clouds.module.css'`.
+   Each cloud crosses the whole scene, from just off its left edge to just off its right, at its
+   own pace (clouds.tsx). The scene is a size container, so the crossing is measured in its own
+   width. */
+.clouds {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.front {
+    z-index: 4;
+}
+
+.cloud {
+    position: absolute;
+    left: 0;
+    height: auto;
+    user-select: none;
+    animation: drift linear infinite;
+    will-change: translate;
+}
+
+@keyframes drift {
+    from {
+        translate: -100% 0;
+    }
+
+    to {
+        translate: 100cqw 0;
+    }
+}
+
+/* Still: each cloud rests where its crossing would have put it. */
+@media (prefers-reduced-motion: reduce) {
+    .cloud {
+        animation: none;
+        translate: var(--rest) 0;
+    }
+}

@@ -106,14 +106,23 @@ describe('ShoreScene', () => {
         expect(screen.getByRole('img', { name: 'The Pulse, drand round 34316621' })).toBeInTheDocument();
     });
 
-    it('opens an existing page from each place', async () => {
+    it('opens an existing page from each island', async () => {
         renderShore();
         await userEvent.click(screen.getByRole('button', { name: /^Nest:/ }));
         expect(screen.getByText('at /breed')).toBeInTheDocument();
     });
 
-    // Team battles are the Arena's second mode, reached from inside it, so they have no camp of
-    // their own on the beach even while the backend accepts them.
+    it('has an island for every place, the Shop for the bag', async () => {
+        renderShore();
+        for (const name of [/^Arena:/, /^Training:/, /^Nest:/, /^Hall of Champions:/, /^Shop:/, /^Ledger Stones:/, /^Tower · soon:/]) {
+            expect(screen.getByRole('button', { name })).toBeInTheDocument();
+        }
+        await userEvent.click(screen.getByRole('button', { name: /^Shop:/ }));
+        expect(screen.getByText('at /inventory')).toBeInTheDocument();
+    });
+
+    // Team battles are the Arena's second mode, reached from inside it, so they have no island of
+    // their own even while the backend accepts them.
     it('opens battles of every kind from the Arena alone', () => {
         useBattleConfig.mockReturnValue({ data: { team: { enabled: true } } });
         renderShore();
@@ -131,17 +140,18 @@ describe('ShoreScene', () => {
 
     it('invites a summon when the player has no pets yet', async () => {
         renderShore();
+        expect(screen.getByText('The islands are empty. Summon your first pet!')).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Summon a pet' }));
         expect(party.openSummon).toHaveBeenCalled();
     });
 
-    it('waits for the pets before calling the beach empty', () => {
+    it('waits for the pets before calling the islands empty', () => {
         usePetList.mockReturnValue({ pets: [], isLoading: true });
         renderShore();
-        expect(screen.queryByText(/The beach is empty/)).toBeNull();
+        expect(screen.queryByText(/The islands are empty/)).toBeNull();
     });
 
-    it('caps the walkers so the beach never turns into a crowd', () => {
+    it('caps the walkers so the islands never turn into a crowd', () => {
         usePetList.mockReturnValue({ pets: Array.from({ length: 12 }, (_, i) => pet(String(i), `Pet ${i}`)), isLoading: false });
         renderShore();
         expect(screen.getAllByRole('button', { name: /, level 2$/ })).toHaveLength(8);

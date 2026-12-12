@@ -2,16 +2,18 @@
 
 The Moonlit Isle (`docs/plan-moonlit-isle.md`) made the app one world, at night. This plan
 gives it its next look: a bright, playful cluster of floating islands, one feature to an
-island, joined by rope bridges, with predefined pets that share the world's style, are
-animated with Spine on Phaser, and seasons that reskin it through the year. It replaces the
-painted village on the Shore and, in time, the painted places behind the other pages. Every
-feature, chain flow and receipt check keeps working.
+island, joined by rope bridges, with preset pets that share the world's style and come alive on
+the Phaser stage, and seasons that reskin it through the year. It replaces the painted village
+on the Shore and, in time, the painted places behind the other pages. Every feature, chain flow
+and receipt check keeps working.
 
 ## Decisions
 
 Made on 2026-12-12, from 30 painted home-screen mockups
-(https://claude.ai/artifact/VrCA9MCt9Ncnu5x5u1K22N, private to the owner until shared; the
-source pictures are in the art workspace as `mockups/mockup-NN.png`).
+(https://claude.ai/artifact/VrCA9MCt9Ncnu5x5u1K22N), a mockup of every page
+(https://claude.ai/artifact/1vTtPjGrATUcPkqvX6ZaEo) and a motion test of a duel on the game's
+own battle stage (https://claude.ai/artifact/C8U58iBiPQsFPAfDeC7o4n). The three are private to
+the owner until shared; their source pictures are in the art workspace.
 
 - **Direction: #2 Sky Islands.** Chosen because every place is its own object, which reads at
   a glance, gives every place an obvious thing to tap, and lets a place be its own picture
@@ -23,15 +25,23 @@ source pictures are in the art workspace as `mockups/mockup-NN.png`).
 - **Tone: funny and gamified rather than realistic.** Chunky shapes, bright colour, cute pets,
   a game interface with weight. Original art: the styles are in the spirit of other creature
   collectors, never copies of a specific game's characters, art or layout.
-- **Pets: all predefined, animated with Spine on Phaser.** Every pet is one of 120 designed
-  species, dressed by its DNA from shared part sets, and animated on one of nine skeletons by
-  body shape, so an animation made once plays on every species of that shape (see Predefined
-  pets). No pet is painted one by one by an image model any more. This supersedes, in
-  `docs/plan-pet-rigs.md`, the two skeleton families and the 2026-12-04 choice to keep each
-  pet's own painting as its character; that plan's runtime, licence and skin findings still
-  hold.
-- **Not real-time 3D, for now.** Pets and islands are 2D art drawn in a soft 3D-cartoon style
-  (see Why not real-time 3D yet).
+- **Pets: preset species with pose sheets.** Every pet is one of a catalogue of designed
+  species. A species has a small pose sheet of transparent pictures (idle, attack, hurt,
+  defeated, victory), shared by every pet of that species and dressed by the pet's DNA with
+  colour, pattern, accessories and rarity effects (see Preset pets). Nothing is painted per pet
+  at mint. This replaces both the per-pet paintings of art version 7 and this plan's first
+  version, which animated every species with Spine on nine skeletons: the motion test showed
+  that living paintings with a few poses look alive enough, without a Spine licence or a person
+  rigging in its editor. Spine stays a possible later upgrade.
+- **Art: drafted by an image model, now.** FLUX.3 Image Klein in ComfyUI drafts every picture
+  in the Sky Islands style, and every picture is reviewed before it ships. An artist may clean or
+  redraw pictures later (see Ownership).
+- **Transparency: painted on a colour screen and keyed out.** FLUX cannot paint transparency.
+  Its image decoder outputs three colour channels, and asked for a transparent background it
+  paints a fake checkerboard into the picture (tested on 2026-12-12). So every picture that needs
+  a transparent ground is painted on a flat colour screen that appears nowhere in it, and the
+  screen is keyed out (see Making the art).
+- **Not real-time 3D, for now** (see Why not real-time 3D yet).
 
 ## The hub
 
@@ -80,20 +90,19 @@ change:
 - **Layout.** Island slots (one per place), bridges between them, cloud layers, and where each
   decoration and each walking path goes, per screen shape (wide, tablet, phone). Defined once
   in code.
-- **Theme.** For each slot, the picture to put in it; the sky; the bridges; the colours and the
-  interface kit's look; the weather effect (snow, petals, bubbles); the ambient sound. A theme
-  is a manifest plus its assets, so a season is new art in the same slots, never a new layout.
+- **Theme.** For each slot, the picture to put in it; the sky; the colours and the interface
+  kit's look; the weather effect (snow, petals, bubbles); the ambient sound. A theme is a
+  manifest plus its assets, so a season is new art in the same slots, never a new layout.
 - **Islands are components.** Each is a button holding its picture, its sign, its badge and its
-  idle motion (a slow bob, a waterfall). Hover and focus lift and brighten the island. The
-  island keeps its place's view transition name (`constants/places`), so pages still grow out
-  of it.
-- **DOM for the islands, one canvas for the pets.** The islands stay HTML and CSS with Motion,
-  so buttons, focus, screen readers and view transitions keep working. The pets walking on
-  them are Spine skeletons, so they are drawn by one Phaser canvas laid over the islands, with
-  one shared atlas per skeleton. Each pet keeps an invisible HTML button that follows it, so a
-  tap, the keyboard and screen readers still open its sheet as they do today. Moving the
-  islands into Phaser too (for a camera that flies between them) is a later option, not part of
-  this plan.
+  idle motion (a slow bob). Hover and focus lift and brighten the island. The island keeps its
+  place's view transition name (`constants/places`), so pages still grow out of it.
+- **Bridges are drawn in code.** Planks and ropes along a curve between two slots, so they fit
+  every layout without a picture per bridge and screen shape.
+- **The home screen is all DOM.** The islands are HTML and CSS with Motion, so buttons, focus,
+  screen readers and view transitions keep working. The pets on the islands are pictures too: a
+  pet wanders, hops, sleeps and reacts as an image moved and squashed by Motion, wearing its
+  pose pictures, so the home screen loads no canvas and no Phaser. Phaser stays the battles'
+  engine, where pets are living paintings (see On the stage).
 
 ## Seasons
 
@@ -110,30 +119,54 @@ change:
 The game already has competitive seasons (the season board and `SeasonRewardDistributor`), so a
 competitive season can bring its own skin. Which skin shows is decided by a schedule; where that
 schedule lives (a frontend calendar or a backend setting) is an open question. Seasonal pet
-costumes (scarves, hats, flower crowns) are Spine skins at the same anchors as the signature
-features, so a season dresses the pets as well as the islands.
+costumes (scarves, hats, flower crowns) are accessories placed at the same anchors as the
+signature features, so a season dresses the pets as well as the islands.
 
-## Predefined pets
+## Preset pets
 
 **Today.** Each pet is painted individually by an image model from traits its DNA gives
 (`petVisualTraits` in `@shared/core`): 8 body archetypes with 15 animals each (120 animals),
 6 elements, 5 patterns, 4 eye shapes, 5 markings, 8 personas, 16 signature features, a rarity
 aura, a build and a spark. Every pet is unique, but the painted style cannot match a cartoon
 world, a single painting can only bend as a whole on the stage (`rigs/painted.ts`), a new pet
-waits for its painting, and the free image allowance paints about 30 pets a day.
+waits for its painting, and the free image allowance paints about 30 pets a day. A matching set
+of poses cannot be painted per pet either: the model changes the pet a little each time, and at
+mint time nobody would check the result.
 
-**Instead.** Every animal is designed once, as a Spine species, and every pet is that species
-dressed by its DNA at runtime. Nothing is painted per pet, and a pet still looks unlike any
-other, because its traits combine as they do in the painting.
+**Instead.** Every animal is designed once, as a species with a pose sheet, and every pet is
+that species dressed by its DNA. Nothing is painted per pet, and a pet still looks unlike any
+other, because its traits combine on top of the shared poses.
 
-### Skeletons by body shape
+### Pose sheets
 
-Animations belong to a skeleton, and a species is a skin on it, so a clip is made once per
-skeleton and plays on every species that shares it. The eight archetypes mix very different
-bodies (Bloodlust has a wolf, a bat, a snake, a spider and a shark), so skeletons follow body
-shape, not archetype. Nine cover all 120 animals:
+Each species has a few transparent pictures, all of the same animal at the same scale, facing
+left (the stage mirrors your own pet), with its feet on the same line:
 
-| Skeleton | Animals | Count |
+| Pose | When it shows |
+|---|---|
+| Idle | On the islands and in the arena, bent and breathed by the living painting |
+| Attack | For a moment as it strikes |
+| Hurt | For a moment as it is struck, so its face reacts mid-fight |
+| Defeated | Sitting and crying after a loss, with dizzy stars and falling tears drawn in code |
+| Victory | Cheering and bouncing after a win |
+| Sleep (later) | On the islands while its battle cooldown runs |
+
+With every pose come two things made from it:
+
+- **A colour mask:** a greyscale picture marking the fur or skin that takes the pet's element
+  colour, made by selecting the species' main colour and checked by eye.
+- **Anchors:** named points (head, eyes, neck, back, tail, feet) where accessories sit and where
+  the stars and tears start, measured per pose. The motion test placed the crying dragon's stars
+  and tears this way.
+
+### Body shapes
+
+The eight archetypes mix very different bodies (Bloodlust has a wolf, a bat, a snake, a spider
+and a shark), so poses are framed by body shape, not archetype. Nine shapes cover all 120
+animals. A shape fixes a pose template: how the animal is framed, where its feet stand, which
+anchors it has and how each pose is described to the image model.
+
+| Shape | Animals | Count |
 |---|---|---|
 | Four-legged | Bear, Ox, Rhino, Elephant, Hippo, Bison, Yak, Buffalo, Moose, Camel, Panda, Mammoth, Polar Bear, Armadillo, Pangolin, Hedgehog, Porcupine, Fox, Horse, Deer, Cheetah, Squirrel, Antelope, Greyhound, Zebra, Gazelle, Otter, Ferret, Chipmunk, Cat, Tiger, Raccoon, Lynx, Weasel, Leopard, Mouse, Meerkat, Mongoose, Red Panda, Jackal, Bull, Pig, Ram, Boar, Goat, Lion, Badger, Wolverine, Tasmanian Devil, Hyena, Bulldog, Warthog, Donkey, Wolf, Panther, Husky, Coyote, Jaguar, Dingo, Puma, Stoat | 61 |
 | Bird | Owl, Eagle, Crane, Raven, Parrot, Heron, Falcon, Swan, Stork, Pelican, Hawk, Toucan, Penguin, Peacock, Ibis, Phoenix, Rooster, Duck, Hummingbird, Chicken, Goose, Robin, Canary, Flamingo, Dove, Sparrow, Vulture, Crow, Velociraptor | 29 |
@@ -145,68 +178,82 @@ shape, not archetype. Nine cover all 120 animals:
 | Legless | Snake, Snail | 2 |
 | Finned | Walrus, Shark | 2 |
 
-Within a skeleton, a species carries its own proportions as data (the setup length and scale of
-its bones: a giraffe-necked crane against a round robin, a mouse against a mammoth), which the
-code applies before the DNA's build. A species needing a bone its skeleton lacks (the elephant's
-trunk, the peacock's fan) adds it as a skin bone, which Spine supports.
-
 ### How the DNA dresses a species
 
-| Trait | In Spine |
+| Trait | How it shows |
 |---|---|
-| Body and animal | The species skin: its parts on its skeleton, with its proportions |
-| Element (6) | A palette on every coloured slot, as a light and a dark colour (two-colour tint) |
-| Pattern (5) | One pattern sheet per skeleton, clipped to each part's shape, so it serves every species |
-| Eyes (4) | An eyes skin, swapped in the eye slots |
-| Marking (5) | An overlay skin on the head |
-| Persona (8) | An expression skin (brows and mouth), and later its own idle variant |
-| Feature (16) | An accessory skin at its anchor bone: horns, wings, a lantern tail and so on |
-| Rarity (5) | Code on the stage: rim light, glow and motes by tier; Legendary may add an ornament |
-| Build, spark | Torso and leg bone scale; the eye glow's brightness and the aura's strength |
+| Body and animal | The species: its pose sheet |
+| Element (6) | The masked body recoloured to the element's palette, a light and a dark colour that keep the painted shading |
+| Pattern (5) | A pattern texture laid inside the colour mask |
+| Eyes (4) | Kept as drawn in the pilot; whether eye overlays at the eye anchors read well is tested there |
+| Marking (5) | An overlay at the head anchor |
+| Persona (8) | The tempo of its idle sway and of its moods |
+| Feature (16) | An accessory picture at its anchor: horns, wings, a lantern tail and so on |
+| Rarity (5) | Code: rim light, glow and motes by tier; Legendary may add an ornament |
+| Build, spark | Width scale; the glow's strength |
 
-Each pet's skin is built at runtime from these (`new Skin`, `addSkin`, `setSkin`, then
-`setupPoseSlots` in Spine 4.3), named per pet, as `docs/plan-pet-rigs.md` (How it plugs into
-the stage) found in the trial. The DNA and the derivation of traits do not change:
-`petVisualTraits` and `contracts/test-vectors/pet-visual-traits.json` stay as they are, so
-every existing pet keeps its identity (a fiery, spotted fox with a lantern tail stays one).
+The DNA and the derivation of traits do not change: `petVisualTraits` and
+`contracts/test-vectors/pet-visual-traits.json` stay as they are, so every existing pet keeps
+its identity (a fiery, spotted fox with a lantern tail stays one).
 
-### Clips
+### On the stage
 
-Made once per skeleton, to the stage's timing (`game/battle-stage/choreography.ts`, and the clip
-table in `docs/plan-pet-rigs.md`): idle, blink, attack (a weapon blow), cast (a spell), shoot
-(a ranged strike), hurt, ko (the slump), victory; and for the islands, walk, sleep (a pet on its
-battle cooldown) and happy (a tap). The stage still moves the whole pet along the strike line in
-code, so a clip only poses the body.
+A new `RigKit` dresses each pet from its species' pose sheet, building on the living painting
+(`rigs/painted.ts`):
+
+- **Idle** is the living painting as today: the picture hung on a bending strip that sways,
+  breathes, leans into a blow and recoils.
+- **Attack and hurt** swap in for the wind-up and the impact, then back.
+- **The ending** replaces the stage's knockout (a glitch, a grey drain, a slump and a rising
+  ghost). The loser drops onto its bottom in its defeated pose, with stars circling its head,
+  tears springing from its eyes and a sob now and then. The winner wears its victory pose and
+  bounces until the screen closes: a crouch before each leap, a stretch in the air, a squash on
+  landing, a shrinking shadow, sparkles and dust on each landing, and the camera easing in.
+- **Edges stay soft.** A picture that arrives already cut out keeps its own transparency. Today
+  the stage drops every pixel under half opaque and draws the pet three times for its neon rim,
+  which hardens every pet's edge; the motion test confirmed both.
+
+A pet whose species has no pose sheet yet stays its painting, so species can ship a few at a
+time.
 
 ### Where pets appear
 
-- **The battle stage.** A new `RigKit` (`rigs/kit.ts`) dresses each pet from its traits; a pet
-  whose skeleton is not made yet stays its painted picture, so skeletons can ship one at a time.
-- **The islands.** The pets' canvas over the islands (see Scene architecture).
-- **Pictures.** The tray, the pet sheet, cards, the mobile app (which has no Spine runtime) and
-  the NFT need a still picture. It is rendered from the same Spine pet: drawn in a browser and
-  cached, or rendered on a server, which needs WebGL because the canvas runtime cannot draw
-  meshes. Which, and whether the NFT's `image` changes, is an open question; any new picture
-  gets a new versioned address, never the old one.
+- **The battle stage** (above).
+- **The islands:** DOM pictures (see Scene architecture).
+- **Still pictures** for the tray, the pet sheet, cards, the mobile app and the NFT: the
+  species' idle pose with the pet's colour, pattern, accessories and rarity. The art service
+  (`services/image-generator`) becomes a compositor of these rather than a painter: the same
+  pet always gives the same picture, cheaply, with no image model per pet. It is a new art
+  version at a new address, never the old one. Whether existing pets' NFT pictures move to
+  their species' preset is an open question.
 
 ### Making the art
 
-Each species is drawn to its skeleton's template: a parts list and a layer naming that matches
-the skeleton's slots. An image model drafts the species in the Sky Islands style, a person
-splits the draft into named layers and cleans them, Spine's Photoshop import turns the layers
-into the species skin, and the person fits meshes and weights in the editor. Rigging the nine
-skeletons and animating their clips is also editor work. The image model saves drawing time;
-it does not replace the person in the editor, and today the project has none (the 2026-12-04
-decision in `docs/plan-pet-rigs.md`).
+Pictures are made with `scripts/sky-art/`, kept in the repo so any picture can be remade:
 
-### Licence
+1. **Draft.** The ComfyUI driver paints from a prompt, or edits a reference picture, at a fixed
+   size and seed.
+2. **Species first.** A species' idle pose is painted from its shape's template, and the best of
+   several seeds is chosen. Its other poses are painted from that picture as the reference, so
+   the animal stays itself.
+3. **Screen.** A picture that needs transparency is painted on a flat screen colour that appears
+   nowhere in it: blue for most pets, magenta for anything with grass, water or blue in it (the
+   islands), green for blue or purple pets.
+4. **Key.** The keyer fits the screen's gentle falloff, takes each pixel's transparency from how
+   strongly it shows the screen colour, keeps everything the screen cannot reach from the
+   picture's edge solid, takes the screen's colour back out of the edge pixels, and keeps only
+   the subject. The motion test's pets came out this way with soft fur and no fringe.
+5. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
+   the budget.
+6. **Masks and anchors** for pets, per pose.
+7. **Review.** Every picture is checked at game size and close up, on light, dark and grass
+   grounds, before it ships. A picture that fails is painted again.
 
-From `docs/plan-pet-rigs.md` (Tooling and licence), checked on 2026-12-04: Spine Professional,
-not Essential, because meshes and IK are Professional features; Enterprise if the business is
-above $500,000 a year in revenue, counting investment; the runtime ships only once an editor
-licence is held; skeletons are exported from Spine 4.3 to match the 4.3 runtime. The Spine trial
-stays development-only until then, and a production build is searched for `esotericsoftware`
-after any change to it.
+### Ownership
+
+Purely AI-drafted pictures may have weak or no copyright protection in many places, which
+matters for NFTs and the game's look. An artist's cleanup or redraw strengthens it. Decide
+before the NFT picture moves to presets.
 
 ### Starter groups
 
@@ -216,27 +263,19 @@ starters are minted on each chain.
 
 ## Why not real-time 3D yet
 
-Three ways give pets a 3D look:
-
 | Approach | What it means | Effect on the game |
 |---|---|---|
-| A. 2D in a 3D-cartoon style (chosen) | Parts drawn once with soft 3D shading, rigged in Spine | None: the Phaser stage and the islands stay as they are |
-| B. Modelled in 3D, drawn as 2D | Each species modelled in 3D, rendered ahead of time into the layered parts Spine uses | None at runtime; more art work per species |
+| A. Preset pose pictures (chosen) | Each species drawn in a few poses, brought to life as living paintings | None: the Phaser stage stays, and the home screen needs no canvas |
+| B. Spine rigs | Each species split into parts and rigged on a skeleton per body shape | A Spine licence, a person in its editor, and its runtime on the stage |
 | C. Real-time 3D | The browser draws live 3D models | A 3D engine (Three.js or Babylon.js) in place of Phaser on the stage, and a 3D or mixed hub |
 
-Real-time 3D is left for later because:
-
-- Phaser, which draws every fight, is a 2D engine, and the stage was just built on it.
-- 120 animals in 3D each need a model, textures, a skeleton and clips; image-to-3D models give a
-  start but need cleanup and rigging by hand, which is hardest for animals.
-- Each pet's DNA has to change its colours, patterns, eyes, accessories and aura, which are
-  simple layers in 2D and materials and attached models per species in 3D.
-- A screen can hold eight pets on the islands and six in a team battle, in a phone browser.
-- The chosen look is 2D art in a 3D-cartoon style; it does not need 3D to read as 3D.
-
-Real-time 3D is worth it for specific features: a pet to turn round and admire, a 3D model on the
-NFT (marketplaces can show one), a battle camera that circles the fight, or a hub to walk through.
-The same trait derivation would drive the models, so this choice does not close that door.
+Real-time 3D is left for later because 120 animals in 3D each need a model, textures, a
+skeleton and clips; image-to-3D models give a start but need cleanup and rigging by hand, which
+is hardest for animals; the DNA's colours and accessories become materials and attached models
+per species; and a screen can hold eight pets on the islands and six in a team battle, in a
+phone browser. The chosen look is 2D art in a 3D-cartoon style, which does not need 3D to read
+as 3D. Real-time 3D is worth it for specific features: a pet to turn round and admire, a 3D
+model on the NFT, a battle camera that circles the fight, or a hub to walk through.
 
 ## Island unlocks
 
@@ -254,52 +293,54 @@ would not match the rest of the game.
 
 ## Budget
 
-- The hub's pictures for one theme and one time of day: at most 450 KB (the sky at most
-  150 KB, each island at most 40 KB, decorations the rest), loaded sky first, then islands,
-  then decorations.
-- One Spine atlas per skeleton, up to 2048 by 2048 and about 600 KB or less compressed, loaded
-  only for the skeletons on screen; parts are shared, so a screen of pets costs each skeleton's
-  atlas once.
+- The hub's pictures for one theme and one time of day: at most 600 KB (the sky at most
+  150 KB, the Arena at most 90 KB and 900 pixels wide, every other island at most 64 KB and
+  640 pixels, decorations the rest), loaded sky first, then islands, then decorations. Set from
+  the first island kit: at 40 KB an island had to drop to quality 50 or shrink below what a
+  high-density screen shows, and the day kit came to about 530 KB.
+- A pose picture: at most 768 pixels tall and 70 KB as WebP. A battle loads the idle, attack
+  and hurt poses of the pets in it first, and the defeated and victory poses while it plays.
 
 ## Guardrails
 
 The Moonlit Isle's guardrails stay: fees shown as exact amounts, signatures that say what is
 signed, no pressure tricks, and reduced motion, keyboard use and the no-scroll rule at every
-size from 390 by 740 to 1920 by 945. Reduced motion keeps pets in their idle pose.
+size from 390 by 740 to 1920 by 945. With reduced motion pets keep still: poses still swap, but
+nothing bounces, sways or circles.
 
 ## Phases
 
 Each phase ships on its own and keeps every feature working, verified with
-`pnpm --filter frontend lint:check`, `test` and `build`, screenshots at the sizes in CLAUDE.md,
-and, once Spine ships, the build searched for the trial's files.
+`pnpm --filter frontend lint:check`, `test` and `build`, and screenshots at the sizes in
+CLAUDE.md.
 
 | Phase | Work | Done when |
 |---|---|---|
-| 1. Lock the look | Paint refined #2 variations: the Arena in the centre, day and night, the wide and phone layouts, and pets on an island in the chibi style. Settle the island list and slots. | One variation is chosen. |
-| 2. Island kit | The sky (day and night), one picture per island on a transparent ground, bridges, clouds, and the interface kit (dock, HUD, signs, badges). | Every asset is within budget and checked on light and dark grounds. |
+| 1. Lock the look | Mockups of the hub and every page; a motion test of the pets on the stage. | Done on 2026-12-12. |
+| 2. Island kit | `scripts/sky-art/` (the ComfyUI driver, the keyer and the asset list); the sky (day and night), one picture per island on a transparent ground, the Pulse crystal, clouds and the dock icons. | Every asset is within budget and checked on light and dark grounds. |
 | 3. Island hub | The layout, the theme manifest and the island components, replacing the village on the Shore; links, transition names and tests kept. Pets walk as today's pictures until phase 4. | The Shore works at every size with the default theme. |
-| 4. Predefined pets pilot | The Spine licence bought; the four-legged, bird and many-legged skeletons with all clips; the fox, the owl and the crab as species, with every trait part set; the stage `RigKit` and the islands' pet canvas. Optionally the fox drawn both as 2D parts (approach A) and from a 3D model (approach B), to compare. | All trait combinations of the three species draw on the stage and the islands; the trait vectors are unchanged. |
-| 5. The roster | The other six skeletons and the other 117 species; still pictures for cards, the mobile app and, if decided, the NFT. | Every pet draws from its species everywhere. |
+| 4. Preset pets pilot | The fox, the owl and the crab: pose sheets, masks and anchors; the pose `RigKit` with the new ending and soft edges; pets on the islands in their poses; the art service composing still pictures. | The three species draw with every trait on the stage, the islands and the cards; the trait vectors are unchanged. |
+| 5. Launch roster | About 24 species, covering all nine body shapes. | Every pet of those species draws from its pose sheet. |
 | 6. Seasons | The six island skins, pet costumes, and the schedule that picks one. | A season switch changes the hub's art and the costumes, and nothing else. |
 | 7. Other pages | The interface kit and island backdrops on every page. | No page shows the Moonlit Isle look except the autumn skin. |
 | 8. Unlocks and badges | Island unlocks and live badges from game state. | A new player sees locked islands open as they play. |
+| 9. Full roster | The other species, a few each season. | All 120 animals have pose sheets. |
 
-Phases 1 to 3 run in order. Phase 4 depends only on the licence and a person in the Spine
-editor, so it can run beside phases 2 and 3.
+Phases 2 and 3 run in order. Phase 4 needs only the art tooling from phase 2, so it can run
+beside phase 3.
 
 ## Open questions
 
-- **Who works in the Spine editor.** Rigging nine skeletons, animating their clips and fitting
-  120 species needs a person with Spine Professional: someone on the team, a contractor or a
-  studio. Phase 4 cannot start without one.
-- **The Spine tier.** Professional, or Enterprise if the business is above the revenue line.
-- **The still picture.** Rendered in the browser and cached, or on a server with WebGL; and
-  whether the NFT's `image` switches to it (at a new address) or keeps the painting.
+- **Existing pets' pictures.** Whether a pet minted with a version 7 painting moves to its
+  species' preset (at a new address) or keeps its painting, on the NFT and in the game.
+- **Ownership of AI-drafted art.** Whether an artist cleans or redraws the pictures, and when.
+- **The launch roster.** Which 24 or so species ship first.
+- **Eye shapes.** Overlays at the eye anchors, or dropped from the look.
 - **Where the season schedule lives.** A frontend calendar, or a backend setting that can change
   without a release.
 - **The phone layout.** A vertical sky path, or a sideways pan like the village has now.
 
 ## Status
 
-Planned. Nothing is built yet; the painted village stays on the Shore until phase 3 lands, and
-pets keep their version 7 paintings until phase 4.
+Phase 1 done on 2026-12-12. Phase 2 in progress. The painted village stays on the Shore until
+phase 3 lands, and pets keep their version 7 paintings until phase 4.

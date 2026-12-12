@@ -2,7 +2,8 @@
    A walker is the point on the sand a pet, or a married pair, stands on. It moves by
    transitioning left/top, with the duration set inline per stroll; its pets hang off it. */
 .walker {
-    --pet-size: clamp(52px, 6.4cqw, 84px);
+    /* The scene may size its pets to its own world (the Sky Islands do); otherwise to the scene. */
+    --pet-size: var(--walker-size, clamp(52px, 6.4cqw, 84px));
 
     position: absolute;
     z-index: 3;

@@ -1,19 +1,18 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   The scene is a window on the village: `.viewport` scrolls sideways when the village is wider
-   than the screen, and `.world` is the village itself, the painting's proportions, sized and
-   placed by index.tsx (worldFor) to cover the scene. Everything in the world is laid out in the
-   painting's frame, so it stays on the painting at any window shape. */
-/* A size container, so the signs and pets scale with the scene rather than the window: a scene
-   is not always as wide as the viewport. */
+   The Sky Islands (index.tsx): the sky fills the scene, and `.world` is the layout's frame, fitted
+   whole between the HUD and the dock and placed by index.tsx (fitWorld). Everything in the world is
+   laid out in the frame, so it stays put at any window shape. */
+/* A size container, so the signs, clouds and pets scale with the scene rather than the window: a
+   scene is not always as wide as the viewport. */
 .shore {
-    container: shore / inline-size;
+    container: shore / size;
     position: relative;
     isolation: isolate;
     overflow: hidden;
     height: clamp(340px, 52vh, 500px);
     margin-bottom: var(--cp-spacing-md);
     border-radius: 24px;
-    background: #0b0f2a;
+    background: #8cc8ef;
     box-shadow: 0 0 0 1px rgb(181 140 255 / 25%), 0 20px 50px rgb(0 0 0 / 45%);
 }
 
@@ -27,89 +26,44 @@
     box-shadow: none;
 }
 
-.viewport {
+.sky {
     position: absolute;
     inset: 0;
-    overflow: auto hidden;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-}
-
-/* Until it is measured (and in tests), the village simply fills the scene. */
-.world {
-    position: relative;
     width: 100%;
     height: 100%;
-}
-
-.painting {
-    position: absolute;
-    inset: 0;
-    display: block;
-    width: 100%;
-    height: 100%;
+    object-fit: cover;
     user-select: none;
     pointer-events: none;
 }
 
-/* A village wider than the screen, not yet explored: a soft chevron at each edge says there is
-   more to either side, until the player pans. */
-.unexplored::before,
-.unexplored::after {
+/* Until it is measured (and in tests), the world simply fills the scene. */
+.world {
     position: absolute;
-    top: 50%;
-    z-index: 4;
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 54px;
-    border-radius: 14px;
-    background: rgb(8 10 28 / 55%);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--isle-brass) 45%, transparent);
-    color: var(--isle-parchment);
-    font: 400 26px / 1 var(--cp-display-font);
-    pointer-events: none;
-    animation: nudge 2.4s ease-in-out infinite;
+    inset: 0;
+    z-index: 1;
 }
 
-.unexplored::before {
-    content: '‹';
-    left: 8px;
-    --nudge: -4px;
-}
-
-.unexplored::after {
-    content: '›';
-    right: 8px;
-    --nudge: 4px;
-}
-
-/* A notice on a plank, in the places' driftwood and brass, hung in the sky just under the HUD:
-   down by the dock it covered the signs of the places on the beach. */
+/* A notice on a plank, in the islands' wood and brass, hung in the sky just under the HUD. */
 .sign {
     position: absolute;
     left: 50%;
     top: calc(var(--hud-space, 78px) + 12px);
-    z-index: 3;
+    z-index: 5;
     transform: translateX(-50%);
     margin: 0;
     padding: 8px 16px;
-    border-radius: 6px;
-    background: linear-gradient(180deg, var(--isle-wood-hi), var(--isle-wood-lo));
+    border-radius: 8px;
+    background: linear-gradient(180deg, #96612f, #5d3618);
     box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--isle-brass) 55%, transparent),
-        inset 0 1px 0 rgb(255 255 255 / 10%),
-        0 6px 14px rgb(0 0 0 / 55%);
+        inset 0 0 0 1.5px #e2b65c,
+        inset 0 2px 0 rgb(255 255 255 / 18%),
+        0 6px 14px rgb(20 40 70 / 45%);
     font-size: 14px;
     text-align: center;
-    color: var(--isle-parchment);
+    color: #fff6dc;
 }
 
-/* On a phone the sky under the HUD is the moon's, and the open grass above the dock is free. */
+/* On a phone the sky under the HUD is the Tower's, and the open air above the dock is free. */
 @container shore (max-width: 600px) {
     .sign {
         top: auto;
@@ -139,25 +93,4 @@ div.sign {
     letter-spacing: 0.05em;
     text-transform: uppercase;
     cursor: pointer;
-}
-
-@keyframes nudge {
-    0%,
-    100% {
-        translate: 0 -50%;
-        opacity: 0.6;
-    }
-
-    50% {
-        translate: var(--nudge) -50%;
-        opacity: 1;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .unexplored::before,
-    .unexplored::after {
-        animation: none;
-        translate: 0 -50%;
-    }
 }

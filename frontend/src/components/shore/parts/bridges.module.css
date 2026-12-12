@@ -1,0 +1,34 @@
+/* CSS Module — class names are local; reference via `import styles from './bridges.module.css'`.
+   The rope bridges, in the layout's own frame (bridges.tsx): warm planks with a darker edge,
+   two ropes, and a soft shadow on the cloud sea far below. */
+.bridges {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.shadow {
+    fill: none;
+    stroke: rgb(40 70 110 / 18%);
+    stroke-width: 46;
+    stroke-linecap: round;
+    transform: translateY(26px);
+    filter: blur(6px);
+}
+
+.plank {
+    fill: #b5793f;
+    stroke: #6e4320;
+    stroke-width: 2.5;
+}
+
+.rope {
+    fill: none;
+    stroke: #5a3a1c;
+    stroke-width: 4;
+    stroke-linecap: round;
+}

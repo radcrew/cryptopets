@@ -13,17 +13,32 @@ export const timeOfDay = (hour: number): TimeOfDay => {
     return 'night';
 };
 
+export type SkyLight = 'day' | 'night';
+
+/**
+ * The Sky Islands' light for an hour of the player's day (docs/plan-sky-islands.md, Time of day):
+ * the day pictures from six in the morning until eight in the evening, the night ones otherwise.
+ * Dawn and dusk are still tinted over them (`timeOfDay`).
+ */
+export const skyLight = (hour: number): SkyLight => (hour >= 6 && hour < 20 ? 'day' : 'night');
+
 /** How often the light is read again: a change of phase is never more than this late. */
 const CHECK_MS = 60_000;
 
-/** The island's light now, by the player's own clock, kept current while the page is open. */
-export const useTimeOfDay = (): TimeOfDay => {
-    const [time, setTime] = useState(() => timeOfDay(new Date().getHours()));
+/** A reading of the player's clock by the hour, kept current while the page is open. */
+const useHour = <T>(read: (hour: number) => T): T => {
+    const [value, setValue] = useState(() => read(new Date().getHours()));
 
     useEffect(() => {
-        const timer = setInterval(() => setTime(timeOfDay(new Date().getHours())), CHECK_MS);
+        const timer = setInterval(() => setValue(read(new Date().getHours())), CHECK_MS);
         return () => clearInterval(timer);
-    }, []);
+    }, [read]);
 
-    return time;
+    return value;
 };
+
+/** The island's light now, by the player's own clock, kept current while the page is open. */
+export const useTimeOfDay = (): TimeOfDay => useHour(timeOfDay);
+
+/** The Sky Islands' light now, by the player's own clock, kept current while the page is open. */
+export const useSkyLight = (): SkyLight => useHour(skyLight);
