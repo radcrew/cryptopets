@@ -1,15 +1,10 @@
 import React from 'react';
 
-import sky from '@assets/isle/hall/sky.svg';
-import far from '@assets/isle/hall/far.svg';
-import mid from '@assets/isle/hall/mid.svg';
-import near from '@assets/isle/hall/near.svg';
+import painting from '@assets/isle/hall/scene.webp';
 import layers from './layers.module.css';
 import styles from './hall.module.css';
 
-const LAYERS = [sky, far, mid, near];
-
-// Points in the layers' own 1600 by 900 frame: dust drifting in the moonbeam.
+// Points in the painting's own 1600 by 900 frame: dust drifting in the moonbeam.
 const MOTES: [number, number][] = [
     [830, 547], [645, 406], [885, 545], [875, 383], [852, 617], [740, 666], [850, 181], [834, 384],
     [650, 522], [697, 413], [902, 393], [805, 711], [780, 216], [882, 235],
@@ -18,15 +13,14 @@ const MOTES: [number, number][] = [
 /**
  * The Hall of Champions on the Moonlit Isle: a marble hall with gold trim and champions'
  * banners, the trophy in its apse, the Ledger's stones on the floor, and moonlight falling
- * through an oculus in the vault (docs/plan-moonlit-isle.md). The art is four still layers;
- * the moonbeam and the dust in it move over them, in their own coordinates.
+ * through an oculus in the vault (docs/plan-moonlit-isle.md). The art is one still painting,
+ * its moonbeam painted in; the beam breathes and the dust in it drifts over the painting, in its
+ * own coordinates.
  */
 const HallScene: React.FC = () => (
     <>
-        {/* The URL is quoted: Vite inlines a small layer as a data URL with quotes inside it. */}
-        {LAYERS.map((src) => (
-            <div key={src} className={layers.layer} style={{ backgroundImage: `url("${src}")` }} />
-        ))}
+        {/* The URL is quoted: Vite inlines a small asset as a data URL with quotes inside it. */}
+        <div className={layers.layer} style={{ backgroundImage: `url("${painting}")` }} />
         <svg className={layers.life} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
             <defs>
                 <linearGradient id="hall-beam" x1="0" y1="0" x2="0" y2="1">

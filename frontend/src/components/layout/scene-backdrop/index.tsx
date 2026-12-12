@@ -56,7 +56,7 @@ const Stars: React.FC = () => (
 /**
  * The world behind every page: the arena for battles, the nest for breeding and marriage, the
  * Hall of Champions for the leaderboard and the Ledger, the market for the bag, and the Shore
- * at night for everything else. Every place but the Shore is an illustrated Moonlit Isle scene
+ * at night for everything else. Every place but the Shore is a painted Moonlit Isle scene
  * (`./arena`, `./nest`, `./hall`, `./market`). Pure decoration; `dim` darkens it under a
  * page's panels.
  */

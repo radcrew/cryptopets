@@ -1,24 +1,19 @@
 import React from 'react';
 
-import sky from '@assets/isle/nest/sky.svg';
-import far from '@assets/isle/nest/far.svg';
-import mid from '@assets/isle/nest/mid.svg';
-import near from '@assets/isle/nest/near.svg';
+import painting from '@assets/isle/nest/scene.webp';
 import layers from './layers.module.css';
 import styles from './nest.module.css';
 
-const LAYERS = [sky, far, mid, near];
-
-// Points in the layers' own 1600 by 900 frame, so what moves stays on what it belongs to.
+// Points in the painting's own 1600 by 900 frame, so what moves stays on what it belongs to.
 const LANTERNS: [number, number][] = [
-    [330, 184],
-    [1270, 154],
-    [560, 94],
-    [1040, 114],
+    [340, 183],
+    [1270, 152],
+    [565, 92],
+    [1048, 98],
 ];
 const BLOSSOMS: [number, number][] = [
-    [72, 160], [84, 280], [103, 400], [91, 520], [84, 640], [64, 760],
-    [1518, 160], [1522, 280], [1523, 400], [1510, 520], [1517, 640], [1495, 760],
+    [80, 163], [90, 282], [108, 402], [100, 520], [92, 636], [70, 757],
+    [1521, 164], [1522, 280], [1526, 407], [1510, 520], [1520, 638], [1498, 760],
 ];
 const FIREFLIES: [number, number][] = [
     [1303, 464], [1107, 419], [401, 673], [895, 508], [490, 734], [975, 561], [763, 677],
@@ -28,15 +23,13 @@ const FIREFLIES: [number, number][] = [
 /**
  * The nest on the Moonlit Isle: a hollow in an ancient tree, a round window on the moon, cloth
  * drapes, glowing vines and the rim of a woven straw nest (docs/plan-moonlit-isle.md). The art
- * is four still layers; the lanterns' glow, the blossoms and the fireflies move over them, in
- * their own coordinates.
+ * is one still painting; the lanterns' glow, the blossoms and the fireflies move over it, in
+ * its own coordinates.
  */
 const NestScene: React.FC = () => (
     <>
-        {/* The URL is quoted: Vite inlines a small layer as a data URL with quotes inside it. */}
-        {LAYERS.map((src) => (
-            <div key={src} className={layers.layer} style={{ backgroundImage: `url("${src}")` }} />
-        ))}
+        {/* The URL is quoted: Vite inlines a small asset as a data URL with quotes inside it. */}
+        <div className={layers.layer} style={{ backgroundImage: `url("${painting}")` }} />
         <svg className={layers.life} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
             <defs>
                 <radialGradient id="nest-lantern">

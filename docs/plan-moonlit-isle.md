@@ -54,19 +54,28 @@ as state.
 
 ## Illustration pipeline
 
-- **Layered SVG, in the repository.** Each place is a folder under
-  `frontend/src/assets/isle/<place>/` with up to four layers: `sky`, `far`, `mid` and
-  `near`. Layers let parallax, lighting and weather move independently. Vector art stays
-  sharp at every size, is small, and can be recoloured.
+- **One painting per place, in the repository.** Each place is
+  `frontend/src/assets/isle/<place>/scene.webp`, a 16:9 painting. The places began as layered
+  SVG (`sky`, `far`, `mid` and `near`), which is in git history; each painting was made from a
+  render of those layers, so it keeps their composition.
 - **Motion stays in code.** Flames, twinkling, lantern sway and fog are elements drawn over
-  the layers, so the layers stay static images and can be swapped without touching code.
-- **Painted art can replace a layer later.** A commissioned or generated raster layer
-  (WebP) takes the same file slot and composition. The image generator service could
-  produce them, which is a separate decision about its credentials and a style prompt.
-- **Composition rules.** Layers are 1600 by 900 and cover the screen from the bottom
-  centre, so a phone in portrait sees the middle third. Anything that must be seen on a
-  phone (the moon, a building's door) sits in that middle third.
-- **Budget.** At most 150 KB per place, compressed.
+  the painting, in its 1600 by 900 frame, so the painting stays a static image and can be
+  swapped without touching code. Where the painting has its own fire (the arena's braziers),
+  the code adds only the glow and the embers.
+- **How a painting is made.** With FLUX.3 Image Klein, an AI image model by Black Forest
+  Labs, run locally in ComfyUI with its image-edit workflow. The reference is a picture of the
+  place as it is, and the prompt describes the whole finished picture, naming every element
+  where it already stands, so the layout survives and what moves over it still lines up. The
+  chosen painting goes back in as the reference at 2048 by 1152 for detail, then is exported
+  as WebP. The points the overlays use (lanterns, stars, blossoms) are measured off the
+  painting rather than guessed. The paintings are AI-generated: check the FLUX Kommunity
+  License's terms on disclosing that before a public release.
+- **Composition rules.** The painting covers the screen from the bottom centre, so a phone in
+  portrait sees the middle third. Anything that must be seen on a phone (the moon, a
+  building's door) sits in that middle third.
+- **Budget.** At most 150 KB per place, compressed. A painting that will not fit at 1920 wide
+  and WebP quality 60 is exported narrower (1760 or 1600) or very slightly softened, rather
+  than at a lower quality, which shows as blocks in the dark skies.
 
 ## Animation libraries
 
@@ -299,3 +308,8 @@ Each phase ships on its own and keeps every feature working. Every phase is veri
   the next large saving, and a change to how the app starts rather than to its look.
 - Phase 8 left for later: the frame-rate check on a mid-range phone, which phases 7 and 8 both
   ask for and this environment cannot run.
+- Painted scenes: done. The arena, the Nest, the Hall and the Market are each one painting
+  (`scene.webp`, 148 to 150 KB) in place of their four SVG layers, repainted from those layers
+  with FLUX.3 Image Klein (see Illustration pipeline). The arena's braziers burn in the
+  painting, so the code draws only their glow and embers; every place's lanterns, stars and
+  blossoms were moved onto the painting's own. The Shore is still drawn in CSS.

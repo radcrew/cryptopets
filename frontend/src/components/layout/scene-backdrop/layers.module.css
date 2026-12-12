@@ -1,5 +1,5 @@
 /* CSS Module — class names are local; reference via `import layers from './layers.module.css'`.
-   A Moonlit Isle place's still layers, and the SVG of what moves over them. Both cover the
+   A Moonlit Isle place's painting, and the SVG of what moves over it. Both cover the
    screen from the bottom centre (`center bottom / cover` and `xMidYMax slice` are the same
    framing), which is what keeps the two lined up at every screen shape. */
 .layer {
