@@ -4,7 +4,7 @@ import { type Tone } from '@constants/tones';
 
 import './index.css';
 
-/** `ghost` is the quiet key for a secondary action such as Cancel: the same key, in slate. */
+/** `ghost` is the quiet key for a secondary action such as Cancel: the same key, in plain wood. */
 export type NeonButtonTone = Extract<Tone, 'emerald' | 'azure' | 'amber' | 'cyan' | 'violet' | 'magenta'> | 'ghost';
 export type NeonButtonSize = 'md' | 'sm' | 'xs';
 

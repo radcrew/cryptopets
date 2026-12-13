@@ -442,9 +442,9 @@ const Inventory: React.FC = () => {
                                         <span className={styles.pendingSource}>
                                             {entry.source === 'battle_drop' ? 'Battle drop' : 'Granted'}
                                         </span>
-                                        <button
-                                            type="button"
-                                            className={styles.claim}
+                                        <NeonButton
+                                            tone="emerald"
+                                            size="sm"
                                             // A failed claim is already reported through claimError,
                                             // so the rejection only has to be caught, not shown again.
                                             onClick={() =>
@@ -456,7 +456,7 @@ const Inventory: React.FC = () => {
                                             disabled={claimingId != null}
                                         >
                                             {claimingId === entry.entitlementId ? 'Claiming…' : 'Claim'}
-                                        </button>
+                                        </NeonButton>
                                     </li>
                                 ))}
                             </ul>

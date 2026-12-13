@@ -167,7 +167,7 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                                                     </span>
                                                 </span>
                                                 <NeonButton
-                                                    tone="magenta"
+                                                    tone="ghost"
                                                     size="sm"
                                                     onClick={() => void handleUnequip(index)}
                                                     disabled={isPending}
@@ -204,7 +204,7 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                                                     ))}
                                                 </select>
                                                 <NeonButton
-                                                    tone="emerald"
+                                                    tone="amber"
                                                     size="sm"
                                                     onClick={() => void handleEquip(index)}
                                                     disabled={isPending || !choice[index]}

@@ -184,7 +184,7 @@ const SendPetModal: React.FC<SendPetModalProps> = ({ isOpen, onClose, pet, petId
                     Cancel
                 </NeonButton>
                 <NeonButton
-                    tone="cyan"
+                    tone="amber"
                     onClick={handleSend}
                     disabled={!recipientAddress || isPending || blockedByGear}
                 >

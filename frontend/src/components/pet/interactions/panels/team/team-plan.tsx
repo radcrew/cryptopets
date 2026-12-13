@@ -197,7 +197,7 @@ const TeamPlan: React.FC = () => {
                         </AuthActionButton>
                         <NeonButton
                             size="sm"
-                            tone="magenta"
+                            tone="ghost"
                             disabled={isPending || !plan}
                             onClick={() => void handleWithdraw()}
                         >

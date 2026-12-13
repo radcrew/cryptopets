@@ -1,7 +1,8 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   A round key: a driftwood disc in a ring (brass, unless a dialog sets `--key-ring`), standing
-   on a short drop shadow. It lifts on hover, presses down when clicked, and shows the same
-   focus ring as every other key. */
+   A round key, as on the mockups' title planks and dialogs: a wooden disc in a thick ring
+   (brass, unless a dialog sets `--key-ring`) with a dark outline, standing on its edge. It
+   lifts on hover, presses down when clicked, and shows the same focus ring as every other
+   key. */
 .key {
     --key-ring: var(--isle-brass);
     --key-size: 44px;
@@ -16,21 +17,35 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, var(--isle-wood-hi), var(--isle-wood-lo));
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--key-ring) 60%, transparent), 0 4px 0 #3a1f0a, 0 8px 16px rgb(0 0 0 / 40%);
-    color: var(--isle-parchment);
+    background: radial-gradient(circle at 50% 30%, #b0723a, #6a3d1b 72%);
+    box-shadow:
+        inset 0 0 0 3px var(--key-ring),
+        inset 0 0 0 4.5px rgb(60 30 8 / 55%),
+        inset 0 5px 4px rgb(255 255 255 / 16%),
+        0 0 0 1.5px #4a2608,
+        0 3px 0 1.5px #4a2608,
+        0 8px 14px rgb(30 15 4 / 40%);
+    color: #fff1d0;
     cursor: var(--cp-cursor-pointer);
     transition: transform 0.15s var(--cp-ease-spring), box-shadow 0.15s ease;
 
     &:hover {
         transform: translateY(-2px);
-        box-shadow: inset 0 0 0 2px var(--key-ring), 0 0 18px -2px color-mix(in srgb, var(--key-ring) 70%, transparent),
-            0 6px 0 #3a1f0a, 0 10px 18px rgb(0 0 0 / 45%);
+        box-shadow:
+            inset 0 0 0 3px color-mix(in srgb, var(--key-ring) 65%, white),
+            inset 0 0 0 4.5px rgb(60 30 8 / 55%),
+            inset 0 5px 4px rgb(255 255 255 / 20%),
+            0 0 0 1.5px #4a2608,
+            0 5px 0 1.5px #4a2608,
+            0 10px 16px rgb(30 15 4 / 45%);
     }
 
     &:active {
         transform: translateY(3px);
-        box-shadow: inset 0 0 0 2px var(--key-ring), 0 1px 0 #3a1f0a;
+        box-shadow:
+            inset 0 0 0 3px var(--key-ring),
+            inset 0 0 0 4.5px rgb(60 30 8 / 55%),
+            0 0 0 1.5px #4a2608;
     }
 
     &:focus-visible {
@@ -41,23 +56,33 @@
 
 .sm {
     --key-size: 28px;
-
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--key-ring) 55%, transparent);
+    box-shadow:
+        inset 0 0 0 2px var(--key-ring),
+        inset 0 3px 3px rgb(255 255 255 / 14%),
+        0 0 0 1px #4a2608,
+        0 2px 0 1px #4a2608;
 
     &:hover {
         transform: none;
-        box-shadow: inset 0 0 0 1.5px var(--key-ring), 0 0 12px -2px color-mix(in srgb, var(--key-ring) 70%, transparent);
+        box-shadow:
+            inset 0 0 0 2px color-mix(in srgb, var(--key-ring) 65%, white),
+            inset 0 3px 3px rgb(255 255 255 / 18%),
+            0 0 0 1px #4a2608,
+            0 2px 0 1px #4a2608;
     }
 
     &:active {
         transform: scale(0.92);
-        box-shadow: inset 0 0 0 1.5px var(--key-ring);
+        box-shadow:
+            inset 0 0 0 2px var(--key-ring),
+            0 0 0 1px #4a2608;
     }
 }
 
 .glyph {
-    width: 56%;
-    height: 56%;
+    width: 52%;
+    height: 52%;
+    filter: drop-shadow(0 1.5px 0 rgb(40 20 4 / 75%));
 }
 
 /* A refresh in progress: the key is disabled and busy, and its arrow turns. */

@@ -103,8 +103,8 @@
             font-weight: 500;
             letter-spacing: 0.25px;
             background: var(--cp-field-bg);
-            color: var(--cp-text-body-dark);
-            caret-color: var(--cp-cyan);
+            color: var(--cp-field-text);
+            caret-color: var(--cp-field-caret);
             transition: box-shadow 0.2s ease;
             outline: none;
             box-shadow: var(--cp-field-ring);
@@ -118,7 +118,7 @@
             }
 
             &::placeholder {
-                color: rgb(255 224 160 / 45%);
+                color: var(--cp-field-placeholder);
                 font-style: italic;
             }
 

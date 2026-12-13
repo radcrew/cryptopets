@@ -3,6 +3,7 @@ import clsx from 'clsx';
 
 import DashboardPanel from '@components/common/dashboard-panel';
 import ComingSoon from '@components/game/coming-soon';
+import NeonButton from '@components/ui/neon-button';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import styles from './index.module.css';
 import Icon, { ChestIcon, ShieldIcon } from '@components/ui/icon';
@@ -45,9 +46,7 @@ const Tower: React.FC = () => {
                                 Your next milestone chest is on floor <b>5</b>.
                             </p>
                         </div>
-                        <button type="button" className={styles.climb}>
-                            Climb to floor 1
-                        </button>
+                        <NeonButton tone="azure">Climb to floor 1</NeonButton>
                     </div>
 
                     <div className={styles.column}>

@@ -380,4 +380,6 @@ attack pose barely differs from its idle one, so its strikes rely on the living 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
 boards, the team map in plots of grass. The title screen, the More sheet, the dialogs and the
-Defence tab followed. Still to come: the pages behind sign-in checked with a signed-in wallet.
+Defence tab followed, then the controls: buttons, tabs, round keys, fields and selects in the
+mockups' candy, wood, parchment and brass. Still to come: the pages behind sign-in checked
+with a signed-in wallet.

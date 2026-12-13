@@ -550,25 +550,26 @@
     min-height: 44px;
     padding: 8px 18px 8px 42px;
     border: 0;
-    border-radius: 999px;
-    background: rgb(58 31 10 / 78%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffcf70' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 16px center / 18px;
-    box-shadow: inset 0 0 0 2px rgb(255 207 112 / 30%);
-    color: inherit;
+    border-radius: var(--cp-field-radius);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a4310' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 16px center / 18px,
+        var(--cp-field-bg);
+    box-shadow: var(--cp-field-ring);
+    color: var(--cp-field-text);
     font: inherit;
     font-size: 0.9rem;
-    caret-color: var(--cp-amber);
+    caret-color: var(--cp-field-caret);
 }
 
 .search input::placeholder {
-    color: rgb(255 241 208 / 35%);
+    color: var(--cp-field-placeholder);
     font-style: italic;
 }
 
 .search input:hover {
-    box-shadow: inset 0 0 0 2px rgb(255 207 112 / 50%);
+    box-shadow: var(--cp-field-ring-hover);
 }
 
 .search input:focus {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--cp-amber), 0 0 16px rgb(255 207 112 / 30%);
+    box-shadow: var(--cp-field-ring-focus);
 }

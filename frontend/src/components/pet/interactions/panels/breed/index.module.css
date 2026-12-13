@@ -9,10 +9,13 @@
     width: max-content;
     max-width: 100%;
     margin: 0 auto;
-    padding: 5px;
-    border-radius: 999px;
-    background: rgb(58 31 10 / 72%);
-    box-shadow: inset 0 0 0 1px rgb(255 207 112 / 30%);
+    padding: 4px;
+    /* The shared TabSwitch's look: planks in a dark wooden slot, the chosen one gold (rose for
+       the spouse tab, the colour marriage has everywhere). */
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgb(58 31 10 / 88%), rgb(74 42 18 / 88%));
+    border: 1.5px solid rgb(226 182 92 / 70%);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 40%), 0 3px 8px rgb(40 22 6 / 30%);
 }
 
 .tab {
@@ -20,11 +23,12 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 9px 18px;
+    padding: 8px 18px;
     border: 0;
-    border-radius: 999px;
+    border-radius: 8px;
     background: none;
-    color: #f3e2c0;
+    color: #ffe7a8;
+    text-shadow: 0 1px 0 rgb(30 15 4 / 60%);
     font: 400 12px var(--cp-display-font);
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -32,20 +36,30 @@
     transition: transform 0.15s var(--cp-ease-spring), background 0.15s ease;
 
     &:hover:not(.active) {
-        color: #fff;
-        background: rgb(255 255 255 / 8%);
+        color: #fff1d0;
+        background: rgb(255 214 150 / 10%);
     }
 
     &.active {
-        color: #2a1600;
-        background: linear-gradient(180deg, #ffe08a, #ffad3b);
-        box-shadow: 0 3px 0 #8a4a12;
+        color: #3e1f05;
+        text-shadow: 0 1px 0 rgb(255 244 200 / 60%);
+        background: linear-gradient(180deg, #fbd98a, #f6b434 55%, #d29a2c);
+        box-shadow:
+            inset 0 0 0 1.5px rgb(255 244 200 / 60%),
+            inset 0 2px 0 rgb(255 255 255 / 35%),
+            0 0 0 1.5px #6e3b0c,
+            0 2px 0 1.5px #6e3b0c;
     }
 
     &.spouseTab.active {
-        color: #fff;
-        background: linear-gradient(180deg, #ff9ad8, #d6409c);
-        box-shadow: 0 3px 0 #6e1650;
+        color: #fffaf0;
+        text-shadow: 0 1px 0 #661031;
+        background: linear-gradient(180deg, #ff98bb, #f15c8f 55%, #cf3a6d);
+        box-shadow:
+            inset 0 0 0 1.5px rgb(255 215 230 / 55%),
+            inset 0 2px 0 rgb(255 255 255 / 30%),
+            0 0 0 1.5px #661031,
+            0 2px 0 1.5px #661031;
     }
 }
 

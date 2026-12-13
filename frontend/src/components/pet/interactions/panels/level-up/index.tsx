@@ -149,7 +149,7 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                     )}
                     <div className="action-controls">
                         <NeonButton
-                            tone="emerald"
+                            tone="violet"
                             onClick={handleLevelUp}
                             disabled={isPending || !selectedPet || !isConnected}
                         >

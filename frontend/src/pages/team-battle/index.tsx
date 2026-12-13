@@ -32,14 +32,14 @@ const TeamBattlePage: React.FC = () => {
                 // Not "switched off": a failed read says nothing about whether team battles are open.
                 <div className="interface">
                     <p>Could not reach the game server to load team battles.</p>
-                    <NeonButton tone="magenta" onClick={() => void refetch()}>
+                    <NeonButton tone="amber" onClick={() => void refetch()}>
                         Try again
                     </NeonButton>
                 </div>
             ) : (
                 <div className="interface">
                     <p>Team battles are not open on this server yet.</p>
-                    <NeonButton tone="magenta" onClick={() => navigate(BATTLE_PATH)}>
+                    <NeonButton tone="amber" onClick={() => navigate(BATTLE_PATH)}>
                         Go to the Battle Arena
                     </NeonButton>
                 </div>

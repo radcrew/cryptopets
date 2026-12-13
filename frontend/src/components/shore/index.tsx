@@ -6,6 +6,7 @@ import type { HubArt, HubView } from '@components/game/sky-hub/scene';
 import { useSkyHub } from '@components/game/sky-hub/useSkyHub';
 import TimeTint from '@components/game/time-tint';
 import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
+import NeonButton from '@components/ui/neon-button';
 import type { PlaceId } from '@constants/places';
 import { useParty } from '@contexts/party';
 import { useLevelGlow } from '@hooks/useLevelGlow';
@@ -187,9 +188,9 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
             {isConnected && !isLoading && pets.length === 0 && (
                 <div className={clsx(styles.sign, noticeAt && styles.placed)} style={noticeAt}>
                     <span>The islands are empty. Summon your first pet!</span>
-                    <button type="button" className={styles.summon} onClick={openSummon}>
+                    <NeonButton tone="amber" size="sm" onClick={openSummon}>
                         Summon a pet
-                    </button>
+                    </NeonButton>
                 </div>
             )}
 

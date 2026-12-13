@@ -170,7 +170,7 @@ export const LedgerTablet: React.FC<{
                 <div className={styles.keys}>
                     <NeonButton
                         data-read
-                        tone="violet"
+                        tone="emerald"
                         // Not `disabled`: a disabled button drops keyboard focus to the page.
                         aria-disabled={reading}
                         onClick={() => {
@@ -180,7 +180,7 @@ export const LedgerTablet: React.FC<{
                         {read ? 'Read it again' : 'Read the stone'}
                     </NeonButton>
                     {onWatch && holds && (
-                        <NeonButton tone="amber" onClick={onWatch}>
+                        <NeonButton tone="ghost" onClick={onWatch}>
                             Watch the battle
                         </NeonButton>
                     )}

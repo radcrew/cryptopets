@@ -17,6 +17,7 @@ import DashboardPanel from '@components/common/dashboard-panel';
 import PetArt from '@components/pet/pet-art';
 import SessionGate from '@components/common/session-gate';
 import Icon, { MarriageIcon } from '@components/ui/icon';
+import NeonButton from '@components/ui/neon-button';
 import { CHAT_WS_URL } from '../../config';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import { Tones } from '@constants/tones';
@@ -570,9 +571,9 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
                     maxLength={2000}
                     aria-label="Message"
                 />
-                <button type="submit" disabled={!draft.trim() || isSending}>
+                <NeonButton type="submit" tone="emerald" size="sm" disabled={!draft.trim() || isSending}>
                     {isSending ? 'Sending…' : 'Send'}
-                </button>
+                </NeonButton>
             </form>
         </div>
     );

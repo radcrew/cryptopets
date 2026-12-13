@@ -239,19 +239,28 @@
     width: 100%;
     padding: 11px 14px;
     border: 0;
-    border-radius: 14px;
-    background: rgb(40 22 6 / 90%);
-    box-shadow: inset 0 0 0 2px rgb(255 207 112 / 40%);
-    color: #fff;
+    border-radius: var(--cp-field-radius);
+    background: var(--cp-field-bg);
+    box-shadow: var(--cp-field-ring);
+    color: var(--cp-field-text);
+    caret-color: var(--cp-field-caret);
     font: 500 15px var(--cp-content-font);
     letter-spacing: 0;
     text-align: center;
     text-transform: none;
 }
 
+.nameField input::placeholder {
+    color: var(--cp-field-placeholder);
+}
+
+.nameField input:hover {
+    box-shadow: var(--cp-field-ring-hover);
+}
+
 .nameField input:focus {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--cp-gold), 0 0 16px rgb(255 207 112 / 35%);
+    box-shadow: var(--cp-field-ring-focus);
 }
 
 .action {

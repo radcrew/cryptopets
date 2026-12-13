@@ -224,7 +224,7 @@ const TeamChallenge: React.FC = () => {
                         )}
                         {/* The fight's keys, in the middle of the arena as on the duel page. */}
                         <div className={duel.vsActions}>
-                            <AuthActionButton tone="magenta" onClick={() => void panel.start()} disabled={!panel.canStart}>
+                            <AuthActionButton tone="amber" onClick={() => void panel.start()} disabled={!panel.canStart}>
                                 <Icon as={BattleIcon} /> Start Team Battle
                             </AuthActionButton>
                             <NeonButton tone="ghost" size="sm" onClick={panel.cancel} disabled={inFlight}>

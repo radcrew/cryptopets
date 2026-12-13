@@ -5,6 +5,7 @@ import { getRarityColor, getRarityName, useChainCapabilities } from '@shared/cor
 import DashboardPanel from '@components/common/dashboard-panel';
 import ComingSoon from '@components/game/coming-soon';
 import ItemArt from '@components/item/item-art';
+import NeonButton from '@components/ui/neon-button';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
 import styles from './index.module.css';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
@@ -93,9 +94,9 @@ const Market: React.FC = () => {
                                         <span className={styles.price}>
                                             {listing.price} {coin}
                                         </span>
-                                        <button type="button" className={styles.buy}>
+                                        <NeonButton tone="amber" size="sm">
                                             Buy
-                                        </button>
+                                        </NeonButton>
                                     </span>
                                 </li>
                             ))}
@@ -106,9 +107,9 @@ const Market: React.FC = () => {
                         <div className={styles.card}>
                             <h3 className={styles.heading}>Your stall</h3>
                             <p className={styles.muted}>Nothing listed yet.</p>
-                            <button type="button" className={styles.list}>
+                            <NeonButton tone="ghost" size="sm" fullWidth>
                                 List a pet or item
-                            </button>
+                            </NeonButton>
                         </div>
                         <div className={styles.card}>
                             <h3 className={styles.heading}>How trading works</h3>

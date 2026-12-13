@@ -384,24 +384,6 @@
 }
 
 /* A gold key: claiming mints the item into the wallet. */
-.claim {
-    padding: 7px 16px;
-    border: 0;
-    border-radius: 12px;
-    background: linear-gradient(180deg, #ffe08a, #ffad3b);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 4px 0 #8a4a12;
-    color: #2a1600;
-    font: 400 11px var(--cp-display-font);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: var(--cp-cursor-pointer);
-}
-
-.claim:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
 /* ─── chrome ─────────────────────────────────────────────────────────────────── */
 
 

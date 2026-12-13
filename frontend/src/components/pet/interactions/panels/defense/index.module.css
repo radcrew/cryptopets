@@ -147,10 +147,16 @@
     gap: 2px;
     padding: 12px 10px;
     border: 0;
-    border-radius: 16px;
-    background: rgb(58 31 10 / 72%);
-    box-shadow: inset 0 0 0 2px rgb(52 211 153 / 25%);
-    color: #f3e2c0;
+    border-radius: 11px;
+    /* A wooden plank, as on the Defence mockup; the chosen one is a gold plank, as a tab is. */
+    background: linear-gradient(180deg, #c98a48, #a8692f 52%, #86481b);
+    box-shadow:
+        inset 0 0 0 2px rgb(255 214 150 / 40%),
+        inset 0 3px 0 rgb(255 255 255 / 22%),
+        0 0 0 2px #4a2608,
+        0 4px 0 2px #4a2608;
+    color: #ffe9a8;
+    text-shadow: 0 1px 0 #4a2608;
     cursor: var(--cp-cursor-pointer);
     transition: transform 0.15s var(--cp-ease-spring), box-shadow 0.15s ease;
 }
@@ -170,9 +176,14 @@
 }
 
 .choiceOn {
-    background: linear-gradient(180deg, #74f7c8, #0d9a72);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 4px 0 #064a3a;
-    color: #fff;
+    background: linear-gradient(180deg, #ffe07a, #f6b434 52%, #e08a16);
+    box-shadow:
+        inset 0 0 0 2px rgb(255 244 190 / 70%),
+        inset 0 3px 0 rgb(255 255 255 / 30%),
+        0 0 0 2px #6e3b0c,
+        0 4px 0 2px #6e3b0c;
+    color: #3e1f05;
+    text-shadow: 0 1px 0 rgb(255 244 200 / 60%);
 }
 
 /* The pets standing guard: tap one in or out. One sliding row, like every roster, so choosing

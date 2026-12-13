@@ -272,7 +272,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                     {/* The fight's keys, under the odds in the middle of the arena rather than
                         on a row of their own below everything, where a laptop had to scroll. */}
                     <div className={styles.vsActions}>
-                        <AuthActionButton tone="magenta" onClick={onBattle} disabled={battleDisabled}>
+                        <AuthActionButton tone="amber" onClick={onBattle} disabled={battleDisabled}>
                             <Icon as={BattleIcon} /> {battleButtonLabel}
                         </AuthActionButton>
                         <NeonButton tone="ghost" size="sm" onClick={onCancel}>

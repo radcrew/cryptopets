@@ -163,14 +163,26 @@
     --cp-lift: -3px;
     --cp-bleed: 14px;
 
-    /* A text field or select: a rounded well of dark wood with a brass ring that brightens on
-       hover and lights up gold when typing. The ring is an inset shadow, so it never shifts
-       layout. */
-    --cp-field-radius: 14px;
-    --cp-field-bg: rgb(58 31 10 / 88%);
-    --cp-field-ring: inset 0 0 0 2px rgb(226 182 92 / 45%);
-    --cp-field-ring-hover: inset 0 0 0 2px rgb(226 182 92 / 75%);
-    --cp-field-ring-focus: inset 0 0 0 2px #ffd35a, 0 0 14px rgb(255 211 90 / 35%);
+    /* A text field, as on the mockups ("Carve a new name", "Write a message"): a strip of
+       cream parchment with dark brown writing in a brown rim that darkens on hover and takes
+       a gold halo when typing. The ring is an inset shadow, so it never shifts layout. */
+    --cp-field-radius: 10px;
+    --cp-field-bg: linear-gradient(180deg, #fff4da, #f4dfb0);
+    --cp-field-text: #3e2408;
+    --cp-field-placeholder: rgb(110 72 30 / 62%);
+    --cp-field-caret: #7a4310;
+    --cp-field-ring: inset 0 0 0 2px #b88342, inset 0 2px 4px rgb(110 70 20 / 22%);
+    --cp-field-ring-hover: inset 0 0 0 2px #8f5a20, inset 0 2px 4px rgb(110 70 20 / 22%);
+    --cp-field-ring-focus: inset 0 0 0 2px #7a4310, 0 0 0 3px rgb(255 211 90 / 75%);
+
+    /* A select or picker, as on the mockups ("Choose an item"): dark wood in a brass rim, with
+       cream writing; the rim brightens on hover and takes the same gold halo when open. */
+    --cp-select-radius: 9px;
+    --cp-select-bg: linear-gradient(180deg, #6e401c, #45260f);
+    --cp-select-text: #fff1d0;
+    --cp-select-ring: inset 0 0 0 2px rgb(226 182 92 / 85%), inset 0 2px 0 rgb(255 236 190 / 14%);
+    --cp-select-ring-hover: inset 0 0 0 2px #ffe08a, inset 0 2px 0 rgb(255 236 190 / 14%);
+    --cp-select-ring-focus: inset 0 0 0 2px #ffe08a, 0 0 0 3px rgb(255 211 90 / 60%);
 }
 
 /* =============================================================================

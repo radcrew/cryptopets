@@ -438,14 +438,14 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                             <div className={styles.sceneControls}>
                                 <NeonButton
                                     size="sm"
-                                    tone="cyan"
+                                    tone="ghost"
                                     onClick={() => setPlaying((p) => !p)}
                                 >
                                     {playing ? 'Pause' : 'Play'}
                                 </NeonButton>
                                 <NeonButton
                                     size="sm"
-                                    tone="violet"
+                                    tone="ghost"
                                     onClick={() => setIndex(end)}
                                 >
                                     Skip to result

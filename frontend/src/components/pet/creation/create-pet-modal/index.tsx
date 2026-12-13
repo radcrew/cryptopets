@@ -148,14 +148,14 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
                 {!success && mintCost && <FeeCoins label="Mint cost" amount={mintCost} spending={isInProgress} className={styles.fee} />}
 
                 {success ? (
-                    <NeonButton tone="cyan" onClick={handleClose}>
+                    <NeonButton tone="ghost" onClick={handleClose}>
                         Done
                     </NeonButton>
                 ) : (
                     /* Creating a pet is fully on-chain (Switchboard VRF + program) and
                        needs no backend session — gate on wallet connection only, not SIWS auth. */
                     <NeonButton
-                        tone="cyan"
+                        tone="amber"
                         onClick={handleCreatePet}
                         disabled={isInProgress || feesLoading || !petName.trim() || !isConnected}
                     >

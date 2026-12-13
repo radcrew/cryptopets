@@ -131,7 +131,8 @@
             border-radius: var(--cp-field-radius);
             background: var(--cp-field-bg);
             box-shadow: var(--cp-field-ring);
-            color: var(--cp-text-body-dark);
+            color: var(--cp-field-text);
+            caret-color: var(--cp-field-caret);
             font-size: 1rem;
             font-family: inherit;
             transition: box-shadow 0.2s;
@@ -146,8 +147,12 @@
                 box-shadow: var(--cp-field-ring-focus);
             }
 
+            &::placeholder {
+                color: var(--cp-field-placeholder);
+            }
+
             &.invalid {
-                box-shadow: inset 0 0 0 2px var(--cp-magenta), 0 0 16px rgb(255 110 196 / 28%);
+                box-shadow: inset 0 0 0 2px #c0392b, 0 0 0 3px rgb(231 76 60 / 35%);
             }
 
             &:disabled {

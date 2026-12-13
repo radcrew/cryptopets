@@ -238,7 +238,7 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                     {/* Only when there is consent to withdraw: an active grant, or a stale one
                         left behind by a rules change. With none, the key would sign for nothing. */}
                     <NeonButton
-                        tone="magenta"
+                        tone="ghost"
                         onClick={handleRevoke}
                         disabled={isPending || !isConnected || (status.kind !== 'active' && status.kind !== 'stale')}
                     >
@@ -262,7 +262,7 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                                 : 'Approve a battle session to stop confirming every fight in your wallet.'}
                         </span>
                         <NeonButton
-                            tone={session.key ? 'magenta' : 'cyan'}
+                            tone={session.key ? 'ghost' : 'cyan'}
                             size="sm"
                             disabled={session.isPending || !isConnected}
                             onClick={() => {

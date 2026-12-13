@@ -426,17 +426,21 @@ button.tile:focus-visible {
     box-sizing: border-box;
     padding: 7px 12px;
     border: 0;
-    border-radius: 999px;
-    background-color: rgb(40 22 6 / 85%);
-    box-shadow: inset 0 0 0 2px rgb(125 214 255 / 28%);
-    color: inherit;
+    border-radius: var(--cp-select-radius);
+    background: var(--cp-select-bg);
+    box-shadow: var(--cp-select-ring);
+    color: var(--cp-select-text);
     font: inherit;
     font-size: 13px;
 }
 
+.select:hover:not(:disabled) {
+    box-shadow: var(--cp-select-ring-hover);
+}
+
 .select:focus {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--cp-cyan), 0 0 12px rgb(125 214 255 / 30%);
+    box-shadow: var(--cp-select-ring-focus);
 }
 
 .fieldLabel {
@@ -451,10 +455,11 @@ button.tile:focus-visible {
     width: 100%;
     min-width: 0;
     padding: 6px 10px;
-    border-radius: 8px;
-    border: 1px solid rgb(255 255 255 / 15%);
-    background: rgb(0 0 0 / 30%);
-    color: inherit;
+    border-radius: var(--cp-select-radius);
+    border: 0;
+    background: var(--cp-select-bg);
+    box-shadow: var(--cp-select-ring);
+    color: var(--cp-select-text);
     font: inherit;
     font-size: 13px;
 }
@@ -467,8 +472,6 @@ button.tile:focus-visible {
 /* The defence plan stands in the middle of the height it is given, between its tabs and the
    pets tray, rather than at the top with the spare height pooled over the tray. */
 .planLayout {
-    --switch-accent: var(--cp-amber);
-
     container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
@@ -963,8 +966,6 @@ button.tile:focus-visible {
    so the two battles read as one arena. What a team adds is a bay holding a lineup beside
    a zone: the two zones face each other across the spine as they meet on the battle map. */
 .teamSetup {
-    --switch-accent: var(--cp-amber);
-
     gap: 8px;
 }
 

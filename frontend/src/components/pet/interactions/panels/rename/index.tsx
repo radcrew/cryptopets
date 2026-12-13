@@ -151,7 +151,7 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
                     </p>
                     <div className={clsx('action-controls', styles.actionControls)}>
                         <NeonButton
-                            tone="emerald"
+                            tone="amber"
                             onClick={handleChangeName}
                             disabled={isPending || !selectedPet || !newName.trim() || !isConnected}
                         >

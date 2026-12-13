@@ -10,25 +10,25 @@
     width: 1.45rem;
     height: 1.45rem;
     padding: 0;
-    border: 1px solid rgb(125 214 255 / 45%);
+    border: 0;
     /* Round, unlike the square action button in the opposite corner. The difference is the
        point: that one does something to the item, this only explains it. */
     border-radius: 50%;
-    background: rgb(58 31 10 / 88%);
-    color: var(--cp-cyan, #7dd6ff);
+    background: radial-gradient(circle at 50% 30%, #b0723a, #6a3d1b 72%);
+    color: #fff1d0;
     cursor: var(--cp-cursor-pointer);
-    box-shadow: inset 0 0 8px rgb(125 214 255 / 16%), 0 0 8px rgb(125 214 255 / 22%);
-    transition: border-color 180ms ease, box-shadow 180ms ease;
+    box-shadow: inset 0 0 0 2px var(--isle-brass), 0 0 0 1px #4a2608, 0 2px 0 1px #4a2608;
+    transition: box-shadow 180ms ease;
 }
 
 .trigger:hover,
 .trigger[aria-expanded='true'] {
-    border-color: rgb(125 214 255 / 85%);
-    box-shadow: inset 0 0 12px rgb(125 214 255 / 26%), 0 0 14px rgb(125 214 255 / 40%);
+    box-shadow: inset 0 0 0 2px var(--isle-brass-hi), 0 0 0 1px #4a2608, 0 2px 0 1px #4a2608,
+        0 0 12px rgb(255 211 90 / 45%);
 }
 
 .trigger:focus-visible {
-    outline: 2px solid var(--cp-cyan, #7dd6ff);
+    outline: 2px solid var(--cp-focus-ring);
     outline-offset: 2px;
 }
 
@@ -52,11 +52,11 @@
     /* Above the dashboard chrome and any modal backdrop the page might raise. */
     z-index: 60;
     padding: 12px 14px;
-    border: 1px solid rgb(125 214 255 / 28%);
+    border: 0;
     border-radius: 12px;
-    background: rgb(8 17 36 / 98%);
-    box-shadow: 0 10px 30px rgb(0 0 0 / 55%);
-    color: rgb(255 241 208 / 88%);
+    background: linear-gradient(170deg, #8a5428, #4e2c12 80%);
+    box-shadow: inset 0 0 0 2px rgb(226 182 92 / 80%), inset 0 2px 0 rgb(255 236 190 / 16%), 0 10px 30px rgb(30 15 4 / 55%);
+    color: rgb(255 241 208 / 92%);
     font-size: 0.82rem;
     line-height: 1.5;
     text-align: left;
@@ -64,7 +64,7 @@
 
 .subject {
     margin: 0 0 6px;
-    color: #f2f6ff;
+    color: #ffe7a8;
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.04em;

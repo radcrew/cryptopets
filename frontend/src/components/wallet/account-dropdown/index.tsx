@@ -253,7 +253,7 @@ const AccountDropdown: React.FC = () => {
                                     <NeonButton
                                         className={styles.action}
                                         onClick={handleLogout}
-                                        tone={Tones.Cyan}
+                                        tone="ghost"
                                         size="sm"
                                         fullWidth
                                     >
@@ -265,7 +265,7 @@ const AccountDropdown: React.FC = () => {
                                     <NeonButton
                                         className={styles.action}
                                         onClick={handleDisconnect}
-                                        tone={Tones.Amber}
+                                        tone="ghost"
                                         size="sm"
                                         fullWidth
                                     >
@@ -280,7 +280,7 @@ const AccountDropdown: React.FC = () => {
                                             solanaDisconnect();
                                             setIsOpen(false);
                                         }}
-                                        tone={Tones.Amber}
+                                        tone="ghost"
                                         size="sm"
                                         fullWidth
                                     >

@@ -135,7 +135,7 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                     {selectedPetObj && trainCost && <FeeCoins amount={trainCost} spending={isPending} />}
                     <div className="action-controls">
                         <NeonButton
-                            tone="emerald"
+                            tone="azure"
                             onClick={handleTrain}
                             disabled={isPending || !selectedPet || !isConnected}
                         >

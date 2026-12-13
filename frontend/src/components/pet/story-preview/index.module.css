@@ -184,11 +184,16 @@
 
 .choice {
     border: 0;
-    border-radius: 12px;
+    border-radius: 10px;
     padding: 8px 14px;
-    background: linear-gradient(180deg, #b07a42, #8a5428);
-    box-shadow: 0 3px 0 #3a1f0a;
-    color: #f3e6c6;
+    background: linear-gradient(180deg, #c98a48, #a8692f 52%, #86481b);
+    box-shadow:
+        inset 0 0 0 2px rgb(255 214 150 / 40%),
+        inset 0 3px 0 rgb(255 255 255 / 22%),
+        0 0 0 2px #4a2608,
+        0 3px 0 2px #4a2608;
+    color: #ffe9a8;
+    text-shadow: 0 1px 0 #4a2608;
     font: 700 12.5px var(--cp-lore-font);
 }
 

@@ -23,14 +23,6 @@
     justify-content: safe center;
 }
 
-/* The arena's main key, lit like a brazier. Cancel is the shared ghost key, already iron. */
-.battleSetup :global(.neon-btn.tone-magenta) {
-    --btn-top: #ffb27a;
-    --btn-bottom: #d2552f;
-    --btn-depth: #5c1f10;
-    --btn-glow: rgb(255 138 92 / 30%);
-}
-
 /* ── Battle setup: the arena floor before a fight ────────────────────────────
    Two combatants on pedestals facing each other across a VS and the win-chance spine,
    the rosters as trays beneath, then the fight key. An empty side keeps its pedestal,
@@ -482,22 +474,27 @@
     align-items: center;
     gap: 5px;
     padding: 5px 12px;
-    border-radius: 999px;
-    border: 1px solid rgb(226 182 92 / 70%);
-    background: linear-gradient(180deg, #8a5428, var(--isle-iron));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
-    color: var(--isle-moon);
+    /* Small grey stone keys, as on the arena mockup's Random and Refresh. */
+    border-radius: 8px;
+    border: 0;
+    background: linear-gradient(180deg, #a9a49c, #857f77 52%, #645e57);
+    box-shadow:
+        inset 0 0 0 1.5px rgb(235 230 220 / 40%),
+        inset 0 2px 0 rgb(255 255 255 / 22%),
+        0 0 0 1.5px #2e2a26,
+        0 2px 0 1.5px #2e2a26;
+    color: #fff8ea;
+    text-shadow: 0 1px 0 #2e2a26;
     font-family: var(--cp-content-font);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
-    transition: transform 0.2s var(--cp-ease-spring), border-color 0.2s ease;
+    transition: transform 0.2s var(--cp-ease-spring), filter 0.2s ease;
 
     &:hover:not(:disabled) {
         transform: translateY(var(--cp-lift));
-        border-color: var(--isle-lantern);
-        box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 12px rgb(255 180 90 / 30%);
+        filter: brightness(1.08);
     }
 
     &:disabled {
@@ -1405,52 +1402,77 @@
 .resultDone,
 .resultReplay,
 .resultStone {
-    --key: linear-gradient(180deg, #8fe3ff, #2a9fd6);
-    --key-edge: #0f4a6e;
+    /* Built as the shared NeonButton is (a plate in a dark outline, a light rim, a gloss and
+       a solid edge), in the battle result mockup's materials: wooden planks to watch again or
+       leave, and grey stone for the Ledger Stone. */
+    --key-top: #c98a48;
+    --key-mid: #a8692f;
+    --key-bottom: #86481b;
+    --key-ink: #4a2608;
+    --key-rim: rgb(255 214 150 / 40%);
 
     appearance: none;
     border: 0;
-    border-radius: 14px;
+    border-radius: 11px;
     padding: 12px 22px;
     font-family: var(--cp-display-font);
     font-size: 13px;
     font-weight: 400;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #fff;
-    text-shadow: 0 1px 0 rgb(0 0 0 / 35%);
-    background: var(--key);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 5px 0 var(--key-edge), 0 10px 18px rgb(0 0 0 / 35%);
+    color: #ffe9a8;
+    text-shadow:
+        1px 1px 0 var(--key-ink),
+        -1px 1px 0 var(--key-ink),
+        1px -1px 0 var(--key-ink),
+        -1px -1px 0 var(--key-ink),
+        0 2px 0 var(--key-ink);
+    background: linear-gradient(180deg, var(--key-top), var(--key-mid) 52%, var(--key-bottom));
+    box-shadow:
+        inset 0 0 0 2px var(--key-rim),
+        inset 0 3px 0 rgb(255 255 255 / 26%),
+        inset 0 -4px 0 rgb(0 0 0 / 14%),
+        0 0 0 2px var(--key-ink),
+        0 4px 0 2px var(--key-ink),
+        0 10px 12px rgb(30 15 4 / 35%);
     cursor: var(--cp-cursor-pointer);
-    transition: transform 0.12s var(--cp-ease-spring), box-shadow 0.12s ease;
+    transition: transform 0.12s var(--cp-ease-spring), box-shadow 0.12s ease, filter 0.16s ease;
 
     &:hover:not(:disabled) {
         transform: translateY(-2px);
-        box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 7px 0 var(--key-edge), 0 14px 22px rgb(0 0 0 / 40%);
+        filter: brightness(1.07);
+        box-shadow:
+            inset 0 0 0 2px var(--key-rim),
+            inset 0 3px 0 rgb(255 255 255 / 26%),
+            inset 0 -4px 0 rgb(0 0 0 / 14%),
+            0 0 0 2px var(--key-ink),
+            0 6px 0 2px var(--key-ink),
+            0 14px 16px rgb(30 15 4 / 38%);
     }
 
     &:active:not(:disabled) {
-        transform: translateY(4px);
-        box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 1px 0 var(--key-edge);
+        transform: translateY(3px);
+        box-shadow:
+            inset 0 0 0 2px var(--key-rim),
+            inset 0 3px 0 rgb(255 255 255 / 20%),
+            0 0 0 2px var(--key-ink),
+            0 1px 0 2px var(--key-ink);
     }
 
     &:disabled {
-        opacity: 0.55;
         cursor: not-allowed;
+        filter: grayscale(0.85) brightness(0.7);
     }
 }
 
-.resultReplay {
-    --key: linear-gradient(180deg, #ffe08a, #ffad3b);
-    --key-edge: #8a4a12;
-
-    color: #2a1600;
-    text-shadow: none;
-}
-
 .resultStone {
-    --key: linear-gradient(180deg, #cfb3ff, #8a62ff);
-    --key-edge: #43278f;
+    --key-top: #a9a49c;
+    --key-mid: #857f77;
+    --key-bottom: #645e57;
+    --key-ink: #2e2a26;
+    --key-rim: rgb(235 230 220 / 40%);
+
+    color: #fff8ea;
 }
 
 /* battle-only keyframe, kept with its sole consumer. */
