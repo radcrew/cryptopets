@@ -77,13 +77,21 @@ export interface PetRig {
     /** A still copy of its picture, standing at its feet as the rig does and facing the same way,
      *  for the ghost that rises from it when it is knocked out. Without one, the token rises. */
     soul?(): Phaser.GameObjects.Image;
+    /**
+     * A rig with poses of its own for the end of a fight (`rigs/posed.ts`): `down`, sitting where
+     * it stood and crying, or `cheer`, bouncing for joy; null to stand at rest again. Returns true
+     * when it plays it, and the stage then leaves out its own knockout (the glitch, the grey slump,
+     * the ghost and the K.O. tag) or its hops. Asked again whenever the pet is stood afresh.
+     */
+    mood?(mood: 'down' | 'cheer' | null): boolean;
 }
 
 /** Makes rigged bodies: any scene plugin they need, the files to load, and a rig per pet, or
  *  null for a pet it cannot dress, which then stays a token. */
 export interface RigKit {
     plugin?: Phaser.Types.Core.PluginObjectItem;
-    preload(scene: Phaser.Scene): void;
+    /** Loads what the rigs need, given every pet on the stage. */
+    preload(scene: Phaser.Scene, pets: readonly StagePet[]): void;
     make(scene: Phaser.Scene, pet: StagePet): PetRig | null;
 }
 
@@ -318,6 +326,9 @@ type Actor = {
     tag: Phaser.GameObjects.Text | null;
     /** The smoke rising from it, while it lies knocked out. */
     smoke: Phaser.GameObjects.Particles.ParticleEmitter | null;
+    /** Its rig plays the end of the fight in poses of its own (PetRig.mood), so it neither slumps
+     *  nor hops. */
+    moody: boolean;
 };
 
 type Burst = Phaser.Types.GameObjects.Particles.ParticleEmitterConfig;
@@ -353,7 +364,10 @@ class StageScene extends Phaser.Scene {
     }
 
     preload() {
-        this.kit?.preload(this);
+        this.kit?.preload(
+            this,
+            this.tokens.map((t) => t.pet),
+        );
     }
 
     create() {
@@ -409,6 +423,7 @@ class StageScene extends Phaser.Scene {
                 size: 1,
                 tag: null,
                 smoke: null,
+                moody: false,
             });
         });
         this.cast = this.add
@@ -452,20 +467,30 @@ class StageScene extends Phaser.Scene {
     /** Stands a pet at home, at rest: on its feet and breathing (hopping, if it has won), or
      *  lying down if it has fallen. */
     private pose(actor: Actor) {
-        const { lying } = actor;
+        const { lying, moody } = actor;
+        // A pet whose rig plays the ending sits where it stood rather than slumping.
+        const slumped = lying && !moody;
         this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
-        const at = lying ? this.lyingAt(actor) : { x: actor.home.x, y: actor.home.y, angle: 0, scaleX: 1, scaleY: 1 };
-        actor.root.setPosition(at.x, at.y).setScale(at.scaleX, at.scaleY).setAngle(at.angle).setAlpha(lying ? DOWN_ALPHA : 1);
+        const at = slumped ? this.lyingAt(actor) : { x: actor.home.x, y: actor.home.y, angle: 0, scaleX: 1, scaleY: 1 };
+        actor.root.setPosition(at.x, at.y).setScale(at.scaleX, at.scaleY).setAngle(at.angle).setAlpha(slumped ? DOWN_ALPHA : 1);
         actor.body.setY(0).setScale(actor.size / DISC);
         actor.shadow
             .setY(0)
             .setDisplaySize(actor.size * 0.85, actor.size * 0.22)
-            .setAlpha(lying ? 0.4 : 1);
+            .setAlpha(slumped ? 0.4 : 1);
         actor.rig?.fit(actor.size, actor.team);
+        if (moody) {
+            actor.rig?.mood?.(lying ? 'down' : actor.cheering ? 'cheer' : null);
+            return;
+        }
         this.drain(actor, lying);
         this.markOut(actor, lying);
         if (!lying) this.idle(actor);
-        if (actor.cheering && !lying) this.hop(actor);
+        if (actor.cheering && !lying) {
+            // A rig with poses of its own cheers in them; any other hops.
+            if (actor.rig?.mood?.('cheer')) actor.moody = true;
+            else this.hop(actor);
+        }
     }
 
     /** Drains a pet's colour as it is knocked out, or gives it back as it stands up again. */
@@ -656,6 +681,18 @@ class StageScene extends Phaser.Scene {
             this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
             actor.body.setY(0).setScale(actor.size / DISC);
             const home = { x: actor.home.x, y: actor.home.y, scaleX: 1, scaleY: 1 };
+            if (down && actor.rig?.mood?.('down')) {
+                // A rig with poses of its own sits down and cries where it stood, with a puff of
+                // dust, in place of the glitch, the slump and the ghost.
+                actor.moody = true;
+                actor.root.setPosition(home.x, home.y).setScale(1).setAngle(0).setAlpha(1);
+                this.dust(actor.home.x, actor.home.y, actor.team === 0 ? -1 : 1);
+                return;
+            }
+            if (!down && actor.moody) {
+                actor.moody = false;
+                actor.rig?.mood?.(null);
+            }
             if (down) {
                 // Its signal breaks up first, still in its own colours.
                 this.glitch(actor);

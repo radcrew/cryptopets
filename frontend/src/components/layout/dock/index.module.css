@@ -54,11 +54,14 @@
         pointer-events: none;
     }
 
-    & svg {
+    /* The painted icon (scripts/sky-art/), held within the key's face. */
+    & .icon {
         position: relative;
-        width: 64%;
-        height: 64%;
+        width: 70%;
+        height: 62%;
         margin-top: -10%;
+        object-fit: contain;
+        user-select: none;
         filter: drop-shadow(0 3px 1px rgb(0 0 0 / 45%));
         transition: transform 0.3s var(--cp-ease-spring);
     }
@@ -71,7 +74,7 @@
             0 16px 24px rgb(0 0 0 / 50%);
     }
 
-    &:hover svg {
+    &:hover .icon {
         transform: translateY(-2px) rotate(-7deg) scale(1.1);
     }
 

@@ -18,8 +18,9 @@ export type StageMoods = {
 };
 
 /**
- * Rigged pets (docs/plan-pet-rigs.md). Every pet's own picture is brought to life on the stage
- * (`rigs/painted.ts`); a pet with no picture the canvas can read stays its token. The address
+ * Rigged pets (docs/plan-pet-rigs.md). A pet whose species has a pose sheet is drawn from it
+ * (`rigs/posed.ts`, docs/plan-sky-islands.md), and every other pet's own picture is brought to
+ * life on the stage (`rigs/painted.ts`); a pet with no picture the canvas can read stays its token. The address
  * can ask for something else while the alternatives are kept: `?rigs=off` for tokens only,
  * `?rigs=fox` for the fox drawn in code (`rigs/kit.ts`), and `?rigs=spine` for Esoteric's
  * example Spine character (`rig-eval.ts`). The Spine
@@ -37,7 +38,9 @@ const rigKit = (): Promise<RigKit | undefined> => {
     if (wanted === 'fox' || wanted === 'all') {
         return import('./rigs/kit').then((rigs) => rigs.createCodeRigKit({ everyPet: true })).catch(() => undefined);
     }
-    return import('./rigs/painted').then((rigs) => rigs.createPaintedRigKit()).catch(() => undefined);
+    return Promise.all([import('./rigs/painted'), import('./rigs/posed')])
+        .then(([painted, posed]) => posed.createPosedRigKit(painted.createPaintedRigKit()))
+        .catch(() => undefined);
 };
 
 /**

@@ -13,7 +13,12 @@ import {
 } from '@constants/interactionRoutes';
 import { NAV_ITEMS } from '@components/layout/nav-items';
 import { useParty } from '@contexts/party';
-import { BagIcon, DockDefs, MoreIcon, NestIcon, PawIcon, SwordsIcon, TrophyIcon } from './icons';
+import bagIcon from '@assets/sky/dock/bag.webp';
+import battleIcon from '@assets/sky/dock/battle.webp';
+import moreIcon from '@assets/sky/dock/more.webp';
+import nestIcon from '@assets/sky/dock/nest.webp';
+import petsIcon from '@assets/sky/dock/pets.webp';
+import ranksIcon from '@assets/sky/dock/ranks.webp';
 import styles from './index.module.css';
 import Icon, { IslandIcon } from '@components/ui/icon';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
@@ -23,18 +28,19 @@ type DockKey = {
     label: string;
     /** Where the key goes. Absent on the Pets key, which opens the party over the page. */
     path?: string;
-    Icon: React.FC;
+    /** Its painted icon (docs/plan-sky-islands.md; made by scripts/sky-art/). */
+    icon: string;
     /** Other paths that light this key, such as team battles under Battle. */
     alsoOn?: string[];
 };
 
 /** The five places a player goes most, as keys; the rest sit one tap away under More. */
 const KEYS: readonly DockKey[] = [
-    { id: 'pets', label: 'Pets', Icon: PawIcon },
-    { id: 'nest', label: 'Nest', path: BREED_PATH, Icon: NestIcon },
-    { id: 'battle', label: 'Battle', path: BATTLE_PATH, Icon: SwordsIcon, alsoOn: [TEAM_BATTLE_PATH] },
-    { id: 'bag', label: 'Bag', path: INVENTORY_PATH, Icon: BagIcon },
-    { id: 'ranks', label: 'Ranks', path: LEADERBOARD_PATH, Icon: TrophyIcon },
+    { id: 'pets', label: 'Pets', icon: petsIcon },
+    { id: 'nest', label: 'Nest', path: BREED_PATH, icon: nestIcon },
+    { id: 'battle', label: 'Battle', path: BATTLE_PATH, icon: battleIcon, alsoOn: [TEAM_BATTLE_PATH] },
+    { id: 'bag', label: 'Bag', path: INVENTORY_PATH, icon: bagIcon },
+    { id: 'ranks', label: 'Ranks', path: LEADERBOARD_PATH, icon: ranksIcon },
 ];
 
 const isOn = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
@@ -73,7 +79,6 @@ const Dock: React.FC = () => {
 
     return (
         <nav className={styles.dock} aria-label="Primary" ref={root}>
-            <DockDefs />
             {sheetOpen && (
                 <div className={styles.sheet} role="dialog" aria-label="All places">
                     <button
@@ -123,7 +128,7 @@ const Dock: React.FC = () => {
             )}
 
             <div className={styles.keys}>
-                {KEYS.map(({ id, label, path, Icon, alsoOn }) => {
+                {KEYS.map(({ id, label, path, icon, alsoOn }) => {
                     const here = path != null && (isOn(pathname, path) || Boolean(alsoOn?.some((p) => isOn(pathname, p))));
                     return (
                         <button
@@ -134,7 +139,7 @@ const Dock: React.FC = () => {
                             aria-current={here ? 'page' : undefined}
                             aria-haspopup={path ? undefined : 'dialog'}
                         >
-                            <Icon />
+                            <img className={styles.icon} src={icon} alt="" draggable={false} />
                             <span className={styles.label}>{label}</span>
                         </button>
                     );
@@ -145,7 +150,7 @@ const Dock: React.FC = () => {
                     onClick={() => setSheetOpen((o) => !o)}
                     aria-expanded={sheetOpen}
                 >
-                    <MoreIcon />
+                    <img className={styles.icon} src={moreIcon} alt="" draggable={false} />
                     <span className={styles.label}>More</span>
                 </button>
             </div>

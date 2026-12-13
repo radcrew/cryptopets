@@ -55,7 +55,12 @@ const Islands: React.FC<IslandsProps> = ({ layout, art, live = false, onHighligh
                     key={id}
                     type="button"
                     className={clsx(styles.island, styles[id], live && styles.live)}
-                    onClick={() => navigate(PLACE_PATHS[id])}
+                    onClick={(e) => {
+                        // The page grows out of the island's own picture, so a picture the canvas
+                        // stands in for is shown again for the snapshot the transition takes.
+                        e.currentTarget.dataset.leaving = 'true';
+                        navigate(PLACE_PATHS[id]);
+                    }}
                     onPointerEnter={() => onHighlight?.(id)}
                     onPointerLeave={() => onHighlight?.(null)}
                     onFocus={() => onHighlight?.(id)}

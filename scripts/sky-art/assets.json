@@ -243,10 +243,10 @@
             "out": "frontend/src/assets/sky/night/tower.webp",
             "size": [1024, 1024],
             "reference": { "asset": "tower" },
-            "template": "island-night",
+            "prompt": "The same floating island and tower as the reference picture, unchanged in shape, layout and every detail, keeping the thick ring of puffy white clouds round the tower's base, now at night: the tower and island lit by cool blue moonlight with deep blue shadows, its windows glowing warm orange, and the clouds softly silvered by the moon. Still nothing else in the picture: no sky, no stars, no text. Only the island is lit by the night: the background around it stays exactly the same flat, bright, fully saturated magenta as in the reference, not darkened, dimmed or tinted at all.",
             "screen": "magenta",
             "keep": 0.02,
-            "seed": 2,
+            "seed": 6,
             "maxWidth": 640,
             "maxBytes": 65536
         },
@@ -424,7 +424,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 2
         },
         {
             "id": "pet-owl-attack",
@@ -505,7 +505,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 2
         },
         {
             "id": "pet-crab-attack",
@@ -521,7 +521,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 2
         },
         {
             "id": "pet-crab-hurt",

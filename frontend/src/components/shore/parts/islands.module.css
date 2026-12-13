@@ -42,10 +42,15 @@
         drop-shadow(0 22px 24px rgb(30 60 110 / 26%));
 }
 
-/* Drawn by the canvas: the picture only keeps the button its size and shape. */
+/* Drawn by the canvas: the picture only keeps the button its size and shape, until the island
+   is opened and the page grows out of it (islands.tsx). */
 .live .art {
     visibility: hidden;
     animation: none;
+}
+
+.live[data-leaving] .art {
+    visibility: visible;
 }
 
 /* A plank sign with real text at the island's front edge, in the islands' wood and brass, with a

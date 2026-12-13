@@ -351,5 +351,10 @@ beside phase 3.
 
 ## Status
 
-Phase 1 done on 2026-12-12. Phase 2 in progress. The painted village stays on the Shore until
-phase 3 lands, and pets keep their version 7 paintings until phase 4.
+Phases 1 and 2 done on 2026-12-12. Phase 3 done the same day: the HTML islands replaced the
+village, and the Phaser hub scene draws them in 2.5D where it can; pets still walk as HTML pictures
+over it. Phase 4 started: the fox, the owl and the crab have pose sheets, and the battle stage draws
+them with the pose kit (`rigs/posed.ts`) and its ending, in place of the knockout; every other pet
+keeps its version 7 painting. Still to come in phase 4: colour masks and accessory anchors, pets in
+the hub scene with the islands split, and the art service composing still pictures. The crab's
+attack pose barely differs from its idle one, so its strikes rely on the living painting's lunge.
