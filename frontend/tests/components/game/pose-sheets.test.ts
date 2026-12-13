@@ -7,27 +7,45 @@ const traitsOf = (body: number, animal: number) => ({ body, animal }) as PetVisu
 
 describe('poseSheetFor', () => {
     // The registry names its animals by the numbers a pet's traits carry rather than reading the
-    // shared table of names; this holds the two together.
+    // shared table of names; this holds the two together. A name of two words is hyphenated.
     it('finds a sheet exactly for the animal each one is named after', () => {
         const found: string[] = [];
         PET_ANIMALS.forEach((animals, body) =>
             animals.forEach((name, animal) => {
                 const sheet = poseSheetFor(traitsOf(body, animal));
                 if (sheet) {
-                    expect(sheet.species).toBe(name.toLowerCase());
+                    expect(sheet.species).toBe(name.toLowerCase().replace(/ /g, '-'));
                     found.push(sheet.species);
                 }
             }),
         );
-        expect(found.sort()).toEqual(['crab', 'fox', 'owl']);
+        expect(found.sort()).toEqual([
+            'crab',
+            'fox',
+            'gorilla',
+            'komodo-dragon',
+            'mammoth',
+            'meerkat',
+            'moose',
+            'otter',
+            'owl',
+            'ox',
+            'swan',
+            'velociraptor',
+            'walrus',
+        ]);
     });
 
     it('gives every sheet all its poses, and leaves pets without traits to their paintings', () => {
-        for (const species of [traitsOf(2, 0), traitsOf(5, 0), traitsOf(1, 4)]) {
-            const sheet = poseSheetFor(species)!.sheet;
-            for (const pose of POSES) expect(sheet.poses[pose]).toBeTruthy();
-            expect(sheet.cry.eyes).toHaveLength(2);
-        }
+        PET_ANIMALS.forEach((animals, body) =>
+            animals.forEach((_, animal) => {
+                const sheet = poseSheetFor(traitsOf(body, animal))?.sheet;
+                if (!sheet) return;
+                for (const pose of POSES) expect(sheet.poses[pose]).toBeTruthy();
+                expect(sheet.cry.eyes).toHaveLength(2);
+                expect(sheet.portrait.zoom).toBeGreaterThanOrEqual(1);
+            }),
+        );
         expect(poseSheetFor(undefined)).toBeNull();
         expect(poseSheetFor(traitsOf(0, 0))).toBeNull();
     });

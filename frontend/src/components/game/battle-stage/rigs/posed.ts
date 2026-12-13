@@ -9,7 +9,7 @@
 // outside the stage's own chunk, and probe the browser's WebGL as it loads.
 import type Phaser from 'phaser';
 
-import { POSES, poseSheetFor, type Pose, type PoseSheet } from '../../pose-sheets';
+import { poseSheetFor, type Pose, type PoseSheet } from '../../pose-sheets';
 import type { PetRig, RigClip, RigKit } from '../stage';
 import { animate, PAD } from './painted';
 
@@ -25,6 +25,10 @@ const CLIP_POSE: Record<RigClip, { pose: Pose; ms: number }> = {
 
 /** How tall the idle pose stands for each pixel of the token it stands in for, as a painting does. */
 const FIT_TALL = 1.35;
+
+/** The poses a fight shows: the sheet's other moods (happy, asleep, in love) are for the islands
+ *  and the pet's card, so the stage neither loads nor cuts them. */
+const STAGE_POSES: readonly Pose[] = ['idle', 'attack', 'hurt', 'defeated', 'victory'];
 
 const textureKey = (species: string, pose: Pose) => `pose-${species}-${pose}`;
 
@@ -130,7 +134,7 @@ type Layer = { rig: PetRig; view: Phaser.GameObjects.Container; bounds: Bounds }
 /** A pet drawn from its species' pose sheet. */
 const posedRig = (scene: Phaser.Scene, key: string, species: string, sheet: PoseSheet): PetRig | null => {
     const layers = new Map<Pose, Layer>();
-    for (const pose of POSES) {
+    for (const pose of STAGE_POSES) {
         const texture = scene.textures.exists(textureKey(species, pose)) ? scene.textures.get(textureKey(species, pose)) : null;
         const picture = texture?.getSourceImage() as HTMLImageElement | undefined;
         const made = picture ? cutPose(picture) : null;
@@ -375,7 +379,7 @@ export function createPosedRigKit(fallback?: RigKit): RigKit {
                 const found = poseSheetFor(pet.traits);
                 if (!found || sheets.has(found.species)) continue;
                 sheets.set(found.species, found.sheet);
-                for (const pose of POSES) scene.load.image(textureKey(found.species, pose), found.sheet.poses[pose]);
+                for (const pose of STAGE_POSES) scene.load.image(textureKey(found.species, pose), found.sheet.poses[pose]);
             }
         },
         make(scene, pet) {

@@ -41,7 +41,7 @@ const MarriageCard: React.FC<MarriageCardProps> = ({ pet, chain, petById, onDivo
             <div className={styles.pair}>
                 <div className={styles.partnerSide}>
                     <span className={styles.partnerArt} aria-hidden>
-                        <PetArt pet={pet} />
+                        <PetArt pet={pet} pose="love" />
                     </span>
                     <div className={styles.partner}>
                         <span className={styles.partnerName}>{pet.name}</span>
@@ -59,7 +59,7 @@ const MarriageCard: React.FC<MarriageCardProps> = ({ pet, chain, petById, onDivo
                         enough to identify the marriage but not to draw the pet. */}
                     {fromMap && (
                         <span className={styles.partnerArt} aria-hidden>
-                            <PetArt pet={fromMap} />
+                            <PetArt pet={fromMap} pose="love" />
                         </span>
                     )}
                     <div className={styles.partner}>

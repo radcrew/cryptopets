@@ -1,28 +1,13 @@
 import type { PetVisualTraits } from '@shared/core';
 
-import crabAttack from '@assets/pets/crab/attack.webp';
-import crabDefeated from '@assets/pets/crab/defeated.webp';
-import crabHurt from '@assets/pets/crab/hurt.webp';
-import crabIdle from '@assets/pets/crab/idle.webp';
-import crabVictory from '@assets/pets/crab/victory.webp';
-import foxAttack from '@assets/pets/fox/attack.webp';
-import foxDefeated from '@assets/pets/fox/defeated.webp';
-import foxHurt from '@assets/pets/fox/hurt.webp';
-import foxIdle from '@assets/pets/fox/idle.webp';
-import foxVictory from '@assets/pets/fox/victory.webp';
-import owlAttack from '@assets/pets/owl/attack.webp';
-import owlDefeated from '@assets/pets/owl/defeated.webp';
-import owlHurt from '@assets/pets/owl/hurt.webp';
-import owlIdle from '@assets/pets/owl/idle.webp';
-import owlVictory from '@assets/pets/owl/victory.webp';
-
 /**
  * The preset pets' pose sheets (docs/plan-sky-islands.md, Preset pets): a species drawn once in a
- * few poses, shared by every pet of that species. The pictures are made by `scripts/sky-art/`
- * (assets.json lists each pose), all on one frame, facing left, so every pose of a species stands
- * at one scale on one footline. A species without a sheet keeps each pet's own painting.
+ * few poses and moods, shared by every pet of that species, and drawn for it everywhere a pet is
+ * pictured (`PetArt`). The pictures are made by `scripts/sky-art/` (assets.json lists each pose),
+ * all on one frame, facing left, so every pose of a species stands at one scale on one footline.
+ * A species without a sheet keeps each pet's own painting.
  */
-export const POSES = ['idle', 'attack', 'hurt', 'defeated', 'victory'] as const;
+export const POSES = ['idle', 'attack', 'hurt', 'defeated', 'victory', 'happy', 'sleep', 'love'] as const;
 export type Pose = (typeof POSES)[number];
 
 export type PoseSheet = {
@@ -40,27 +25,85 @@ export type PoseSheet = {
         eyes: readonly [readonly [number, number], readonly [number, number]];
         halo: { x: number; y: number; rx: number; ry: number };
     };
+    /** Measured off the idle pose, as fractions of the frame: the middle of the animal and how far a
+     *  portrait zooms in on it, so it fills a pet's window as a painting does. The frame leaves room
+     *  round the animal for its other poses, which a portrait does not need. */
+    portrait: { x: number; y: number; zoom: number };
 };
 
+/** Every pose picture, by its path: `assets/pets/<species>/<pose>.webp`. */
+const PICTURES = import.meta.glob<string>('../../assets/pets/*/*.webp', { eager: true, import: 'default' });
+
+/** A species' pictures, one for every pose; a sheet missing one fails here, as the page loads. */
+const posesOf = (species: string): Record<Pose, string> =>
+    Object.fromEntries(
+        POSES.map((pose) => {
+            const picture = PICTURES[`../../assets/pets/${species}/${pose}.webp`];
+            if (!picture) throw new Error(`pose-sheets: ${species} has no ${pose} picture`);
+            return [pose, picture];
+        }),
+    ) as Record<Pose, string>;
+
+const sheet = (animal: PoseSheet['animal'], species: string, rest: Pick<PoseSheet, 'cry' | 'portrait'>): PoseSheet => ({
+    animal,
+    frame: 768,
+    poses: posesOf(species),
+    ...rest,
+});
+
 const SHEETS: Readonly<Record<string, PoseSheet>> = {
-    fox: {
-        animal: [2, 0],
-        frame: 768,
-        poses: { idle: foxIdle, attack: foxAttack, hurt: foxHurt, defeated: foxDefeated, victory: foxVictory },
+    fox: sheet([2, 0], 'fox', {
         cry: { eyes: [[0.271, 0.493], [0.441, 0.514]], halo: { x: 0.402, y: 0.327, rx: 0.176, ry: 0.047 } },
-    },
-    owl: {
-        animal: [5, 0],
-        frame: 768,
-        poses: { idle: owlIdle, attack: owlAttack, hurt: owlHurt, defeated: owlDefeated, victory: owlVictory },
+        portrait: { x: 0.559, y: 0.506, zoom: 1.16 },
+    }),
+    owl: sheet([5, 0], 'owl', {
         cry: { eyes: [[0.327, 0.417], [0.535, 0.41]], halo: { x: 0.48, y: 0.205, rx: 0.19, ry: 0.045 } },
-    },
-    crab: {
-        animal: [1, 4],
-        frame: 768,
-        poses: { idle: crabIdle, attack: crabAttack, hurt: crabHurt, defeated: crabDefeated, victory: crabVictory },
+        portrait: { x: 0.516, y: 0.505, zoom: 1.22 },
+    }),
+    crab: sheet([1, 4], 'crab', {
         cry: { eyes: [[0.397, 0.5], [0.543, 0.514]], halo: { x: 0.5, y: 0.39, rx: 0.17, ry: 0.045 } },
-    },
+        portrait: { x: 0.52, y: 0.507, zoom: 1.22 },
+    }),
+    ox: sheet([0, 1], 'ox', {
+        cry: { eyes: [[0.29, 0.43], [0.45, 0.44]], halo: { x: 0.38, y: 0.22, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.531, y: 0.492, zoom: 1.22 },
+    }),
+    moose: sheet([0, 10], 'moose', {
+        cry: { eyes: [[0.33, 0.46], [0.46, 0.47]], halo: { x: 0.42, y: 0.27, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.501, y: 0.479, zoom: 1.05 },
+    }),
+    mammoth: sheet([0, 13], 'mammoth', {
+        cry: { eyes: [[0.31, 0.4], [0.47, 0.44]], halo: { x: 0.44, y: 0.17, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.489, y: 0.503, zoom: 1.18 },
+    }),
+    meerkat: sheet([3, 10], 'meerkat', {
+        cry: { eyes: [[0.3, 0.33], [0.51, 0.34]], halo: { x: 0.47, y: 0.13, rx: 0.16, ry: 0.04 } },
+        portrait: { x: 0.537, y: 0.508, zoom: 1.08 },
+    }),
+    velociraptor: sheet([7, 10], 'velociraptor', {
+        cry: { eyes: [[0.28, 0.35], [0.44, 0.35]], halo: { x: 0.45, y: 0.13, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.532, y: 0.513, zoom: 1.1 },
+    }),
+    swan: sheet([5, 7], 'swan', {
+        cry: { eyes: [[0.33, 0.28], [0.38, 0.29]], halo: { x: 0.36, y: 0.2, rx: 0.11, ry: 0.035 } },
+        portrait: { x: 0.542, y: 0.51, zoom: 1.06 },
+    }),
+    gorilla: sheet([0, 8], 'gorilla', {
+        cry: { eyes: [[0.3, 0.37], [0.42, 0.38]], halo: { x: 0.45, y: 0.12, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.527, y: 0.52, zoom: 1.13 },
+    }),
+    otter: sheet([2, 12], 'otter', {
+        cry: { eyes: [[0.27, 0.4], [0.45, 0.4]], halo: { x: 0.38, y: 0.19, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.511, y: 0.542, zoom: 1.1 },
+    }),
+    'komodo-dragon': sheet([4, 13], 'komodo-dragon', {
+        cry: { eyes: [[0.21, 0.55], [0.39, 0.53]], halo: { x: 0.32, y: 0.4, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.481, y: 0.551, zoom: 1.1 },
+    }),
+    walrus: sheet([0, 9], 'walrus', {
+        cry: { eyes: [[0.2, 0.67], [0.36, 0.66]], halo: { x: 0.28, y: 0.55, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.553, y: 0.525, zoom: 1.19 },
+    }),
 };
 
 /** The pose sheet of a pet's species, from its traits, or null when its species has none yet. */

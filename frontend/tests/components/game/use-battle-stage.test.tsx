@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { IMPACT_MS, type StrikeShow } from '@components/game/battle-stage/choreography';
@@ -105,6 +105,16 @@ afterEach(() => {
 });
 
 describe('useBattleStage', () => {
+    // The hook loads its rig kits on first use, and the preset pets' registry (pose-sheets) brings
+    // every pose picture in with them: more than a waitFor's second when the whole suite runs in
+    // parallel. Loaded once here, each test waits only for what it is about.
+    beforeAll(async () => {
+        await Promise.all([
+            import('@components/game/battle-stage/rigs/painted'),
+            import('@components/game/battle-stage/rigs/posed'),
+        ]);
+    }, 20_000);
+
     it('plays the fight on the page where WebGL is missing, landing each blow on the impact', () => {
         vi.useFakeTimers();
         const { frame, host, find } = layout();

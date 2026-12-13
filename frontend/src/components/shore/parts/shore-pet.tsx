@@ -181,7 +181,12 @@ const PetToken: React.FC<PetTokenProps> = ({ walker, side, partner, facingLeft }
             <button type="button" className={styles.token} onClick={onOpen} aria-haspopup="dialog" aria-label={label}>
                 {risen && <span className={styles.halo} aria-hidden />}
                 <span className={styles.frame} data-rarity={pet.rarity}>
-                    <PetArt pet={pet} fill emojiClassName={styles.emoji} />
+                    <PetArt
+                        pet={pet}
+                        fill
+                        emojiClassName={styles.emoji}
+                        pose={asleep ? 'sleep' : risen ? 'victory' : partner ? 'love' : 'idle'}
+                    />
                 </span>
                 {risen && (
                     <span className={styles.levelUp} aria-hidden>

@@ -114,6 +114,7 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                     pet={selectedPetObj}
                     tone="cyan"
                     emptyHint="Pick a pet from your roster below."
+                    pose={success ? 'victory' : 'idle'}
                 >
                     <StageKicker>Training session</StageKicker>
                     {/* The dummy stands in both states, so choosing a pet only fills in its XP. */}

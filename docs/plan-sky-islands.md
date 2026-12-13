@@ -163,8 +163,14 @@ left (the stage mirrors your own pet), with its feet on the same line:
 | Attack | For a moment as it strikes |
 | Hurt | For a moment as it is struck, so its face reacts mid-fight |
 | Defeated | Sitting and crying after a loss, with dizzy stars and falling tears drawn in code |
-| Victory | Cheering and bouncing after a win |
-| Sleep (later) | On the islands while its battle cooldown runs |
+| Victory | Cheering and bouncing after a win, and on its pedestal after a level or a training |
+| Happy | Smiling and waving on its card |
+| Sleep | Curled up on the islands while its battle cooldown runs |
+| Love | Blushing beside its spouse on the islands, at the altar and in the marriage lists |
+
+`PetArt` draws a sheet everywhere a pet is pictured, not only on the stage: a portrait zooms in on
+the animal (measured off the idle pose), since the frame leaves room round it for the other poses.
+The stage loads only the five fight poses.
 
 With every pose come two things made from it:
 
@@ -372,9 +378,13 @@ beside phase 3.
 Phases 1 and 2 done on 2026-12-12. Phase 3 done the same day, then rebuilt on the mockup's own
 painting (see Decisions): the home screen is one painting per screen shape with buttons, signs and
 pets over it, and Phaser adds the steam at its waterfalls' feet, the Pulse's glow and drifting light. Phase 4 started: the fox, the owl and the crab have pose sheets, and the battle stage draws
-them with the pose kit (`rigs/posed.ts`) and its ending, in place of the knockout; every other pet
-keeps its version 7 painting. Still to come in phase 4: colour masks and accessory anchors, and the
-art service composing still pictures. The crab's
+them with the pose kit (`rigs/posed.ts`) and its ending, in place of the knockout. On 2026-12-13
+ten more species joined, covering every pet then on the development wallet (the ox, the moose,
+the mammoth, the meerkat, the velociraptor, the swan, the gorilla, the otter, the komodo dragon
+and the walrus), every sheet gained three moods (happy, sleep, love), and `PetArt` began drawing the
+sheets everywhere a pet is pictured; every other pet keeps its version 7 painting. Until colour
+masks arrive, two pets of one species look alike. Still to come in phase 4: colour masks and
+accessory anchors, and the art service composing still pictures. The crab's
 attack pose barely differs from its idle one, so its strikes rely on the living painting's lunge.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass

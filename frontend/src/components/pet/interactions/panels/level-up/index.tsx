@@ -127,6 +127,7 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                     pet={selectedPetObj}
                     tone="violet"
                     emptyHint="Pick a pet from your roster below."
+                    pose={success ? 'victory' : 'idle'}
                 >
                     <StageKicker>Level up</StageKicker>
                     {selectedPetObj && selectedXp ? (

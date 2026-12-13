@@ -1,10 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { getPetAvatar, petArtUrl as buildPetArtUrl, type Pet } from '@shared/core';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { getPetAvatar, petArtUrl as buildPetArtUrl, petVisualTraits, type Pet } from '@shared/core';
 
+import { poseSheetFor, type Pose, type PoseSheet } from '@components/game/pose-sheets';
 import styles from './pet-art.module.css';
 
 /**
- * A pet's generated art, falling back to its emoji avatar.
+ * A pet's picture: its species' pose sheet when its species has one (docs/plan-sky-islands.md,
+ * Preset pets), in the pose asked for, and otherwise its generated art, falling back to its
+ * emoji avatar.
  *
  * Progressive enhancement on purpose. The emoji is what shipped and what every
  * pet has; the image is an improvement layered on top when three things hold:
@@ -42,6 +45,16 @@ const RETRY_AFTER_MS = 30_000;
  * The route shape lives in `@shared/core` so the mobile app addresses pets the
  * same way; only the environment read is web-specific.
  */
+/** The pose sheet of a pet's species, or null when its species has none yet or its DNA cannot be
+ *  read (a pet handed over with no DNA keeps its painting rather than breaking the picture). */
+const sheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>): PoseSheet | null => {
+    try {
+        return poseSheetFor(petVisualTraits({ dna: BigInt(pet.dna), rarity: 1, speciesId: pet.speciesId }))?.sheet ?? null;
+    } catch {
+        return null;
+    }
+};
+
 export const petArtUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey'>): string | null =>
     // Read here rather than at module scope. Vite substitutes import.meta.env at
     // build time either way, so this costs nothing, and it means a test can stub
@@ -51,7 +64,13 @@ export const petArtUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey'>): string |
     buildPetArtUrl(pet, import.meta.env.VITE_IMAGE_SERVICE_URL);
 
 type PetArtProps = {
-    pet: Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'name'>;
+    pet: Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'name' | 'speciesId'>;
+    /**
+     * The mood to show it in, when its species has a pose sheet: idle, unless the place it stands
+     * says otherwise (asleep on the islands during its cooldown, cheering after a win). A pet
+     * still drawn from its painting has only the one picture.
+     */
+    pose?: Pose;
     /**
      * Cover the nearest positioned ancestor instead of sizing to 1em.
      *
@@ -82,7 +101,7 @@ type PetArtProps = {
     mirror?: boolean;
 };
 
-const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false }) => {
+const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle' }) => {
     const [failed, setFailed] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -92,8 +111,15 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     // behind, and React never sets state on an unmounted component.
     useEffect(() => () => clearTimeout(timer.current), []);
 
-    const url = petArtUrl(pet);
+    const sheet = useMemo(() => sheetOf({ dna: pet.dna, speciesId: pet.speciesId }), [pet.dna, pet.speciesId]);
+    const url = sheet ? sheet.poses[pose] : petArtUrl(pet);
     const emoji = getPetAvatar(pet.dna);
+    // A sheet's frame leaves room round the animal for its other poses, so a portrait zooms in on
+    // it about its own middle. `scale` and `transform-origin` rather than `transform`, which stays
+    // free for the mirror here and for a caller's own (the islands turn a pet with it).
+    const focus: React.CSSProperties = sheet
+        ? { scale: String(sheet.portrait.zoom), transformOrigin: `${sheet.portrait.x * 100}% ${sheet.portrait.y * 100}%` }
+        : {};
 
     const onError = () => {
         if (attempt > 0) {
@@ -156,6 +182,7 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
                               objectFit: 'cover',
                               opacity: loaded ? 1 : 0,
                               transform: mirror ? 'scaleX(-1)' : undefined,
+                              ...focus,
                           }
                         : {
                               gridArea: '1 / 1',
@@ -164,6 +191,7 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
                               objectFit: 'contain',
                               opacity: loaded ? 1 : 0,
                               transform: mirror ? 'scaleX(-1)' : undefined,
+                              ...focus,
                           }
                 }
             />

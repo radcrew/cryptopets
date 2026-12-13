@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { getPetClass, getRarityColor, type Pet } from '@shared/core';
 
 import PetArt from '@components/pet/pet-art';
+import type { Pose } from '@components/game/pose-sheets';
 import styles from './index.module.css';
 
 export type StageTone = 'cyan' | 'violet' | 'amber' | 'magenta' | 'sea' | 'flame';
@@ -20,6 +21,9 @@ type PetStageProps = {
     paired?: boolean;
     /** Turns the pet's painting to face right, toward a stage beside it (see PetArt). */
     mirror?: boolean;
+    /** The mood it stands in, when its species has a pose sheet (see PetArt): cheering once its
+     *  action succeeds, in love at the altar. */
+    pose?: Pose;
     className?: string;
 };
 
@@ -29,7 +33,7 @@ type PetStageProps = {
  * Before a pet is chosen the pedestal holds a ghostly "?" and says what to do, so choosing
  * one swaps a figure onto a stage that is already there and nothing below it moves.
  */
-const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, paired, mirror, className }) => (
+const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, paired, mirror, pose, className }) => (
     <div className={clsx(styles.stage, styles[tone], paired && styles.paired, className)}>
         <div className={styles.spot}>
             <span className={styles.beam} aria-hidden />
@@ -37,7 +41,11 @@ const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, pai
                 className={clsx(styles.figure, !pet && styles.empty)}
                 style={pet ? ({ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties) : undefined}
             >
-                {pet ? <PetArt pet={pet} fill emojiClassName={styles.emoji} mirror={mirror} /> : <span className={styles.ghost}>?</span>}
+                {pet ? (
+                    <PetArt pet={pet} fill emojiClassName={styles.emoji} mirror={mirror} pose={pose} />
+                ) : (
+                    <span className={styles.ghost}>?</span>
+                )}
             </div>
             <span className={styles.pedestal} aria-hidden />
             {pet ? (

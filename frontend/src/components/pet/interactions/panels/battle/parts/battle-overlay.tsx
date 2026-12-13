@@ -376,7 +376,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                                         className={clsx(styles.resultPet, isVictory ? styles.cheer : styles.slump)}
                                         style={{ '--rc': getRarityColor(fighter.rarity) } as React.CSSProperties}
                                     >
-                                        <PetArt pet={fighter} fill />
+                                        <PetArt pet={fighter} fill pose={isVictory ? 'victory' : 'defeated'} />
                                     </span>
                                 )}
                             </div>

@@ -45,7 +45,7 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
         <div className={styles.tabPanel}>
             {/* The altar: your pet on one side, the partner's on the other, the proposal between. */}
             <div className={altar.scene}>
-                <PetStage pet={myPetObj} tone="magenta" emptyHint="Choose your pet below." paired />
+                <PetStage pet={myPetObj} tone="magenta" emptyHint="Choose your pet below." paired pose="love" />
                 <div className={altar.arch}>
                     <span className={altar.heart} aria-hidden>
                         <Icon as={HeartIcon} glow="none" noGap />
@@ -72,6 +72,7 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                         tone="magenta"
                         emptyHint={partnerId ? `Pet #${partnerId}` : "Find your partner's pet."}
                         paired
+                        pose="love"
                     />
                     <label className={altar.search} htmlFor="propose-partner-pet">
                         <span>Partner&apos;s pet</span>
