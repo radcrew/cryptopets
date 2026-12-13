@@ -1,15 +1,31 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Pet } from '@shared/core';
 
-import { TALL, WIDE } from '@components/shore/layout';
+import { TALL, WIDE, type Point } from '@components/shore/layout';
 import { gaitOf } from '@components/shore/parts/gait';
-import { makeClaims, startingPoints, strollFrom, walkwayOf } from '@components/shore/roam';
+import { footprintOf } from '@components/shore/parts/shore-pet';
+import { Crowd, placeWalkers, startingPoints, strollFrom, walkwayOf, type Footprint, type Walk } from '@components/shore/roam';
 
 /** A steady stand-in for Math.random, so a stroll can be replayed. */
 const seeded = (seed: number) => () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
 };
+
+type Box = { l: number; r: number; t: number; b: number };
+const roomOf = (a: Point, b: Point, f: Footprint): Box => ({
+    l: Math.min(a[0], b[0]) - f.half,
+    r: Math.max(a[0], b[0]) + f.half,
+    t: Math.min(a[1], b[1]) - f.above,
+    b: Math.max(a[1], b[1]) + f.below,
+});
+const meet = (p: Box, q: Box) => p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b;
+
+const WALKER_NAMES = [['CrossBred'], ['Sparring'], ['Yasu', 'Bell'], ['Offspring'], ['Jason'], ['warrior'], ['Strong'], ['Leon']];
+
+afterEach(() => {
+    vi.useRealTimers();
+});
 
 describe('the paths pets walk on the Sky Islands', () => {
     for (const layout of [WIDE, TALL]) {
@@ -24,20 +40,48 @@ describe('the paths pets walk on the Sky Islands', () => {
         });
 
         it(`walks only along its links, and stops only on a free resting point, on the ${layout.name} painting`, () => {
-            const claims = makeClaims();
-            claims.take(layout.paths.homes.arena![1], 'someone else');
+            const taken = layout.paths.homes.arena![1];
             const random = seeded(7);
             for (const start of walkway.rests) {
                 for (let n = 0; n < 20; n++) {
-                    const route = strollFrom(walkway, start, (point) => claims.free(point, 'me'), random);
+                    const route = strollFrom(walkway, start, (point) => point !== taken, random);
                     route.slice(1).forEach((point, i) => expect(walkway.next(route[i])).toContain(point));
                     const end = route[route.length - 1];
                     if (route.length > 1) {
                         expect(walkway.rests.has(end)).toBe(true);
-                        expect(end).not.toBe(layout.paths.homes.arena![1]);
+                        expect(end).not.toBe(taken);
                     }
                 }
             }
+        });
+
+        // The pets never meet: not where they start, not walking, not waiting for one another.
+        it(`never lets two pets meet, on the ${layout.name} painting`, () => {
+            vi.useFakeTimers();
+            const scale = layout === WIDE ? 1 : 0.5;
+            const feet = WALKER_NAMES.map((names) => footprintOf(names, 64, scale));
+            const starts = placeWalkers(walkway, startingPoints(layout.paths, ['arena', 'hall', 'stones', 'training', 'bag', 'nest']), feet);
+            const crowd = new Crowd(walkway, false, seeded(11));
+            const rooms = new Map<number, Box>();
+            const last = new Map<number, Point>();
+            let steps = 0;
+            starts.forEach((start, i) => {
+                if (!start) return;
+                crowd.join(String(i), start, feet[i], 40, (walk: Walk) => {
+                    // While a step plays the pet is anywhere between where it was and where it goes.
+                    rooms.set(i, roomOf(last.get(i) ?? walk.at, walk.at, feet[i]));
+                    if (walk.walking) steps += 1;
+                    last.set(i, walk.at);
+                });
+            });
+            expect(rooms.size).toBeGreaterThan(3);
+            for (let t = 0; t < 300_000; t += 100) {
+                vi.advanceTimersByTime(100);
+                const placed = [...rooms.entries()];
+                for (const [i, a] of placed) for (const [j, b] of placed) if (i < j) expect(meet(a, b), `${i} and ${j} at ${t}ms`).toBe(false);
+            }
+            // And they did walk: hundreds of steps in five minutes.
+            expect(steps).toBeGreaterThan(200);
         });
     }
 
@@ -52,15 +96,13 @@ describe('the paths pets walk on the Sky Islands', () => {
         expect(new Set(starts).size).toBe(starts.length);
     });
 
-    it('holds a resting point for one pet at a time', () => {
-        const claims = makeClaims();
-        claims.take('ar1', 'a');
-        expect(claims.free('ar1', 'a')).toBe(true);
-        expect(claims.free('ar1', 'b')).toBe(false);
-        claims.leave('ar1', 'b');
-        expect(claims.free('ar1', 'b')).toBe(false);
-        claims.leave('ar1', 'a');
-        expect(claims.free('ar1', 'b')).toBe(true);
+    it('starts pets apart, and keeps one off the islands when there is no room left for it', () => {
+        const walkway = walkwayOf(WIDE.paths);
+        const huge: Footprint = { half: 900, above: 500, below: 500 };
+        expect(placeWalkers(walkway, ['ar1', 'ar2', 'ar3'], [huge, huge])).toEqual(['ar1', null]);
+        const small = footprintOf(['Yasu'], 64, 1);
+        const placed = placeWalkers(walkway, ['ar1', 'ar2', 'ar3', 'ar4'], [small, small, small]);
+        expect(placed.filter(Boolean)).toHaveLength(3);
     });
 });
 

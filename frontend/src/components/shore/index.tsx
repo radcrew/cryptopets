@@ -15,8 +15,8 @@ import { shoreGroups } from './groups';
 import { boxStyle, fitWorld, WIDE } from './layout';
 import Islands from './parts/islands';
 import PulseCrystal from './parts/pulse-crystal';
-import ShorePet from './parts/shore-pet';
-import { makeClaims, startingPoints, walkwayOf } from './roam';
+import ShorePet, { footprintOf } from './parts/shore-pet';
+import { Crowd, placeWalkers, startingPoints, walkwayOf } from './roam';
 import { THEME } from './theme';
 import { groundFor, usePaintingEdges } from './usePaintingEdges';
 import styles from './index.module.css';
@@ -30,6 +30,8 @@ const WALK_ON: readonly PlaceId[] = ['arena', 'hall', 'stones', 'training', 'bag
 
 /** The world's width assumed before the scene is measured (and in tests). */
 const UNMEASURED_WIDTH = 1440;
+
+const prefersStill = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** The HUD's and the dock's heights over a full-screen scene, read off the app shell. */
 const spaceFor = (el: HTMLElement, fullscreen: boolean) => {
@@ -97,11 +99,12 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
             : undefined;
 
     // The paths pets walk and the resting points they start on, kept while the painting stays the
-    // same, and which points they hold. Walkers on a new painting are new walkers (their key names
-    // the layout), and the old ones give up their points as they go.
+    // same, and the size pets are drawn at: on screen, and in screen pixels to one unit of the
+    // painting, rounded so a window resized by a pixel does not start everyone over.
     const walkway = useMemo(() => walkwayOf(layout.paths), [layout]);
     const starts = useMemo(() => startingPoints(layout.paths, WALK_ON), [layout]);
-    const [claims] = useState(makeClaims);
+    const petPx = Math.round(Math.min(64, Math.max(34, worldWidth * 0.042)));
+    const scale = Math.round((worldWidth / layout.frame.width) * 100) / 100;
     const cap = Math.min(MAX_WALKERS, starts.length);
     // Married pairs walk together. Only the pets that would walk are read: a spouse further down
     // the list is found from its partner's marriage, which names it.
@@ -112,8 +115,25 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     const { statusFor } = usePetCooldowns(walkers);
     const { hasRisen, acknowledge } = useLevelGlow(walkers, Boolean(progressSettled));
 
-    // Each group starts on a resting point of its own, the islands taking one each in turn.
-    const placed = groups.flatMap((group: Pet[], i) => (starts[i] ? [{ group, start: starts[i] }] : []));
+    // Each group's room, and a resting point of its own whose room meets no other group's, the
+    // islands taking one group each in turn; a group with no room left stays in the party rather
+    // than stand on another. The crowd then moves them all, never letting two meet. A new size, a
+    // new painting or a different set of pets starts everyone over on a crowd of its own.
+    const groupsKey = groups.map((group) => group.map((pet) => `${pet.id}:${pet.name}`).join('+')).join('|');
+    const placement = useMemo(
+        () => {
+            const feet = groups.map((group) => footprintOf(group.map((pet) => pet.name), petPx, scale));
+            const points = placeWalkers(walkway, starts, feet);
+            return { crowd: new Crowd(walkway, prefersStill()), spots: points.map((start, i) => (start ? { start, foot: feet[i] } : null)) };
+        },
+        // `groups` is a new array on every render; `groupsKey` names what in it matters here.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [groupsKey, walkway, starts, petPx, scale],
+    );
+    const placed = groups.flatMap((group: Pet[], i) => {
+        const spot = placement.spots[i];
+        return spot ? [{ group, ...spot }] : [];
+    });
 
     // Where the pointer is across the islands, so pets at rest can turn toward it. Rounded to whole
     // percents, so moving within one only re-renders the pets when it matters.
@@ -131,7 +151,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
             aria-label="The Sky Islands"
             onPointerMove={onPointerMove}
             onPointerLeave={() => setLookX(null)}
-            style={{ '--walker-size': `${Math.round(Math.min(64, Math.max(34, worldWidth * 0.042)))}px` } as React.CSSProperties}
+            style={{ '--walker-size': `${petPx}px` } as React.CSSProperties}
         >
             <div
                 className={styles.ground}
@@ -146,7 +166,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                 <PulseCrystal live={hub.live} roundShown={layout.name === 'wide'} style={boxStyle(layout, layout.pulse)} />
 
                 <div className={styles.walkers}>
-                {placed.map(({ group, start }) => (
+                {placed.map(({ group, start, foot }) => (
                     <ShorePet
                         // A new painting has paths of its own, so its pets start afresh on them.
                         key={`${layout.name}:${group.map((pet) => pet.id).join('+')}`}
@@ -161,9 +181,9 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                             },
                         }))}
                         layout={layout}
-                        walkway={walkway}
+                        crowd={placement.crowd}
                         start={start}
-                        claims={claims}
+                        foot={foot}
                         lookX={lookX}
                     />
                 ))}

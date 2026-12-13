@@ -1,7 +1,7 @@
 /* CSS Module — class names are local; reference via `import styles from './shore-pet.module.css'`.
    A walker is the point on the paths a pet, or a married pair, stands on. It moves by
-   transitioning left/top, one link of the paths at a time, with the duration and easing set
-   inline; its pets hang off it. */
+   transitioning left/top, one short step of the paths at a time, with the duration set inline;
+   its pets hang off it. */
 .walker {
     /* The scene may size its pets to its own world (the Sky Islands do); otherwise to the scene. */
     --pet-size: var(--walker-size, clamp(52px, 6.4cqw, 84px));
@@ -11,7 +11,8 @@
     height: 0;
     pointer-events: auto;
     transition-property: left, top;
-    transition-timing-function: ease-in-out;
+    /* A walk is many short steps, one after another, at an even pace. */
+    transition-timing-function: linear;
 }
 
 /* A pet stands on its point: the point is its feet, on the lawn, so its body and its name never
@@ -146,58 +147,99 @@
     filter: drop-shadow(0 0 10px var(--rc)) drop-shadow(0 6px 6px rgb(0 0 0 / 55%));
 }
 
-.frame img {
-    transition: transform 0.4s ease;
-}
-
-/* Every picture faces left; a pet walking or looking right is turned round. */
+/* Every picture faces left; a pet walking or looking right is turned round. The change happens
+   while it faces the viewer mid-turn (`.turning`), so it is never seen flipping over. */
 .facingRight .frame img {
     transform: scaleX(-1);
 }
 
-/* Each gait's step while it walks. */
+/* Each gait's step while it walks, in time with its legs' walk cycle (`--stride`, set from the
+   gait); a small animal's and a crab's quick bobs come twice a stride. */
 .walking .trot .gait {
-    animation: trot 0.5s ease-in-out infinite;
+    animation: trot var(--stride) ease-in-out infinite;
 }
 
 .walking .lumber .gait {
-    animation: lumber 0.9s ease-in-out infinite;
+    animation: lumber var(--stride) ease-in-out infinite;
 }
 
 .walking .scurry .gait {
-    animation: scurry 0.24s ease-in-out infinite;
+    animation: scurry calc(var(--stride) / 2) ease-in-out infinite;
 }
 
 .walking .waddle .gait {
-    animation: waddle 0.62s ease-in-out infinite;
+    animation: waddle var(--stride) ease-in-out infinite;
 }
 
 .walking .strut .gait {
-    animation: strut 0.46s ease-in-out infinite;
+    animation: strut var(--stride) ease-in-out infinite;
 }
 
 .walking .crawl .gait {
-    animation: crawl 0.72s ease-in-out infinite;
+    animation: crawl var(--stride) ease-in-out infinite;
 }
 
 .walking .scuttle .gait {
-    animation: scuttle 0.22s ease-in-out infinite;
+    animation: scuttle calc(var(--stride) / 2) ease-in-out infinite;
 }
 
 .walking .hop .gait {
-    animation: hop 0.62s ease-in-out infinite;
+    animation: hop var(--stride) ease-in-out infinite;
 }
 
 .walking .flutter .gait {
-    animation: flutter 0.36s ease-in-out infinite;
+    animation: flutter var(--stride) ease-in-out infinite;
 }
 
 .walking .slither .gait {
-    animation: slither 0.8s ease-in-out infinite;
+    animation: slither var(--stride) ease-in-out infinite;
 }
 
 .walking .flop .gait {
-    animation: flop 0.78s ease-in-out infinite;
+    animation: flop var(--stride) ease-in-out infinite;
+}
+
+/* How far each gait's legs swing either way from the hip as it walks (PetArt's `walk`): long
+   strides for a raptor or a crane, short heavy ones for a beast; a hopper's legs move together with
+   its hop, and a walrus or a snake has none to swing. */
+.trot {
+    --swing: 14deg;
+}
+
+.lumber {
+    --swing: 9deg;
+}
+
+.scurry {
+    --swing: 16deg;
+}
+
+.waddle {
+    --swing: 12deg;
+}
+
+.strut {
+    --swing: 18deg;
+}
+
+.crawl {
+    --swing: 12deg;
+}
+
+.scuttle {
+    --swing: 14deg;
+}
+
+.hop,
+.flutter,
+.slither,
+.flop {
+    --swing: 0deg;
+}
+
+/* Turning round: a little hop as it faces the viewer, over whatever step it was taking. */
+.walker .pet.turning .gait {
+    animation: turn 0.26s ease-out;
 }
 
 /* A legendary frame's ring turns (rarity.css). This module keeps its own `holo-turn` keyframes,
@@ -282,6 +324,17 @@
     font-size: 10px;
     font-weight: 500;
     color: #c9d2ff;
+}
+
+/* Turning round: up on its toes and a touch narrower as it faces out, then down again. */
+@keyframes turn {
+    0%,
+    100% {
+        transform: none;
+    }
+    45% {
+        transform: translateY(-5%) scale(0.97, 1.03);
+    }
 }
 
 /* At rest: a slow breath, rising a little and filling out. */

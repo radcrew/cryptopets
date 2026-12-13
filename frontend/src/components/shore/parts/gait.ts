@@ -39,6 +39,22 @@ export const PACE: Readonly<Record<Gait, number>> = {
     flop: 22,
 };
 
+/** How long one stride of each gait takes, in seconds: its legs' walk cycle and its body's step
+ *  keep this time together. */
+export const STRIDE: Readonly<Record<Gait, number>> = {
+    trot: 0.56,
+    lumber: 1,
+    scurry: 0.4,
+    waddle: 0.7,
+    strut: 0.56,
+    crawl: 0.84,
+    scuttle: 0.4,
+    hop: 0.62,
+    flutter: 0.4,
+    slither: 0.9,
+    flop: 0.9,
+};
+
 /** A pet's gait, from its animal; every four-legged animal not named above trots. */
 export const gaitOf = (pet: Pick<Pet, 'dna' | 'rarity' | 'speciesId'>): Gait => {
     try {

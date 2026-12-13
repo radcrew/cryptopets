@@ -175,6 +175,39 @@ describe('PetArt', () => {
         expect(screen.getByRole('img').style.transform).toBe('scaleX(-1)');
     });
 
+    describe('walk', () => {
+        // DNA naming an animal, as the islands' gait test builds it: its body from speciesId, its
+        // animal from DNA pairs 6, 3 and 2.
+        const animal = (body: number, which: number) =>
+            pet({ dna: BigInt(body) * 100n ** 6n + BigInt((((which - body * 7) % 15) + 15) % 15) * 100n ** 2n, speciesId: body });
+
+        it('keeps every picture in the page as a pet starts and stops, so none has to load', () => {
+            const fox = animal(2, 0);
+            const { container, rerender } = render(<PetArt pet={fox} fill walk={{ stride: 0.5, moving: false }} />);
+            const before = [...container.querySelectorAll('img')];
+            // Its standing pose, its body, and its two pairs of legs.
+            expect(before).toHaveLength(4);
+            expect(screen.getByRole('img')).toHaveAttribute('alt', fox.name);
+
+            rerender(<PetArt pet={fox} fill walk={{ stride: 0.5, moving: true }} />);
+            rerender(<PetArt pet={fox} fill walk={{ stride: 0.5, moving: false }} />);
+            const after = [...container.querySelectorAll('img')];
+            expect(after).toHaveLength(4);
+            after.forEach((img, i) => expect(img).toBe(before[i]));
+        });
+
+        it('swings the back legs half a stride behind the front ones', () => {
+            const { container } = render(<PetArt pet={animal(2, 0)} fill walk={{ stride: 0.5, moving: true }} />);
+            const legs = [...container.querySelectorAll('img')].slice(0, 2).map((img) => img.parentElement!);
+            expect(legs.map((leg) => leg.style.animationDelay)).toEqual(['0s', '-0.25s']);
+        });
+
+        it('shows a pet with no legs to swing just as it stands', () => {
+            const { container } = render(<PetArt pet={animal(0, 9)} fill walk={{ stride: 0.9, moving: true }} />);
+            expect(container.querySelectorAll('img')).toHaveLength(1);
+        });
+    });
+
     describe('fill', () => {
         it('sizes to 1em by default, inheriting the surrounding avatar font-size', async () => {
             const PetArt = await loadPetArt();

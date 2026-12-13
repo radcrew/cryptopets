@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import clsx from 'clsx';
 import { getPetAvatar, petArtUrl as buildPetArtUrl, petVisualTraits, type Pet } from '@shared/core';
 
 import { poseSheetFor, type Pose, type PoseSheet } from '@components/game/pose-sheets';
@@ -105,9 +106,35 @@ type PetArtProps = {
      * loaded. The emoji fallback stays as it is, as it does on the stage.
      */
     mirror?: boolean;
+    /**
+     * For a pet that walks about (the islands'): how long its stride takes, in seconds, and whether
+     * it is moving. While a pet whose species has a pose sheet moves, its idle picture is cut at the
+     * hip into its body, its front legs and its back legs, and the legs swing from the hip in turn,
+     * once each a stride (how far: the `--swing` angle, set by the caller); standing, it shows
+     * `pose`. Every picture stays in the page the whole time and only a class says which shows, so
+     * starting and stopping never waits on a picture to be drawn.
+     */
+    walk?: { stride: number; moving: boolean };
 };
 
-const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle' }) => {
+const pc = (n: number) => `${+(n * 100).toFixed(2)}%`;
+
+/** The poses a walking pet may stop in besides its idle one, decoded ahead so changing to one is
+ *  instant; each picture once. */
+const STOPS: readonly Pose[] = ['front', 'sleep', 'love', 'victory'];
+const warmed = new Set<string>();
+const warm = (sheet: PoseSheet) => {
+    for (const pose of STOPS) {
+        const url = sheet.poses[pose];
+        if (warmed.has(url)) continue;
+        warmed.add(url);
+        const img = new Image();
+        img.src = url;
+        void img.decode?.().catch(() => undefined);
+    }
+};
+
+const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle', walk }) => {
     const [failed, setFailed] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -118,6 +145,10 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     useEffect(() => () => clearTimeout(timer.current), []);
 
     const sheet = useMemo(() => sheetOf({ dna: pet.dna, speciesId: pet.speciesId }), [pet.dna, pet.speciesId]);
+    const walks = Boolean(sheet && walk);
+    useEffect(() => {
+        if (sheet && walks) warm(sheet);
+    }, [sheet, walks]);
     const url = sheet ? sheet.poses[pose] : petArtUrl(pet);
     const emoji = getPetAvatar(pet.dna);
     // A sheet's frame leaves room round the animal for its other poses, so a portrait zooms in on
@@ -140,6 +171,69 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     const emojiNode = emojiClassName ? <span className={emojiClassName}>{emoji}</span> : emoji;
 
     if (!url || failed) return <>{emojiNode}</>;
+
+    // The picture's box, with the mirror and the portrait's zoom.
+    const placed: React.CSSProperties = fill
+        ? {
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              // cover, not contain: the art is square and the frame is wider than it is tall, so
+              // contain would letterbox it down to the frame's height and end up barely larger
+              // than the emoji it replaced.
+              objectFit: 'cover',
+              transform: mirror ? 'scaleX(-1)' : undefined,
+              ...focus,
+          }
+        : {
+              gridArea: '1 / 1',
+              width: '1em',
+              height: '1em',
+              objectFit: 'contain',
+              transform: mirror ? 'scaleX(-1)' : undefined,
+              ...focus,
+          };
+
+    if (sheet && walk) {
+        const still = <img src={sheet.poses[pose]} alt={pet.name} className={styles.still} style={placed} />;
+        const { legs, portrait } = sheet;
+        if (!legs) return <span className={styles.walker}>{still}</span>;
+        const { hip, split, from, to } = legs;
+        // The hip line where the portrait's zoom puts it, for the legs to swing from.
+        const pivot = `50% ${pc(portrait.y + (hip - portrait.y) * portrait.zoom)}`;
+        const cell: React.CSSProperties = fill
+            ? { position: 'absolute', inset: 0 }
+            : { gridArea: '1 / 1', display: 'grid', width: '1em', height: '1em' };
+        // Each leg reaches a little above the hip, under the body, so no seam opens as it swings.
+        const top = pc(hip - 0.015);
+        const leg = (clip: string, delay: number) => (
+            <span
+                className={clsx(styles.part, styles.leg)}
+                style={{ ...cell, transformOrigin: pivot, animationDuration: `${walk.stride}s`, animationDelay: `${delay}s` }}
+            >
+                <img src={sheet.poses.idle} alt="" aria-hidden style={{ ...placed, clipPath: clip }} />
+            </span>
+        );
+        return (
+            <span className={clsx(styles.walker, walk.moving && styles.moving)}>
+                {/* Pictures face left, so its front legs are the left-hand ones. */}
+                {leg(`inset(${top} ${pc(1 - split)} 0 ${pc(from)})`, 0)}
+                {leg(`inset(${top} ${pc(1 - to)} 0 ${pc(split)})`, -walk.stride / 2)}
+                <img
+                    src={sheet.poses.idle}
+                    alt=""
+                    aria-hidden
+                    className={styles.part}
+                    style={{
+                        ...placed,
+                        clipPath: `polygon(0 0, 100% 0, 100% 100%, ${pc(to)} 100%, ${pc(to)} ${pc(hip)}, ${pc(from)} ${pc(hip)}, ${pc(from)} 100%, 0 100%)`,
+                    }}
+                />
+                {still}
+            </span>
+        );
+    }
 
     // Deliberately not given `emojiClassName`: that class carries glyph decoration
     // (size, glow, float) meant for text, and a spinner wearing it reads as a bug.
@@ -174,32 +268,7 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
                 decoding="async"
                 onLoad={() => setLoaded(true)}
                 onError={onError}
-                style={
-                    fill
-                        ? {
-                              position: 'absolute',
-                              inset: 0,
-                              width: '100%',
-                              height: '100%',
-                              // cover, not contain: the art is square and the frame
-                              // is wider than it is tall, so contain would letterbox
-                              // it down to the frame's height and end up barely
-                              // larger than the emoji it replaced.
-                              objectFit: 'cover',
-                              opacity: loaded ? 1 : 0,
-                              transform: mirror ? 'scaleX(-1)' : undefined,
-                              ...focus,
-                          }
-                        : {
-                              gridArea: '1 / 1',
-                              width: '1em',
-                              height: '1em',
-                              objectFit: 'contain',
-                              opacity: loaded ? 1 : 0,
-                              transform: mirror ? 'scaleX(-1)' : undefined,
-                              ...focus,
-                          }
-                }
+                style={{ ...placed, opacity: loaded ? 1 : 0 }}
             />
         </span>
     );
