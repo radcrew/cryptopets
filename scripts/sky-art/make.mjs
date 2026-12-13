@@ -6,8 +6,10 @@
 //
 // A draft paints each seed into .sky-art/<id>/ (git-ignored) and lays them out in
 // .sky-art/<id>/sheet.png, keyed, on a checkerboard and on a dark ground, to choose from. The
-// chosen seed goes in the asset's "seed". A build keys that painting, trims it, fits it to the
-// asset's size and exports it as WebP at the best quality within its byte budget, down to
+// chosen seed goes in the asset's "seed". An asset made by editing an edit can name an earlier
+// step in "regrade", whose colours its chosen painting then takes (regrade.mjs), both when it is
+// built and when another asset is painted from it. A build keys that painting, trims it, fits it
+// to the asset's size and exports it as WebP at the best quality within its byte budget, down to
 // quality 66; below that it shrinks the picture instead, a tenth at a time, rather than let the
 // art go muddy. A painting already drafted is reused, so
 // a build repaints nothing it does not have to.
@@ -22,6 +24,7 @@ import sharp from 'sharp';
 
 import { paint } from './comfy.mjs';
 import { keyScreen, opaqueBox } from './key.mjs';
+import { regradeFiles } from './regrade.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
@@ -44,7 +47,7 @@ const referenceOf = async (asset) => {
     if (ref.asset) {
         const other = byId.get(ref.asset);
         if (!other) throw new Error(`${asset.id}: no asset "${ref.asset}" to take as its reference`);
-        return fs.readFileSync(await painting(other, other.seed));
+        return fs.readFileSync(await finished(other));
     }
     let image = sharp(path.join(HERE, ref.file));
     if (ref.crop) {
@@ -66,6 +69,23 @@ const painting = async (asset, seed) => {
         console.log(`painted ${rel(file)} in ${Math.round((Date.now() - started) / 1000)}s`);
     }
     return file;
+};
+
+/** The asset's chosen painting, given its "regrade" source's colours if it names one. */
+const finished = async (asset) => {
+    const file = await painting(asset, asset.seed);
+    const spec = asset.regrade;
+    if (!spec) return file;
+    const out = path.join(DRAFTS, asset.id, `s${asset.seed}-regraded.png`);
+    const source = byId.get(spec.asset);
+    if (!source) throw new Error(`${asset.id}: no asset "${spec.asset}" to regrade from`);
+    const from = await finished(source);
+    const stale = !fs.existsSync(out) || [file, from, path.join(HERE, 'assets.json'), path.join(HERE, 'regrade.mjs')].some((f) => fs.statSync(f).mtimeMs > fs.statSync(out).mtimeMs);
+    if (stale) {
+        await (await regradeFiles(file, from, { other: spec.other ?? [], own: spec.own ?? [] })).png().toFile(out);
+        console.log(`regraded ${rel(out)} to ${spec.asset}'s colours`);
+    }
+    return out;
 };
 
 /** The painting keyed off its screen, as raw RGBA, or the painting as it is when it has none.
@@ -111,7 +131,7 @@ const build = async (asset) => {
     // An asset with no `out` is a step on the way to another (the phone's home painting before its
     // second pass): drafted, chosen and referred to, never shipped.
     if (!asset.out) throw new Error(`${asset.id}: has no "out"; it is only drafted, as a reference for another asset`);
-    const k = await keyed(asset, await painting(asset, asset.seed));
+    const k = await keyed(asset, await finished(asset));
     const base = await k.image
         .resize({ width: asset.maxWidth, height: asset.maxHeight ?? asset.maxWidth, fit: 'inside', withoutEnlargement: true })
         .png()

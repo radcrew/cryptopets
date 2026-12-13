@@ -386,6 +386,7 @@
             "reference": { "asset": "hub-phone-b" },
             "template": "hub-phone-sky",
             "seed": 3,
+            "regrade": { "asset": "hub-phone-a", "other": [[420, 720, 280, 330], [115, 840, 175, 115], [645, 1320, 170, 260], [630, 710, 300, 195]], "own": [[815, 55, 160, 210]] },
             "maxWidth": 1152,
             "maxHeight": 2048,
             "maxBytes": 286720

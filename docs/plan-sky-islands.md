@@ -259,10 +259,18 @@ Pictures are made with `scripts/sky-art/`, kept in the repo so any picture can b
    strongly it shows the screen colour, keeps everything the screen cannot reach from the
    picture's edge solid, takes the screen's colour back out of the edge pixels, and keeps only
    the subject. The motion test's pets came out this way with soft fur and no fringe.
-5. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
+5. **Regrade.** Each edit of an edit drifts the colours a little. The phone's day painting, three
+   edits deep, ended with blue bands down its sides, a white haze across its middle, a cyan
+   floor and over-saturated islands, while the first edit's colours were still right. An asset
+   can name an earlier step in `regrade`, and its painting takes that step's colours while
+   keeping its own detail (`regrade.mjs`). Boxes mark what the two paint differently: the
+   rune stones, and the sky where a crystal, an airship and a rabbit were painted out (sky
+   there is redrawn smoothly from the sky around it), and the distant crystal, which keeps its
+   own contrast.
+6. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
    the budget.
-6. **Masks and anchors** for pets, per pose.
-7. **Review.** Every picture is checked at game size and close up, on light, dark and grass
+7. **Masks and anchors** for pets, per pose.
+8. **Review.** Every picture is checked at game size and close up, on light, dark and grass
    grounds, before it ships. A picture that fails is painted again.
 
 ### Ownership
