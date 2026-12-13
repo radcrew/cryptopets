@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { useChainCapabilities, usePetCooldowns, usePetList, usePulseRound, type Pet } from '@shared/core';
 
 import type { HubArt, HubView } from '@components/game/sky-hub/scene';
+import { canDraw } from '@components/game/can-draw';
 import { useSkyHub } from '@components/game/sky-hub/useSkyHub';
 import TimeTint from '@components/game/time-tint';
 import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
@@ -32,6 +33,30 @@ const WALK_ON: readonly PlaceId[] = ['arena', 'hall', 'stones', 'training', 'bag
 const UNMEASURED_WIDTH = 1440;
 
 const prefersStill = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+/**
+ * In development only, Spine rigs stand in for the walking pets' pictures, their legs swinging as
+ * they go (`rigs.ts`); `?rigs=off` in the address leaves the pictures. The Spine runtime may not
+ * ship until a Spine licence is bought, so a production build never loads it. Where WebGL is
+ * missing, or under reduced motion, there is nothing for a rig to add.
+ */
+const useIslandRigs = (host: HTMLElement | null) => {
+    useEffect(() => {
+        if (!import.meta.env.DEV || !host || prefersStill() || !canDraw()) return undefined;
+        if (new URLSearchParams(globalThis.location?.search).get('rigs') === 'off') return undefined;
+        let stop: (() => void) | undefined;
+        let gone = false;
+        import('./rigs')
+            .then(({ startIslandRigs }) => {
+                if (!gone) stop = startIslandRigs(host);
+            })
+            .catch(() => undefined);
+        return () => {
+            gone = true;
+            stop?.();
+        };
+    }, [host]);
+};
 
 /** The HUD's and the dock's heights over a full-screen scene, read off the app shell. */
 const spaceFor = (el: HTMLElement, fullscreen: boolean) => {
@@ -64,6 +89,8 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     const scene = useRef<HTMLElement>(null);
     const [worldEl, setWorldEl] = useState<HTMLDivElement | null>(null);
     const [canvasHost, setCanvasHost] = useState<HTMLDivElement | null>(null);
+    const [rigHost, setRigHost] = useState<HTMLDivElement | null>(null);
+    useIslandRigs(rigHost);
     const [view, setView] = useState<HubView | null>(null);
     const fit = view?.fit ?? null;
 
@@ -166,6 +193,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                 <PulseCrystal live={hub.live} roundShown={layout.name === 'wide'} style={boxStyle(layout, layout.pulse)} />
 
                 <div className={styles.walkers}>
+                {import.meta.env.DEV && <div ref={setRigHost} className={styles.rigs} aria-hidden />}
                 {placed.map(({ group, start, foot }) => (
                     <ShorePet
                         // A new painting has paths of its own, so its pets start afresh on them.

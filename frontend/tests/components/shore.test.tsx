@@ -27,7 +27,7 @@ vi.mock('@shared/core', () => ({
         }),
     }),
 }));
-vi.mock('@components/pet/pet-art', () => ({ default: () => <span>art</span> }));
+vi.mock('@components/pet/pet-art', () => ({ default: () => <span>art</span>, petSpecies: () => null }));
 const party = vi.hoisted(() => ({ openParty: vi.fn(), openPet: vi.fn(), openSummon: vi.fn() }));
 vi.mock('@contexts/party', () => ({ useParty: () => party }));
 

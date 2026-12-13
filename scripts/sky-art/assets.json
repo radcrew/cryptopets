@@ -3462,7 +3462,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 3
         },
         {
             "id": "pet-meerkat-front",
@@ -3477,7 +3477,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 2
         },
         {
             "id": "pet-velociraptor-front",
@@ -3492,7 +3492,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 2
         },
         {
             "id": "pet-swan-front",
@@ -3522,7 +3522,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 2
         },
         {
             "id": "pet-otter-front",
@@ -3537,7 +3537,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 2
         },
         {
             "id": "pet-komodo-dragon-front",
@@ -3552,7 +3552,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 2
         },
         {
             "id": "pet-walrus-front",
@@ -3567,7 +3567,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 2
         },
         {
             "id": "pet-puma-front",

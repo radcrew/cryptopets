@@ -199,42 +199,10 @@
     animation: flop var(--stride) ease-in-out infinite;
 }
 
-/* How far each gait's legs swing either way from the hip as it walks (PetArt's `walk`): long
-   strides for a raptor or a crane, short heavy ones for a beast; a hopper's legs move together with
-   its hop, and a walrus or a snake has none to swing. */
-.trot {
-    --swing: 14deg;
-}
-
-.lumber {
-    --swing: 9deg;
-}
-
-.scurry {
-    --swing: 16deg;
-}
-
-.waddle {
-    --swing: 12deg;
-}
-
-.strut {
-    --swing: 18deg;
-}
-
-.crawl {
-    --swing: 12deg;
-}
-
-.scuttle {
-    --swing: 14deg;
-}
-
-.hop,
-.flutter,
-.slither,
-.flop {
-    --swing: 0deg;
+/* Drawn by a Spine rig instead (development only, `shore/rigs.ts`): its picture is hidden while the
+   rig stands in its place, and everything round it (its name, its glow pool, its ring) stays. */
+.pet[data-rig] .gait {
+    opacity: 0;
 }
 
 /* Turning round: a little hop as it faces the viewer, over whatever step it was taking. */

@@ -87,6 +87,20 @@
     pointer-events: none;
 }
 
+/* Development only: the Spine rigs drawn in the walking pets' places (`rigs.ts`), over every pet in
+   the layer, as each pet's own picture is hidden while its rig stands in for it. Taps go through to
+   the pets. */
+.rigs {
+    position: absolute;
+    inset: 0;
+    z-index: 1000000;
+    pointer-events: none;
+
+    & canvas {
+        display: block;
+    }
+}
+
 .sign {
     position: absolute;
     left: 16px;

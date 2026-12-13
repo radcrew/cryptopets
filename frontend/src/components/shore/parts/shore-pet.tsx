@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { getRarityColor, type Pet } from '@shared/core';
 
-import PetArt from '@components/pet/pet-art';
+import PetArt, { petSpecies } from '@components/pet/pet-art';
 import Icon, { HeartIcon, RingIcon } from '@components/ui/icon';
 import type { Layout } from '../layout';
 import type { Crowd, Footprint, Walk } from '../roam';
@@ -160,6 +160,8 @@ const PetToken: React.FC<PetTokenProps> = ({ walker, gait, walking, side, partne
         const timer = setTimeout(() => setTurning(false), TURN_MS);
         return () => clearTimeout(timer);
     }, [facingLeft]);
+    const pose = turning ? 'front' : asleep ? 'sleep' : risen ? 'victory' : partner ? 'love' : 'idle';
+    const species = useMemo(() => petSpecies(pet), [pet]);
     const label = [
         `${pet.name}, level ${pet.level}`,
         risen && 'just levelled up',
@@ -190,18 +192,25 @@ const PetToken: React.FC<PetTokenProps> = ({ walker, gait, walking, side, partne
                     '--idle-delay': `-${(seedOf(pet.id) % 29) / 10}s`,
                 } as React.CSSProperties
             }
+            // What a development-only Spine rig reads to stand in for its picture (`shore/rigs.ts`).
+            data-pet={pet.id}
+            data-species={species ?? undefined}
+            data-gait={gait}
+            data-pose={pose}
+            data-moving={walking && !turning && !asleep ? '' : undefined}
+            data-facing={facingLeft ? 'left' : 'right'}
         >
             <button type="button" className={styles.token} onClick={onOpen} aria-haspopup="dialog" aria-label={label}>
                 {risen && <span className={styles.halo} aria-hidden />}
                 <span className={styles.frame} data-rarity={pet.rarity}>
-                    {/* Its step: a breath at rest, its gait's step on the move, its legs walking. */}
-                    <span className={styles.gait}>
+                    {/* Its step: a breath at rest, its gait's step on the move. */}
+                    <span className={styles.gait} data-step>
                         <PetArt
                             pet={pet}
                             fill
                             emojiClassName={styles.emoji}
-                            pose={turning ? 'front' : asleep ? 'sleep' : risen ? 'victory' : partner ? 'love' : 'idle'}
-                            walk={{ stride: STRIDE[gait], moving: walking && !turning && !asleep }}
+                            pose={pose}
+                            warm
                         />
                     </span>
                 </span>

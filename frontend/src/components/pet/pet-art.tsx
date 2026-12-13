@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import clsx from 'clsx';
 import { getPetAvatar, petArtUrl as buildPetArtUrl, petVisualTraits, type Pet } from '@shared/core';
 
 import { poseSheetFor, type Pose, type PoseSheet } from '@components/game/pose-sheets';
@@ -46,15 +45,20 @@ const RETRY_AFTER_MS = 30_000;
  * The route shape lives in `@shared/core` so the mobile app addresses pets the
  * same way; only the environment read is web-specific.
  */
-/** The pose sheet of a pet's species, or null when its species has none yet or its DNA cannot be
+/** A pet's species and its pose sheet, or null when its species has none yet or its DNA cannot be
  *  read (a pet handed over with no DNA keeps its painting rather than breaking the picture). */
-const sheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>): PoseSheet | null => {
+const speciesSheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>) => {
     try {
-        return poseSheetFor(petVisualTraits({ dna: BigInt(pet.dna), rarity: 1, speciesId: pet.speciesId }))?.sheet ?? null;
+        return poseSheetFor(petVisualTraits({ dna: BigInt(pet.dna), rarity: 1, speciesId: pet.speciesId }));
     } catch {
         return null;
     }
 };
+
+const sheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>): PoseSheet | null => speciesSheetOf(pet)?.sheet ?? null;
+
+/** The name of a pet's species when it has a pose sheet (`fox`, `komodo-dragon`), or null. */
+export const petSpecies = (pet: Pick<Pet, 'dna' | 'speciesId'>): string | null => speciesSheetOf(pet)?.species ?? null;
 
 export const petArtUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey'>): string | null =>
     // Read here rather than at module scope. Vite substitutes import.meta.env at
@@ -107,20 +111,14 @@ type PetArtProps = {
      */
     mirror?: boolean;
     /**
-     * For a pet that walks about (the islands'): how long its stride takes, in seconds, and whether
-     * it is moving. While a pet whose species has a pose sheet moves, its idle picture is cut at the
-     * hip into its body, its front legs and its back legs, and the legs swing from the hip in turn,
-     * once each a stride (how far: the `--swing` angle, set by the caller); standing, it shows
-     * `pose`. Every picture stays in the page the whole time and only a class says which shows, so
-     * starting and stopping never waits on a picture to be drawn.
+     * For a pet that goes about changing its mood (the islands'): its other moods are decoded
+     * ahead, so turning to face the viewer, dozing off or cheering never waits on a picture.
      */
-    walk?: { stride: number; moving: boolean };
+    warm?: boolean;
 };
 
-const pc = (n: number) => `${+(n * 100).toFixed(2)}%`;
-
-/** The poses a walking pet may stop in besides its idle one, decoded ahead so changing to one is
- *  instant; each picture once. */
+/** The moods a pet about the islands changes to besides its idle one, decoded ahead so changing
+ *  to one is instant; each picture once. */
 const STOPS: readonly Pose[] = ['front', 'sleep', 'love', 'victory'];
 const warmed = new Set<string>();
 const warm = (sheet: PoseSheet) => {
@@ -134,7 +132,7 @@ const warm = (sheet: PoseSheet) => {
     }
 };
 
-const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle', walk }) => {
+const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle', warm: warmAhead = false }) => {
     const [failed, setFailed] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -145,10 +143,9 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     useEffect(() => () => clearTimeout(timer.current), []);
 
     const sheet = useMemo(() => sheetOf({ dna: pet.dna, speciesId: pet.speciesId }), [pet.dna, pet.speciesId]);
-    const walks = Boolean(sheet && walk);
     useEffect(() => {
-        if (sheet && walks) warm(sheet);
-    }, [sheet, walks]);
+        if (sheet && warmAhead) warm(sheet);
+    }, [sheet, warmAhead]);
     const url = sheet ? sheet.poses[pose] : petArtUrl(pet);
     const emoji = getPetAvatar(pet.dna);
     // A sheet's frame leaves room round the animal for its other poses, so a portrait zooms in on
@@ -194,46 +191,6 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
               transform: mirror ? 'scaleX(-1)' : undefined,
               ...focus,
           };
-
-    if (sheet && walk) {
-        const still = <img src={sheet.poses[pose]} alt={pet.name} className={styles.still} style={placed} />;
-        const { legs, portrait } = sheet;
-        if (!legs) return <span className={styles.walker}>{still}</span>;
-        const { hip, split, from, to } = legs;
-        // The hip line where the portrait's zoom puts it, for the legs to swing from.
-        const pivot = `50% ${pc(portrait.y + (hip - portrait.y) * portrait.zoom)}`;
-        const cell: React.CSSProperties = fill
-            ? { position: 'absolute', inset: 0 }
-            : { gridArea: '1 / 1', display: 'grid', width: '1em', height: '1em' };
-        // Each leg reaches a little above the hip, under the body, so no seam opens as it swings.
-        const top = pc(hip - 0.015);
-        const leg = (clip: string, delay: number) => (
-            <span
-                className={clsx(styles.part, styles.leg)}
-                style={{ ...cell, transformOrigin: pivot, animationDuration: `${walk.stride}s`, animationDelay: `${delay}s` }}
-            >
-                <img src={sheet.poses.idle} alt="" aria-hidden style={{ ...placed, clipPath: clip }} />
-            </span>
-        );
-        return (
-            <span className={clsx(styles.walker, walk.moving && styles.moving)}>
-                {/* Pictures face left, so its front legs are the left-hand ones. */}
-                {leg(`inset(${top} ${pc(1 - split)} 0 ${pc(from)})`, 0)}
-                {leg(`inset(${top} ${pc(1 - to)} 0 ${pc(split)})`, -walk.stride / 2)}
-                <img
-                    src={sheet.poses.idle}
-                    alt=""
-                    aria-hidden
-                    className={styles.part}
-                    style={{
-                        ...placed,
-                        clipPath: `polygon(0 0, 100% 0, 100% 100%, ${pc(to)} 100%, ${pc(to)} ${pc(hip)}, ${pc(from)} ${pc(hip)}, ${pc(from)} 100%, 0 100%)`,
-                    }}
-                />
-                {still}
-            </span>
-        );
-    }
 
     // Deliberately not given `emojiClassName`: that class carries glyph decoration
     // (size, glow, float) meant for text, and a spinner wearing it reads as a bug.

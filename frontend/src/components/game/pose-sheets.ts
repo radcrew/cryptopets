@@ -43,10 +43,7 @@ const PICTURES = import.meta.glob<string>('../../assets/pets/*/*.webp', { eager:
 const posesOf = (species: string): Record<Pose, string> =>
     Object.fromEntries(
         POSES.map((pose) => {
-            // TEMPORARY while the turn frames are painted: idle stands in for one not made yet.
-            const picture =
-                PICTURES[`../../assets/pets/${species}/${pose}.webp`] ??
-                (pose === 'front' ? PICTURES[`../../assets/pets/${species}/idle.webp`] : undefined);
+            const picture = PICTURES[`../../assets/pets/${species}/${pose}.webp`];
             if (!picture) throw new Error(`pose-sheets: ${species} has no ${pose} picture`);
             return [pose, picture];
         }),
@@ -126,6 +123,9 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         legs: null,
     }),
 };
+
+/** A species' pose sheet by its name (`fox`, `komodo-dragon`), or null. */
+export const poseSheetNamed = (species: string): PoseSheet | null => (Object.hasOwn(SHEETS, species) ? SHEETS[species] : null);
 
 /** The pose sheet of a pet's species, from its traits, or null when its species has none yet. */
 export const poseSheetFor = (traits: PetVisualTraits | undefined): { species: string; sheet: PoseSheet } | null => {

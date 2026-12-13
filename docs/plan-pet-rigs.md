@@ -357,3 +357,18 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   picture stands in, served for minutes with `x-art-stale-from`, so a roster keeps its art during
   the days a new look takes to reach it. Clients ask under `?v=7`. Not yet seen generated: the
   day's allowance was spent when it landed.
+- Islands rigs, development only: on the Sky Islands every walking pet whose species has a pose
+  sheet with legs is drawn by a Spine rig built in code from that sheet (`shore/rig-data.ts`),
+  not in the editor. The species' idle picture is laid over a 24 by 24 mesh, weighted to a bone
+  at each pair of hips (`legs` in the sheet: the hip line, the span the legs stand across and
+  where the front pair ends), blending into the body over a short band at the hip, between the
+  pairs and either side of them, so a walk bends the picture round the legs instead of cutting
+  it. This replaced a first try that cut the picture at the hip and slanted the legs, which read
+  as legs cut off. `shore/rigs.ts` draws the rigs on their own Phaser canvas over the pets and
+  follows each pet's element (its place, its gait's step, its facing); the element keeps its tap,
+  its name and its other moods, its picture hidden while the rig stands in. Off with `?rigs=off`.
+  A test reads every species' rig with Spine's own `SkeletonJson`. Not shipped: `ShoreScene`
+  loads it only behind `import.meta.env.DEV`, and a production build was checked to contain no
+  Spine code and none of the islands rig code. The live game shows the pets gliding, legs still,
+  until a licence is bought; meshes and weights are Spine Professional features in the editor,
+  which an artist would need to refine these rigs there.
