@@ -1,13 +1,13 @@
 import React from 'react';
 import clsx from 'clsx';
-import { IoChevronBack, IoChevronForward, IoClose, IoRefresh } from 'react-icons/io5';
+import { IoChevronBack, IoChevronForward, IoClose, IoPause, IoPlay, IoRefresh } from 'react-icons/io5';
 
 import styles from './index.module.css';
 
-const GLYPHS = { close: IoClose, back: IoChevronBack, next: IoChevronForward, refresh: IoRefresh } as const;
+const GLYPHS = { close: IoClose, back: IoChevronBack, next: IoChevronForward, refresh: IoRefresh, pause: IoPause, play: IoPlay } as const;
 
 export type RoundKeyProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type'> & {
-    /** Close a dialog, step back (or on), or reload what a page shows. */
+    /** Close a dialog, step back (or on), reload what a page shows, or pause and play a fight. */
     icon: keyof typeof GLYPHS;
     /** The words a screen reader says, since the key itself shows only the icon. */
     'aria-label': string;

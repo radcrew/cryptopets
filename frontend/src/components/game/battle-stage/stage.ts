@@ -493,10 +493,18 @@ class StageScene extends Phaser.Scene {
             if (actor.busy > 0) actor.stale = true;
             else this.pose(actor);
         }
+        this.layer();
         if (!this.shown) {
             this.shown = true;
             this.tweens.add({ targets: this.cast, alpha: 1, duration: 220 });
         }
+    }
+
+    /** Draws the pets standing further back behind the ones in front, as a map laid in perspective
+     *  stands them: by where their feet are, lowest on top. A duel's two pets stand level. */
+    private layer() {
+        const byDepth = [...this.actors.values()].sort((a, b) => a.home.y - b.home.y);
+        for (const actor of byDepth) this.cast.bringToTop(actor.root);
     }
 
     /** Stands a pet at home, at rest: on its feet and breathing (hopping, if it has won), or
@@ -857,9 +865,12 @@ class StageScene extends Phaser.Scene {
             actor.root.setPosition(actor.home.x, actor.home.y).setScale(1).setAngle(0);
             actor.busy += 1;
         }
+        // The striker is drawn over everyone while it strikes, then goes back to its row.
+        this.cast.bringToTop(a.root);
         this.later(showLength(show), () => {
             this.settle(a);
             this.settle(v);
+            this.layer();
         });
         const dx = v.home.x - a.home.x;
         const dy = v.home.y - a.home.y;
@@ -869,6 +880,8 @@ class StageScene extends Phaser.Scene {
         // Which way leaning back is: the root is never mirrored, so this holds on either side.
         const lean = ux < 0 ? 1 : -1;
         a.rig?.play(show.delivery === 'ranged' ? 'cast' : 'attack');
+        // Its element rises off it as it gathers itself, over a rune circle if it casts or shoots.
+        this.effects.cast(a.element, a.home, a.size, show.delivery === 'ranged' || show.style === 'magic', IMPACT_MS, show.palette);
         if (show.delivery === 'ranged') this.shoot(show, a, v, ux, uy, lean);
         else this.lunge(show, a, v, dist, ux, uy, lean);
         if (show.fury) this.flare(this.centre(a));
@@ -1040,7 +1053,7 @@ class StageScene extends Phaser.Scene {
         // element, or in the show's own colours for a pet without one.
         const at = this.centre(v, push / 2, ux, uy);
         if (show.delivery !== 'ranged') this.effects.mark(a.element, at, v.size, ux, uy, show);
-        if (!this.effects.hit(a.element, at, v.size, show)) this.burst(at, show);
+        if (!this.effects.hit(a.element, at, v.size, show, v.home)) this.burst(at, show);
         if (show.rebirth) this.pillar(at);
         if (show.heal) this.rise(this.centre(a));
     }

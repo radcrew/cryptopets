@@ -31,27 +31,13 @@
     border: 1px solid var(--color-warning, #f5b14c);
 }
 
-/* The 3×3 zone and the 6×3 board share one tile look. Columns share the width they are given
-   rather than being fixed, so the whole board fits a phone screen without scrolling sideways. */
-.zone,
-.board {
-    display: grid;
-    gap: 4px;
-}
-
+/* A 3×3 zone. Columns share the width they are given rather than being fixed, so it fits a phone
+   screen without scrolling sideways. */
 .zone {
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
     width: min(100%, 16rem);
-}
-
-.board {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 0.5rem repeat(3, minmax(0, 1fr));
-    width: min(100%, 36rem);
-}
-
-.divider {
-    border-left: 2px dashed rgb(226 182 92 / 70%);
-    margin: 0 auto;
 }
 
 /* A square of the islands' grass, the same whether it is empty or holds a pet, and whether it is
@@ -240,18 +226,6 @@ button.tile:focus-visible {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-/* A fighter's health on the battle map: pinned to the top of its tile, over the pet's head, with
-   the pet and its name standing at the bottom. The stage draws a pet upward from its feet, a third
-   taller than its place in the page, so a bar just above the picture would be covered by its head. */
-.tokenHealth {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
-    width: 100%;
-    margin-bottom: auto;
 }
 
 .tokenSub {
@@ -1313,8 +1287,6 @@ button.lineupWho:focus-visible {
     transition: width 0.3s ease;
 }
 
-/* The map as large as the screen allows: as wide as it can be while its three rows still fit
-   between the HUD above and the log below. */
 /* The map is the battle's camera: a strike pushes it toward the victim and a hard one shakes
    it, with the effects canvas over it (team-battle-scene.tsx). */
 .sceneBoard {
@@ -1331,10 +1303,6 @@ button.lineupWho:focus-visible {
    stands them, so every name, health bar and damage pop stays where it was. */
 .sceneBoard[data-stage='live'] .tokenArt {
     opacity: 0;
-}
-
-.sceneBoard .board {
-    width: min(100%, 50rem, calc((100vh - 26rem) * 2));
 }
 
 .sceneControls {
@@ -2071,5 +2039,388 @@ button.lineupWho:focus-visible {
     .planSetup:has(input[name='team-plan-view'][value='formation']:checked)
         :is(.planTeam, .field, .arenaKeys, .planSigns > section[aria-label='Challenge rules']) {
         display: none !important;
+    }
+}
+
+/* ── The team fight, as its mockup paints it ─────────────────────────────────
+   The 6×3 map laid on the arena's floor in perspective (the challenge's battlefield, `.fieldStage`
+   and `.fieldPlane`), each pet standing upright on a glowing ring in its side's colour with its
+   name and health over its head, the Pulse's crystal floating over the line between the zones,
+   each side's health on a wooden plate, and the keys under the field. */
+.fightPanel .fightBanner {
+    padding: 9px 30px 10px;
+    font-size: 20px;
+}
+
+/* Each side's health on a wooden plate with a brass rim, its gauge in the side's colour. */
+.fightPanel .scenePlate {
+    padding: 7px 20px 9px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 4px 0 rgb(58 31 10 / 45%),
+        0 8px 14px rgb(30 15 4 / 30%);
+}
+
+.fightPanel .scenePlateName {
+    font: 400 15px var(--cp-display-font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+}
+
+.fightPanel .scenePlateHp {
+    color: #f3dcb0;
+}
+
+.fightPanel .scenePlateTrack {
+    height: 8px;
+    background: rgb(30 15 4 / 70%);
+    box-shadow: inset 0 0 0 1px rgb(255 236 190 / 25%);
+}
+
+/* The panel keeps its keys clear of the dock floating over the screen's foot. */
+.fightPanel {
+    padding-bottom: var(--dock-space, 0px);
+}
+
+/* The camera's frame, as large as the room between the plates and the keys: a size container, so
+   the field's width follows the height it has. */
+.fightPanel .sceneBoard {
+    container-type: size;
+    padding: 0 16px;
+}
+
+/* The field: as wide as the frame, and as the frame's height allows (the pets standing on its far
+   row rise above its floor, so it needs about half its width in height), up to 1150px. */
+.fightField {
+    --tilt: 48deg;
+    --field-w: 100%;
+
+    width: min(100%, 1200px, 210cqh);
+    padding-top: 8%;
+}
+
+.fightPlane .tile {
+    border-radius: 14px;
+}
+
+/* A pet, smaller than on the challenge's field, so its name and health fit over its head. */
+.fightPlane .token {
+    bottom: 30%;
+    width: 104%;
+    gap: 0;
+}
+
+.fightPlane .tokenArt {
+    position: relative;
+}
+
+.fightArt {
+    display: block;
+    width: 100%;
+}
+
+/* Where the stage stands the pet: a box at its feet, as wide as the animal is in its picture. */
+.fightSpot {
+    position: absolute;
+    left: 50%;
+    bottom: 6%;
+    width: 54%;
+    aspect-ratio: 1;
+    translate: -50% 0;
+    pointer-events: none;
+}
+
+/* The glowing ring a pet stands on, flat on its tile (so the tilt draws it as an ellipse) and a
+   pixel off the floor, so the next row's tile cannot cover its edge. */
+.fightRing {
+    position: absolute;
+    left: 50%;
+    bottom: 30%;
+    width: 70%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% 50% 1px;
+    background: radial-gradient(circle, rgb(var(--side) / 55%) 0 28%, rgb(var(--side) / 20%) 52%, transparent 70%);
+    box-shadow: 0 0 0 3px rgb(var(--side) / 95%), 0 0 18px 5px rgb(var(--side) / 70%), inset 0 0 14px rgb(var(--side) / 85%);
+    pointer-events: none;
+    animation: fight-ring 2.4s ease-in-out infinite;
+}
+
+.fightPlane .actor .fightRing {
+    box-shadow: 0 0 0 3px #fff3c4, 0 0 28px 9px rgb(255 214 120 / 85%), inset 0 0 18px rgb(255 236 170 / 90%);
+}
+
+.fightPlane .victim .fightRing {
+    box-shadow: 0 0 0 3px #ffffff, 0 0 28px 9px rgb(var(--side)), inset 0 0 18px #ffffff;
+}
+
+.fightPlane .knockedOut .fightRing {
+    opacity: 0.3;
+    filter: grayscale(1);
+    animation: none;
+}
+
+/* Its name and health over its head: down over the top of its picture, which is room round the
+   animal rather than the animal. */
+.fightTag {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    width: 70%;
+    margin-bottom: -30%;
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.fightName {
+    max-width: 100%;
+    overflow: hidden;
+    font: 400 clamp(9px, calc(100cqi / 6 * 0.11), 14px) var(--cp-display-font);
+    letter-spacing: 0.03em;
+    color: #fff6e0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 0 #1c0d04, 0 0 6px rgb(0 0 0 / 70%);
+}
+
+.fightHp {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 2px 5px 2px 6px;
+    border-radius: 999px;
+    background: rgb(30 15 4 / 78%);
+    box-shadow: 0 0 0 1px rgb(255 236 190 / 35%);
+}
+
+.fightHp b {
+    font: 400 clamp(7px, calc(100cqi / 6 * 0.075), 10px) var(--cp-display-font);
+    color: #ff8fb0;
+}
+
+.fightHp .hpTrack {
+    flex: 1;
+    height: clamp(4px, calc(100cqi / 6 * 0.05), 7px);
+    background: rgb(255 255 255 / 12%);
+}
+
+.fightPlane .rival .hpFill {
+    background: #ff7b9c;
+}
+
+.fightHpText {
+    font-size: clamp(7px, calc(100cqi / 6 * 0.075), 10px);
+    font-variant-numeric: tabular-nums;
+    color: rgb(255 241 208 / 85%);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 80%);
+}
+
+.fightPlane .knockedOut .fightHpText {
+    font-weight: 800;
+    color: #ff3d6e;
+}
+
+/* The striker's and the struck tiles light up under them. */
+.fightPlane .actor {
+    box-shadow: inset 0 0 0 3px #fff3c4, inset 0 0 22px rgb(255 214 120 / 70%), 0 0 26px rgb(255 214 120 / 60%), 0 6px 0 #6f675c;
+}
+
+.fightPlane .victim {
+    box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 22px rgb(var(--side) / 80%), 0 0 26px rgb(var(--side) / 70%), 0 6px 0 #6f675c;
+}
+
+/* The line between the zones, with a pool of the crystal's light on the floor at its middle. */
+.fightPlane .fieldLine {
+    position: relative;
+    transform-style: preserve-3d;
+}
+
+.fightPlane .fieldLine::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(100cqi / 6 * 0.9);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% -50% 1px;
+    background: radial-gradient(circle, rgb(150 220 255 / 70%), rgb(90 170 255 / 25%) 45%, transparent 70%);
+    animation: fight-ring 3s ease-in-out infinite;
+}
+
+/* The Pulse's crystal, stood up off the floor at the middle of the line, floating and glowing. */
+.fightCrystal {
+    position: absolute;
+    left: 50%;
+    bottom: 50%;
+    width: calc(100cqi / 6 * 0.4);
+    translate: -50% 0 3px;
+    rotate: x calc(var(--tilt) * -1);
+    transform-origin: 50% 100%;
+    pointer-events: none;
+}
+
+.fightCrystal svg {
+    display: block;
+    width: 100%;
+    filter: drop-shadow(0 0 10px rgb(120 200 255 / 90%)) drop-shadow(0 0 24px rgb(80 150 255 / 60%));
+    animation: fight-crystal 3.2s ease-in-out infinite;
+}
+
+/* While the fight waits on its Pulse, the crystal beats. */
+.fightWaiting .fightCrystal svg {
+    animation:
+        fight-crystal 3.2s ease-in-out infinite,
+        fight-beat 1.5s ease-out infinite;
+}
+
+/* The status stands beside the Pulse's words rather than centring itself away from them. */
+.fightPanel .sceneControls > p {
+    margin-inline: 0;
+}
+
+/* The Pulse's words on a dark plank under the field; its orb is the crystal on the field. */
+.fightPulse > * {
+    gap: 2px;
+    padding: 6px 18px 8px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgb(44 22 66 / 88%), rgb(24 12 40 / 90%));
+    box-shadow: inset 0 0 0 2px rgb(181 140 255 / 60%), 0 4px 10px rgb(20 10 30 / 40%);
+}
+
+.fightPulse > * > :first-child {
+    display: none;
+}
+
+/* The fight's keys: a round key to pause and play it, and a plank to skip to the result. */
+.sceneControls .fightPlay {
+    --key-size: 52px;
+
+    font-size: 24px;
+}
+
+.sceneControls .fightPlayPaused {
+    --key-ring: #7be08a;
+}
+
+.sceneControls .fightSkip {
+    min-width: 200px;
+    font-size: 16px;
+}
+
+/* A wide window: the battle log stands as a board down the right, as the duel's banter rail does,
+   and the field has the whole height. */
+@media (min-width: 1200px) {
+    .fightMain {
+        flex-direction: row;
+    }
+
+    .fightMain > .fightLog {
+        flex: 0 0 290px;
+        height: auto;
+        padding-top: 64px;
+        border-top: 0;
+        border-left: 3px solid #c9a45c;
+    }
+
+    /* The banner stands at the middle of the window, as the HUD around it expects, rather than
+       over the field, which the log's board pushes left into the HUD's chips. */
+    .fightMain .fightBanner {
+        translate: 145px 0;
+    }
+}
+
+/* Anywhere narrower, it is a slim board under the field, and it is the log, not the field's keys,
+   that keeps clear of the dock: its lines stand above it. */
+@media (max-width: 1199px) {
+    .fightMain .fightPanel {
+        padding-bottom: 0;
+    }
+
+    .fightMain > .fightLog {
+        box-sizing: border-box;
+        height: calc(118px + var(--dock-space, 0px));
+        padding-bottom: var(--dock-space, 0px);
+    }
+}
+
+/* A phone: the plates below the HUD's two rows, and the field the whole width, tilted less so its
+   rows stand apart, its pets larger and over each only its health. */
+@media (max-width: 640px) {
+    .fightPanel .sceneHud {
+        gap: 8px;
+        margin-top: 46px;
+        padding-inline: 8px;
+    }
+
+    .fightPanel .scenePlate {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        padding: 5px 12px 7px;
+    }
+
+    .fightPanel .scenePlateName {
+        font-size: 12px;
+    }
+
+    .fightPanel .scenePlateHp {
+        font-size: 10px;
+    }
+
+    .fightPanel .sceneBoard {
+        padding: 0 2px;
+    }
+
+    .fightField {
+        --tilt: 40deg;
+
+        padding-top: 16%;
+    }
+
+    .fightPlane .token {
+        width: 124%;
+    }
+
+    .fightSpot {
+        width: 60%;
+    }
+
+    .fightName,
+    .fightHpText {
+        display: none;
+    }
+}
+
+@keyframes fight-ring {
+    50% {
+        scale: 1.07;
+        opacity: 0.82;
+    }
+}
+
+@keyframes fight-crystal {
+    50% {
+        transform: translateY(-14%);
+    }
+}
+
+@keyframes fight-beat {
+    12% {
+        filter: drop-shadow(0 0 20px #ffffff) drop-shadow(0 0 44px rgb(150 120 255));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fightRing,
+    .fightPlane .fieldLine::before,
+    .fightCrystal svg {
+        animation: none;
     }
 }

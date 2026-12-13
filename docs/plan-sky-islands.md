@@ -423,4 +423,9 @@ the pets standing on its flagstones, yours lit blue and the rival's red and hidd
 question marks until the fight. The defence team (the Your Team tab) stands in the same arena: your
 team's sign on the left, the map with your zone and the challengers' hidden one, the save key under
 it, and the challenge rules and formation check as plank signs on the right, which take turns
-behind a switch wherever the window is under 900 pixels tall or narrower than a desktop.
+behind a switch wherever the window is under 900 pixels tall or narrower than a desktop. The team
+fight followed its mockup onto the same floor: the 6 by 3 map in perspective, each pet upright on a
+glowing ring with its health over its head, the Pulse's crystal over the centre line, and Pause and
+Skip to result under the field. Every element's blow became grander for both battles: a rune circle
+under a pet that casts, and where a blow lands a pillar of fire, a geyser, lightning from the sky,
+thorned vines, a swirling void or a nova and falling stars.

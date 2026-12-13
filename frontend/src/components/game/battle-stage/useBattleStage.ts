@@ -99,6 +99,32 @@ const spotIn = (el: HTMLElement | null, host: HTMLElement): Spot | null => {
 };
 
 /**
+ * A placeholder's middle and size as it is drawn on screen, transforms included, in the host's
+ * coordinates: for a map laid on the floor in perspective (the team battle's), where the layout
+ * alone puts every pet where it would stand on a flat map. Divided by the host's own scale, so the
+ * scene growing in as it opens, which scales both alike, moves nothing. The element measured is one
+ * the page's own strikes never move (`StageOptions.anchor`), so a pet measured mid-strike stands
+ * where it belongs.
+ */
+const spotOnScreen = (el: HTMLElement | null, host: HTMLElement): Spot | null => {
+    if (!el) return null;
+    const box = el.getBoundingClientRect();
+    const frame = host.getBoundingClientRect();
+    const sx = frame.width / (host.offsetWidth || 1) || 1;
+    const sy = frame.height / (host.offsetHeight || 1) || 1;
+    const width = box.width / sx;
+    const height = box.height / sy;
+    return { x: (box.left - frame.left) / sx + width / 2, y: (box.top - frame.top) / sy + height / 2, size: Math.min(width, height) };
+};
+
+/** How the stage finds where each pet stands. */
+export type StageOptions = {
+    /** Each pet's place as drawn on screen, by key, for a map in perspective: the stage stands the
+     *  pet on this element's box as the screen shows it rather than as the layout has it. */
+    anchor?: (key: string) => HTMLElement | null;
+};
+
+/**
  * Plays a battle on a Phaser stage (`stage.ts`), started in `host` as soon as there is a cast,
  * so the pets are already breathing before the first blow. The page keeps the layout: `find`
  * names each pet's placeholder by key, whose place and size the stage copies, and follows as
@@ -129,10 +155,13 @@ export function useBattleStage(
     strike: StagedStrike | null,
     find: (key: string) => HTMLElement | null,
     moods: StageMoods = {},
+    options: StageOptions = {},
 ): { landed: number | null; live: boolean } {
     const stage = useRef<BattleStage | null>(null);
     const findRef = useRef(find);
     findRef.current = find;
+    const anchorRef = useRef(options.anchor);
+    anchorRef.current = options.anchor;
     const castRef = useRef(cast);
     castRef.current = cast;
     const strikeRef = useRef(strike);
@@ -183,10 +212,11 @@ export function useBattleStage(
         const place = () => {
             if (!made) return;
             const spots: Record<string, Spot> = {};
+            const anchor = anchorRef.current;
             for (const pet of pets) {
                 const found = findRef.current(pet.key);
                 watch(found);
-                const spot = spotIn(found, el);
+                const spot = anchor ? spotOnScreen(anchor(pet.key), el) : spotIn(found, el);
                 if (spot) spots[pet.key] = spot;
             }
             made.place(spots);

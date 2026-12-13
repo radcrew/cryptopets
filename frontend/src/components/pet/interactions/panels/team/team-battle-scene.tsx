@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import PetArt, { petPictureUrl } from '@components/pet/pet-art';
 import { choreographTeam, deliveryOf } from '@components/game/battle-stage/choreography';
@@ -39,7 +39,7 @@ export interface TeamBattleSceneProps {
     onDone: () => void;
     /** Closes the scene while the battle keeps running, or while the wallet is still asked. */
     onHide?: () => void;
-    /** Milliseconds per strike. */
+    /** Milliseconds per strike: room for each blow's finisher to play out before the next. */
     stepMs?: number;
     /** Waiting on the committed drand round, so the Pulse is shown beating. */
     awaitingPulse?: boolean;
@@ -79,7 +79,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
     rivalLabel,
     onDone,
     onHide,
-    stepMs = 650,
+    stepMs = 900,
     awaitingPulse = false,
     defending = false,
     doneLabel = 'New Challenge',
@@ -173,6 +173,12 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
             ),
         [frame, result],
     );
+    // The map lies on the floor in perspective, so the stage stands each pet where the screen
+    // shows its picture rather than where the flat layout has it.
+    const anchor = useCallback(
+        (key: string) => board?.querySelector<HTMLElement>(`[data-fighter="${key}"] [data-spot]`) ?? null,
+        [board],
+    );
     const { landed, live } = useBattleStage(
         board,
         stageHost,
@@ -180,6 +186,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
         staged,
         (key) => board?.querySelector<HTMLElement>(`[data-fighter="${key}"] [data-art]`) ?? null,
         { down },
+        { anchor },
     );
 
     // The strikes whose blow has landed, which is what the map's health, its "Out" marks and the
@@ -214,7 +221,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
     }, [hits]);
 
     const battleLog = (
-        <div className={duel.sceneMechLog}>
+        <div className={clsx(duel.sceneMechLog, styles.fightLog)}>
             <div className={duel.mechLogTitle}>
                 <Icon as={BattleIcon} glow="none" />
                 Battle Log
@@ -388,9 +395,9 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                 <RoundKey icon="back" className={duel.sceneBack} onClick={onHide} aria-label="Back" />
             )}
             <div className={duel.sceneLayout}>
-                <div className={duel.sceneMain}>
-                    <div className={duel.sceneArenaPanel}>
-                        <div className={duel.sceneBanner}>
+                <div className={clsx(duel.sceneMain, styles.fightMain)}>
+                    <div className={clsx(duel.sceneArenaPanel, styles.fightPanel)}>
+                        <div className={clsx(duel.sceneBanner, styles.fightBanner)}>
                             <Icon as={BattleIcon} glow="none" />
                             Team Battle <Icon as={BattleIcon} glow="none" noGap />
                         </div>
@@ -437,16 +444,15 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
 
                         {result ? (
                             <div className={styles.sceneControls}>
-                                <NeonButton
-                                    size="sm"
-                                    tone="ghost"
+                                <RoundKey
+                                    icon={playing ? 'pause' : 'play'}
+                                    className={clsx(styles.fightPlay, !playing && styles.fightPlayPaused)}
                                     onClick={() => setPlaying((p) => !p)}
-                                >
-                                    {playing ? 'Pause' : 'Play'}
-                                </NeonButton>
+                                    aria-label={playing ? 'Pause' : 'Play'}
+                                />
                                 <NeonButton
-                                    size="sm"
                                     tone="ghost"
+                                    className={styles.fightSkip}
                                     onClick={() => setIndex(end)}
                                 >
                                     Skip to result
@@ -454,7 +460,12 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                             </div>
                         ) : (
                             <div className={styles.sceneControls}>
-                                {awaitingPulse && <PulseMoment />}
+                                {awaitingPulse && (
+                                    // Its words and its heartbeat; the field's crystal, beating, is its orb.
+                                    <div className={styles.fightPulse}>
+                                        <PulseMoment />
+                                    </div>
+                                )}
                                 {status && (
                                     <p
                                         className={clsx(

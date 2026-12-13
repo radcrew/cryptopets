@@ -208,6 +208,12 @@ export class FakeObject extends Emitter {
         this.children.push(...[child].flat());
         return this;
     }
+    /** A container draws its last child on top. */
+    bringToTop(child: FakeObject) {
+        const at = this.children.indexOf(child);
+        if (at >= 0) this.children.push(...this.children.splice(at, 1));
+        return this;
+    }
     destroy() {
         this.destroyed = true;
         this.emit('destroy');

@@ -286,7 +286,7 @@ describe('TeamBattleScene', () => {
             });
             // The striker is on its way: the victim is still standing at full health.
             expect(victim()).not.toHaveClass('knockedOut');
-            expect(victim()).toHaveTextContent('100 HP');
+            expect(victim()).toHaveTextContent('100 / 100');
             expect(screen.getByText(/first blow/)).toBeInTheDocument();
             expect(screen.queryByText('200 / 300 HP')).toBeNull();
 
