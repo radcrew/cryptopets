@@ -1416,7 +1416,7 @@
             "reference": { "asset": "pet-gorilla-idle" },
             "template": "pet-pose",
             "animal": "gorilla",
-            "pose": "cheering with both big fists raised high over its head, eyes closed in happy upturned arcs and a huge grin",
+            "pose": "standing up on its two hind legs only, its body upright, with both of its arms raised high over its head and its fists clenched in triumph, eyes closed in happy upturned arcs and a huge grin. It has exactly two arms and two legs",
             "size": [1024, 1024],
             "screen": "blue",
             "keep": 0.05,
@@ -1424,7 +1424,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 4
         },
         {
             "id": "pet-gorilla-happy",
@@ -1432,7 +1432,7 @@
             "reference": { "asset": "pet-gorilla-idle" },
             "template": "pet-pose",
             "animal": "gorilla",
-            "pose": "sitting up with a big warm smile, bright sparkling eyes and its head tilted a little, waving one big hand hello",
+            "pose": "sitting up on its bottom, waving one big hand hello beside its face while its other hand rests on its knee, with a big warm smile and bright sparkling eyes. It has exactly two arms and two legs",
             "size": [1024, 1024],
             "screen": "blue",
             "keep": 0.05,
@@ -1440,7 +1440,7 @@
             "maxWidth": 768,
             "maxHeight": 768,
             "maxBytes": 71680,
-            "seed": 1
+            "seed": 3
         },
         {
             "id": "pet-gorilla-sleep",

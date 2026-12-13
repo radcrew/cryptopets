@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import PetArt, { petArtUrl } from '@components/pet/pet-art';
+import PetArt, { petPictureUrl } from '@components/pet/pet-art';
 import { choreographTeam, deliveryOf } from '@components/game/battle-stage/choreography';
 import type { StagePet } from '@components/game/battle-stage/stage';
 import { useBattleStage } from '@components/game/battle-stage/useBattleStage';
@@ -135,7 +135,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
         () =>
             result?.playback.fighters.flat().map((f) => ({
                 key: `${f.side}-${f.slot}`,
-                art: petArtUrl(teamPetArt(f.petId, f.dna, '')),
+                art: petPictureUrl(teamPetArt(f.petId, f.dna, '', f.skill)),
                 emoji: getPetAvatar(BigInt(f.dna)),
                 team: f.side,
                 // A fighter's skill is its species' archetype (speciesId % 8), which is its body.
@@ -194,7 +194,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
             slot: f.slot,
             x: f.x,
             row: f.row,
-            art: teamPetArt(f.petId, f.dna, name(f.side, f.slot)),
+            art: teamPetArt(f.petId, f.dna, name(f.side, f.slot), f.skill),
             name: name(f.side, f.slot),
             startHp: f.startHp,
             hp: hitFrame ? hitFrame.hp[f.side][f.slot] ?? f.startHp : f.startHp,
@@ -316,6 +316,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                                                 f.petId,
                                                                 f.dna,
                                                                 name(f.side, f.slot),
+                                                                f.skill,
                                                             )}
                                                         />
                                                     </span>{' '}

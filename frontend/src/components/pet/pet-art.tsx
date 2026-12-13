@@ -63,6 +63,12 @@ export const petArtUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey'>): string |
     // slow enough to hit the default timeout and fail at random.
     buildPetArtUrl(pet, import.meta.env.VITE_IMAGE_SERVICE_URL);
 
+/** The picture a pet is drawn from away from the page (the battle stage's token and the painting
+ *  a rig falls back on): its species' idle pose when its species has a sheet, which ships with the
+ *  game and is there at once, or else its painting, which the art service may still be making. */
+export const petPictureUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'speciesId'>): string | null =>
+    sheetOf(pet)?.poses.idle ?? petArtUrl(pet);
+
 type PetArtProps = {
     pet: Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'name' | 'speciesId'>;
     /**

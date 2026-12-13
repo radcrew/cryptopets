@@ -72,7 +72,8 @@ round, since every battle is seeded from one beat. It keeps the accessible name 
 (`The Pulse, drand round N`) and the faint round number beside it.
 
 **Life.** Steam rising where the painted waterfalls land, motes of light by day and stars at
-night, the Pulse glowing and flaring on the beat, and pets wandering their islands' lawns. The
+night, the Pulse glowing and flaring on the beat, and pets walking paths along their islands'
+grass and over the painted bridges, never off the ground, each at its animal's gait. The
 waterfalls themselves stay as painted, and the painting never moves: water drawn flowing over
 the falls, clouds drawn drifting in front and a sway leaning toward the pointer were all tried and
 taken out. Later: birds, and pets crossing the bridges.
@@ -96,7 +97,7 @@ screen whole; nothing scrolls or pans.
 
 - **Two paintings, two layouts.** A wide painting and a tall one (`frontend/src/assets/sky/hub/`,
   each by day and by night), and for each a layout measured off it (`components/shore/layout.ts`):
-  every place's island, the middle of its sign, the lawn its pets walk, every painted waterfall,
+  every place's island, the middle of its sign, the paths its pets walk, every painted waterfall,
   the Pulse crystal, and the part that must stay on screen (`keep`). A painting made again (a
   season, a repaint) keeps its layout, or the layout is measured again.
 - **Fitting.** The scene takes the painting that suits its shape, scaled to cover it where it can
@@ -117,7 +118,7 @@ screen whole; nothing scrolls or pans.
   Where WebGL is missing, under reduced motion or when the browser asks to save data, the painting
   stays still and the Pulse flares in CSS.
 - **Walking behind buildings** would need each building painted apart from its island. Until then,
-  pets walk the lawns in front of their buildings.
+  pets walk paths in front of their buildings.
 
 ## Seasons
 

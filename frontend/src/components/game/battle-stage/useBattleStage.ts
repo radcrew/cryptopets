@@ -145,12 +145,22 @@ export function useBattleStage(
     landedRef.current = landed;
     /** When the strike the page is playing itself will have settled, by `Date.now()`. */
     const pageSettles = useRef(0);
+    /** The strike already played, by id, and the timer that lands its blow. */
+    const played = useRef<number | null>(null);
+    const impact = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(impact.current), []);
 
     // The stage is rebuilt only when a different pet steps in, not on every render.
     const signature = cast ? cast.map((p) => `${p.key}:${p.team}:${p.art ?? ''}:${p.emoji}`).join('|') : null;
+    const castSeen = useRef(signature);
     useEffect(() => {
-        // A new cast (or a new map for it) fights from the start, so nothing has landed yet.
-        setLanded(null);
+        // A new cast fights from the start, so nothing has landed yet. A new map for the same cast
+        // (the team scene's, as its result shows) carries on from where the fight has got to.
+        if (castSeen.current !== signature) {
+            castSeen.current = signature;
+            played.current = null;
+            setLanded(null);
+        }
         const el = host;
         const box = frame;
         const pets = castRef.current;
@@ -237,12 +247,21 @@ export function useBattleStage(
             // Nothing is playing: before the first strike, or a replay starting over. A replay
             // numbers its strikes from 1 again, and a landing remembered from the last run would
             // show its blow at once and let its pet fall before the blow lands.
+            played.current = null;
+            clearTimeout(impact.current);
             setLanded(null);
-            return undefined;
+            return;
         }
+        // Each strike plays once. The same strike comes back as a new object whenever the page
+        // rebuilds it (a pet refetched after the fight, with its new XP, rebuilds the cast and the
+        // last strike with it) or with a new frame, and playing it again had the winner strike
+        // once more after the fight was over.
+        if (played.current === strike.id) return;
+        played.current = strike.id;
+        clearTimeout(impact.current);
         if (prefersStill()) {
             setLanded(strike.id);
-            return undefined;
+            return;
         }
         const { show } = strike;
         let land: (() => void) | null = null;
@@ -263,11 +282,10 @@ export function useBattleStage(
             // are back, 80 ms after the attacker is.
             pageSettles.current = Date.now() + IMPACT_MS + show.freezeMs + RECOVER_MS + 80;
         }
-        const impact = setTimeout(() => {
+        impact.current = setTimeout(() => {
             setLanded(strike.id);
             land?.();
         }, IMPACT_MS);
-        return () => clearTimeout(impact);
     }, [strike, frame]);
 
     // Who is out of the fight and who has won it. A pet put out by the strike playing now falls

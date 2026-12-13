@@ -77,6 +77,16 @@
 
 /* A notice on a plank, in the islands' wood and brass, hung in the sky just under the HUD's left
    end, clear of the Pulse's crystal in the middle. */
+/* The pets' layer, over the islands and under the signs. Inside it each walker stands in front of
+   the ones higher up the painting, which are further away; the layer itself lets a click through to
+   the island buttons under it, and only the pets take one. */
+.walkers {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
 .sign {
     position: absolute;
     left: 16px;

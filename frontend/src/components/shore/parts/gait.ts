@@ -1,0 +1,50 @@
+import { PET_ANIMALS, petVisualTraits, type Pet } from '@shared/core';
+
+/**
+ * How a pet gets about on the islands, from the shape of its animal (docs/plan-sky-islands.md, Body
+ * shapes): a heavy beast lumbers, a small one scurries, a bird waddles, a lizard crawls, and so
+ * on. Each gait has its own step, drawn in the stylesheet, and its own pace along the paths.
+ */
+export type Gait = 'trot' | 'lumber' | 'scurry' | 'waddle' | 'strut' | 'crawl' | 'scuttle' | 'hop' | 'flutter' | 'slither' | 'flop';
+
+const GAITS: Readonly<Record<Exclude<Gait, 'trot'>, readonly string[]>> = {
+    lumber: ['Bear', 'Ox', 'Rhino', 'Elephant', 'Hippo', 'Bison', 'Yak', 'Buffalo', 'Moose', 'Camel', 'Panda', 'Mammoth', 'Polar Bear', 'Bull', 'Gorilla', 'Baboon'],
+    scurry: ['Mouse', 'Meerkat', 'Squirrel', 'Chipmunk', 'Ferret', 'Weasel', 'Stoat', 'Hedgehog', 'Porcupine', 'Armadillo', 'Pangolin', 'Mongoose', 'Monkey', 'Lemur'],
+    waddle: ['Owl', 'Raven', 'Parrot', 'Swan', 'Pelican', 'Toucan', 'Penguin', 'Rooster', 'Duck', 'Chicken', 'Goose', 'Robin', 'Canary', 'Dove', 'Sparrow', 'Vulture', 'Crow'],
+    strut: ['Eagle', 'Crane', 'Heron', 'Falcon', 'Stork', 'Hawk', 'Peacock', 'Ibis', 'Phoenix', 'Flamingo', 'Velociraptor'],
+    crawl: ['Turtle', 'Tortoise', 'Crocodile', 'Alligator', 'Ankylosaurus', 'Iguana', 'Chameleon', 'Gecko', 'Komodo Dragon', 'Axolotl'],
+    scuttle: ['Crab', 'Lobster', 'Hermit Crab', 'Beetle', 'Spider'],
+    hop: ['Rabbit', 'Hare', 'Kangaroo', 'Frog'],
+    flutter: ['Bat', 'Butterfly', 'Dragonfly', 'Hummingbird'],
+    slither: ['Snake', 'Snail'],
+    flop: ['Walrus', 'Shark'],
+};
+
+const BY_ANIMAL = new Map<string, Gait>(
+    Object.entries(GAITS).flatMap(([gait, animals]) => animals.map((animal) => [animal, gait as Gait] as const)),
+);
+
+/** How fast each gait covers the paths, in the painting's units a second. */
+export const PACE: Readonly<Record<Gait, number>> = {
+    trot: 50,
+    lumber: 32,
+    scurry: 62,
+    waddle: 34,
+    strut: 48,
+    crawl: 28,
+    scuttle: 42,
+    hop: 46,
+    flutter: 52,
+    slither: 26,
+    flop: 22,
+};
+
+/** A pet's gait, from its animal; every four-legged animal not named above trots. */
+export const gaitOf = (pet: Pick<Pet, 'dna' | 'rarity' | 'speciesId'>): Gait => {
+    try {
+        const { body, animal } = petVisualTraits({ dna: BigInt(pet.dna), rarity: pet.rarity, speciesId: pet.speciesId });
+        return BY_ANIMAL.get(PET_ANIMALS[body]?.[animal] ?? '') ?? 'trot';
+    } catch {
+        return 'trot';
+    }
+};

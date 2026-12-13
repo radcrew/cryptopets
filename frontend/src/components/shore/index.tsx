@@ -12,10 +12,11 @@ import { useParty } from '@contexts/party';
 import { useLevelGlow } from '@hooks/useLevelGlow';
 import { useSkyLight } from '@hooks/useTimeOfDay';
 import { shoreGroups } from './groups';
-import { boxStyle, fitWorld, lawnOn, WIDE } from './layout';
+import { boxStyle, fitWorld, WIDE } from './layout';
 import Islands from './parts/islands';
 import PulseCrystal from './parts/pulse-crystal';
 import ShorePet from './parts/shore-pet';
+import { makeClaims, startingPoints, walkwayOf } from './roam';
 import { THEME } from './theme';
 import { groundFor, usePaintingEdges } from './usePaintingEdges';
 import styles from './index.module.css';
@@ -23,12 +24,8 @@ import styles from './index.module.css';
 /** More than this and the islands turn into a crowd; the party (the dock's Pets key) has everyone. */
 const MAX_WALKERS = 8;
 
-/** The width one walking pet needs for itself and its name, in pixels. A narrow lawn holds fewer
- *  pets rather than stacking them on top of each other. */
-const WALKER_ROOM = 90;
-
-/** The lawns pets walk on, filled in this order: the Arena's first, as battles are the heart of
- *  the game. The Tower is still closed. */
+/** The islands pets start on, one pet to each in turn in this order: the Arena's first, as battles
+ *  are the heart of the game. The Tower is still closed. */
 const WALK_ON: readonly PlaceId[] = ['arena', 'hall', 'stones', 'training', 'bag', 'nest'];
 
 /** The world's width assumed before the scene is measured (and in tests). */
@@ -99,15 +96,13 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
               }
             : undefined;
 
-    // Each lawn holds as many pets as fit across it at this size.
-    const lawns = WALK_ON.flatMap((id) => {
-        const { lawn } = layout.places[id];
-        if (!lawn) return [];
-        const { reach, lane } = lawnOn(layout, lawn);
-        const room = Math.max(1, Math.floor((((reach.max - reach.min) / 100) * worldWidth) / WALKER_ROOM));
-        return [{ id, reach, lane, room }];
-    });
-    const cap = Math.min(MAX_WALKERS, lawns.reduce((sum, lawn) => sum + lawn.room, 0));
+    // The paths pets walk and the resting points they start on, kept while the painting stays the
+    // same, and which points they hold. Walkers on a new painting are new walkers (their key names
+    // the layout), and the old ones give up their points as they go.
+    const walkway = useMemo(() => walkwayOf(layout.paths), [layout]);
+    const starts = useMemo(() => startingPoints(layout.paths, WALK_ON), [layout]);
+    const [claims] = useState(makeClaims);
+    const cap = Math.min(MAX_WALKERS, starts.length);
     // Married pairs walk together. Only the pets that would walk are read: a spouse further down
     // the list is found from its partner's marriage, which names it.
     const candidates = isConnected ? pets.slice(0, cap) : [];
@@ -117,15 +112,8 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     const { statusFor } = usePetCooldowns(walkers);
     const { hasRisen, acknowledge } = useLevelGlow(walkers, Boolean(progressSettled));
 
-    // Each group takes the first lawn with room for it, and its own stretch of that lawn.
-    const used = new Map<PlaceId, number>();
-    const placed = groups.flatMap((group: Pet[]) => {
-        const lawn = lawns.find((l) => (used.get(l.id) ?? 0) + group.length <= l.room) ?? lawns[0];
-        if (!lawn) return [];
-        const slot = used.get(lawn.id) ?? 0;
-        used.set(lawn.id, slot + group.length);
-        return [{ group, lawn, slot }];
-    });
+    // Each group starts on a resting point of its own, the islands taking one each in turn.
+    const placed = groups.flatMap((group: Pet[], i) => (starts[i] ? [{ group, start: starts[i] }] : []));
 
     // Where the pointer is across the islands, so pets at rest can turn toward it. Rounded to whole
     // percents, so moving within one only re-renders the pets when it matters.
@@ -157,9 +145,11 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                 <Islands layout={layout} painting={painting} />
                 <PulseCrystal live={hub.live} roundShown={layout.name === 'wide'} style={boxStyle(layout, layout.pulse)} />
 
-                {placed.map(({ group, lawn, slot }) => (
+                <div className={styles.walkers}>
+                {placed.map(({ group, start }) => (
                     <ShorePet
-                        key={group.map((pet) => pet.id).join('+')}
+                        // A new painting has paths of its own, so its pets start afresh on them.
+                        key={`${layout.name}:${group.map((pet) => pet.id).join('+')}`}
                         walkers={group.map((pet) => ({
                             pet,
                             resting: statusFor(pet).battleOnCooldown ? statusFor(pet).battleLabel : null,
@@ -170,13 +160,14 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                                 openPet(String(pet.id));
                             },
                         }))}
-                        slot={slot}
-                        slots={used.get(lawn.id) ?? 1}
-                        lane={lawn.lane}
-                        reach={lawn.reach}
+                        layout={layout}
+                        walkway={walkway}
+                        start={start}
+                        claims={claims}
                         lookX={lookX}
                     />
                 ))}
+                </div>
             </div>
 
             <TimeTint />

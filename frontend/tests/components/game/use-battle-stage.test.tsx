@@ -177,6 +177,28 @@ describe('useBattleStage', () => {
         expect(stage.destroy).toHaveBeenCalledOnce();
     });
 
+    // After a fight the page refetches the winner with its new XP, which rebuilds the cast and
+    // with it the last strike: the same strike, as a new object. Played again, the winner struck
+    // once more after the fight was over.
+    it('plays each strike once, though the page hands the same strike in again', async () => {
+        vi.stubGlobal('WebGLRenderingContext', class {});
+        const stage = fakeStage();
+        stageModule.createBattleStage.mockResolvedValue(stage);
+        const { frame, host, find } = layout();
+        const { result, rerender } = renderHook(
+            ({ strike }: { strike: StagedStrike | null }) => useBattleStage(frame, host, cast, strike, find),
+            { initialProps: { strike: null } },
+        );
+        await waitFor(() => expect(result.current.live).toBe(true));
+
+        rerender({ strike: strikeOf(7) });
+        await waitFor(() => expect(result.current.landed).toBe(7));
+        rerender({ strike: strikeOf(7) });
+
+        expect(stage.strike).toHaveBeenCalledOnce();
+        expect(result.current.landed).toBe(7);
+    });
+
     it('lays a knocked-out pet down after the blow lands, and stands it up again on a replay', async () => {
         vi.stubGlobal('WebGLRenderingContext', class {});
         const stage = fakeStage();

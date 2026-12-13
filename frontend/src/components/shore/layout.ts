@@ -3,7 +3,7 @@ import type { PlaceId } from '@constants/places';
 /**
  * Where everything on the Sky Islands stands (docs/plan-sky-islands.md, Scene architecture). The
  * home screen is one painting of the islands, and the layout is what was measured off it: where
- * each place's island is, where its sign hangs, the lawn its pets walk on, where the painted
+ * each place's island is, where its sign hangs, the paths its pets walk on, where the painted
  * waterfalls pour and where the Pulse crystal floats. There is one painting for a wide scene and
  * one for a tall one (a phone, a tablet held upright), so there are two layouts. A painting made
  * again (a season, a repaint) must keep its layout, or the layout has to be measured again.
@@ -14,12 +14,26 @@ import type { PlaceId } from '@constants/places';
 /** A box in the frame: its middle, its width and its height. */
 export type Box = { x: number; y: number; w: number; h: number };
 
-/** A place on the painting: its island (the button that opens it; its hover glow fills it), the
- *  middle of its sign, and the open grass its pets may walk on, if any. */
+/** A place on the painting: its island (the button that opens it; its hover glow fills it) and
+ *  the middle of its sign. */
 export type Spot = {
     island: Box;
     sign: readonly [number, number];
-    lawn?: Box;
+};
+
+/** A point on the painting, in the frame. */
+export type Point = readonly [number, number];
+
+/**
+ * The paths pets walk on: points on the painting and the lines between them, traced along each
+ * island's grass and over its painted bridges, so a pet only ever walks where there is ground and
+ * never steps off into the sky. `homes` names the points on each place's island where a pet may
+ * stop and rest; the others are on a bridge or at its end, walked over but never stood on.
+ */
+export type Paths = {
+    points: Readonly<Record<string, Point>>;
+    links: readonly (readonly [string, string])[];
+    homes: Readonly<Partial<Record<PlaceId, readonly string[]>>>;
 };
 
 /** A painted waterfall: the middle of the lip it pours from, its width, and how far it falls. */
@@ -37,6 +51,7 @@ export type Layout = {
      *  screen, though it may pass under the HUD, whose middle is open: the tip of the Pulse's
      *  crystal, or the Tower's roof. The rest is sky and cloud, and may be cut. */
     keep: { left: number; top: number; right: number; bottom: number; sky: number };
+    paths: Paths;
     /** Where a notice hangs on the painting (its middle), where the HUD leaves no room for one
      *  above the islands; without it, a notice hangs under the HUD's left end. */
     notice?: readonly [number, number];
@@ -53,32 +68,26 @@ export const WIDE: Layout = {
         training: {
             island: { x: 482, y: 316, w: 301, h: 180 },
             sign: [469, 414],
-            lawn: { x: 488, y: 354, w: 234, h: 34 },
         },
         arena: {
             island: { x: 813, y: 340, w: 484, h: 320 },
             sign: [922, 508],
-            lawn: { x: 867, y: 445, w: 328, h: 47 },
         },
         hall: {
             island: { x: 199, y: 457, w: 352, h: 227 },
             sign: [164, 547],
-            lawn: { x: 301, y: 500, w: 133, h: 47 },
         },
         bag: {
             island: { x: 1412, y: 465, w: 348, h: 211 },
             sign: [1366, 600],
-            lawn: { x: 1291, y: 531, w: 149, h: 46 },
         },
         stones: {
             island: { x: 564, y: 598, w: 355, h: 148 },
             sign: [566, 688],
-            lawn: { x: 570, y: 621, w: 266, h: 55 },
         },
         nest: {
             island: { x: 1076, y: 574, w: 441, h: 258 },
             sign: [1094, 699],
-            lawn: { x: 1201, y: 641, w: 164, h: 47 },
         },
     },
     pulse: { x: 810, y: 71, w: 40, h: 88 },
@@ -93,6 +102,34 @@ export const WIDE: Layout = {
         { x: 1221, y: 344, w: 20, h: 78 },
     ],
     keep: { left: 20, top: 110, right: 1585, bottom: 715, sky: 25 },
+    paths: {
+        points: {
+            tr1: [380, 345], tr2: [455, 362], tr3: [540, 356], tr4: [595, 340], trB: [408, 380],
+            b1: [340, 404], hl1: [280, 432], hl2: [302, 476], hl3: [245, 522], hl4: [160, 535],
+            hl5: [85, 520], hlB: [292, 548], b2: [345, 576], st1: [408, 606], st2: [455, 640],
+            st3: [560, 662], st4: [675, 645], st5: [700, 592], b3: [760, 532], ar1: [725, 445],
+            ar2: [825, 474], ar3: [920, 452], ar4: [1000, 425], ne1: [965, 650], ne2: [1005, 678],
+            ne3: [1110, 670], ne4: [1210, 650], ne5: [1262, 612], b4: [1315, 585], bg1: [1362, 560],
+            bg2: [1300, 522], bg3: [1420, 536], bg4: [1540, 515],
+        },
+        links: [
+            ['tr1', 'tr2'], ['tr2', 'tr3'], ['tr3', 'tr4'], ['tr1', 'trB'], ['trB', 'b1'],
+            ['b1', 'hl1'], ['hl1', 'hl2'], ['hl2', 'hl3'], ['hl3', 'hl4'], ['hl4', 'hl5'],
+            ['hl3', 'hlB'], ['hlB', 'b2'], ['b2', 'st1'], ['st1', 'st2'], ['st2', 'st3'],
+            ['st3', 'st4'], ['st4', 'st5'], ['st5', 'b3'], ['b3', 'ar2'], ['ar1', 'ar2'],
+            ['ar2', 'ar3'], ['ar3', 'ar4'], ['ne1', 'ne2'], ['ne2', 'ne3'], ['ne3', 'ne4'],
+            ['ne4', 'ne5'], ['ne5', 'b4'], ['b4', 'bg1'], ['bg1', 'bg2'], ['bg1', 'bg3'],
+            ['bg3', 'bg4'],
+        ],
+        homes: {
+            training: ['tr1', 'tr2', 'tr3', 'tr4'],
+            hall: ['hl2', 'hl3', 'hl4', 'hl5'],
+            stones: ['st2', 'st3', 'st4'],
+            arena: ['ar1', 'ar2', 'ar3', 'ar4'],
+            nest: ['ne1', 'ne2', 'ne3', 'ne4'],
+            bag: ['bg2', 'bg3', 'bg4'],
+        },
+    },
 };
 
 /** The same islands as a path up the sky, for a scene taller than it is wide: the Tower at the
@@ -107,32 +144,26 @@ export const TALL: Layout = {
         hall: {
             island: { x: 481, y: 400, w: 288, h: 175 },
             sign: [575, 455],
-            lawn: { x: 400, y: 418, w: 100, h: 30 },
         },
         training: {
             island: { x: 312, y: 500, w: 240, h: 200 },
             sign: [288, 552],
-            lawn: { x: 297, y: 490, w: 156, h: 37 },
         },
         stones: {
             island: { x: 612, y: 660, w: 250, h: 220 },
             sign: [612, 737],
-            lawn: { x: 619, y: 646, w: 212, h: 60 },
         },
         arena: {
             island: { x: 400, y: 940, w: 560, h: 300 },
             sign: [587, 1075],
-            lawn: { x: 425, y: 1030, w: 450, h: 40 },
         },
         bag: {
             island: { x: 285, y: 1250, w: 320, h: 230 },
             sign: [290, 1385],
-            lawn: { x: 300, y: 1320, w: 225, h: 44 },
         },
         nest: {
             island: { x: 678, y: 1235, w: 380, h: 280 },
             sign: [762, 1375],
-            lawn: { x: 781, y: 1300, w: 162, h: 48 },
         },
     },
     pulse: { x: 697, y: 128, w: 62, h: 104 },
@@ -150,6 +181,33 @@ export const TALL: Layout = {
     ],
     keep: { left: 100, top: 77, right: 880, bottom: 1400, sky: 56 },
     notice: [245, 690],
+    paths: {
+        points: {
+            ha1: [365, 405], ha2: [440, 420], ha3: [560, 428], js: [418, 456], tn1: [245, 500],
+            tn2: [320, 512], tn3: [392, 484], tb: [452, 497], b1: [495, 540], sn1: [540, 592],
+            sn2: [528, 650], sn3: [600, 690], sn4: [690, 668], an1: [170, 900], an2: [260, 975],
+            an3: [330, 1025], an4: [445, 1048], an5: [560, 1022], an6: [640, 1000], b2: [375, 1110],
+            bg0: [310, 1165], bg1: [385, 1205], bg2: [415, 1280], bg3: [360, 1320],
+            bg4: [290, 1330], bg5: [215, 1318], nt0: [560, 1250], nt1: [705, 1300],
+            nt2: [775, 1305], nt3: [840, 1280],
+        },
+        links: [
+            ['ha1', 'ha2'], ['ha2', 'ha3'], ['ha2', 'js'], ['js', 'tn3'], ['tn1', 'tn2'],
+            ['tn2', 'tn3'], ['tn3', 'tb'], ['js', 'tb'], ['tb', 'b1'], ['b1', 'sn1'],
+            ['sn1', 'sn2'], ['sn2', 'sn3'], ['sn3', 'sn4'], ['an1', 'an2'], ['an2', 'an3'],
+            ['an3', 'an4'], ['an4', 'an5'], ['an5', 'an6'], ['an4', 'b2'], ['b2', 'bg0'],
+            ['bg0', 'bg1'], ['bg1', 'bg2'], ['bg2', 'bg3'], ['bg3', 'bg4'], ['bg4', 'bg5'],
+            ['nt0', 'nt1'], ['nt1', 'nt2'], ['nt2', 'nt3'],
+        ],
+        homes: {
+            hall: ['ha1', 'ha2', 'ha3'],
+            training: ['tn1', 'tn2', 'tn3'],
+            stones: ['sn2', 'sn3', 'sn4'],
+            arena: ['an1', 'an2', 'an3', 'an5', 'an6'],
+            bag: ['bg2', 'bg3', 'bg4', 'bg5'],
+            nest: ['nt0', 'nt1', 'nt2', 'nt3'],
+        },
+    },
 };
 
 /** A scene at least this much wider than it is tall, between the HUD and the dock, takes the wide
@@ -203,10 +261,4 @@ export const boxStyle = ({ frame }: Layout, box: Box) => ({
     top: `${((box.y - box.h / 2) / frame.height) * 100}%`,
     width: `${(box.w / frame.width) * 100}%`,
     height: `${(box.h / frame.height) * 100}%`,
-});
-
-/** Where pets may walk on a lawn, in percent of the frame across (`reach`) and down (`lane`). */
-export const lawnOn = ({ frame }: Layout, lawn: Box) => ({
-    reach: { min: ((lawn.x - lawn.w / 2) / frame.width) * 100, max: ((lawn.x + lawn.w / 2) / frame.width) * 100 },
-    lane: { min: ((lawn.y - lawn.h / 2) / frame.height) * 100, max: ((lawn.y + lawn.h / 2) / frame.height) * 100 },
 });

@@ -145,8 +145,10 @@ const BOLT_LEAD_MS = 30;
 /** How long a long weapon's sweep takes to come down on its victim. */
 const SWEEP_MS = 110;
 
-/** A painting that has not arrived by then is drawn as the pet's emoji instead. */
+/** A painting that has not arrived by then is drawn as the pet's emoji until it does. */
 const ART_TIMEOUT_MS = 4000;
+/** How long a late painting is still waited for, to be swapped in for the emoji when it comes. */
+const LATE_ART_MS = 60_000;
 /** A stage that has not started by then never will (no WebGL, or a lost context). */
 const START_TIMEOUT_MS = 6000;
 
@@ -156,31 +158,49 @@ const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", s
  * The address the stage asks for a painting under. The page's own pictures fetched it without
  * asking for canvas permission, and the browser keeps that copy for a year (the art never
  * changes), so asking at the same address would be answered from that copy and refused. A
- * query of its own fetches a copy that carries the permission; the art service ignores it.
+ * query of its own fetches a copy that carries the permission; the art service ignores it. A
+ * picture of the game's own (a species' pose sheet) needs no permission and is asked for as is.
  */
-const forCanvas = (url: string) => `${url}${url.includes('?') ? '&' : '?'}canvas=1`;
+const forCanvas = (url: string) => {
+    try {
+        if (new URL(url, globalThis.location?.href).origin === globalThis.location?.origin) return url;
+    } catch {
+        // Not an address the page can read: asked for as the art service's would be.
+    }
+    return `${url}${url.includes('?') ? '&' : '?'}canvas=1`;
+};
 
-/** Loads a painting the canvas may draw, or null: no painting, its server does not allow it
- *  (CORS), or it is still being painted. */
-const loadPainting = (url: string | null): Promise<HTMLImageElement | null> =>
-    new Promise((resolve) => {
-        if (!url) {
-            resolve(null);
-            return;
-        }
-        const img = new Image();
-        const give = (value: HTMLImageElement | null) => {
+/** Loads a painting the canvas may draw. `now` gives it, or null once `ART_TIMEOUT_MS` has
+ *  passed (no painting, its server does not allow it, or it is still being painted); `later`
+ *  gives a painting that came after that, within `LATE_ART_MS`, or null. */
+const loadPainting = (url: string | null): { now: Promise<HTMLImageElement | null>; later: Promise<HTMLImageElement | null> } => {
+    if (!url) return { now: Promise.resolve(null), later: Promise.resolve(null) };
+    const img = new Image();
+    const loaded = new Promise<HTMLImageElement | null>((resolve) => {
+        const timer = setTimeout(() => resolve(null), LATE_ART_MS);
+        img.onload = () => {
             clearTimeout(timer);
-            img.onload = null;
-            img.onerror = null;
-            resolve(value);
+            resolve(img);
         };
-        const timer = setTimeout(() => give(null), ART_TIMEOUT_MS);
-        img.crossOrigin = 'anonymous';
-        img.onload = () => give(img);
-        img.onerror = () => give(null);
-        img.src = forCanvas(url);
+        img.onerror = () => {
+            clearTimeout(timer);
+            resolve(null);
+        };
     });
+    img.crossOrigin = 'anonymous';
+    img.src = forCanvas(url);
+    let missed = false;
+    const now = Promise.race([
+        loaded,
+        new Promise<null>((resolve) =>
+            setTimeout(() => {
+                missed = true;
+                resolve(null);
+            }, ART_TIMEOUT_MS),
+        ),
+    ]);
+    return { now, later: loaded.then((found) => (missed ? found : null)) };
+};
 
 /** A pet's token: its painting (or its emoji on the dark ground) in a disc, ringed and glowing
  *  in its side's colour. */
@@ -368,6 +388,21 @@ class StageScene extends Phaser.Scene {
             this,
             this.tokens.map((t) => t.pet),
         );
+    }
+
+    /** A pet's token redrawn with a painting that arrived after the stage started, in place of
+     *  its emoji, and its knocked-out copy with it. */
+    repaint(index: number, canvas: HTMLCanvasElement) {
+        for (const [key, source] of [
+            [`cp-token-${index}`, canvas],
+            [`cp-token-${index}-out`, drained(canvas)],
+        ] as const) {
+            if (!this.textures.exists(key)) continue;
+            const texture = this.textures.get(key) as Phaser.Textures.CanvasTexture;
+            texture.context.clearRect(0, 0, texture.width, texture.height);
+            texture.context.drawImage(source, 0, 0);
+            texture.refresh();
+        }
     }
 
     create() {
@@ -1190,9 +1225,10 @@ export async function createBattleStage(
     onLost?: () => void,
 ): Promise<BattleStage | null> {
     const k = Math.min(globalThis.devicePixelRatio || 1, 2);
+    const loads = pets.map((pet) => loadPainting(pet.art));
     const tokens = await Promise.all(
-        pets.map(async (pet) => {
-            const painting = await loadPainting(pet.art);
+        pets.map(async (pet, index) => {
+            const painting = await loads[index].now;
             return {
                 key: pet.key,
                 team: pet.team,
@@ -1281,6 +1317,13 @@ export async function createBattleStage(
         return null;
     }
     game.events.on(Phaser.Core.Events.VISIBLE, wake);
+    // A painting still being painted when the stage started (a pet whose picture the art service
+    // had not made yet) is swapped in for its emoji when it comes.
+    pets.forEach((pet, index) => {
+        void loads[index].later.then((painting) => {
+            if (painting && !ended) scene.repaint(index, drawToken(painting, pet.emoji, RIM[pet.team]));
+        });
+    });
 
     return {
         place(spots) {
