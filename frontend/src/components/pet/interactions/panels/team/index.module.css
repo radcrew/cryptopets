@@ -263,40 +263,6 @@ button.tile:focus-visible {
     opacity: 0.75;
 }
 
-/* Each screen is a size container, so its layout follows the room the panel actually has,
-   not the window: the frame around the page takes a different share at every width.
-
-   It also has one width for everything on it, so the board, the details card, the actions and
-   the pet row share their edges: the actions are right-aligned, and they line up with the card
-   only while the card reaches the same edge. The width is what sizes the card, which fills
-   whatever the zones leave: one zone, the defence plan, leaves about 37rem. */
-.arena {
-    container-type: inline-size;
-    max-width: 52rem;
-}
-
-/* The zones and the selected pet's details, side by side. Each column is a heading and a box,
-   and the row stretches the columns to one height, so with equal headings the details box is
-   exactly as tall as the zones. */
-.boardRow {
-    display: flex;
-    align-items: stretch;
-    gap: 0.75rem;
-}
-
-.zoneColumn {
-    flex: 0 1 14rem;
-    min-width: 11rem;
-}
-
-/* Fills the room beside the zones; the screen's width (.arena) is what keeps it to one card. */
-.detailsColumn {
-    flex: 1 1 18rem;
-    min-width: 16rem;
-    display: flex;
-    flex-direction: column;
-}
-
 /* A column's name on a pennant tag. */
 .columnHeading {
     display: inline-flex;
@@ -312,20 +278,6 @@ button.tile:focus-visible {
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #fff;
-}
-
-/* A heading with its actions on the same line, which saves the page a row of buttons. */
-/* The plan's keys, at the right under the board. */
-.sectionHead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.5rem;
-}
-
-.sectionHead .columnHeading {
-    margin: 0;
 }
 
 /* The box fills its column; the body is taken out of the flow, so the details can never make
@@ -476,148 +428,28 @@ button.tile:focus-visible {
     font-size: 13px;
 }
 
-/* The defence plan screen: the team on the left, its challenge rules and formation check
-   beside it. The team keeps the arena width its board row was sized for, and the cards take
-   the rest of the row, so the screen has no empty band on the right. Both columns stretch to
-   one height and the formation card fills what the rules card leaves, so their bottoms line
-   up. The cards wrap below the team when there is no room left for them. */
-/* The defence plan stands in the middle of the height it is given, between its tabs and the
-   pets tray, rather than at the top with the spare height pooled over the tray. */
-.planLayout {
-    container-type: inline-size;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 1rem;
-    margin-block: auto;
-}
-
-/* A wide, tall screen: the zone (and the details beside it, which match its height) grows with
-   the height the page has (the shell's `--stage-room`). Other screens keep the sizes below. */
-@media (min-height: 821px) and (min-width: 1200px) {
-    .planLayout .zoneColumn {
-        --plan-zone: clamp(14rem, (var(--stage-room, 60vh) - 250px) * 0.8, 24rem);
-
-        flex-basis: var(--plan-zone);
-    }
-
-    .planLayout .zoneColumn .zone {
-        width: min(100%, var(--plan-zone));
-    }
-}
-
-/* A warning about the whole plan sits on its own line above both columns, so it moves them
-   together and the card tops stay level with the board. */
-.planBanner {
-    flex: 1 1 100%;
-}
-
-.planLayout > .arena {
-    flex: 1 1 36rem;
-    min-width: 0;
-}
-
-.planSide {
-    flex: 1 1 17rem;
-    min-width: 0;
-    max-width: 48rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
+/* The body of the rules and the formation check, on their plank signs. */
 .sideCard {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
-    padding: 0.9rem 1.1rem;
-    border-radius: 20px;
-    background: linear-gradient(170deg, rgb(122 74 34 / 90%), rgb(74 42 18 / 94%));
-    box-shadow: 0 0 0 1px color-mix(in srgb, rgb(181 140 255 / 30%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 12px 26px rgb(0 0 0 / 40%);
     text-align: left;
 }
 
-/* A side card is a heading and a box, like the board's columns. The last one grows so the
-   side column ends level with the team. */
+/* A side card is a heading and a box. */
 .sideSection {
     display: flex;
     flex-direction: column;
 }
 
-.sideSection:last-child {
-    flex: 1 1 auto;
-}
-
-.sideSection:last-child .sideCard {
-    flex: 1 1 auto;
-}
-
-/* The side cards wrap under the team below 54rem (the team's 36rem, the cards' 17rem and the
-   gap). There they stand side by side, so the screen grows by one card's height, not two.
-   Before the short-window rules below, which shrink the board further. */
-@container (37rem <= width < 54rem) {
-    .planSide {
-        flex-direction: row;
-        max-width: none;
-    }
-
-    .planSide > .sideSection {
-        flex: 1 1 0;
-        min-width: 0;
-    }
-
-    /* The cards' row costs height, which the board and your pets give back. */
-    .planLayout .panel {
-        gap: 0.75rem;
-    }
-
-    .zoneColumn {
-        flex-basis: 12rem;
-    }
-
-    .zoneColumn .zone {
-        width: min(100%, 12rem);
-    }
-
-    .planLayout .petArt {
-        width: 58px;
-        font-size: 2rem;
-    }
-}
-
-/* A laptop's height: the zone and the gaps between the team's rows shrink, so your pets stay
-   on screen under the board, and the side cards tighten to match. A phone narrows the zone
-   further below. */
 @media (max-height: 820px) {
-    .planLayout .panel {
-        gap: 0.5rem;
-    }
-
-    .zoneColumn {
-        flex-basis: 11.5rem;
-        min-width: 0;
-    }
-
-    .zoneColumn .zone {
-        width: min(100%, 11.5rem);
-    }
-
-    .planSide {
-        gap: 0.5rem;
-    }
-
-    .sideCard {
-        padding: 0.6rem 1rem;
-    }
-
     /* The Valid for field above it already says how long the team stays open. */
     .ruleFields + .fieldHint {
         display: none;
     }
 }
 
-/* Exactly one board column heading tall (its 0.95rem text at line height 1.5) with the same
-   gap below, so each card's box starts level with the zone tiles and the details box. */
+/* A sign's title, with its help key beside it. */
 .cardHead {
     display: flex;
     align-items: center;
@@ -739,21 +571,8 @@ button.tile:focus-visible {
     background: var(--cp-cyan, #7dd6ff);
 }
 
-/* Too narrow for side by side: the details go below, at their natural height. A tablet's
-   screen still has room for both. */
+/* Too narrow for the picture beside the body: the details stand at their natural height. */
 @container (max-width: 36rem) {
-    .boardRow {
-        flex-wrap: wrap;
-    }
-
-    .zoneColumn {
-        flex: 1 1 13rem;
-    }
-
-    .detailsColumn {
-        flex-basis: 100%;
-    }
-
     .detailsBody {
         position: static;
     }
@@ -1065,29 +884,14 @@ button.tile:focus-visible {
     color: var(--cp-text-muted-dark);
 }
 
-/* A narrower window, above a phone, where each bay stacks its lineup over its zone and the plan
-   stacks its cards under its board: both close up a little over the tray. */
+/* A narrower window, above a phone, where each bay stacks its lineup over its zone: it closes up
+   a little over the tray. */
 @media (max-width: 1199px) and (min-width: 601px) {
-    .planLayout {
-        gap: 0.75rem;
-    }
-
     .teamSetup .squadSide,
     .teamSetup .rivalSide {
         gap: 6px;
     }
-
 }
-
-/* A wide, tall screen, where the lineup stands beside its zone: the zone grows with the height
-   the page has (the shell's `--stage-room`) so the arena fills it. Narrower screens stack the
-   lineup over the zone, so there the height is not the zone's to take. */
-
-/* A small basis, so the lineup stays beside its zone on a narrow squad column rather than
-   wrapping above it and doubling the board's height; it grows into whatever room there is,
-   and its container queries below drop what no longer fits. */
-
-/* No rival yet: the duel's empty arena, waiting for a team to stand in it. */
 
 /* A side's pets as rows: who it is, its stats, when it acts and its tactic, on one line while
    the bay is wide enough, so the lineup never stands taller than the zone beside it. */
@@ -1445,60 +1249,6 @@ button.lineupWho:focus-visible {
     }
 }
 
-/* A phone, on the defence team: one view at a time, switched by the SideSwitch at the top. The
-   team is the zone, the keys and your pets; the tactic is the chosen pet's details; the rules
-   and the formation check are the two side cards, the formation card being the last. The
-   column headings go, since the switch names each view, and the zone shrinks to leave your
-   pets their row. */
-@media (max-width: 600px) {
-    .planLayout {
-        gap: 8px;
-    }
-
-    .planLayout .panel {
-        gap: 8px;
-    }
-
-    .planLayout:has(input[value='team']:checked) :is(.detailsColumn, .planSide),
-    .planLayout:has(input[value='tactic']:checked) :is(.zoneColumn, .sectionHead, .planSide),
-    .planLayout:has(input[value='rules']:checked) :is(.arena, .planSide > .sideSection:last-child),
-    .planLayout:has(input[value='formation']:checked) :is(.arena, .planSide > .sideSection:first-child),
-    .zoneColumn > .columnHeading,
-    .detailsColumn > .columnHeading {
-        display: none;
-    }
-
-    .zoneColumn .zone {
-        width: 10rem;
-        margin-inline: auto;
-    }
-}
-
-/* A laptop's height, with the pets tray under the page: the zone and the details beside it
-   give up a little more, and the side cards close up to stay level with them. */
-@media (max-height: 700px) and (min-width: 601px) {
-    .zoneColumn {
-        flex-basis: 9.5rem;
-    }
-
-    .zoneColumn .zone {
-        width: min(100%, 9.5rem);
-    }
-
-    .details {
-        min-height: 9.5rem;
-    }
-
-    .planSide {
-        gap: 0.35rem;
-    }
-
-    .sideCard {
-        gap: 0.4rem;
-        padding: 0.45rem 0.9rem;
-    }
-}
-
 /* ── The team battle scene ───────────────────────────────────────────────────
    The duel scene's frame, banner, log and result card, with the battle map in the middle
    and one HP gauge per side where the duel has its fighter plates. */
@@ -1733,8 +1483,9 @@ button.lineupWho:focus-visible {
 
 .field {
     /* As wide as the height left above the pets tray allows (its 4:3 flagstones take about three
-       eighths of its width in height), with the keys under it, up to 1000px. */
-    --field-w: clamp(420px, (var(--stage-room, 60vh) - 216px) * 2.6, 1000px);
+       eighths of its width in height), less the page's title and tabs and, under it, the keys, up
+       to 1000px. */
+    --field-w: clamp(420px, (var(--stage-room, 60vh) - 260px) * 2.6, 1000px);
     --tilt: 56deg;
 
     grid-area: field;
@@ -2025,4 +1776,300 @@ button.lineupWho:focus-visible {
     margin: auto;
     font-size: 13px;
     color: #f6e7c8;
+}
+
+/* ── The defence team as an arena ──────────────────────────────────────────────
+   As the challenge stands: your team's sign on the left (with the chosen pet's details under it),
+   the battlefield in the middle with your zone where challengers meet it, the keys under it, and
+   the rules and the formation check on signs on the right. */
+.planArena {
+    grid-template-areas:
+        'team field side'
+        'team keys side';
+}
+
+.planTeam {
+    grid-area: team;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.planSigns {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    max-width: 300px;
+    justify-self: center;
+    width: 100%;
+}
+
+/* The rules and the formation check, each a plank sign: its title carved in, its fields and notes
+   on the board. */
+.planSigns .sideSection {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 12px 9px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #a8693a, #8a5129 48%, #6e3d1c);
+    box-shadow:
+        inset 0 0 0 2px rgb(255 214 150 / 28%),
+        inset 0 2px 0 rgb(255 255 255 / 18%),
+        0 0 0 2px #4a2710,
+        0 4px 0 2px #3a1d0a,
+        0 10px 18px rgb(30 15 4 / 40%);
+}
+
+.planSigns .cardHead {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 8px;
+    height: auto;
+    margin: 0 0 2px;
+}
+
+/* The sign's title, carved like the duel's sign titles. Four classes deep, because the panels'
+   default heading style (`interactions.css`, three classes and the h4) would otherwise set its
+   size, font and glow. */
+.planSetup .planSigns .cardHead h4.columnHeading {
+    align-self: center;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    min-width: 0;
+    text-align: center;
+    text-wrap: balance;
+    font: 400 clamp(14px, 1.5vw, 19px) var(--cp-display-font);
+    letter-spacing: 0.06em;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+}
+
+.planSigns .planStatus {
+    white-space: normal;
+    font-size: 11px;
+    text-align: center;
+}
+
+.planSigns .ruleFields {
+    gap: 6px 12px;
+}
+
+.planSigns .fieldRow,
+.planSigns .ruleField {
+    font-size: 12.5px;
+}
+
+.planSigns .fieldHint {
+    color: #f3dcb0;
+    font-size: 11.5px;
+    line-height: 1.3;
+}
+
+.planSigns .notes {
+    gap: 3px;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #fff3d6;
+}
+
+.planSigns .sideCard {
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* The switch between the rules and the formation check, for a short window. */
+.planSignsSwitch {
+    display: none;
+    justify-content: center;
+}
+
+/* The fight's key shrinks before the quiet one beside it does (its own rule makes it the row's
+   whole width, which would push the other out). */
+.fieldKeys > :global(.neon-btn):first-child {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+}
+
+/* The chosen pet's details, on a board under your team's sign: who and where it is, its skill
+   and its stats. Its tactic is set on the sign above. */
+.planDetails {
+    width: 100%;
+    max-width: 280px;
+}
+
+.planDetails .details {
+    border-radius: 10px;
+    background: rgb(40 20 6 / 70%);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 55%), 0 4px 10px rgb(30 15 4 / 40%);
+}
+
+.planDetails .detailsBody {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 10px;
+}
+
+.planDetails .detailsArt,
+.planDetails .tacticRow {
+    display: none;
+}
+
+/* A short window: the keys stand under your team's sign, so the battlefield has the centre's whole
+   height. */
+@media (max-height: 820px) and (min-width: 601px) {
+    .planArena {
+        grid-template-areas:
+            'team field side'
+            'keys field side';
+    }
+
+    .planArena .planTeam,
+    .planArena .planSigns {
+        align-self: center;
+    }
+
+}
+
+/* Where the signs stand in a narrow column (a short window, or one narrower than a desktop), a
+   smaller title, so "Challenge rules" and its help key keep to one line. */
+@media (min-width: 601px) and (max-height: 820px), (min-width: 601px) and (max-width: 1199px) {
+    .planSetup .planSigns .cardHead h4.columnHeading {
+        font-size: 13px;
+        letter-spacing: 0.03em;
+    }
+}
+
+/* A window under 900px tall, or one narrower than a desktop: the rules and the formation check
+   take turns on the sign, behind its switch, rather than standing one over the other (together
+   they need about 470px, and the formation's notes grow with the team). */
+/* The chosen pet's details stand under your team's sign only on a big window; anywhere smaller
+   they would push the save key under the pets tray, and the sign's row already names the pet's
+   level and class, as the challenge's squad does. */
+@media (max-height: 900px), (max-width: 1199px) {
+    .planDetails {
+        display: none;
+    }
+}
+
+@media (min-width: 601px) and (max-height: 900px), (min-width: 601px) and (max-width: 1199px) {
+    /* Set into the sign's top edge like tabs on the board, rather than on a row of its own. */
+    .planSignsSwitch {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        margin-bottom: -22px;
+    }
+
+    .planSigns .sideSection {
+        padding-top: 22px;
+    }
+
+    .planSigns[data-view='rules'] > section[aria-label='Formation check'],
+    .planSigns[data-view='formation'] > section[aria-label='Challenge rules'] {
+        display: none;
+    }
+}
+
+/* Narrower than a desktop: your team's sign and the other signs share a row over the field (tall),
+   or keep their columns beside a narrower field (short). */
+@media (max-width: 1199px) and (min-width: 601px) {
+    .planArena {
+        grid-template-areas:
+            'team side'
+            'field field'
+            'keys keys';
+    }
+
+    .planSigns {
+        max-width: 340px;
+    }
+
+    /* The signs' row over the field is taller here than the challenge's (the rules sign under its
+       switch), so the field takes a little less. */
+    .planArena .field {
+        --field-w: clamp(380px, (var(--stage-room, 60vh) - 510px) * 2.6, 1000px);
+    }
+}
+
+/* From 900px, at any height, the three columns of a desktop with narrower signs: your team's sign
+   and the rules both beside the field leave it the whole height. */
+@media (min-width: 900px) and (max-width: 1199px) {
+    .planArena {
+        grid-template-columns: minmax(180px, 210px) minmax(0, 1fr) minmax(180px, 210px);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            'team field side'
+            'keys field side';
+    }
+
+    .planArena .field {
+        --field-w: clamp(380px, (var(--stage-room, 60vh) - 136px) * 2.6, 1000px);
+
+        align-self: center;
+    }
+}
+
+@media (max-width: 1199px) and (min-width: 601px) and (max-height: 820px) {
+    .planArena {
+        grid-template-columns: minmax(170px, 230px) minmax(0, 1fr) minmax(170px, 230px);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            'team field side'
+            'keys field side';
+    }
+}
+
+/* A phone: one part at a time behind the switch, the keys always under it. */
+@media (max-width: 600px) {
+    .planArena {
+        grid-template-areas:
+            'team'
+            'field'
+            'side'
+            'keys';
+    }
+
+    .planSigns {
+        max-width: none;
+    }
+
+    /* A phone's signs, tighter, so the formation's notes fit over the pets tray. */
+    .planSigns .sideSection {
+        padding: 5px 10px 7px;
+    }
+
+    .planSigns .notes {
+        gap: 2px;
+        font-size: 11.5px;
+        line-height: 1.25;
+    }
+
+    /* The phone's own switch chooses between the rules and the formation, so the sign's is hidden.
+       Those two views leave the keys to the team and field views, as the phone always has. */
+    .planSignsSwitch {
+        display: none;
+    }
+
+    .planSetup:has(input[name='team-plan-view'][value='team']:checked) :is(.field, .planSigns),
+    .planSetup:has(input[name='team-plan-view'][value='field']:checked) :is(.planTeam, .planSigns),
+    .planSetup:has(input[name='team-plan-view'][value='rules']:checked)
+        :is(.planTeam, .field, .arenaKeys, .planSigns > section[aria-label='Formation check']),
+    .planSetup:has(input[name='team-plan-view'][value='formation']:checked)
+        :is(.planTeam, .field, .arenaKeys, .planSigns > section[aria-label='Challenge rules']) {
+        display: none !important;
+    }
 }

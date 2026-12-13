@@ -47,16 +47,17 @@ describe('TeamPlan', () => {
         expect(await screen.findByRole('status')).toHaveTextContent(/saved/i);
     });
 
-    it('shows the selected pet in the details panel, moves it to an empty tile, and saves the tactic set there', async () => {
+    it('shows the selected pet in the details panel, moves it to an empty tile, and saves the tactic set on its row', async () => {
         const user = userEvent.setup();
         render(<TeamPlan />);
         for (const id of ['1', '2', '3']) {
             await user.click(screen.getByRole('button', { name: `Pet ${id}, level 10` }));
         }
-        const details = screen.getByRole('complementary', { name: 'Pet details' });
-        expect(details).toHaveTextContent(/select a pet/i);
+        // The details stand under the team's sign only while a pet is chosen.
+        expect(screen.queryByRole('complementary', { name: 'Pet details' })).toBeNull();
 
         await user.click(screen.getByRole('button', { name: 'Pet 1, front column, middle row' }));
+        const details = screen.getByRole('complementary', { name: 'Pet details' });
         expect(details).toHaveTextContent('Pet 1');
         // DNA 1 at rarity 1 and level 10 has every stat gene at 0: HP is 100 + 6 * 10, ATK 10 + 2 * 10.
         expect(within(details).getByRole('list', { name: 'Base stats' })).toHaveTextContent('160HP30ATK');
@@ -65,7 +66,7 @@ describe('TeamPlan', () => {
         expect(screen.getByRole('button', { name: 'Pet 1, back column, top row' })).toBeInTheDocument();
         expect(details).toHaveTextContent('Back column, top row');
 
-        await user.selectOptions(within(details).getByRole('combobox'), 'breaker');
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Tactic for Pet 1' }), 'breaker');
         await user.click(screen.getByRole('button', { name: 'Save team' }));
         expect(saveCall().roster[0]).toMatchObject({ petId: '1', col: 0, row: 0, tactic: 'breaker' });
     });

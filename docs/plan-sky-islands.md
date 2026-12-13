@@ -420,4 +420,7 @@ egg's name and the key side by side under it with any warning on a plank beside 
 spouse tab the partner on the other drum instead of a ring. The team challenge then took the arena's
 look: plank signs for the two sides, and the battle map laid on the arena's floor in perspective with
 the pets standing on its flagstones, yours lit blue and the rival's red and hidden behind standing
-question marks until the fight.
+question marks until the fight. The defence team (the Your Team tab) stands in the same arena: your
+team's sign on the left, the map with your zone and the challengers' hidden one, the save key under
+it, and the challenge rules and formation check as plank signs on the right, which take turns
+behind a switch wherever the window is under 900 pixels tall or narrower than a desktop.
