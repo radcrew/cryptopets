@@ -115,6 +115,16 @@ export class FakeObject extends Emitter {
         this.strokes += 1;
         return this;
     }
+    strokePoints() {
+        this.strokes += 1;
+        return this;
+    }
+    fillStyle() {
+        return this;
+    }
+    fillPoints() {
+        return this;
+    }
 
     setOrigin() {
         return this;
@@ -374,6 +384,8 @@ export class Scene {
         /** Text keeps what it says where an image keeps its texture. */
         text: (x: number, y: number, text: string) => this.make('text', text).setPosition(x, y),
         graphics: () => this.make('graphics'),
+        /** A layer keeps its children; it has no filters here, as a GPU without them would not. */
+        layer: () => this.make('layer'),
     };
 
     private make(kind: string, texture?: string) {

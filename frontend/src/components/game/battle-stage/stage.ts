@@ -415,7 +415,6 @@ class StageScene extends Phaser.Scene {
             scene: this,
             k: this.k,
             later: (ms, then) => this.later(ms, then),
-            emit: (x, y, texture, count, config, lifeMs) => this.emit(x, y, texture, count, config, lifeMs),
             own: (object) => {
                 this.playing.add(object);
                 object.once('destroy', () => this.playing.delete(object));
