@@ -14,7 +14,7 @@
     /* Round, unlike the square action button in the opposite corner. The difference is the
        point: that one does something to the item, this only explains it. */
     border-radius: 50%;
-    background: rgb(5 13 30 / 88%);
+    background: rgb(58 31 10 / 88%);
     color: var(--cp-cyan, #7dd6ff);
     cursor: var(--cp-cursor-pointer);
     box-shadow: inset 0 0 8px rgb(125 214 255 / 16%), 0 0 8px rgb(125 214 255 / 22%);
@@ -56,7 +56,7 @@
     border-radius: 12px;
     background: rgb(8 17 36 / 98%);
     box-shadow: 0 10px 30px rgb(0 0 0 / 55%);
-    color: rgb(195 210 255 / 88%);
+    color: rgb(255 241 208 / 88%);
     font-size: 0.82rem;
     line-height: 1.5;
     text-align: left;

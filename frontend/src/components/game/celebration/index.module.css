@@ -6,7 +6,7 @@
     display: grid;
     place-items: center;
     padding: 16px;
-    background: rgb(3 4 14 / 72%);
+    background: rgb(40 22 6 / 72%);
     backdrop-filter: blur(3px);
     animation: fade 0.3s ease;
 }
@@ -24,7 +24,7 @@
     padding: 28px 24px 26px;
     border-radius: 26px;
     text-align: center;
-    background: linear-gradient(170deg, #141a40, #0a0d24 70%);
+    background: linear-gradient(170deg, #9a6233, #5d3618 70%);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 0 50px color-mix(in srgb, var(--tone) 35%, transparent),
         0 30px 80px rgb(0 0 0 / 60%);
     animation: card-in 0.5s var(--cp-ease-spring);

@@ -121,7 +121,7 @@
     height: 56px;
     overflow: hidden;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
     box-shadow: 0 0 0 3px var(--rc), 0 0 16px var(--rc);
     font-size: 30px;
 }
@@ -209,7 +209,7 @@
 }
 
 .owned {
-    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
     box-shadow: inset 0 0 0 2px var(--rc), 0 0 10px -2px var(--rc);
 
     &:hover {
@@ -234,7 +234,7 @@
     margin: 0;
     padding: 6px 14px;
     border-radius: var(--cp-r-box);
-    background: rgb(8 10 28 / 72%);
+    background: rgb(58 31 10 / 72%);
     font-size: 13px;
     text-align: center;
     color: #e6dcc8;

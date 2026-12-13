@@ -40,7 +40,7 @@
     border-radius: 999px;
     /* Opaque, not tinted: these sit on generated art that can be any colour, and a
        translucent chip over a bright painting is unreadable. */
-    background: rgb(5 13 30 / 92%);
+    background: rgb(58 31 10 / 92%);
     box-shadow: 0 0 6px color-mix(in srgb, var(--rarity, #ffffff) 30%, transparent);
     overflow: hidden;
 }

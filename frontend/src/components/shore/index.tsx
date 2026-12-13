@@ -11,7 +11,7 @@ import { useParty } from '@contexts/party';
 import { useLevelGlow } from '@hooks/useLevelGlow';
 import { useSkyLight } from '@hooks/useTimeOfDay';
 import { shoreGroups } from './groups';
-import { boxStyle, DRIFT_ROOM, fitWorld, lawnOn, WIDE } from './layout';
+import { boxStyle, fitWorld, lawnOn, WIDE } from './layout';
 import Islands from './parts/islands';
 import PulseCrystal from './parts/pulse-crystal';
 import ShorePet from './parts/shore-pet';
@@ -52,7 +52,7 @@ const spaceFor = (el: HTMLElement, fullscreen: boolean) => {
  *
  * The painting is on screen at once, still. Once the browser is idle, Phaser brings it to life on
  * a canvas between the painting and the buttons (useSkyHub): steam rises where the waterfalls land,
- * the crystal glows, light drifts up, and the whole scene drifts gently and leans toward the pointer.
+ * the crystal glows and light drifts up. The painting itself stays still.
  * Where the painting stops short of the scene's edge, the ground round it carries on the colours
  * of its own edges (usePaintingEdges).
  */
@@ -63,7 +63,6 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     const light = useSkyLight();
     const scene = useRef<HTMLElement>(null);
     const [worldEl, setWorldEl] = useState<HTMLDivElement | null>(null);
-    const [driftEl, setDriftEl] = useState<HTMLDivElement | null>(null);
     const [canvasHost, setCanvasHost] = useState<HTMLDivElement | null>(null);
     const [view, setView] = useState<HubView | null>(null);
     const fit = view?.fit ?? null;
@@ -83,7 +82,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     const painting = THEME.paintings[layout.name][light];
     const edges = usePaintingEdges(painting);
     const hubArt = useMemo<HubArt>(() => ({ night: light === 'night' }), [light]);
-    const hub = useSkyHub(canvasHost, hubArt, view, driftEl);
+    const hub = useSkyHub(canvasHost, hubArt, view);
     const { round } = usePulseRound();
     const { beat } = hub;
     useEffect(() => {
@@ -91,6 +90,13 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     }, [round, beat]);
     const worldWidth = fit?.width ?? UNMEASURED_WIDTH;
     const box = fit ? { left: fit.left, top: fit.top, width: fit.width, height: fit.height } : undefined;
+    const noticeAt =
+        fit && layout.notice
+            ? {
+                  left: fit.left + (layout.notice[0] / layout.frame.width) * fit.width,
+                  top: fit.top + (layout.notice[1] / layout.frame.height) * fit.height,
+              }
+            : undefined;
 
     // Each lawn holds as many pets as fit across it at this size.
     const lawns = WALK_ON.flatMap((id) => {
@@ -127,9 +133,6 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
         const box = (worldEl ?? e.currentTarget).getBoundingClientRect();
         const x = Math.round(((e.clientX - box.left) / box.width) * 100);
         setLookX((prev) => (prev === x ? prev : x));
-        // The scene leans toward the pointer: -1 to 1 across the whole scene each way.
-        const all = e.currentTarget.getBoundingClientRect();
-        hub.lean(((e.clientX - all.left) / all.width) * 2 - 1, ((e.clientY - all.top) / all.height) * 2 - 1);
     };
 
     return (
@@ -138,10 +141,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
             className={clsx(styles.shore, fullscreen && styles.full, hub.live && styles.live, layout.name === 'tall' && styles.tall)}
             aria-label="The Sky Islands"
             onPointerMove={onPointerMove}
-            onPointerLeave={() => {
-                setLookX(null);
-                hub.lean(null, null);
-            }}
+            onPointerLeave={() => setLookX(null)}
             style={{ '--walker-size': `${Math.round(Math.min(64, Math.max(34, worldWidth * 0.042)))}px` } as React.CSSProperties}
         >
             <div
@@ -149,35 +149,33 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                 style={edges && view ? { background: groundFor(edges, view.fit.top, view.fit.height, view.height) } : undefined}
                 aria-hidden
             />
-            <div ref={setDriftEl} className={styles.drift}>
-                <img className={styles.painting} src={painting} style={box} alt="" draggable={false} />
-                <div ref={setCanvasHost} className={styles.canvas} style={{ inset: -DRIFT_ROOM }} aria-hidden />
+            <img className={styles.painting} src={painting} style={box} alt="" draggable={false} />
+            <div ref={setCanvasHost} className={styles.canvas} aria-hidden />
 
-                <div ref={setWorldEl} className={styles.world} style={box}>
-                    <Islands layout={layout} painting={painting} />
-                    <PulseCrystal live={hub.live} roundShown={layout.name === 'wide'} style={boxStyle(layout, layout.pulse)} />
+            <div ref={setWorldEl} className={styles.world} style={box}>
+                <Islands layout={layout} painting={painting} />
+                <PulseCrystal live={hub.live} roundShown={layout.name === 'wide'} style={boxStyle(layout, layout.pulse)} />
 
-                    {placed.map(({ group, lawn, slot }) => (
-                        <ShorePet
-                            key={group.map((pet) => pet.id).join('+')}
-                            walkers={group.map((pet) => ({
-                                pet,
-                                resting: statusFor(pet).battleOnCooldown ? statusFor(pet).battleLabel : null,
-                                married: Boolean(spouses[pet.id]) || group.length > 1,
-                                risen: hasRisen(pet),
-                                onOpen: () => {
-                                    acknowledge(pet);
-                                    openPet(String(pet.id));
-                                },
-                            }))}
-                            slot={slot}
-                            slots={used.get(lawn.id) ?? 1}
-                            lane={lawn.lane}
-                            reach={lawn.reach}
-                            lookX={lookX}
-                        />
-                    ))}
-                </div>
+                {placed.map(({ group, lawn, slot }) => (
+                    <ShorePet
+                        key={group.map((pet) => pet.id).join('+')}
+                        walkers={group.map((pet) => ({
+                            pet,
+                            resting: statusFor(pet).battleOnCooldown ? statusFor(pet).battleLabel : null,
+                            married: Boolean(spouses[pet.id]) || group.length > 1,
+                            risen: hasRisen(pet),
+                            onOpen: () => {
+                                acknowledge(pet);
+                                openPet(String(pet.id));
+                            },
+                        }))}
+                        slot={slot}
+                        slots={used.get(lawn.id) ?? 1}
+                        lane={lawn.lane}
+                        reach={lawn.reach}
+                        lookX={lookX}
+                    />
+                ))}
             </div>
 
             <TimeTint />
@@ -187,7 +185,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
             ))}
 
             {isConnected && !isLoading && pets.length === 0 && (
-                <div className={styles.sign}>
+                <div className={clsx(styles.sign, noticeAt && styles.placed)} style={noticeAt}>
                     <span>The islands are empty. Summon your first pet!</span>
                     <button type="button" className={styles.summon} onClick={openSummon}>
                         Summon a pet
@@ -195,7 +193,11 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                 </div>
             )}
 
-            {!isConnected && <p className={styles.sign}>Connect your wallet and your pets will come out to play.</p>}
+            {!isConnected && (
+                <p className={clsx(styles.sign, noticeAt && styles.placed)} style={noticeAt}>
+                    Connect your wallet and your pets will come out to play.
+                </p>
+            )}
         </section>
     );
 };

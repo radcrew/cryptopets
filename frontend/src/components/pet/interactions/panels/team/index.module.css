@@ -68,7 +68,7 @@
     container-type: inline-size;
     border-radius: 14px;
     border: 1px dashed rgba(255, 255, 255, 0.16);
-    background: rgb(8 10 28 / 45%);
+    background: rgb(58 31 10 / 45%);
     color: inherit;
     font: inherit;
     font-size: 0.75rem;
@@ -327,7 +327,7 @@ button.tile:focus-visible {
     min-height: 11rem;
     overflow: hidden;
     border-radius: 20px;
-    background: linear-gradient(170deg, rgb(23 29 72 / 90%), rgb(10 13 36 / 94%));
+    background: linear-gradient(170deg, rgb(122 74 34 / 90%), rgb(74 42 18 / 94%));
     box-shadow: 0 0 0 1px color-mix(in srgb, rgb(125 214 255 / 30%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 12px 26px rgb(0 0 0 / 40%);
 }
 
@@ -377,7 +377,7 @@ button.tile:focus-visible {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: #f6f3ff;
+    color: #fff6e4;
     font-size: 1.1rem;
     font-weight: 700;
 }
@@ -430,7 +430,7 @@ button.tile:focus-visible {
     padding: 7px 12px;
     border: 0;
     border-radius: 999px;
-    background-color: rgb(4 8 24 / 85%);
+    background-color: rgb(40 22 6 / 85%);
     box-shadow: inset 0 0 0 2px rgb(125 214 255 / 28%);
     color: inherit;
     font: inherit;
@@ -520,7 +520,7 @@ button.tile:focus-visible {
     gap: 0.6rem;
     padding: 0.9rem 1.1rem;
     border-radius: 20px;
-    background: linear-gradient(170deg, rgb(23 29 72 / 90%), rgb(10 13 36 / 94%));
+    background: linear-gradient(170deg, rgb(122 74 34 / 90%), rgb(74 42 18 / 94%));
     box-shadow: 0 0 0 1px color-mix(in srgb, rgb(181 140 255 / 30%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 12px 26px rgb(0 0 0 / 40%);
     text-align: left;
 }
@@ -836,7 +836,7 @@ button.tile:focus-visible {
 }
 
 .petTile:hover:not(:disabled) {
-    color: #f6f3ff;
+    color: #fff6e4;
     transform: translateY(var(--cp-lift));
 }
 
@@ -890,7 +890,7 @@ button.tile:focus-visible {
     line-height: 1;
     border-radius: 50%;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
     box-shadow: 0 0 0 3px var(--rc), 0 0 14px -2px var(--rc), 0 6px 12px rgb(0 0 0 / 45%);
     transition: box-shadow 0.2s ease;
 }
@@ -987,7 +987,7 @@ button.tile:focus-visible {
     font: 600 12px var(--cp-content-font);
     letter-spacing: 0;
     text-transform: none;
-    color: rgb(195 210 255 / 75%);
+    color: rgb(255 241 208 / 75%);
 }
 
 @media (max-width: 600px) {
@@ -1161,7 +1161,7 @@ button.tile:focus-visible {
     padding: 5px 10px 5px 6px;
     border: 0;
     border-radius: 16px;
-    background: linear-gradient(170deg, rgb(23 29 72 / 85%), rgb(10 13 36 / 90%));
+    background: linear-gradient(170deg, rgb(122 74 34 / 85%), rgb(74 42 18 / 90%));
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%);
     text-align: left;
 }
@@ -1176,11 +1176,11 @@ button.tile:focus-visible {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    background: rgb(8 10 28 / 45%);
+    background: rgb(58 31 10 / 45%);
     box-shadow: none;
     outline: 2px dashed rgb(125 214 255 / 30%);
     outline-offset: -2px;
-    color: rgb(195 210 255 / 55%);
+    color: rgb(255 241 208 / 55%);
     font-size: 12px;
 }
 
@@ -1201,7 +1201,7 @@ button.tile:focus-visible {
     justify-content: flex-start;
     gap: 10px;
     background: repeating-linear-gradient(135deg, rgb(255 138 92 / 8%) 0 6px, transparent 6px 12px),
-        rgb(10 13 36 / 90%);
+        rgb(74 42 18 / 90%);
     box-shadow: inset 0 0 0 1px rgb(255 138 92 / 30%);
     outline: 0;
     color: rgb(255 205 180 / 70%);
@@ -1272,7 +1272,7 @@ button.lineupWho:focus-visible {
     height: 2.6rem;
     overflow: hidden;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
     box-shadow: 0 0 0 2px var(--bay, var(--cp-cyan));
     font-size: 2rem;
     line-height: 1;
@@ -1298,7 +1298,7 @@ button.lineupWho:focus-visible {
 
 .lineupMeta {
     font-size: 11px;
-    color: rgb(195 210 255 / 60%);
+    color: rgb(255 241 208 / 60%);
 }
 
 .lineupOrder {
@@ -1333,7 +1333,7 @@ button.lineupWho:focus-visible {
     gap: 1px 9px;
     font-size: 10.5px;
     font-variant-numeric: tabular-nums;
-    color: rgb(195 210 255 / 55%);
+    color: rgb(255 241 208 / 55%);
 }
 
 /* A lineup too narrow for the stats beside the name, order and tactic (a laptop's squad column
@@ -1394,7 +1394,7 @@ button.lineupWho:focus-visible {
     height: 36px;
     border: 2px solid var(--cp-cyan);
     border-radius: 50%;
-    background: rgb(5 13 30 / 85%);
+    background: rgb(58 31 10 / 85%);
     box-shadow: 0 0 10px rgb(125 214 255 / 30%);
 }
 
@@ -1442,7 +1442,7 @@ button.lineupWho:focus-visible {
 }
 
 .startHintBlocked {
-    color: rgb(195 210 255 / 55%);
+    color: rgb(255 241 208 / 55%);
 }
 
 .linkButton {
@@ -1672,7 +1672,7 @@ button.lineupWho:focus-visible {
     padding: 8px 12px;
     border: 1px solid rgb(125 214 255 / 30%);
     border-radius: 6px;
-    background: rgb(5 13 30 / 78%);
+    background: rgb(58 31 10 / 78%);
 }
 
 .scenePlateRival {
@@ -1692,7 +1692,7 @@ button.lineupWho:focus-visible {
 .scenePlateHp {
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-    color: rgb(195 210 255 / 70%);
+    color: rgb(255 241 208 / 70%);
 }
 
 .scenePlateTrack {
@@ -1773,7 +1773,7 @@ button.lineupWho:focus-visible {
     font-size: 11px;
     letter-spacing: 1px;
     text-transform: uppercase;
-    color: rgb(195 210 255 / 55%);
+    color: rgb(255 241 208 / 55%);
 }
 
 .sceneRowRival td {

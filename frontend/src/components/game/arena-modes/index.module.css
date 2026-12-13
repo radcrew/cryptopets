@@ -42,7 +42,7 @@
 
 /* Lit like a lantern, as the arena's page tabs are. */
 .here {
-    color: #12081f;
+    color: #2a1600;
     background: linear-gradient(180deg, color-mix(in srgb, var(--cp-amber) 55%, white), var(--cp-amber));
     box-shadow:
         inset 0 1px 0 rgb(255 255 255 / 45%),

@@ -6,7 +6,10 @@
         "hub-clean": "The same picture as the reference, unchanged in its composition and its scale: every island, building, bridge, waterfall, cloud, crystal and airship stays exactly where it is and exactly as large, filling the picture edge to edge as in the reference. Only the game interface and the creatures are gone: no logo plank, no coin bar, no wallet button, no text anywhere, and no animals, pets or creatures on any island, just their empty grass; the sky simply continues where the interface was. The same bright storybook 3D cartoon style, colours and warm sunlight, crisp, clear and detailed, with no haze or fog over the islands.",
         "hub-phone-clean": "The same picture as the reference, unchanged in its composition and its scale: every island, building, bridge, waterfall, cloud, crystal and airship stays exactly where it is and exactly as large, filling the picture edge to edge as in the reference. Only these things change: the dark bar across the top with its logo and button is gone and the blue sky continues there; there are no animals, pets or creatures on any island, just their empty grass; the round island at the lower left holds a small market stall with a red and white striped awning, wooden crates and barrels in place of its circle of green stones; and the island at the lower right keeps its nest of eggs and its little hut. No text anywhere. The same bright storybook 3D cartoon style, colours and warm sunlight, crisp, clear and detailed, with no haze or fog over the islands.",
         "hub-phone-fix": "The same picture as the reference, unchanged in its composition and its scale: every island, building, bridge, waterfall, cloud, crystal and airship stays exactly where it is and exactly as large. Only two things change: the empty round grass island on the right, just above the blue crystal, now holds a ring of eight carved green rune stones around a round stone plate with a glowing yellow rune, set flat in its grass; and there is no rabbit, animal or creature anywhere, just the empty grass where it stood. No text anywhere. The same bright storybook 3D cartoon style, colours and warm sunlight, crisp, clear and detailed.",
-        "hub-night": "Turn this exact scene into a cosy night, keeping every island, building, bridge, waterfall, cloud, the crystal and the airships exactly where they are and exactly as large, in the same storybook 3D cartoon style: a deep blue starry night sky with a few soft glowing clouds and a big friendly moon low on the left, the grass still green under the cool moonlight, warm lanterns lit along the bridges and around every island, warm glowing windows in the hatchery, the hall and the shop, the hatchery's basket still full of its big pale eggs, glowing softly, torches burning on the arena walls, the waterfalls catching the moonlight, and the Pulse crystal above the arena glowing brighter blue. No animals or creatures, no interface and no text."
+        "hub-night": "Turn this exact scene into a cosy night, keeping every island, building, bridge, waterfall, cloud, the crystal and the airships exactly where they are and exactly as large, in the same storybook 3D cartoon style: a deep blue starry night sky with a few soft glowing clouds and a big friendly moon low on the left, the grass still green under the cool moonlight, warm lanterns lit along the bridges and around every island, warm glowing windows in the hatchery, the hall and the shop, the hatchery's basket still full of its big pale eggs, glowing softly, torches burning on the arena walls, the waterfalls catching the moonlight, and the Pulse crystal above the arena glowing brighter blue. No animals or creatures, no interface and no text.",
+        "hub-sky": "The same picture as the reference, unchanged in its composition and its scale: every island, building, bridge, waterfall and cloud stays exactly where it is and exactly as large. Only two things change. There are no airships anywhere: the sky and its clouds simply continue where they were. And the glowing blue crystal no longer floats just above the arena: it is far away in the sky, high above and well behind the arena, much smaller, softened by the distance and the haze, with a wide stretch of open sky between it and the arena, and no ring of light on the arena. No text anywhere. The same bright storybook 3D cartoon style, colours and light, crisp and detailed.",
+        "hub-phone-sky": "The same picture as the reference, unchanged in its composition and its scale: every island, building, bridge, waterfall and cloud stays exactly where it is and exactly as large. Only two things change. There is no airship anywhere: the sky simply continues where it was. And the glowing blue crystal no longer floats between the islands just above the arena: it is far away in the open sky at the upper right, beside the chained tower and well above the island of rune stones, much smaller, softened by the distance and the haze, with nothing beneath it but sky. No text anywhere. The same bright storybook 3D cartoon style, colours and light, crisp and detailed.",
+        "page-clean": "The same picture as the reference, unchanged in its composition, its scale and its style: the same place, buildings, props, islands, sky and clouds exactly where they are and exactly as large. Only the game interface and the creatures are gone: no logo, no coin bar or wallet button, no title banner, no tabs, no buttons, no panels, trays, cards, plates, bars, badges, medallions or gauges, no labels and no text anywhere; where they were, the place simply continues, its floor, its grass, its walls and its sky. There are no animals, pets or creatures anywhere. The bottom of the picture carries on below the island, its rocky underside and the sea of clouds. The same bright storybook 3D cartoon style, colours and warm sunlight, crisp and detailed. {extra}"
     },
     "screens": {
         "magenta": " The background is one flat, solid, even, saturated magenta colour from edge to edge, like a magenta screen for keying, with no shadow, no glow, no gradient and no vignette.",
@@ -336,12 +339,19 @@
             "seed": 1
         },
         {
-            "id": "hub-day",
-            "out": "frontend/src/assets/sky/hub/day.webp",
+            "id": "hub-day-a",
             "size": [2048, 1152],
             "reference": { "file": "references/hub-day.webp" },
             "template": "hub-clean",
-            "seed": 1,
+            "seed": 1
+        },
+        {
+            "id": "hub-day",
+            "out": "frontend/src/assets/sky/hub/day.webp",
+            "size": [2048, 1152],
+            "reference": { "asset": "hub-day-a" },
+            "template": "hub-sky",
+            "seed": 3,
             "maxWidth": 2048,
             "maxBytes": 307200
         },
@@ -363,12 +373,19 @@
             "seed": 3
         },
         {
-            "id": "hub-phone-day",
-            "out": "frontend/src/assets/sky/hub/phone-day.webp",
+            "id": "hub-phone-b",
             "size": [1152, 2048],
             "reference": { "asset": "hub-phone-a" },
             "template": "hub-phone-fix",
-            "seed": 2,
+            "seed": 2
+        },
+        {
+            "id": "hub-phone-day",
+            "out": "frontend/src/assets/sky/hub/phone-day.webp",
+            "size": [1152, 2048],
+            "reference": { "asset": "hub-phone-b" },
+            "template": "hub-phone-sky",
+            "seed": 3,
             "maxWidth": 1152,
             "maxHeight": 2048,
             "maxBytes": 286720
@@ -379,10 +396,95 @@
             "size": [1152, 2048],
             "reference": { "asset": "hub-phone-day" },
             "template": "hub-night",
-            "seed": 3,
+            "seed": 4,
             "maxWidth": 1152,
             "maxHeight": 2048,
             "maxBytes": 286720
+        },
+        {
+            "id": "page-arena",
+            "out": "frontend/src/assets/sky/pages/arena.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/battle-setup.webp" },
+            "extra": "The arena floor is bare paving stone all the way round, with no pedestals, platforms or glowing rings on it, and no dragon or any other creature anywhere.",
+            "template": "page-clean",
+            "seed": 3,
+            "maxWidth": 1920,
+            "maxBytes": 204800
+        },
+        {
+            "id": "page-nest",
+            "out": "frontend/src/assets/sky/pages/nest.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/breed.webp" },
+            "extra": "The middle of the floor is bare, with no nest, egg or tag in it; the baskets of eggs stay along the walls.",
+            "template": "page-clean",
+            "seed": 3,
+            "maxWidth": 1920,
+            "maxBytes": 204800
+        },
+        {
+            "id": "page-hall",
+            "out": "frontend/src/assets/sky/pages/hall.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/leaderboard.webp" },
+            "template": "page-clean",
+            "seed": 2,
+            "maxWidth": 1920,
+            "maxBytes": 204800
+        },
+        {
+            "id": "page-stones",
+            "out": "frontend/src/assets/sky/pages/stones.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/ledger.webp" },
+            "template": "page-clean",
+            "seed": 2,
+            "maxWidth": 1920,
+            "maxBytes": 204800
+        },
+        {
+            "id": "page-sky",
+            "out": "frontend/src/assets/sky/pages/sky.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/inventory.webp" },
+            "extra": "The big leather bag and everything on it are gone as well: behind it is open sky with puffy clouds, and the floating grass islands at its sides and below it carry on.",
+            "template": "page-clean",
+            "seed": 3,
+            "maxWidth": 1920,
+            "maxBytes": 204800
+        },
+        {
+            "id": "page-training",
+            "out": "frontend/src/assets/sky/pages/training.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/train.webp" },
+            "extra": "There is no fox, pet or creature on the island, and no sparkles or letters in the air.",
+            "template": "page-clean",
+            "seed": 3,
+            "maxWidth": 1920,
+            "maxBytes": 204800
+        },
+        {
+            "id": "page-lodge",
+            "out": "frontend/src/assets/sky/pages/lodge.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/trainer.webp" },
+            "template": "page-clean",
+            "seed": 1,
+            "maxWidth": 1920,
+            "maxBytes": 204800
+        },
+        {
+            "id": "page-potions",
+            "out": "frontend/src/assets/sky/pages/potions.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/levelup.webp" },
+            "extra": "There is no fox, pet or creature on the island, no round pedestal in front, and no potion floating in the air.",
+            "template": "page-clean",
+            "seed": 4,
+            "maxWidth": 1920,
+            "maxBytes": 204800
         }
     ]
 }

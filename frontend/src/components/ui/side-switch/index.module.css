@@ -60,7 +60,7 @@
     --accent: var(--switch-accent, var(--isle-rose-glow));
 
     opacity: 1;
-    color: #12081f;
+    color: #2a1600;
     background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 55%, white), var(--accent));
     transform: translateY(-1px);
     box-shadow:

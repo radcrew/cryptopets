@@ -1,5 +1,5 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   The pets tray: one stone tray of one height, pinned above the dock by the app shell, holding
+   The pets tray: one wooden tray of one height, pinned above the dock by the app shell, holding
    a screen's pets as one strip or two side by side. Its height is the shell's `--tray-h`, so
    the page above can keep exactly that much room for it. */
 .tray {
@@ -12,9 +12,10 @@
     box-sizing: border-box;
     padding: 8px 14px 2px;
     border-radius: var(--cp-r-tray);
-    background: radial-gradient(ellipse 60% 70% at 50% 0%, rgb(255 207 112 / 7%), transparent 70%),
-        linear-gradient(180deg, rgb(58 52 104 / 80%), rgb(30 26 58 / 92%));
-    box-shadow: inset 0 2px 0 rgb(138 130 207 / 35%), inset 0 -3px 0 rgb(0 0 0 / 28%), var(--cp-soft-drop);
+    background: linear-gradient(180deg, transparent 50%, rgb(58 31 10 / 18%) 50% 51%, transparent 51%),
+        linear-gradient(180deg, rgb(146 90 42 / 95%), rgb(92 53 22 / 97%));
+    box-shadow: inset 0 0 0 2px rgb(226 182 92 / 65%), inset 0 3px 0 rgb(255 236 190 / 22%),
+        inset 0 -3px 0 rgb(0 0 0 / 25%), var(--cp-soft-drop);
 }
 
 .lists {

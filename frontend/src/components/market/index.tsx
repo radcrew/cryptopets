@@ -35,7 +35,7 @@ const STEPS = [
 ] as const;
 
 /**
- * The Night Market, a planned mode (roadmap §7): pets and items listed by trainers, bought
+ * The Sky Market, a planned mode (roadmap §7): pets and items listed by trainers, bought
  * by others, every trade settled on chain.
  *
  * A preview only. The listings, sellers and prices are sample content inside a Coming soon
@@ -49,7 +49,7 @@ const Market: React.FC = () => {
 
     return (
         <DashboardPanel
-            title="Night Market"
+            title="Sky Market"
             description="Trade pets and gear with other trainers."
             back={() => navigate(DASHBOARD_HOME)}
         >

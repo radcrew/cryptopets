@@ -5,7 +5,7 @@
 .createPetBody {
     & > p {
         margin: 0 0 var(--cp-spacing-xl);
-        color: rgb(195 210 255 / 70%);
+        color: rgb(255 241 208 / 70%);
         font-size: var(--cp-font-size-base);
         line-height: 1.55;
     }
@@ -32,7 +32,7 @@
         place-items: center;
         overflow: hidden;
         border-radius: 50%;
-        background: radial-gradient(circle, rgb(181 140 255 / 30%), rgb(10 13 36) 72%);
+        background: radial-gradient(circle, rgb(181 140 255 / 30%), rgb(74 42 18) 72%);
         box-shadow: 0 0 0 3px rgb(181 140 255 / 70%), 0 0 40px rgb(181 140 255 / 45%),
             inset 0 0 30px rgb(181 140 255 / 35%);
     }
@@ -79,7 +79,7 @@
         font-weight: 600;
         letter-spacing: 0.6px;
         text-transform: uppercase;
-        color: rgb(125 214 255 / 55%);
+        color: rgb(255 224 160 / 55%);
     }
 
     .field {
@@ -92,7 +92,7 @@
             font-weight: 700;
             letter-spacing: 0.9px;
             text-transform: uppercase;
-            color: rgb(125 214 255 / 65%);
+            color: rgb(255 224 160 / 65%);
         }
 
         & input {
@@ -118,7 +118,7 @@
             }
 
             &::placeholder {
-                color: rgb(125 214 255 / 28%);
+                color: rgb(255 224 160 / 45%);
                 font-style: italic;
             }
 

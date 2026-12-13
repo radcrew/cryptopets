@@ -18,7 +18,7 @@
     margin: 0 auto;
     padding: 5px;
     border-radius: 999px;
-    background: rgb(8 10 28 / 72%);
+    background: rgb(58 31 10 / 72%);
     box-shadow: inset 0 0 0 1px rgb(255 123 203 / 30%);
 }
 
@@ -30,7 +30,7 @@
     border: 0;
     border-radius: 999px;
     background: none;
-    color: #c9cbe0;
+    color: #f3e2c0;
     font: 400 12px var(--cp-display-font);
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -59,7 +59,7 @@
 .tabHint {
     margin: 0 0 12px !important;
     font-size: 13px;
-    color: #d6d8ea;
+    color: #f6e7c8;
     text-align: center !important;
 }
 
@@ -191,7 +191,7 @@
     border: 0;
     border-radius: var(--cp-r-box);
     box-shadow: var(--cp-soft-rim), 0 0 24px -12px rgb(255 123 203 / 45%);
-    background: rgb(5 13 30 / 50%);
+    background: rgb(58 31 10 / 50%);
 
     .pet {
         font-weight: 700;
@@ -219,7 +219,7 @@
         display: block;
         padding: 10px 12px;
         font-size: 12px;
-        color: rgb(125 214 255 / 35%);
+        color: rgb(255 224 160 / 45%);
         font-style: italic;
         text-align: center;
     }
@@ -230,7 +230,7 @@
     font-weight: 700;
     letter-spacing: 0.6px;
     text-transform: uppercase;
-    color: rgb(195 210 255 / 50%);
+    color: rgb(255 241 208 / 50%);
 }
 
 /* Outgoing proposal card variant (amber tint vs green for incoming) */
@@ -261,7 +261,7 @@
 .proposalsEmpty {
     padding: 20px 12px;
     font-size: 13px;
-    color: rgb(125 214 255 / 40%);
+    color: rgb(255 224 160 / 45%);
     font-style: italic;
     text-align: center;
 }
@@ -282,7 +282,7 @@
     gap: 8px;
     padding: 12px 14px;
     border-radius: 18px;
-    background: linear-gradient(170deg, #171d48, #0a0d24 72%);
+    background: linear-gradient(170deg, #9a6233, #5d3618 72%);
     box-shadow: 0 0 0 1px color-mix(in srgb, rgb(255 154 216 / 35%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 10px 22px rgb(0 0 0 / 35%);
 }
 
@@ -296,7 +296,7 @@
 }
 
 .proposalProposer {
-    color: rgb(195 210 255 / 90%);
+    color: rgb(255 241 208 / 90%);
 }
 
 .proposalArrow {
@@ -322,14 +322,14 @@
 
 .proposalExpiry {
     font-size: 11px;
-    color: rgb(125 214 255 / 45%);
+    color: rgb(255 224 160 / 45%);
 }
 
 /* Confirm accept modal — body content only; chrome comes from <NeonModal>. */
 .confirmBody {
     margin: 0;
     font-size: 14px;
-    color: rgb(195 210 255 / 80%);
+    color: rgb(255 241 208 / 80%);
     line-height: 1.5;
 }
 

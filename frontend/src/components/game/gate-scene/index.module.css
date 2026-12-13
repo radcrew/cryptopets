@@ -1,16 +1,20 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   A closed gate: the emblem of what is missing in a glowing ring, the sign below it, then
-   the key. Centred in whatever space the page gives it. `--gate` is the kind's colour. */
+   A closed gate: a wooden board with the emblem of what is missing on a brass medallion, the
+   sign below it, then the key. Centred in whatever space the page gives it. `--gate` is the
+   kind's colour, which lights the medallion's rim. */
 .gate {
-    --gate: 181 140 255;
+    --gate: 255 211 90;
 
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 10px;
     width: min(440px, 100%);
-    min-height: 44vh;
     margin: auto;
+    padding: 22px 26px 20px;
+    border-radius: var(--cp-r-card);
+    background: var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), var(--cp-soft-drop);
     justify-content: center;
     text-align: center;
 }
@@ -20,26 +24,26 @@
 }
 
 .lock {
-    --gate: 255 207 112;
+    --gate: 255 211 90;
 }
 
 .egg {
     --gate: 255 154 216;
 }
 
+/* A brass medallion, lit round its rim in the gate's colour. */
 .emblem {
-    color: var(--isle-parchment);
-    filter: drop-shadow(0 0 14px rgb(255 180 90 / 45%));
     display: grid;
     place-items: center;
-    width: 112px;
-    height: 112px;
-    margin-bottom: 6px;
+    width: 96px;
+    height: 96px;
+    margin-bottom: 4px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgb(var(--gate) / 26%), rgb(10 13 36) 70%);
-    box-shadow: 0 0 0 3px rgb(var(--gate) / 70%), 0 0 40px rgb(var(--gate) / 45%),
-        inset 0 0 26px rgb(var(--gate) / 30%);
-    font-size: 52px;
+    color: #4a2810;
+    background: radial-gradient(circle at 40% 32%, #fff3c4, #f0c45c 45%, #b07a2a 100%);
+    box-shadow: 0 0 0 3px #5d3618, 0 0 0 6px rgb(var(--gate) / 80%), 0 0 28px rgb(var(--gate) / 45%),
+        inset 0 -6px 10px rgb(90 50 10 / 35%);
+    font-size: 46px;
     line-height: 1;
     animation: float 3.4s ease-in-out infinite;
 }
@@ -49,20 +53,19 @@
     font: 400 clamp(18px, 3vw, 24px) var(--cp-display-font);
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #fff;
-    text-shadow: 0 3px 0 #2a1050;
+    color: var(--isle-parchment);
+    text-shadow: 0 2px 0 #3a1f0a;
 }
 
 .text {
     max-width: 36ch;
     margin: 0;
     padding: 8px 16px;
-    border-radius: 16px;
-    background: rgb(8 10 28 / 72%);
-    box-shadow: inset 0 0 0 1px rgb(var(--gate) / 30%);
+    border-radius: 14px;
+    background: rgb(58 31 10 / 55%);
     font-size: 14px;
     line-height: 1.5;
-    color: #e2e4f4;
+    color: #fff1d0;
 }
 
 .key {
@@ -78,19 +81,17 @@
     margin: 0;
     font-size: 12.5px;
     line-height: 1.45;
-    color: var(--cp-text-muted-dark);
+    color: rgb(255 241 208 / 75%);
 }
 
 @keyframes float {
     50% {
-        transform: translateY(-8px);
+        transform: translateY(-6px);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .emblem {
-    color: var(--isle-parchment);
-    filter: drop-shadow(0 0 14px rgb(255 180 90 / 45%));
         animation: none;
     }
 }

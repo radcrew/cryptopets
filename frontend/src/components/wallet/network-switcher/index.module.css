@@ -25,7 +25,7 @@
         padding: 8px 12px;
         border: 1px solid rgb(125 214 255 / 32%);
         border-radius: 12px;
-        background: rgb(5 13 30 / 92%);
+        background: rgb(58 31 10 / 92%);
         color: var(--cp-cyan);
         font-size: 14px;
         font-weight: 600;
@@ -165,7 +165,7 @@
 
     .optionStatus {
         font-size: 14px;
-        color: rgb(195 210 255 / 70%);
+        color: rgb(255 241 208 / 70%);
         font-weight: 400;
         text-transform: uppercase;
         letter-spacing: 0.5px;

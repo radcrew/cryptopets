@@ -121,7 +121,7 @@
     min-width: 0;
     min-height: 0;
     border-radius: 22px;
-    background: linear-gradient(170deg, rgb(23 29 72 / 90%), rgb(10 13 36 / 94%));
+    background: linear-gradient(170deg, rgb(122 74 34 / 90%), rgb(74 42 18 / 94%));
     box-shadow: 0 0 0 2px rgb(181 140 255 / 40%), 0 16px 34px rgb(0 0 0 / 45%);
 }
 
@@ -224,7 +224,7 @@
     padding: 9px 15px;
     /* A speech bubble: round, with the corner nearest the speaker tucked in as its tail. */
     border-radius: 18px 18px 18px 6px;
-    background: rgb(8 10 28 / 70%);
+    background: rgb(58 31 10 / 70%);
     box-shadow: inset 0 0 0 1px rgb(125 214 255 / 32%), 0 4px 12px rgb(0 0 0 / 30%);
     /* `#root` in App.css centres the whole app, so anything that wants ordinary prose
        has to say so — see `.threadButton`, which already had to. A centred second line
@@ -317,7 +317,7 @@
     padding: 10px 14px;
     border: 0;
     border-radius: 18px;
-    background: rgb(4 8 24 / 85%);
+    background: rgb(40 22 6 / 85%);
     box-shadow: inset 0 0 0 2px rgb(181 140 255 / 30%);
     color: inherit;
     font: inherit;
@@ -418,7 +418,7 @@
 }
 
 .receipt.isSeen {
-    color: rgb(125 214 255);
+    color: rgb(255 224 160 / 100%);
     opacity: 1;
 }
 
@@ -455,7 +455,7 @@
     padding: 0;
     border: 1px solid rgb(148 163 184 / 22%);
     border-radius: 999px;
-    background: rgb(5 13 30 / 85%);
+    background: rgb(58 31 10 / 85%);
     color: inherit;
     font: inherit;
     font-size: 0.95rem;
@@ -506,7 +506,7 @@
     border: 1px solid transparent;
     border-radius: 50%;
     background: transparent;
-    color: rgb(195 210 255 / 55%);
+    color: rgb(255 241 208 / 55%);
     font: inherit;
     font-size: 1.15rem;
     line-height: 1;
@@ -523,7 +523,7 @@
 
 .reactionAdd:hover,
 .reactionAdd:focus-visible {
-    color: #f6f3ff;
+    color: #fff6e4;
     border-color: rgb(148 163 184 / 35%);
     background: rgb(148 163 184 / 12%);
 }
@@ -628,7 +628,7 @@
 
 .reactionMore:hover .reactionMoreChevron,
 .reactionMore:focus-visible .reactionMoreChevron {
-    border-color: #f6f3ff;
+    border-color: #fff6e4;
 }
 
 /* ── History and day marks ─────────────────────────────────────────────────────
@@ -640,7 +640,7 @@
     align-items: center;
     gap: 10px;
     margin: 6px 0 2px;
-    color: rgb(195 210 255 / 45%);
+    color: rgb(255 241 208 / 45%);
     font-size: 0.7rem;
     font-weight: 600;
     letter-spacing: 0.6px;
@@ -661,7 +661,7 @@
 .historyNotice {
     flex-shrink: 0;
     min-height: 18px;
-    color: rgb(195 210 255 / 45%);
+    color: rgb(255 241 208 / 45%);
     font-size: 0.75rem;
     font-style: italic;
     text-align: center;

@@ -37,9 +37,12 @@ export type Layout = {
      *  screen, though it may pass under the HUD, whose middle is open: the tip of the Pulse's
      *  crystal, or the Tower's roof. The rest is sky and cloud, and may be cut. */
     keep: { left: number; top: number; right: number; bottom: number; sky: number };
+    /** Where a notice hangs on the painting (its middle), where the HUD leaves no room for one
+     *  above the islands; without it, a notice hangs under the HUD's left end. */
+    notice?: readonly [number, number];
 };
 
-/** The islands as the approved mockup has them: the Arena in the middle with the Pulse above it,
+/** The islands as the approved mockup has them: the Arena in the middle with the Pulse far above it,
  *  the Training ground and the Hall of Champions to its left, the Ledger Stones and the Nest below
  *  it, the Shop to its right, and the Tower apart in the sky. */
 export const WIDE: Layout = {
@@ -78,7 +81,7 @@ export const WIDE: Layout = {
             lawn: { x: 1201, y: 641, w: 164, h: 47 },
         },
     },
-    pulse: { x: 801, y: 94, w: 80, h: 172 },
+    pulse: { x: 810, y: 71, w: 40, h: 88 },
     falls: [
         { x: 488, y: 391, w: 35, h: 141 },
         { x: 617, y: 414, w: 31, h: 102 },
@@ -89,12 +92,13 @@ export const WIDE: Layout = {
         { x: 1469, y: 555, w: 43, h: 133 },
         { x: 1221, y: 344, w: 20, h: 78 },
     ],
-    keep: { left: 20, top: 110, right: 1585, bottom: 715, sky: 6 },
+    keep: { left: 20, top: 110, right: 1585, bottom: 715, sky: 25 },
 };
 
 /** The same islands as a path up the sky, for a scene taller than it is wide: the Tower at the
- *  top, the Hall of Champions and the Training ground below it, the Ledger Stones beside the Pulse,
- *  the Arena in the middle, and the Shop and the Nest at the bottom. */
+ *  top with the Pulse far off in the sky beside it, the Hall of Champions and the Training ground
+ *  below it, the Ledger Stones, the Arena in the middle, and the Shop and the Nest at the bottom.
+ *  Its `keep` starts at the crystal's tip, so the crystal stays clear of the HUD on a phone. */
 export const TALL: Layout = {
     name: 'tall',
     frame: { width: 900, height: 1600 },
@@ -131,7 +135,7 @@ export const TALL: Layout = {
             lawn: { x: 781, y: 1300, w: 162, h: 48 },
         },
     },
-    pulse: { x: 440, y: 703, w: 80, h: 170 },
+    pulse: { x: 697, y: 128, w: 62, h: 104 },
     falls: [
         { x: 331, y: 300, w: 25, h: 100 },
         { x: 541, y: 469, w: 19, h: 44 },
@@ -144,20 +148,16 @@ export const TALL: Layout = {
         { x: 394, y: 1319, w: 37, h: 137 },
         { x: 512, y: 1387, w: 37, h: 106 },
     ],
-    keep: { left: 100, top: 120, right: 880, bottom: 1400, sky: 56 },
+    keep: { left: 100, top: 77, right: 880, bottom: 1400, sky: 56 },
+    notice: [245, 690],
 };
 
 /** A scene at least this much wider than it is tall, between the HUD and the dock, takes the wide
  *  painting. */
 const WIDE_FROM = 1;
 
-/** How far the painting may drift (useSkyHub), in pixels: it is drawn this much larger than the
- *  scene each way, so its edges never show. */
-export const DRIFT_ROOM = 16;
-
-/** How far below the scene's top edge the painting's `sky` point stays, so the drift never takes
- *  it off screen. */
-const SKY_MARGIN = 14;
+/** How far below the scene's top edge the painting's `sky` point stays, in pixels. */
+const SKY_MARGIN = 8;
 
 /** Where the painting stands on the scene, in pixels. */
 export type Fit = { layout: Layout; left: number; top: number; width: number; height: number };
@@ -179,7 +179,7 @@ export const fitWorld = (scene: { width: number; height: number }, space: { top:
     const layout = scene.width / room.height >= WIDE_FROM ? WIDE : TALL;
     const { frame, keep } = layout;
     const floor = scene.height - space.bottom;
-    const cover = Math.max((scene.width + DRIFT_ROOM * 2) / frame.width, (scene.height + DRIFT_ROOM * 2) / frame.height);
+    const cover = Math.max(scene.width / frame.width, scene.height / frame.height);
     const fits = Math.min(
         scene.width / (keep.right - keep.left),
         room.height / (keep.bottom - keep.top),

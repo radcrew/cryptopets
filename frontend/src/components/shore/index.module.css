@@ -35,13 +35,6 @@
     pointer-events: none;
 }
 
-/* The painting, the canvas over it and the buttons over that: moved together by the scene's
-   drift (useSkyHub). */
-.drift {
-    position: absolute;
-    inset: 0;
-}
-
 /* Its edges fade, so where it stops short of the scene's edge it melts into the ground. */
 .painting {
     position: absolute;
@@ -57,7 +50,7 @@
 }
 
 /* Where Phaser draws the painting's life (useSkyHub), between the painting and the buttons:
-   faded in once it draws. Its inset, set by index.tsx, reaches past the scene by the drift's room. */
+   faded in once it draws. */
 .canvas {
     position: absolute;
     inset: 0;
@@ -102,13 +95,18 @@
     color: #fff6dc;
 }
 
-/* In the tall layout (a phone, a tablet held upright) the notice is compact and centred. It hangs
-   over the Tower, which is not open yet, rather than over the islands at the bottom, which are. */
+/* In the tall layout (a phone, a tablet held upright) the notice is compact. */
 .tall .sign {
-    left: 50%;
-    transform: translateX(-50%);
     padding: 6px 12px;
     font-size: 12.5px;
+}
+
+/* Hung at the layout's own spot on the painting (index.tsx), centred on it, where the HUD leaves no
+   room under it: on a phone, the open sky left of the Ledger Stones, narrow enough to fit there. */
+.sign.placed {
+    transform: translate(-50%, -50%);
+    width: max-content;
+    max-width: 190px;
 }
 
 .tall div.sign {

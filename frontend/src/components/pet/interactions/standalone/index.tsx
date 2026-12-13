@@ -42,7 +42,7 @@ const InteractionStandalone: React.FC<InteractionStandaloneProps> = ({
 
     const title = (
         <>
-            <Icon as={header.Icon} tone={Tones.Violet} />
+            <Icon as={header.Icon} tone={Tones.Amber} />
             {header.label}
         </>
     );

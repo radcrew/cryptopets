@@ -1,36 +1,26 @@
 // The life over the Sky Islands painting (docs/plan-sky-islands.md, Scene architecture), drawn by
 // Phaser on a transparent canvas between the painting and the page's buttons, signs and pets: steam
 // rising where every painted waterfall lands, a glow breathing round the Pulse crystal that flares
-// on each drand round, and motes of light drifting up by day and stars twinkling at night. It also
-// sets the scene's drift, a slow breath and a lean toward the pointer, which the page applies to
-// the painting, this canvas and its HTML together (`onDrift`). Only ever imported dynamically
-// (useSkyHub), so Phaser stays out of the home page's first download.
+// on each drand round, and motes of light drifting up by day and stars twinkling at night. The
+// painting itself stays still. Only ever imported dynamically (useSkyHub), so Phaser stays out of
+// the home page's first download.
 import Phaser from 'phaser';
 
-import { DRIFT_ROOM, type Fit, type Layout } from '@components/shore/layout';
+import type { Fit, Layout } from '@components/shore/layout';
 
 /** Whether the scene is over the night painting. */
 export type HubArt = { night: boolean };
 
 /** How the scene is laid out: the layout, where its painting sits on the scene, and the scene's
- *  size, in CSS pixels. The canvas is the scene with `DRIFT_ROOM` more on every side. */
+ *  size, in CSS pixels. The canvas covers the scene. */
 export type HubView = { layout: Layout; fit: Fit; width: number; height: number };
 
 export interface SkyHub {
     place(view: HubView): void;
     /** The Pulse beats: its glow flares and sparks fly. */
     beat(): void;
-    /** Where the pointer is across the scene, -1 to 1 each way, or null once it has gone. */
-    lean(x: number | null, y: number | null): void;
-    /** Called on every frame with the scene's drift in CSS pixels, for the page to move by. */
-    onDrift(follow: (x: number, y: number) => void): void;
     destroy(): void;
 }
-
-/** The drift: a slow breath and a lean toward the pointer, in CSS pixels, together never more
- *  than `DRIFT_ROOM`. */
-const BREATH = { x: 5, y: 4 };
-const LEAN = { x: 9, y: 7 };
 
 /** How long a stage may take to start before the page gives up on it and keeps its still painting. */
 const START_TIMEOUT_MS = 8000;
@@ -59,7 +49,6 @@ const drawGlow = (size: number) => {
 
 class HubScene extends Phaser.Scene {
     onReady: () => void = () => {};
-    follow: ((x: number, y: number) => void) | null = null;
     private readonly art: HubArt;
     private readonly k: number;
     private view: HubView | null = null;
@@ -68,9 +57,6 @@ class HubScene extends Phaser.Scene {
     private life: Phaser.GameObjects.GameObject[] = [];
     private halo: Phaser.GameObjects.Image | null = null;
     private sparks: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
-    private leanTo = { x: 0, y: 0 };
-    private leaning = { x: 0, y: 0 };
-    private time0 = 0;
 
     constructor(art: HubArt, k: number) {
         super({ key: 'sky-hub' });
@@ -81,7 +67,6 @@ class HubScene extends Phaser.Scene {
     create() {
         this.textures.addCanvas('hub-glow', drawGlow(128));
         this.world = this.add.container(0, 0);
-        this.time0 = this.time.now;
         this.onReady();
     }
 
@@ -89,7 +74,7 @@ class HubScene extends Phaser.Scene {
         const { k } = this;
         this.view = view;
         const { layout, fit } = view;
-        this.world.setPosition((fit.left + DRIFT_ROOM) * k, (fit.top + DRIFT_ROOM) * k).setScale((fit.width / layout.frame.width) * k);
+        this.world.setPosition(fit.left * k, fit.top * k).setScale((fit.width / layout.frame.width) * k);
         this.buildLife(layout);
     }
 
@@ -185,23 +170,6 @@ class HubScene extends Phaser.Scene {
         });
         this.sparks.explode(10);
     }
-
-    lean(x: number | null, y: number | null) {
-        this.leanTo = { x: x ?? 0, y: y ?? 0 };
-    }
-
-    update(time: number, delta: number) {
-        if (!this.view) return;
-        const t = (time - this.time0) / 1000;
-        const dt = Math.min(delta, 50) / 1000;
-        this.leaning.x += (this.leanTo.x - this.leaning.x) * Math.min(1, dt * 2.5);
-        this.leaning.y += (this.leanTo.y - this.leaning.y) * Math.min(1, dt * 2.5);
-        const drift = {
-            x: Math.sin(t * 0.21) * BREATH.x + this.leaning.x * LEAN.x,
-            y: Math.cos(t * 0.17) * BREATH.y + this.leaning.y * LEAN.y,
-        };
-        this.follow?.(drift.x, drift.y);
-    }
 }
 
 /**
@@ -277,12 +245,6 @@ export async function createSkyHub(host: HTMLElement, art: HubArt, onLost?: () =
         },
         beat() {
             scene.beat();
-        },
-        lean(x, y) {
-            scene.lean(x, y);
-        },
-        onDrift(follow) {
-            scene.follow = follow;
         },
         destroy() {
             shutDown();

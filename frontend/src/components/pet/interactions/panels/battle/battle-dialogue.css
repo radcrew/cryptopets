@@ -15,7 +15,7 @@
 
     .thinking {
         font-size: 0.85rem;
-        color: rgb(195 210 255 / 70%);
+        color: rgb(255 241 208 / 70%);
         font-style: italic;
         animation: battle-dialogue-pulse 1.4s ease-in-out infinite;
 
@@ -32,7 +32,7 @@
         padding: 8px 10px;
         border-radius: 10px;
         border: 1px solid var(--cp-border-soft);
-        background: rgb(5 13 30 / 78%);
+        background: rgb(58 31 10 / 78%);
         animation: battle-dialogue-in 0.25s ease;
 
         /* Attacker (your pet) on the left, defender (opponent) on the right. */
@@ -69,13 +69,13 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.4px;
-            color: rgb(195 210 255 / 70%);
+            color: rgb(255 241 208 / 70%);
         }
 
         .text {
             font-size: 0.9rem;
             line-height: 1.35;
-            color: #f6f3ff;
+            color: #fff6e4;
         }
     }
 }

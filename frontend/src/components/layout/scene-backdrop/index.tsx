@@ -1,61 +1,72 @@
 import React from 'react';
-import clsx from 'clsx';
 
 import {
     BATTLE_PATH,
     BREED_PATH,
-    INVENTORY_PATH,
     LEADERBOARD_PATH,
     LEDGER_PATH,
-    MARKET_PATH,
-    MARRIAGE_PATH,
+    LEVELUP_PATH,
     TEAM_BATTLE_PATH,
+    TRAIN_PATH,
     TRAINER_PATH,
 } from '@constants/interactionRoutes';
 import TimeTint from '@components/game/time-tint';
-import beach from '@assets/isle/shore/beach.webp';
-import ArenaScene from './arena';
-import HallScene from './hall';
-import MarketScene from './market';
-import NestScene from './nest';
-import layers from './layers.module.css';
+import type { AmbientPlace } from '@contexts/sound/ambience';
+import arena from '@assets/sky/pages/arena.webp';
+import hall from '@assets/sky/pages/hall.webp';
+import lodge from '@assets/sky/pages/lodge.webp';
+import nest from '@assets/sky/pages/nest.webp';
+import potions from '@assets/sky/pages/potions.webp';
+import sky from '@assets/sky/pages/sky.webp';
+import stones from '@assets/sky/pages/stones.webp';
+import training from '@assets/sky/pages/training.webp';
 import styles from './index.module.css';
 
-export type Scene = 'shore' | 'arena' | 'nest' | 'hall' | 'market';
+export type Scene = 'sky' | 'arena' | 'nest' | 'hall' | 'stones' | 'training' | 'lodge' | 'potions';
+
+/** Each place's painting (docs/plan-sky-islands.md, Other pages), made by `scripts/sky-art/`
+ *  from its approved page mockup with the interface and the creatures painted out. */
+const PAINTINGS: Readonly<Record<Scene, string>> = { sky, arena, nest, hall, stones, training, lodge, potions };
+
+/** The ambient sound each place plays, until the islands have sounds of their own. */
+export const SOUND_OF: Readonly<Record<Scene, AmbientPlace>> = {
+    sky: 'shore',
+    arena: 'arena',
+    nest: 'nest',
+    hall: 'hall',
+    stones: 'hall',
+    training: 'shore',
+    lodge: 'nest',
+    potions: 'market',
+};
 
 const SCENE_BY_PATH: [string, Scene][] = [
     [BATTLE_PATH, 'arena'],
     [TEAM_BATTLE_PATH, 'arena'],
     [BREED_PATH, 'nest'],
-    [MARRIAGE_PATH, 'nest'],
-    // The Lodge is warm timber and lantern light, as the nest's hollow is.
-    [TRAINER_PATH, 'nest'],
+    [TRAINER_PATH, 'lodge'],
     [LEADERBOARD_PATH, 'hall'],
-    // The stones stand on the Hall of Champions' floor: the record of every fight.
-    [LEDGER_PATH, 'hall'],
-    [INVENTORY_PATH, 'market'],
-    [MARKET_PATH, 'market'],
+    [LEDGER_PATH, 'stones'],
+    [TRAIN_PATH, 'training'],
+    [LEVELUP_PATH, 'potions'],
 ];
 
-/** The place a page happens in; anything without a place of its own is on the Shore at night. */
+/** The place a page happens in; anything without a place of its own is out in the open sky. */
 export const sceneFor = (pathname: string): Scene =>
-    SCENE_BY_PATH.find(([path]) => pathname === path || pathname.startsWith(`${path}/`))?.[1] ?? 'shore';
+    SCENE_BY_PATH.find(([path]) => pathname === path || pathname.startsWith(`${path}/`))?.[1] ?? 'sky';
 
 /**
- * The world behind every page: the arena for battles, the nest for breeding and marriage, the
- * Hall of Champions for the leaderboard and the Ledger, the market for the bag, and the Shore
- * at night for everything else. Every place is a painted Moonlit Isle scene (`./arena`,
- * `./nest`, `./hall`, `./market`, and the Shore's cove, which the home page shows too). Pure
- * decoration; `dim` darkens it under a page's panels.
+ * The world behind every page: its own island, close up, in the Sky Islands' daylight (the
+ * arena for battles, the nest for breeding, the Hall of Champions for the leaderboard, the
+ * Ledger Stones, the Training Ground, the Trainer's Lodge and the potion island for levelling
+ * up), and the open sky for everything else. Each is one still painting, framed from the bottom
+ * centre so its island stays in view at every screen shape. Pure decoration; `dim` softens it a
+ * little under a page's panels.
  */
 const SceneBackdrop: React.FC<{ scene: Scene; dim?: boolean }> = ({ scene, dim = false }) => (
-    <div className={clsx(styles.backdrop, styles[scene])} aria-hidden>
+    <div className={styles.backdrop} aria-hidden>
         {/* The URL is quoted: Vite inlines a small asset as a data URL with quotes inside it. */}
-        {scene === 'shore' && <div className={layers.layer} style={{ backgroundImage: `url("${beach}")` }} />}
-        {scene === 'arena' && <ArenaScene />}
-        {scene === 'nest' && <NestScene />}
-        {scene === 'hall' && <HallScene />}
-        {scene === 'market' && <MarketScene />}
+        <div className={styles.painting} style={{ backgroundImage: `url("${PAINTINGS[scene]}")` }} />
         <TimeTint />
         {dim && <div className={styles.dim} />}
     </div>

@@ -62,11 +62,11 @@
     }
 
     .isPending {
-        color: rgb(195 210 255 / 55%);
+        color: rgb(255 241 208 / 55%);
     }
 
     .count {
-        color: rgb(195 210 255 / 55%);
+        color: rgb(255 241 208 / 55%);
         font-variant-numeric: tabular-nums;
     }
 }

@@ -5,7 +5,7 @@ import { useLocation } from 'react-router-dom';
 import Ambient from '@components/layout/ambient';
 import Dock from '@components/layout/dock';
 import Hud from '@components/layout/hud';
-import SceneBackdrop, { sceneFor } from '@components/layout/scene-backdrop';
+import SceneBackdrop, { sceneFor, SOUND_OF } from '@components/layout/scene-backdrop';
 import { PetTraySlot } from '@components/layout/pet-tray';
 import NetworkGate from '@components/wallet/network-gate';
 import { PartyProvider } from '@contexts/party';
@@ -23,8 +23,8 @@ type AppShellProps = {
  * dock over its bottom, with routed pages on the stage between them.
  *
  * The Shore is the home screen and fills the whole stage edge to edge. Every other page sits
- * on its own scene (the arena, the nest, the Hall of Champions, the market, or the Shore at
- * night), dimmed a little under the page's panels. Just above the dock is the pets tray's
+ * on its own island's scene (the arena, the nest, the Hall of Champions and the rest, or the
+ * open sky), softened a little under the page's panels. Just above the dock is the pets tray's
  * place, where a page with pets to choose from keeps them (`PetTray`), so they stand in the same
  * place on every screen.
  */
@@ -37,7 +37,7 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const [traySlot, setTraySlot] = useState<HTMLDivElement | null>(null);
     const { setPlace } = useSound();
     useEffect(() => {
-        setPlace(scene);
+        setPlace(SOUND_OF[scene]);
         return () => setPlace(null);
     }, [scene, setPlace]);
 

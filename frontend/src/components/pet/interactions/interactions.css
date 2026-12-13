@@ -4,9 +4,9 @@
 
 .dashboard-panel.pet-interactions {
     --zi-card-bg: linear-gradient(180deg, rgb(10 16 32 / 92%), rgb(6 10 22 / 94%));
-    --zi-surface-bg: rgb(5 13 30 / 55%);
-    --zi-text: #f6f3ff;
-    --zi-text-muted: rgb(195 210 255 / 70%);
+    --zi-surface-bg: rgb(58 31 10 / 55%);
+    --zi-text: #fff6e4;
+    --zi-text-muted: rgb(255 241 208 / 70%);
     --zi-border: var(--cp-border-soft);
     --zi-border-strong: var(--cp-border-strong);
     --zi-glow-soft: 0 0 0 1px rgb(125 214 255 / 14%), inset 0 0 18px rgb(125 214 255 / 6%);
@@ -36,13 +36,20 @@
         overflow-y: auto;
     }
 
-    /* The page's one-line subtitle, under the banner. Like the banner's own caption it goes
-       on a very short window, where its row decides whether the page fits, and on a short
-       one narrower than a desktop, whose title takes a row of its own. */
+    /* The page's one-line subtitle, under the banner, on a wooden tag of its own so it reads
+       on the bright island behind. Like the banner's own caption it goes on a very short
+       window, where its row decides whether the page fits, and on a short one narrower than a
+       desktop, whose title takes a row of its own. */
     &.interaction-standalone .panel-body > .sub {
-        margin: 0 0 10px;
+        width: fit-content;
+        max-width: 100%;
+        margin: 0 auto 10px;
+        padding: 3px 12px;
+        border-radius: 999px;
+        background: rgb(74 42 18 / 82%);
+        box-shadow: inset 0 0 0 1px rgb(226 182 92 / 55%);
         font-size: 13px;
-        color: var(--zi-text-muted);
+        color: #fff1d0;
         text-align: center;
 
         @media (max-height: 700px), (max-width: 560px), (max-height: 820px) and (max-width: 1199px) {
@@ -165,11 +172,6 @@
     }
 }
 
-/* Each page's accent trims its banner. */
-.dashboard-panel.pet-interactions.interaction-standalone .title-bar {
-    --banner: var(--view-accent, 181 140 255);
-}
-
 .help-text {
     font-style: italic;
     color: #888;
@@ -188,7 +190,7 @@
         font-weight: 700;
         letter-spacing: 0.9px;
         text-transform: uppercase;
-        color: rgb(125 214 255 / 65%);
+        color: rgb(255 224 160 / 65%);
     }
 
     & input {
@@ -199,13 +201,13 @@
         font-weight: 500;
         letter-spacing: 0.25px;
         background: var(--cp-field-bg);
-        color: var(--zi-text, #f6f3ff);
+        color: var(--zi-text, #fff6e4);
         caret-color: var(--cp-cyan);
         transition: box-shadow 0.2s ease;
         box-shadow: var(--cp-field-ring);
 
         &::placeholder {
-            color: rgb(125 214 255 / 28%);
+            color: rgb(255 224 160 / 45%);
             font-style: italic;
         }
 

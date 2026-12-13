@@ -155,14 +155,14 @@
         --btn-glow: rgb(230 100 160 / 26%);
     }
 
-    /* The quiet key beside a main action (Cancel, Not now): slate, and no sheen, so the
+    /* The quiet key beside a main action (Cancel, Not now): plain wood, and no sheen, so the
        eye goes to the action it stands next to. */
     &.tone-ghost {
-        --btn-top: #3c3a54;
-        --btn-bottom: #1f1d2c;
-        --btn-depth: #0c0b12;
-        --btn-text: var(--isle-moon);
-        --btn-glow: rgb(0 0 0 / 30%);
+        --btn-top: #a8703a;
+        --btn-bottom: #6a3d1b;
+        --btn-depth: #3a1f0a;
+        --btn-text: var(--isle-parchment);
+        --btn-glow: rgb(40 22 6 / 30%);
 
         &::before {
             display: none;

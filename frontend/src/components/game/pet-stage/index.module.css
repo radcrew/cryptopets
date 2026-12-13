@@ -47,7 +47,7 @@
     width: min(260px, 100%);
 }
 
-/* A soft cone of light falling on the pedestal. */
+/* A faint cone of light falling on the pedestal: in the islands' daylight, only a hint. */
 .beam {
     position: absolute;
     top: -30px;
@@ -55,7 +55,7 @@
     width: 78%;
     height: calc(100% + 10px);
     transform: translateX(-50%);
-    background: linear-gradient(180deg, rgb(var(--tone) / 30%), rgb(var(--tone) / 6%) 70%, transparent);
+    background: linear-gradient(180deg, rgb(var(--tone) / 14%), rgb(var(--tone) / 3%) 70%, transparent);
     clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
     pointer-events: none;
 }
@@ -73,7 +73,7 @@
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 38%, #262c66, #0a0d24 72%);
+    background: radial-gradient(circle at 50% 38%, #b9defa, #5b97cc 72%);
     box-shadow: 0 0 0 4px var(--rc), 0 0 40px -6px var(--rc), 0 16px 30px rgb(0 0 0 / 50%);
     animation: float 3.2s ease-in-out infinite;
 }
@@ -118,7 +118,8 @@
     text-shadow: 0 0 24px rgb(var(--tone) / 60%);
 }
 
-/* The pedestal: a lit stone disc the pet floats over. */
+/* The pedestal: a sandstone disc with a glowing top in the page's colour, the pet floating
+   over it, as the arena's own pedestals are painted. */
 .pedestal {
     position: relative;
     z-index: 0;
@@ -126,9 +127,9 @@
     height: 34px;
     margin-top: -14px;
     border-radius: 50%;
-    background: radial-gradient(ellipse at 50% 30%, rgb(var(--tone) / 55%), rgb(var(--tone) / 10%) 55%, transparent 72%),
-        linear-gradient(180deg, #3a3f62, #161a38);
-    box-shadow: 0 10px 22px rgb(0 0 0 / 55%), inset 0 2px 0 rgb(255 255 255 / 15%);
+    background: radial-gradient(ellipse at 50% 34%, rgb(var(--tone) / 75%), rgb(var(--tone) / 22%) 52%, transparent 70%),
+        linear-gradient(180deg, #e2d4ba, #9a876b);
+    box-shadow: 0 6px 0 #6f5d45, 0 12px 20px rgb(40 22 6 / 45%), inset 0 2px 0 rgb(255 255 255 / 40%);
 }
 
 .plate {
@@ -138,7 +139,7 @@
     margin-top: 10px;
     padding: 6px 18px;
     border-radius: 14px;
-    background: rgb(8 10 28 / 78%);
+    background: rgb(58 31 10 / 78%);
     box-shadow: var(--cp-soft-rim), 0 0 24px -10px rgb(var(--tone) / 55%);
     text-align: center;
 }
@@ -158,9 +159,9 @@
     margin: 12px 0 0;
     padding: 6px 14px;
     border-radius: 999px;
-    background: rgb(8 10 28 / 72%);
+    background: rgb(58 31 10 / 72%);
     font-size: 13px;
-    color: #d6d8ea;
+    color: #f6e7c8;
     text-align: center;
 }
 
@@ -230,7 +231,7 @@
     width: min(340px, 100%);
     padding: 16px 18px;
     border-radius: var(--cp-r-card);
-    background: linear-gradient(170deg, rgb(23 29 72 / 88%), rgb(10 13 36 / 92%));
+    background: linear-gradient(170deg, rgb(122 74 34 / 88%), rgb(74 42 18 / 92%));
     box-shadow: var(--cp-soft-rim), 0 0 40px -14px rgb(var(--tone) / 55%), var(--cp-soft-drop);
 }
 
@@ -246,7 +247,7 @@
     justify-content: space-between;
     margin-bottom: 5px;
     font-size: 12.5px;
-    color: #c9cbe0;
+    color: #f3e2c0;
 }
 
 .barHead b {

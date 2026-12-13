@@ -19,20 +19,16 @@ const whenIdle = (then: () => void) => {
  * Brings the Sky Islands painting to life with Phaser in `host` (scene.ts), started once the
  * browser is idle after the painting is on screen, so the first screen is never held up by Phaser.
  * Nothing is started where WebGL is missing, under reduced motion or where the browser asks to
- * save data: the painting then stays still. `view` lays the scene out and is followed as it
- * changes; `world` is the layer holding the painting, the canvas and the page's buttons, signs and
- * pets, moved by the scene's drift so they all stay together. A change from day to night starts
- * the scene again.
+ * save data: the painting then has no steam or glow. `view` lays the scene out and is followed
+ * as it changes. A change from day to night starts the scene again.
  *
  * `live` turns true once the canvas draws, and the page then leaves the Pulse's glow to it. If the
  * browser later takes the WebGL context away, it turns false again.
  */
-export function useSkyHub(host: HTMLElement | null, art: HubArt, view: HubView | null, world: HTMLElement | null) {
+export function useSkyHub(host: HTMLElement | null, art: HubArt, view: HubView | null) {
     const [hub, setHub] = useState<SkyHub | null>(null);
     const viewRef = useRef(view);
     viewRef.current = view;
-    const worldRef = useRef(world);
-    worldRef.current = world;
     // A new scene for a new light; the same light keeps the same scene.
     const signature = String(art.night);
     const artRef = useRef(art);
@@ -59,10 +55,6 @@ export function useSkyHub(host: HTMLElement | null, art: HubArt, view: HubView |
                     }
                     if (!made) return;
                     started = made;
-                    made.onDrift((x, y) => {
-                        const el = worldRef.current;
-                        if (el) el.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
-                    });
                     if (viewRef.current) made.place(viewRef.current);
                     setHub(made);
                 })
@@ -73,8 +65,6 @@ export function useSkyHub(host: HTMLElement | null, art: HubArt, view: HubView |
             stop();
             started?.destroy();
             setHub(null);
-            const el = worldRef.current;
-            if (el) el.style.translate = '';
         };
     }, [host, signature]);
 
@@ -83,7 +73,6 @@ export function useSkyHub(host: HTMLElement | null, art: HubArt, view: HubView |
     }, [hub, view]);
 
     const beat = useCallback(() => hub?.beat(), [hub]);
-    const lean = useCallback((x: number | null, y: number | null) => hub?.lean(x, y), [hub]);
 
-    return { live: hub !== null, beat, lean };
+    return { live: hub !== null, beat };
 }

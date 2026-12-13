@@ -68,7 +68,7 @@ h1 {
     font-weight: 600;
     font-family: inherit;
     letter-spacing: 0.4px;
-    background-color: rgb(5 13 30 / 92%);
+    background-color: rgb(58 31 10 / 92%);
     color: var(--cp-text-body-dark);
     cursor: var(--cp-cursor-pointer);
 }

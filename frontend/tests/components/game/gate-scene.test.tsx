@@ -26,17 +26,18 @@ describe('GateScene', () => {
 });
 
 describe('sceneFor', () => {
-    it('puts each page in its own place, and anything else on the Shore', () => {
+    it('puts each page on its own island, and anything else in the open sky', () => {
         expect(sceneFor('/battle')).toBe('arena');
         expect(sceneFor('/battle/room-7')).toBe('arena');
         expect(sceneFor('/team-battle')).toBe('arena');
         expect(sceneFor('/breed')).toBe('nest');
-        expect(sceneFor('/marriage')).toBe('nest');
         expect(sceneFor('/leaderboard')).toBe('hall');
-        expect(sceneFor('/ledger')).toBe('hall');
-        expect(sceneFor('/inventory')).toBe('market');
-        expect(sceneFor('/market')).toBe('market');
-        expect(sceneFor('/train')).toBe('shore');
-        expect(sceneFor('/main')).toBe('shore');
+        expect(sceneFor('/ledger')).toBe('stones');
+        expect(sceneFor('/train')).toBe('training');
+        expect(sceneFor('/trainer')).toBe('lodge');
+        expect(sceneFor('/levelup')).toBe('potions');
+        expect(sceneFor('/inventory')).toBe('sky');
+        expect(sceneFor('/marriage')).toBe('sky');
+        expect(sceneFor('/main')).toBe('sky');
     });
 });

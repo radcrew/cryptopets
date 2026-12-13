@@ -66,15 +66,16 @@ the owner until shared; their source pictures are in the art workspace.
 
 The mockup put the egg basket in the centre; the Arena takes that place.
 
-**The Pulse.** A beacon crystal above the Arena island that pulses on every drand round,
-since every battle is seeded from one beat. It keeps the accessible name the moon has today
+**The Pulse.** A beacon crystal far off in the sky above the Arena island, small with distance
+so it reads as apart from the islands rather than sitting on the Arena, that pulses on every drand
+round, since every battle is seeded from one beat. It keeps the accessible name the moon has today
 (`The Pulse, drand round N`) and the faint round number beside it.
 
 **Life.** Steam rising where the painted waterfalls land, motes of light by day and stars at
 night, the Pulse glowing and flaring on the beat, and pets wandering their islands' lawns. The
-waterfalls themselves stay as painted: water drawn flowing over them, and clouds drawn drifting
-in front, both looked pasted on in the browser and were taken out. Later: birds, the airships
-crossing now and then (the carriers of events and deliveries), and pets crossing the bridges.
+waterfalls themselves stay as painted, and the painting never moves: water drawn flowing over
+the falls, clouds drawn drifting in front and a sway leaning toward the pointer were all tried and
+taken out. Later: birds, and pets crossing the bridges.
 
 **Interface.** The HUD keeps the logo, the coin counter and the wallet key. The dock keeps its
 six keys (Pets, Nest, Battle, Bag, Ranks, More) at about half the mockup's height; the
@@ -112,9 +113,7 @@ screen whole; nothing scrolls or pans.
   still grows out of the island.
 - **Phaser brings the painting to life** (`game/sky-hub/scene.ts`), on a transparent canvas between
   the painting and the buttons, loaded once the painting is on screen and the browser is idle:
-  steam where every painted waterfall lands, the Pulse's glow and sparks, motes or stars. It sets
-  the drift, a slow breath and a lean toward the pointer, which moves the painting, the canvas and
-  the buttons together.
+  steam where every painted waterfall lands, the Pulse's glow and sparks, motes or stars.
   Where WebGL is missing, under reduced motion or when the browser asks to save data, the painting
   stays still and the Pulse flares in CSS.
 - **Walking behind buildings** would need each building painted apart from its island. Until then,
@@ -124,7 +123,7 @@ screen whole; nothing scrolls or pans.
 
 | Skin | When | The islands become |
 |---|---|---|
-| #2 Sky Islands | Default | Sunny grass islands, waterfalls, an airship |
+| #2 Sky Islands | Default | Sunny grass islands, waterfalls, a distant Pulse crystal |
 | #19 Blossom Shrine | Spring | Blossom trees and lanterns, a shrine gate on the Arena |
 | #12 Coral Reef City | Summer | Coral-covered islands over a turquoise sea, bubbles |
 | #30 Moonlit Isle Toon | Autumn | Moonlit islands with lanterns and a big friendly moon |
@@ -303,10 +302,15 @@ players a path without a separate tutorial.
 
 ## Other pages
 
-The battle, breeding, ranks, bag and Ledger pages take the same interface kit (panels, keys,
-tabs, badges) and Sky Islands backdrops of their own island, in place of the Moonlit Isle
-paintings behind them today (`components/layout/scene-backdrop`). Without this the home screen
-would not match the rest of the game.
+Every page stands on a backdrop of its own island, made from its approved page mockup with the
+interface and the creatures painted out (`page-clean` in `scripts/sky-art/assets.json`, and a
+sentence of its own where the model kept something the page draws itself, such as the arena's
+pedestals or the nest's egg): the arena, the nest, the Hall of Champions, the Ledger Stones, the
+Training Ground, the Trainer's Lodge, the potion island for Level Up, and the open sky for the
+rest. The interface is the islands' wood and brass: plank title signs, boards with brass rims
+for panels and cards, a wooden pets tray, gates on a board with a brass medallion, sandstone
+pedestals, and pet portraits in sky-blue windows, set by the shared tokens in
+`frontend/src/styles/variables.css` so a new panel follows without a colour of its own.
 
 ## Budget
 
@@ -362,3 +366,7 @@ them with the pose kit (`rigs/posed.ts`) and its ending, in place of the knockou
 keeps its version 7 painting. Still to come in phase 4: colour masks and accessory anchors, and the
 art service composing still pictures. The crab's
 attack pose barely differs from its idle one, so its strikes rely on the living painting's lunge.
+
+Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
+interface. Still to come: the battle's fight and result screens, the team map, and the pages
+behind sign-in checked with a signed-in wallet.
