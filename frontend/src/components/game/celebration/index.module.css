@@ -58,7 +58,7 @@
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: 22px;
-    background: #0a0a18;
+    background: #3a1f0a;
     font-size: 72px;
     box-shadow: 0 0 0 3px var(--tone), 0 0 32px var(--tone);
     animation: art-in 0.7s var(--cp-ease-spring);

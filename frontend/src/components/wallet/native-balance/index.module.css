@@ -5,8 +5,8 @@
     align-items: center;
     justify-content: center;
     padding: 8px 12px;
-    background: linear-gradient(180deg, rgb(8 20 46 / 86%), rgb(6 14 30 / 90%));
-    border: 1px solid rgb(30 157 255 / 34%);
+    background: linear-gradient(180deg, rgb(150 97 47 / 88%), rgb(93 54 24 / 92%));
+    border: 1px solid rgb(226 182 92 / 34%);
     border-radius: 6px;
     font-size: 14px;
     min-height: 40px;
@@ -50,7 +50,7 @@
         :global(.loading-spinner) {
             width: 6px !important;
             height: 6px !important;
-            border: 1px solid rgb(30 157 255 / 36%) !important;
+            border: 1px solid rgb(226 182 92 / 36%) !important;
             border-top: 1px solid #8ed1ff !important;
             border-radius: 50%;
             animation: spin 1s linear infinite;

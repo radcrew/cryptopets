@@ -6,14 +6,14 @@
     align-items: center;
     padding: 8px 12px;
     margin: 4px 0;
-    background: linear-gradient(180deg, rgb(8 20 46 / 86%), rgb(6 14 30 / 90%));
+    background: linear-gradient(180deg, rgb(150 97 47 / 88%), rgb(93 54 24 / 92%));
     border-radius: 6px;
-    border: 1px solid rgb(30 157 255 / 34%);
+    border: 1px solid rgb(226 182 92 / 34%);
     transition: all 0.2s ease;
 
     &:hover {
-        background: linear-gradient(180deg, rgb(10 26 54 / 88%), rgb(8 20 42 / 92%));
-        border-color: rgb(30 157 255 / 52%);
+        background: linear-gradient(180deg, rgb(168 112 58 / 90%), rgb(110 64 28 / 94%));
+        border-color: rgb(226 182 92 / 52%);
     }
 
     .info {

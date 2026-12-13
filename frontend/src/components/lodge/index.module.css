@@ -142,7 +142,7 @@
     width: min(100%, 620px);
     padding: 12px;
     border-radius: var(--cp-r-tray);
-    background: linear-gradient(170deg, rgb(77 55 39 / 92%), rgb(29 18 11 / 94%));
+    background: linear-gradient(170deg, rgb(150 97 47 / 92%), rgb(93 54 24 / 94%));
     box-shadow: inset 0 0 0 2px rgb(201 164 92 / 70%), 0 14px 30px rgb(0 0 0 / 40%);
 
     @media (max-height: 820px) {
@@ -274,7 +274,7 @@
     box-sizing: border-box;
     padding: 14px 12px 10px;
     border-radius: var(--cp-r-card);
-    background: linear-gradient(170deg, rgb(52 36 26 / 92%), rgb(29 18 11 / 94%));
+    background: linear-gradient(170deg, rgb(122 74 34 / 92%), rgb(93 54 24 / 94%));
     box-shadow: inset 0 0 0 1.5px rgb(201 164 92 / 40%);
     color: rgb(255 233 196 / 70%);
     text-align: center;

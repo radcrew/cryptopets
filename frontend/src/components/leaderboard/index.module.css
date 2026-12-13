@@ -149,7 +149,7 @@
     border-radius: 50%;
     font-family: var(--cp-display-font);
     font-size: 1rem;
-    color: #1a1030;
+    color: #2a1600;
     background: radial-gradient(circle at 35% 30%, #fff, var(--medal) 55%, rgb(from var(--medal) r g b / 70%));
     box-shadow: 0 3px 0 rgb(0 0 0 / 35%), 0 0 14px rgb(from var(--medal) r g b / 50%);
     font-variant-numeric: tabular-nums;
@@ -335,7 +335,7 @@
     gap: 10px;
     padding: 9px 14px 12px 8px;
     border-radius: 16px;
-    background: linear-gradient(180deg, rgb(40 46 104 / 82%), rgb(16 19 52 / 88%));
+    background: linear-gradient(180deg, rgb(150 97 47 / 88%), rgb(93 54 24 / 92%));
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 0 1px rgb(255 207 112 / 18%), 0 6px 14px rgb(0 0 0 / 35%);
 }
 
@@ -369,7 +369,7 @@
     inset: auto 12px 5px;
     height: 2px;
     border-radius: 2px;
-    background: rgb(148 163 184 / 14%);
+    background: rgb(255 224 160 / 14%);
     overflow: hidden;
 }
 

@@ -3,7 +3,7 @@
    `common/dashboard-panel/index.css`. */
 
 .dashboard-panel.pet-interactions {
-    --zi-card-bg: linear-gradient(180deg, rgb(10 16 32 / 92%), rgb(6 10 22 / 94%));
+    --zi-card-bg: linear-gradient(180deg, rgb(150 97 47 / 94%), rgb(98 57 24 / 96%));
     --zi-surface-bg: rgb(58 31 10 / 55%);
     --zi-text: #fff6e4;
     --zi-text-muted: rgb(255 241 208 / 70%);
@@ -130,7 +130,7 @@
     }
 }
 
-/* The arena burns with braziers on the Moonlit Isle, so its accent is their flame. */
+/* The arena's accent is the flame of its braziers. */
 .interaction-standalone--battle,
 .interaction-standalone--teambattle {
     --view-wash: var(--cp-wash-battle);

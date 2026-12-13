@@ -323,7 +323,7 @@
     padding: 8px 12px;
     border-radius: 20px;
     background: radial-gradient(circle at 10% 50%, rgb(255 207 112 / 18%), transparent 45%),
-        linear-gradient(170deg, #241a40, #120c26 70%);
+        linear-gradient(170deg, #9a6233, #5d3618 70%);
     box-shadow: 0 0 0 1px rgb(255 207 112 / 40%), inset 0 1px 0 rgb(255 255 255 / 9%),
         0 0 26px -6px rgb(255 207 112 / 55%);
     flex-shrink: 0;

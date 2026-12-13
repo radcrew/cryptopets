@@ -61,7 +61,7 @@
     padding: 12px 14px 12px 52px;
     border: 0;
     border-radius: 14px;
-    background: linear-gradient(170deg, #2a2348, #17122e 70%);
+    background: linear-gradient(170deg, #9a6233, #5d3618 70%);
     box-shadow: inset 0 0 0 1px rgb(233 216 184 / 16%), 0 6px 14px rgb(0 0 0 / 35%);
     color: inherit;
     font: inherit;
@@ -453,7 +453,7 @@
     width: 30px;
     height: 30px;
     padding: 0;
-    border: 1px solid rgb(148 163 184 / 22%);
+    border: 1px solid rgb(255 224 160 / 22%);
     border-radius: 999px;
     background: rgb(58 31 10 / 85%);
     color: inherit;
@@ -524,8 +524,8 @@
 .reactionAdd:hover,
 .reactionAdd:focus-visible {
     color: #fff6e4;
-    border-color: rgb(148 163 184 / 35%);
-    background: rgb(148 163 184 / 12%);
+    border-color: rgb(255 224 160 / 35%);
+    background: rgb(255 224 160 / 12%);
 }
 
 /* Absolute rather than in flow: in flow it would widen the row and shove the bubble
@@ -544,9 +544,9 @@
     align-items: center;
     gap: 2px;
     padding: 5px;
-    border: 1px solid rgb(148 163 184 / 25%);
+    border: 1px solid rgb(255 224 160 / 25%);
     border-radius: 999px;
-    background: rgb(4 10 26 / 98%);
+    background: rgb(58 31 10 / 98%);
     box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
 }
 
@@ -600,7 +600,7 @@
 
 .reactionOption:hover,
 .reactionOption:focus-visible {
-    background: rgb(148 163 184 / 18%);
+    background: rgb(255 224 160 / 18%);
 }
 
 /* Opens the rest of the set. Drawn rather than a glyph so it sits at the same weight as
@@ -613,7 +613,7 @@
     height: 34px;
     padding: 0;
     border: none;
-    border-inline-start: 1px solid rgb(148 163 184 / 20%);
+    border-inline-start: 1px solid rgb(255 224 160 / 20%);
     background: transparent;
     cursor: var(--cp-cursor-pointer);
 }
@@ -652,7 +652,7 @@
     content: '';
     flex: 1;
     height: 1px;
-    background: rgb(148 163 184 / 14%);
+    background: rgb(255 224 160 / 14%);
 }
 
 /* Holds the top of the list while a page is on its way. Present but empty when there is
