@@ -413,4 +413,8 @@ medallion over a brass-framed gauge of the odds and the win rate on a plank, the
 and Cancel small under it, and the two pets standing whole on the arena's blue and red rune
 pedestals (painted pieces cut from the mockup, as the dock's icons were), each with its health on
 a bar over the pedestal's front. On a short window the signs stand beside the pets instead of over
-them. Every page's stage now stands its pet whole on a pedestal rather than in a round window.
+them. Every page's stage now stands its pet whole on a pedestal rather than in a round window. The breeding lab
+followed: both parents on the lab's stone drums with a slate plaque on each holding the keys that
+cycle them, the painted straw nest with its egg glowing and its generation on a hanging tag, the
+egg's name and the key side by side under it with any warning on a plank beside the key, and on the
+spouse tab the partner on the other drum instead of a ring.

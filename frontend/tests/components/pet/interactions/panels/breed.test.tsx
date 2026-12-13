@@ -134,7 +134,7 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
         // Neither roster offers the pet the other parent already is.
         expect(within(first).queryByRole('radio', { name: /Beta/ })).toBeNull();
 
-        await userEvent.type(screen.getByPlaceholderText('Name for the new pet…'), '  Gamma  ');
+        await userEvent.type(screen.getByRole('textbox', { name: 'Name the egg' }), '  Gamma  ');
         await userEvent.click(screen.getByRole('button', { name: 'Breed Pets' }));
 
         expect(breed.clearErrors).toHaveBeenCalled();
@@ -155,7 +155,7 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
 
         // Parent A defaults to pet 1; cycling Next (pool excludes parent B) lands on pet 3.
         await userEvent.click(screen.getAllByRole('button', { name: /Next/ })[0]);
-        await userEvent.type(screen.getByPlaceholderText('Name for the new pet…'), 'Delta');
+        await userEvent.type(screen.getByRole('textbox', { name: 'Name the egg' }), 'Delta');
         await userEvent.click(screen.getByRole('button', { name: 'Breed Pets' }));
 
         expect(breed.mutate).toHaveBeenCalledWith({
@@ -237,7 +237,7 @@ describe('BreedPanel — With Spouse tab', () => {
         petList.pets = [{ id: '1', name: 'Alpha', level: 2, spouseId: 9 }];
         render(<BreedPanel />);
 
-        await userEvent.type(screen.getByPlaceholderText('Name for the new pet…'), 'Cub');
+        await userEvent.type(screen.getByRole('textbox', { name: 'Name the egg' }), 'Cub');
         await userEvent.click(screen.getByRole('button', { name: 'Breed with Spouse' }));
 
         expect(breed.mutate).toHaveBeenCalledWith({

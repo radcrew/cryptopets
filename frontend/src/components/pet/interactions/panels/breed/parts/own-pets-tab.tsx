@@ -96,22 +96,26 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                     pet={parentA}
                     emptyHint="Choose the first parent below."
                     cycleName="first parent"
+                    mirror
                     onPrev={() => cycle(pet1, pet2, -1, onPet1Change)}
                     onNext={() => cycle(pet1, pet2, 1, onPet1Change)}
                 />
                 <Nest petA={parentA} petB={parentB}>
-                    <label className={nest.nameField}>
-                        <span>Name the egg</span>
-                        <input
-                            id="breed-offspring-name"
-                            type="text"
-                            value={childName}
-                            onChange={(e) => onChildNameChange(e.target.value)}
-                            placeholder="Name for the new pet…"
-                            maxLength={20}
-                        />
-                    </label>
-                    {breedAction && <div className={nest.action}>{breedAction}</div>}
+                    <div className={nest.make}>
+                        <label className={nest.nameField}>
+                            <span>Name the egg</span>
+                            <input
+                                id="breed-offspring-name"
+                                type="text"
+                                value={childName}
+                                onChange={(e) => onChildNameChange(e.target.value)}
+                                placeholder="Name the egg"
+                                maxLength={20}
+                            />
+                        </label>
+                        {breedAction && <div className={nest.action}>{breedAction}</div>}
+                    </div>
+                    {areRelated && <p className={nest.warning}>These pets are relatives and cannot breed together.</p>}
                 </Nest>
                 <ParentSpot
                     pet={parentB}
@@ -155,11 +159,6 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                 </TrayList>
             </PetTray>
 
-            {areRelated && (
-                <p className={styles.relativeWarning}>
-                    These pets are relatives and cannot breed together.
-                </p>
-            )}
             {showPendingNotices && (
                 <>
                     <PendingBreedNotice petId={pet1 || undefined} label={`#${pet1}`} checkSolana />

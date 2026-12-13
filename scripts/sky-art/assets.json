@@ -314,6 +314,32 @@
             "seed": 1,
             "maxWidth": 640,
             "maxBytes": 61440
+        },
+        {
+            "id": "lab-pedestal",
+            "out": "frontend/src/assets/sky/lab/pedestal.webp",
+            "size": [1024, 640],
+            "reference": { "file": "references/pages/breed.webp", "crop": [325, 400, 265, 150] },
+            "template": "piece",
+            "what": "round stone pedestal",
+            "details": "a short round drum of pale tan stone bricks with a flat dark grey slate top, seen from slightly above as in the reference, empty, with nothing standing on it, and a plain brick front with no plaque, no arrows and no numbers",
+            "screen": "blue",
+            "seed": 3,
+            "maxWidth": 560,
+            "maxBytes": 49152
+        },
+        {
+            "id": "lab-nest",
+            "out": "frontend/src/assets/sky/lab/nest.webp",
+            "size": [1024, 768],
+            "reference": { "file": "references/pages/breed.webp", "crop": [600, 300, 330, 245] },
+            "template": "piece",
+            "what": "straw nest with its glowing egg",
+            "details": "a big round nest of woven golden straw and twigs holding one large cream egg with soft pink and lilac spots, glowing warmly, seen from slightly above as in the reference, with no tag, sign or hook",
+            "screen": "blue",
+            "seed": 2,
+            "maxWidth": 640,
+            "maxBytes": 71680
         }
     ]
 }

@@ -151,21 +151,26 @@
 }
 
 /* Empty state when no pets are married */
+/* Why there is nothing to breed yet (fewer than two pets, or a pet with no spouse), on a wooden
+   board where the page's action would be. */
 .noMarried {
-    text-align: center;
-    padding: 28px 16px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgb(122 74 34 / 92%), rgb(74 42 18 / 94%));
+    box-shadow: var(--cp-soft-rim), var(--cp-soft-drop);
+    text-align: center;
 
     p {
         margin: 0;
         font-size: 13px;
-        color: rgb(180 210 255 / 45%);
+        color: #f6e7c8;
     }
 
     strong {
-        color: rgb(255 181 67 / 75%);
+        color: var(--cp-gold);
     }
 }
 

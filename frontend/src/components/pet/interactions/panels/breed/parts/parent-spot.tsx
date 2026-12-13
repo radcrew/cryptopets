@@ -1,62 +1,70 @@
 import React from 'react';
-import { getPetProperties, type Pet } from '@shared/core';
+import { getPetClass, type Pet } from '@shared/core';
 
 import PetStage from '@components/game/pet-stage';
+import StatChips from '@components/game/stat-chips';
 import styles from '../nest.module.css';
-
-/** The four DNA stats, as chips under the pedestal. AGI has no backing in the data model,
- *  so the fourth is VIT (life), as on a pet's sheet. */
-const STATS = [
-    { label: 'STR', key: 'attack' },
-    { label: 'INT', key: 'intelligence' },
-    { label: 'DEF', key: 'defense' },
-    { label: 'VIT', key: 'life' },
-] as const;
 
 type ParentSpotProps = {
     pet: Pet | null;
-    /** Said on the empty pedestal. */
+    /** Said on the pedestal's plaque while no pet stands on it. */
     emptyHint: string;
     /** What the cycle keys move through, in their names: "Next first parent". */
     cycleName: string;
     onPrev?: () => void;
     onNext?: () => void;
+    /** Turns it to face right, toward the nest beside it: the parent on the left. */
+    mirror?: boolean;
 };
 
-/** One parent on its pedestal beside the nest, with its stats, and keys either side of it to
- *  cycle to another, as a carousel does. */
-const ParentSpot: React.FC<ParentSpotProps> = ({ pet, emptyHint, cycleName, onPrev, onNext }) => {
-    const props = pet ? getPetProperties(pet) : null;
-    return (
-        <div className={styles.parent}>
-            <div className={styles.carousel}>
-                {onPrev && (
-                    <button type="button" className={styles.cycleKey} onClick={onPrev} aria-label={`Previous ${cycleName}`}>
-                        ◀
-                    </button>
+/**
+ * One parent beside the nest, as the breeding lab's mockup stands it: the pet whole on its stone
+ * pedestal, a stone plaque on the pedestal's front with keys either side of its name to cycle to
+ * another of the player's pets, and its stats as chips under it.
+ */
+const ParentSpot: React.FC<ParentSpotProps> = ({ pet, emptyHint, cycleName, onPrev, onNext, mirror }) => (
+    <div className={styles.parent}>
+        <PetStage
+            pet={pet}
+            tone="amber"
+            ground="lab"
+            emptyHint={emptyHint}
+            paired
+            mirror={mirror}
+            plate={false}
+            className={styles.carouselStage}
+        />
+        <div className={styles.plaque}>
+            {onPrev && (
+                <button type="button" className={styles.cycleKey} onClick={onPrev} aria-label={`Previous ${cycleName}`}>
+                    <span aria-hidden>◀</span>
+                </button>
+            )}
+            <span className={styles.plaqueText}>
+                {pet ? (
+                    <>
+                        <b>{pet.name}</b>
+                        <small>
+                            Lv {pet.level} · {getPetClass(pet.dna)}
+                        </small>
+                    </>
+                ) : (
+                    <small>{emptyHint}</small>
                 )}
-                <PetStage pet={pet} tone="amber" emptyHint={emptyHint} paired className={styles.carouselStage} />
-                {onNext && (
-                    <button type="button" className={styles.cycleKey} onClick={onNext} aria-label={`Next ${cycleName}`}>
-                        ▶
-                    </button>
-                )}
-            </div>
-            {props && (
-                <div className={styles.facts}>
-                    <ul className={styles.stats} aria-label="Stats">
-                        {STATS.map((s) => (
-                            <li key={s.label}>
-                                <small>{s.label}</small>
-                                <b>{props[s.key]}</b>
-                            </li>
-                        ))}
-                    </ul>
-                    {pet?.breedCount != null && <span className={styles.bred}>Bred {pet.breedCount}×</span>}
-                </div>
+            </span>
+            {onNext && (
+                <button type="button" className={styles.cycleKey} onClick={onNext} aria-label={`Next ${cycleName}`}>
+                    <span aria-hidden>▶</span>
+                </button>
             )}
         </div>
-    );
-};
+        {pet && (
+            <div className={styles.facts}>
+                <StatChips pet={pet} />
+                {pet.breedCount != null && <span className={styles.bred}>Bred {pet.breedCount}×</span>}
+            </div>
+        )}
+    </div>
+);
 
 export default ParentSpot;

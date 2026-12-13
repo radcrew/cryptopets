@@ -3,7 +3,6 @@ import clsx from 'clsx';
 import { m } from 'motion/react';
 import {
     getLifePercent,
-    getPetProperties,
     getRarityColor,
     getRarityName,
     opponentKey,
@@ -27,6 +26,7 @@ import EquippedBadges from '@components/pet/equipped-badges';
 import PetPicker from '@components/ui/pet-picker';
 import PetTray, { TrayList } from '@components/layout/pet-tray';
 import PetStage from '@components/game/pet-stage';
+import StatChips from '@components/game/stat-chips';
 import NeonButton from '@components/ui/neon-button';
 
 export type BattleSetupProps = {
@@ -54,16 +54,6 @@ export type BattleSetupProps = {
     onCancel: () => void;
     winEstimate: WinEstimateResult;
 };
-
-/** Four real DNA-backed stats. AGI has no data backing, so we keep the app's
- *  STR / INT / DEF / VIT set rather than the mock's STR/AGI/INT/DEF. Each is a chip of its own
- *  colour on the side's sign, as the arena mockup paints them. */
-const STAT_KEYS = [
-    { label: 'STR', key: 'attack', chip: 'chipStr' },
-    { label: 'INT', key: 'intelligence', chip: 'chipInt' },
-    { label: 'DEF', key: 'defense', chip: 'chipDef' },
-    { label: 'VIT', key: 'life', chip: 'chipVit' },
-] as const;
 
 // The arena's entrance: each side steps in from its own edge on a spring. Reduced motion keeps
 // the fade and drops the movement (MotionConfig and the light `m` components through
@@ -101,7 +91,6 @@ const CombatantCard: React.FC<{
     equipped?: readonly EquippedItem[];
 }> = ({ pet, side, label, emptyLabel, owner, equipped }) => {
     const rival = side === 'rival';
-    const props = pet ? getPetProperties(pet) : null;
     const hp = pet ? getLifePercent(pet) : 0;
 
     return (
@@ -120,14 +109,7 @@ const CombatantCard: React.FC<{
                     <span className={styles.signHint}>{emptyLabel}</span>
                 )}
                 {owner ? <span className={styles.signOwner}>{owner}</span> : null}
-                <ul className={styles.signStats} aria-label="Stats">
-                    {STAT_KEYS.map((stat) => (
-                        <li key={stat.label} className={styles[stat.chip]}>
-                            <small>{stat.label}</small>
-                            {props ? <b>{props[stat.key]}</b> : <b className={styles.statVoid} aria-hidden />}
-                        </li>
-                    ))}
-                </ul>
+                <StatChips pet={pet} className={styles.signStats} />
             </div>
             <div className={styles.combatantStage}>
                 {/* Your fighter, on the left, is turned to face the rival, as it will in the fight. */}

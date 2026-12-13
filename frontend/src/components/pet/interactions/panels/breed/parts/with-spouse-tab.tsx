@@ -3,10 +3,9 @@ import type { Pet, PetChain } from '@shared/core';
 import Nest from './nest';
 import ParentSpot from './parent-spot';
 import PendingBreedNotice from './pending-breed-notice';
-import SpouseLabel from './spouse-label';
+import SpouseSpot from './spouse-spot';
 import styles from '../index.module.css';
 import nest from '../nest.module.css';
-import Icon, { RingIcon } from '@components/ui/icon';
 
 export type WithSpouseTabProps = {
     allPets: { id: string; pet: Pet }[];
@@ -61,6 +60,7 @@ const WithSpouseTab: React.FC<WithSpouseTabProps> = ({
                     pet={selected}
                     emptyHint="Choose one of your pets."
                     cycleName="pet"
+                    mirror
                     onPrev={allPets.length > 0 ? () => cycle(-1) : undefined}
                     onNext={allPets.length > 0 ? () => cycle(1) : undefined}
                 />
@@ -75,39 +75,32 @@ const WithSpouseTab: React.FC<WithSpouseTabProps> = ({
                     ) : (
                         spouseId && (
                             <>
-                                <label className={nest.nameField}>
-                                    <span>Name the egg</span>
-                                    <input
-                                        id="breed-spouse-offspring-name"
-                                        type="text"
-                                        value={childName}
-                                        onChange={(e) => onChildNameChange(e.target.value)}
-                                        placeholder="Name for the new pet…"
-                                        maxLength={20}
-                                    />
-                                </label>
-                                {breedAction && <div className={nest.action}>{breedAction}</div>}
+                                <div className={nest.make}>
+                                    <label className={nest.nameField}>
+                                        <span>Name the egg</span>
+                                        <input
+                                            id="breed-spouse-offspring-name"
+                                            type="text"
+                                            value={childName}
+                                            onChange={(e) => onChildNameChange(e.target.value)}
+                                            placeholder="Name the egg"
+                                            maxLength={20}
+                                        />
+                                    </label>
+                                    {breedAction && <div className={nest.action}>{breedAction}</div>}
+                                </div>
+                                {areRelated && (
+                                    <p className={nest.warning}>Your pet and their spouse are relatives and cannot breed together.</p>
+                                )}
                             </>
                         )
                     )}
                 </Nest>
-                <div className={nest.partner}>
-                    <span className={nest.ring} aria-hidden>
-                        <Icon as={RingIcon} glow="none" noGap />
-                    </span>
-                    <span className={nest.partnerLabel}>
-                        {!spousePetId ? (
-                            'Choose your pet first'
-                        ) : marriageLoading ? (
-                            'Checking…'
-                        ) : spouseId ? (
-                            <SpouseLabel chain={chain} spouseId={spouseId} />
-                        ) : (
-                            'Not married'
-                        )}
-                    </span>
-                    <small>Partner&apos;s pet</small>
-                </div>
+                <SpouseSpot
+                    chain={chain}
+                    spouseId={spouseId}
+                    hint={!spousePetId ? 'Choose your pet first' : marriageLoading ? 'Checking…' : 'Not married'}
+                />
             </div>
 
             {spouseId && (
@@ -116,11 +109,6 @@ const WithSpouseTab: React.FC<WithSpouseTabProps> = ({
                         <div className={styles.studFeeNotice}>
                             Stud fee: <strong>{studFeeLabel}</strong> — paid to the spouse owner.
                         </div>
-                    )}
-                    {areRelated && (
-                        <p className={styles.relativeWarning}>
-                            Your pet and their spouse are relatives and cannot breed together.
-                        </p>
                     )}
                     {/* Only show recovery notice for the user's own pet.
                         The spouse's pet also has a pending flag while the breed

@@ -27,6 +27,9 @@ type PetStageProps = {
     /** Shows its name and level on a plate under the pedestal; a page that names the pet
      *  elsewhere (the arena's signs) turns it off. */
     plate?: boolean;
+    /** The pedestal the page paints for its pets, when it has one of its own: the breeding lab's
+     *  stone drum. The arena's two sides take theirs from their tones. */
+    ground?: 'lab';
     className?: string;
 };
 
@@ -38,8 +41,8 @@ type PetStageProps = {
  * Before a pet is chosen the pedestal holds a ghostly "?" and says what to do, so choosing
  * one swaps a figure onto a stage that is already there and nothing below it moves.
  */
-const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, paired, mirror, pose, plate = true, className }) => (
-    <div className={clsx(styles.stage, styles[tone], paired && styles.paired, className)}>
+const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, paired, mirror, pose, plate = true, ground, className }) => (
+    <div className={clsx(styles.stage, styles[tone], ground && styles[ground], paired && styles.paired, className)}>
         <div className={styles.spot}>
             <span className={styles.beam} aria-hidden />
             <div

@@ -212,6 +212,11 @@
         margin-top: calc(var(--fw) * -0.24);
     }
 
+    .paired.lab .pedestal {
+        height: auto;
+        margin-top: calc(var(--fw) * -0.215);
+    }
+
     .paired .plate {
         max-width: 100%;
         margin-top: 4px;
@@ -306,6 +311,19 @@
     background-image: url('../../../assets/sky/arena/pedestal-red.webp');
 }
 
+/* The breeding lab's stone drum with its slate top (cut from the lab's mockup), the pet standing
+   on the middle of the slate, a quarter of the way down the picture. */
+.lab .pedestal {
+    width: calc(var(--fw) * 0.92);
+    height: auto;
+    aspect-ratio: 560 / 328;
+    margin-top: calc(var(--fw) * -0.215);
+    border-radius: 0;
+    background: url('../../../assets/sky/lab/pedestal.webp') center / contain no-repeat;
+    box-shadow: none;
+    filter: drop-shadow(0 10px 14px rgb(40 22 6 / 45%));
+}
+
 @keyframes breathe {
     50% {
         transform: scale(1.02, 0.985);
@@ -343,6 +361,11 @@
     .flame .pedestal {
         height: auto;
         margin-top: calc(var(--fw) * -0.24);
+    }
+
+    .lab .pedestal {
+        height: auto;
+        margin-top: calc(var(--fw) * -0.215);
     }
 
     .plate {

@@ -244,65 +244,9 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* The stats as chips of their own colours, as the mockup paints STR, INT, DEF and VIT. */
+/* The stats as coloured chips (StatChips), a little apart from the name. */
 .signStats {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 5px;
-    margin: 3px 0 0;
-    padding: 0;
-    list-style: none;
-
-    & li {
-        --chip: #3d8ee5;
-
-        display: inline-flex;
-        align-items: baseline;
-        gap: 4px;
-        padding: 2px 8px 3px;
-        border-radius: 6px;
-        background: linear-gradient(180deg, color-mix(in srgb, var(--chip) 80%, #fff), var(--chip) 55%, color-mix(in srgb, var(--chip) 80%, #000));
-        box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 0 0 1.5px #2a1708, 0 2px 0 1.5px #2a1708;
-        color: #fff;
-        text-shadow: 0 1px 0 rgb(0 0 0 / 45%);
-    }
-
-    & small {
-        font: 400 10px var(--cp-display-font);
-        letter-spacing: 0.06em;
-    }
-
-    & b {
-        font: 700 13px var(--cp-content-font);
-        font-variant-numeric: tabular-nums;
-    }
-}
-
-.chipStr {
-    --chip: #e0533d !important;
-}
-
-.chipInt {
-    --chip: #3d8ee5 !important;
-}
-
-.chipDef {
-    --chip: #4f8f9e !important;
-}
-
-.chipVit {
-    --chip: #3fae5a !important;
-}
-
-/* An empty stat: a short line where the number will go. */
-.statVoid {
-    display: inline-block;
-    width: 14px;
-    height: 3px;
-    margin: 0 0 3px;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 55%);
+    margin-top: 3px;
 }
 
 /* Its health on a framed bar, as the mockup's: HP carved at the left, the green running to its
