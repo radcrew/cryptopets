@@ -55,7 +55,7 @@ describe('Dock More sheet', () => {
         renderDock();
         await openSheet();
         const sheet = screen.getByRole('dialog', { name: 'All places' });
-        for (const name of ['The Shore', 'Level Up', 'Training Ground', 'Marriage', 'Rename Pet', 'Messages', 'Leaderboard']) {
+        for (const name of ['Sky Islands', 'Level Up', 'Training Ground', 'Marriage', 'Rename Pet', 'Messages', 'Leaderboard']) {
             expect(within(sheet).getByRole('button', { name })).toBeInTheDocument();
         }
     });

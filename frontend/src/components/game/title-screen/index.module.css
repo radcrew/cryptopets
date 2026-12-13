@@ -1,5 +1,6 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   The title screen: a violet glow over a night sky, the bobbing logo, and a blinking prompt. */
+   The title screen: the Sky Islands' painting, the bobbing logo on it, the name of the place on a
+   wooden ribbon, and a gold key to tap. */
 .title {
     position: fixed;
     inset: 0;
@@ -10,8 +11,7 @@
     padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 20px);
     overflow: hidden;
     text-align: center;
-    background: radial-gradient(circle at 50% 35%, rgb(181 140 255 / 35%), transparent 50%),
-        linear-gradient(180deg, #070a1f, #1d1145 60%, #2b1450);
+    background: #7fb6e8;
     transition: opacity 0.5s ease, transform 0.5s ease;
 }
 
@@ -26,20 +26,22 @@
     pointer-events: none;
 }
 
+/* The painting, with a soft veil toward its edges so the middle, where the name stands, is
+   the brightest part. */
 .sky {
     position: absolute;
     inset: 0;
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
     pointer-events: none;
 }
 
-.star {
+.sky::after {
+    content: '';
     position: absolute;
-    width: 2px;
-    height: 2px;
-    border-radius: 50%;
-    background: #fff;
-    opacity: 0.5;
-    animation: twinkle 3s ease-in-out infinite;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 46%, rgb(20 40 80 / 0%) 35%, rgb(20 40 80 / 32%) 100%);
 }
 
 /* The whole middle of the screen is the key, so a tap anywhere near the name enters. */
@@ -57,39 +59,50 @@
 }
 
 .enter:focus-visible {
-    outline: 3px solid var(--cp-cyan);
+    outline: 3px solid var(--cp-focus-ring);
     outline-offset: 6px;
 }
 
+/* White lettering in a deep blue outline, standing on a darker edge, as the mockup's logo. */
 .logo {
-    font: 400 clamp(52px, 13vw, 128px) / 0.95 var(--cp-display-font);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    /* Moonlight fading to lantern light, as the HUD's logo is (docs/plan-moonlit-isle.md). */
-    background: linear-gradient(180deg, #fff, var(--isle-moon) 38%, #ffd9a0 70%, var(--isle-lantern));
+    font: 400 clamp(54px, 12vw, 136px) / 1 var(--cp-display-font);
+    letter-spacing: 0.01em;
+    background: linear-gradient(180deg, #fff, #f2f8ff 55%, #c4defa);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 6px 0 #2a1a10) drop-shadow(0 0 30px rgb(255 180 90 / 45%));
+    filter: drop-shadow(3px 0 0 #1f3f8a) drop-shadow(-3px 0 0 #1f3f8a) drop-shadow(0 3px 0 #1f3f8a)
+        drop-shadow(0 -3px 0 #1f3f8a) drop-shadow(0 6px 0 #12285c) drop-shadow(0 14px 18px rgb(10 30 70 / 45%));
     animation: bob 3s ease-in-out infinite;
 }
 
+/* The place's name on a wooden ribbon. */
 .tagline {
-    margin-top: 12px;
-    font: 700 clamp(15px, 2.4vw, 22px) var(--cp-lore-font);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: #e2d8ff;
-}
-
-.tap {
-    margin-top: clamp(28px, 6vh, 56px);
-    font: 400 clamp(13px, 1.8vw, 16px) var(--cp-display-font);
+    margin-top: 6px;
+    padding: 6px 24px 7px;
+    border-radius: 10px;
+    font: 400 clamp(15px, 2.2vw, 22px) var(--cp-display-font);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #fff;
-    text-shadow: 0 0 14px rgb(125 214 255 / 70%);
-    animation: blink 1.6s ease-in-out infinite;
+    color: #fff6dc;
+    text-shadow: 0 2px 0 #3a1f0a;
+    background: linear-gradient(180deg, #b07a42, #8a5428 55%, #6a3d1b);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 5px 0 rgb(58 31 10 / 45%);
+}
+
+/* A gold key, breathing gently so it asks to be tapped. */
+.tap {
+    margin-top: clamp(26px, 5vh, 48px);
+    padding: 12px 36px 13px;
+    border-radius: 16px;
+    font: 400 clamp(16px, 2vw, 22px) var(--cp-display-font);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #2a1600;
+    background: linear-gradient(180deg, #ffe3a6, #f0a43c);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 45%), inset 0 -4px 0 rgb(0 0 0 / 12%), 0 5px 0 #7a4410,
+        0 12px 20px rgb(122 68 16 / 35%);
+    animation: breathe 1.8s ease-in-out infinite;
 }
 
 .note {
@@ -98,7 +111,8 @@
     margin: 0;
     font-size: 12.5px;
     line-height: 1.5;
-    color: #9a93c0;
+    color: #fff;
+    text-shadow: 0 1px 3px rgb(20 40 80 / 90%);
 }
 
 @keyframes bob {
@@ -107,15 +121,9 @@
     }
 }
 
-@keyframes blink {
+@keyframes breathe {
     50% {
-        opacity: 0.35;
-    }
-}
-
-@keyframes twinkle {
-    50% {
-        opacity: 1;
+        transform: scale(1.05);
     }
 }
 
@@ -125,8 +133,7 @@
     }
 
     .logo,
-    .tap,
-    .star {
+    .tap {
         animation: none;
     }
 }

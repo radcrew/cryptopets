@@ -306,8 +306,10 @@ Every page stands on a backdrop of its own island, made from its approved page m
 interface and the creatures painted out (`page-clean` in `scripts/sky-art/assets.json`, and a
 sentence of its own where the model kept something the page draws itself, such as the arena's
 pedestals or the nest's egg): the arena, the nest, the Hall of Champions, the Ledger Stones, the
-Training Ground, the Trainer's Lodge, the potion island for Level Up, and the open sky for the
-rest. The interface is the islands' wood and brass: plank title signs, boards with brass rims
+Training Ground, the Trainer's Lodge, the potion island for Level Up, the Tower and the Sky
+Market, and the open sky for the rest; the title screen has its own panorama. Marriage stays on
+the open sky: the model kept the mockup's flower arch however it was asked, and the page draws
+an arch of its own. The interface is the islands' wood and brass: plank title signs, boards with brass rims
 for panels and cards, a wooden pets tray, gates on a board with a brass medallion, sandstone
 pedestals, and pet portraits in sky-blue windows, set by the shared tokens in
 `frontend/src/styles/variables.css` so a new panel follows without a colour of its own.
@@ -369,5 +371,5 @@ attack pose barely differs from its idle one, so its strikes rely on the living 
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
-boards, the team map in plots of grass. Still to come: the pages behind sign-in checked with a
-signed-in wallet.
+boards, the team map in plots of grass. The title screen, the More sheet, the dialogs and the
+Defence tab followed. Still to come: the pages behind sign-in checked with a signed-in wallet.

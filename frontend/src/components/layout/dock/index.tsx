@@ -90,7 +90,7 @@ const Dock: React.FC = () => {
                         <span className={styles.placeIcon} aria-hidden>
                             <Icon as={IslandIcon} glow="none" noGap />
                         </span>
-                        <span>The Shore</span>
+                        <span>Sky Islands</span>
                     </button>
                     {places.map((item) => {
                         const here = item.path != null && isOn(pathname, item.path);

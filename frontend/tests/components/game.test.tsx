@@ -188,9 +188,9 @@ describe('TitleScreen', () => {
     it('greets the first visit, and the tap that enters starts the sound', async () => {
         render(withSound(<TitleScreen />));
         const title = screen.getByRole('dialog', { name: 'Crypto Pets' });
-        expect(title).toHaveTextContent('The Quiet Shore');
+        expect(title).toHaveTextContent('The Sky Islands');
 
-        await userEvent.click(screen.getByRole('button', { name: 'Tap to enter the Quiet Shore' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Tap to enter the Sky Islands' }));
         expect(play).toHaveBeenCalledWith('levelUp');
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
@@ -206,7 +206,7 @@ describe('TitleScreen', () => {
 
     it('stays away for the rest of the session once entered', async () => {
         const { unmount } = render(withSound(<TitleScreen />));
-        await userEvent.click(screen.getByRole('button', { name: 'Tap to enter the Quiet Shore' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Tap to enter the Sky Islands' }));
         unmount();
 
         render(withSound(<TitleScreen />));

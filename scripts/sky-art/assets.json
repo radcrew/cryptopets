@@ -485,6 +485,39 @@
             "seed": 4,
             "maxWidth": 1920,
             "maxBytes": 204800
+        },
+        {
+            "id": "title",
+            "out": "frontend/src/assets/sky/title.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/title.webp" },
+            "extra": "The big CryptoPets logo, its ribbon, the orange button and the line of text in the middle are gone as well: the islands, the sky and the sea of clouds carry on behind them.",
+            "template": "page-clean",
+            "seed": 1,
+            "maxWidth": 1920,
+            "maxBytes": 204800
+        },
+        {
+            "id": "page-tower",
+            "out": "frontend/src/assets/sky/pages/tower.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/tower.webp" },
+            "extra": "The stone tower stays, but there are no signs, plaques, gauges, rings, boards or banners on or around it.",
+            "template": "page-clean",
+            "seed": 1,
+            "maxWidth": 1920,
+            "maxBytes": 204800
+        },
+        {
+            "id": "page-market",
+            "out": "frontend/src/assets/sky/pages/market.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/market.webp" },
+            "extra": "The market stalls stay, but with no signs, price tags, cards, boards or creatures, and the airship is gone too.",
+            "template": "page-clean",
+            "seed": 2,
+            "maxWidth": 1920,
+            "maxBytes": 204800
         }
     ]
 }

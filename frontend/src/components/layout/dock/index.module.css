@@ -1,6 +1,6 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   The keys are lacquered driftwood tiles with brass rims (the frame's material on the Moonlit
-   Isle), each glowing faintly in its place's colour, with a solid depth edge that presses down. */
+   The keys are timber tiles with brass rims (the frame's material on the Sky Islands), each
+   glowing faintly in its place's colour, with a solid depth edge that presses down. */
 .dock {
     position: absolute;
     left: 0;
@@ -160,7 +160,7 @@
     --glow: var(--isle-arcane-glow);
 }
 
-/* Every page, as tiles above the dock. */
+/* Every page, as wooden tiles on a board above the dock. */
 .sheet {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -168,11 +168,11 @@
     width: min(560px, 100%);
     padding: 14px;
     border-radius: 22px;
-    background: linear-gradient(170deg, rgb(52 36 26 / 97%), rgb(29 18 11 / 98%) 70%);
+    background: linear-gradient(170deg, rgb(154 98 51 / 97%), rgb(93 54 24 / 98%) 70%);
     /* Blurs the page behind it, so a bright scene element never shows through the tiles. */
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
-    box-shadow: inset 0 0 0 1.5px rgb(201 164 92 / 70%), inset 0 1px 0 rgb(255 233 196 / 12%), 0 24px 60px rgb(0 0 0 / 60%);
+    box-shadow: inset 0 0 0 2px rgb(226 182 92 / 80%), inset 0 3px 0 rgb(255 236 190 / 18%), 0 24px 50px rgb(40 22 6 / 50%);
     animation: rise 0.3s var(--cp-ease-spring);
 }
 
@@ -187,19 +187,20 @@
     padding: 10px 6px;
     border-radius: 16px;
     border: 1px solid transparent;
-    background: rgb(255 255 255 / 4%);
+    background: linear-gradient(170deg, #b07a42, #8a5428);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 60%), inset 0 2px 0 rgb(255 236 190 / 20%), 0 3px 0 #3a1f0a;
     font-size: 12px;
     font-weight: 600;
     line-height: 1.2;
     text-align: center;
     color: var(--isle-parchment);
-    transition: transform 0.2s var(--cp-ease-spring), background 0.2s ease, border-color 0.2s ease;
+    text-shadow: 0 1px 0 #3a1f0a;
+    transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease;
 
     &:hover:not(:disabled) {
         transform: translateY(-3px);
-        background: color-mix(in srgb, var(--tone) 14%, transparent);
-        border-color: color-mix(in srgb, var(--tone) 50%, transparent);
-        box-shadow: none;
+        box-shadow: inset 0 0 0 2px var(--tone), inset 0 2px 0 rgb(255 236 190 / 20%), 0 5px 0 #3a1f0a,
+            0 0 14px color-mix(in srgb, var(--tone) 50%, transparent);
     }
 
     &:disabled {
@@ -209,8 +210,8 @@
 }
 
 .place.here {
-    border-color: var(--tone);
-    background: color-mix(in srgb, var(--tone) 18%, transparent);
+    box-shadow: inset 0 0 0 2px var(--tone), inset 0 2px 0 rgb(255 236 190 / 20%), 0 3px 0 #3a1f0a,
+        0 0 14px color-mix(in srgb, var(--tone) 45%, transparent);
 }
 
 .placeIcon {
@@ -220,8 +221,8 @@
     height: 44px;
     border-radius: 13px;
     font-size: 24px;
-    background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 55%, transparent), color-mix(in srgb, var(--tone) 15%, transparent));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 3px 0 rgb(0 0 0 / 45%);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 85%, white), color-mix(in srgb, var(--tone) 70%, #3a1f0a));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), 0 3px 0 rgb(58 31 10 / 70%);
 }
 
 /* The icon set's credit, across the foot of the sheet. */
@@ -230,7 +231,7 @@
     margin: 2px 0 0;
     font-size: 10.5px;
     text-align: center;
-    color: rgb(255 233 196 / 60%);
+    color: rgb(255 233 196 / 80%);
 }
 
 .credit a {

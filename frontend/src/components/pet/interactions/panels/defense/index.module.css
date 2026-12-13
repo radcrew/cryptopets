@@ -3,13 +3,19 @@
    choosing which pets stand guard, the pets themselves as portraits to tap, the terms on the
    scroll the signature seals, and the battle session.
    Shared chrome (.interface/.action-controls) stays global in interactions.css. */
+/* On a wooden board of its own, so its words read on the arena's sunlit floor. */
 .post {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 16px;
+    box-sizing: border-box;
     width: min(760px, 100%);
     margin: 0 auto;
+    padding: 18px 22px 20px;
+    border-radius: var(--cp-r-card);
+    background: rgb(92 54 22 / 86%);
+    box-shadow: var(--cp-soft-rim), var(--cp-soft-drop);
 }
 
 /* The gate's sign. Three tones rather than one: a stale grant is a problem to repair, no
