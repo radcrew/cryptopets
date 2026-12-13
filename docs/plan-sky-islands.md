@@ -368,5 +368,6 @@ art service composing still pictures. The crab's
 attack pose barely differs from its idle one, so its strikes rely on the living painting's lunge.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
-interface. Still to come: the battle's fight and result screens, the team map, and the pages
-behind sign-in checked with a signed-in wallet.
+interface, and the fight and result screens play on the arena's island with wooden plates and
+boards, the team map in plots of grass. Still to come: the pages behind sign-in checked with a
+signed-in wallet.

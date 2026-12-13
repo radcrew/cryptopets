@@ -50,11 +50,12 @@
 }
 
 .divider {
-    border-left: 2px dashed rgba(255, 255, 255, 0.2);
+    border-left: 2px dashed rgb(226 182 92 / 70%);
     margin: 0 auto;
 }
 
-/* The same square whether a tile is empty or holds a pet, and whether it is a div or a button.
+/* A square of the islands' grass, the same whether it is empty or holds a pet, and whether it is
+   a div or a button.
    Border-box, because the page has no global reset and a button defaults to it while a div
    does not; a zero minimum height, so a pet's art and caption cannot stretch the square; and a
    size container, so everything inside is sized in proportion to the tile and always fits. */
@@ -67,9 +68,11 @@
     overflow: hidden;
     container-type: inline-size;
     border-radius: 14px;
-    border: 1px dashed rgba(255, 255, 255, 0.16);
-    background: rgb(58 31 10 / 45%);
-    color: inherit;
+    border: 1px solid rgb(58 90 20 / 55%);
+    background: linear-gradient(160deg, #9ccf5a, #6fa53a);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 25%), inset 0 -3px 0 rgb(40 70 15 / 35%);
+    color: #fff;
+    text-shadow: 0 1px 2px rgb(30 50 10 / 85%);
     font: inherit;
     font-size: 0.75rem;
     line-height: 1.15;
@@ -90,17 +93,15 @@ button.tile:focus-visible {
     outline: 2px solid var(--color-accent, #43d3ff);
 }
 
+/* A tile with a pet on it: a ring of its side's colour on the grass. */
 .occupied {
-    border-style: solid;
-    border-color: rgba(67, 211, 255, 0.6);
-    background: rgba(67, 211, 255, 0.1);
-    box-shadow: 0 0 14px rgba(67, 211, 255, 0.18);
+    box-shadow: inset 0 0 0 3px rgb(125 214 255 / 90%), inset 0 2px 0 rgb(255 255 255 / 25%),
+        0 0 12px rgb(125 214 255 / 45%);
 }
 
 .rival {
-    border-color: rgba(255, 92, 200, 0.6);
-    background: rgba(255, 92, 200, 0.1);
-    box-shadow: 0 0 14px rgba(255, 92, 200, 0.18);
+    box-shadow: inset 0 0 0 3px rgb(255 123 203 / 90%), inset 0 2px 0 rgb(255 255 255 / 25%),
+        0 0 12px rgb(255 123 203 / 45%);
 }
 
 .selected {
@@ -126,9 +127,8 @@ button.tile:focus-visible {
 /* A pet knocked out of a team battle: its tile drained of colour and edged in the K.O. neon,
    its HP read out as K.O. The picture is the page's own, hidden while the stage draws the pets. */
 .knockedOut {
-    border-color: rgb(255 61 110 / 45%);
-    background: rgb(255 61 110 / 6%);
-    box-shadow: none;
+    background: linear-gradient(160deg, #a7a88e, #7f8068);
+    box-shadow: inset 0 0 0 3px rgb(255 61 110 / 70%);
 }
 
 .knockedOut .tokenArt,
@@ -163,25 +163,22 @@ button.tile:focus-visible {
     }
 }
 
-/* Slots cut into the table. A table's tiles let their pet out, so a pet being carried, or one
-   gliding to its new slot, is never cut off by a tile's edge; the captions keep themselves in
-   with their own ellipsis. */
+/* Plots of grass set into the table. A table's tiles let their pet out, so a pet being carried,
+   or one gliding to its new slot, is never cut off by a tile's edge; the captions keep
+   themselves in with their own ellipsis. */
 .table > .tile {
     overflow: visible;
-    background: rgb(6 8 22 / 72%);
-    border-color: rgb(242 215 154 / 20%);
-    box-shadow: inset 0 2px 6px rgb(0 0 0 / 55%);
+    box-shadow: inset 0 3px 6px rgb(30 50 10 / 45%);
 }
 
 .table > .occupied {
-    border-color: rgba(67, 211, 255, 0.6);
-    background: rgba(67, 211, 255, 0.12);
-    box-shadow: inset 0 2px 6px rgb(0 0 0 / 40%), 0 0 14px rgba(67, 211, 255, 0.18);
+    box-shadow: inset 0 0 0 3px rgb(125 214 255 / 90%), inset 0 3px 6px rgb(30 50 10 / 35%),
+        0 0 12px rgb(125 214 255 / 40%);
 }
 
 .table > .rival {
-    border-color: rgba(255, 92, 200, 0.6);
-    background: rgba(255, 92, 200, 0.12);
+    box-shadow: inset 0 0 0 3px rgb(255 123 203 / 90%), inset 0 3px 6px rgb(30 50 10 / 35%),
+        0 0 12px rgb(255 123 203 / 40%);
 }
 
 /* The slot a carried pet would land in if let go now. */
@@ -934,7 +931,7 @@ button.tile:focus-visible {
     width: 100%;
     height: 4px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgb(40 60 15 / 55%);
     overflow: hidden;
 }
 
@@ -1669,15 +1666,15 @@ button.lineupWho:focus-visible {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px 12px;
     width: min(44%, 22rem);
-    padding: 8px 12px;
-    border: 1px solid rgb(125 214 255 / 30%);
-    border-radius: 6px;
-    background: rgb(58 31 10 / 78%);
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: var(--cp-soft-fill);
+    box-shadow: inset 5px 0 0 var(--plate), var(--cp-soft-rim), var(--cp-soft-drop);
 }
 
 .scenePlateRival {
     --plate: var(--cp-magenta);
-    border-color: rgb(255 123 203 / 30%);
+    box-shadow: inset -5px 0 0 var(--plate), var(--cp-soft-rim), var(--cp-soft-drop);
 }
 
 .scenePlateName {
@@ -1701,7 +1698,7 @@ button.lineupWho:focus-visible {
     height: 6px;
     overflow: hidden;
     border-radius: 999px;
-    background: rgb(255 255 255 / 10%);
+    background: rgb(58 31 10 / 85%);
 }
 
 /* The rival's gauge drains toward the centre, mirroring yours. */
