@@ -417,4 +417,7 @@ them. Every page's stage now stands its pet whole on a pedestal rather than in a
 followed: both parents on the lab's stone drums with a slate plaque on each holding the keys that
 cycle them, the painted straw nest with its egg glowing and its generation on a hanging tag, the
 egg's name and the key side by side under it with any warning on a plank beside the key, and on the
-spouse tab the partner on the other drum instead of a ring.
+spouse tab the partner on the other drum instead of a ring. The team challenge then took the arena's
+look: plank signs for the two sides, and the battle map laid on the arena's floor in perspective with
+the pets standing on its flagstones, yours lit blue and the rival's red and hidden behind standing
+question marks until the fight.

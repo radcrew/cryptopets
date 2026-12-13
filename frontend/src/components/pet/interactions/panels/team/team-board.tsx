@@ -58,6 +58,9 @@ export interface ZoneGridProps {
     label: string;
     /** Draws every tile as unknown, for a defender's zone the attacker may not see. */
     concealed?: boolean;
+    /** Its pets stand whole on their tiles, for a zone laid on the arena's floor in perspective
+     *  (the team challenge's battlefield) rather than one seen from above. */
+    standing?: boolean;
 }
 
 /**
@@ -68,7 +71,7 @@ export interface ZoneGridProps {
  * its details cannot rearrange the zone by accident. Every interactive tile is a button with a
  * spoken position, so all of it works from a keyboard.
  */
-export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId, onPetClick, onEmptyClick, onDropPet, label, concealed = false }) => {
+export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId, onPetClick, onEmptyClick, onDropPet, label, concealed = false, standing = false }) => {
     const columns = side === 0 ? [0, 1, 2] : [2, 1, 0];
     const zone = useRef<HTMLDivElement>(null);
     // The pet being carried, and the tile it would land on if let go now.
@@ -135,7 +138,7 @@ export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId
                                 }}
                             >
                                 <span className={styles.tokenArt} aria-hidden>
-                                    <PetArt pet={member.art} mirror={side === 0} />
+                                    <PetArt pet={member.art} mirror={side === 0} whole={standing} />
                                 </span>
                                 <span className={styles.tokenName}>{member.label}</span>
                                 {member.sub && <span className={styles.tokenSub}>{member.sub}</span>}
@@ -244,15 +247,18 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({ fighters, actor, victi
                         data-fighter={`${f.side}-${f.slot}`}
                         title={f.note ? f.name : `${f.name}: ${f.hp}/${f.startHp} HP`}
                     >
+                        {/* Health over the pet's head, as a game shows it. */}
+                        <span className={styles.tokenHealth}>
+                            <span className={styles.tokenSub}>{f.note ?? (f.hp > 0 ? `${f.hp} HP` : 'K.O.')}</span>
+                            <span className={styles.hpTrack}>
+                                <span className={styles.hpFill} style={{ width: `${pct}%` }} />
+                            </span>
+                        </span>
                         {/* The pet's art is what a strike moves (team-battle-scene.tsx). */}
                         <span className={styles.tokenArt} data-art>
                             <PetArt pet={f.art} mirror={f.side === 0} />
                         </span>
                         <span className={styles.tokenName}>{f.name}</span>
-                        <span className={styles.tokenSub}>{f.note ?? (f.hp > 0 ? `${f.hp} HP` : 'K.O.')}</span>
-                        <div className={styles.hpTrack}>
-                            <div className={styles.hpFill} style={{ width: `${pct}%` }} />
-                        </div>
                         {is(victim) && victimPop}
                     </div>
                 );
