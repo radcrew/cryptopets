@@ -56,12 +56,13 @@ export type BattleSetupProps = {
 };
 
 /** Four real DNA-backed stats. AGI has no data backing, so we keep the app's
- *  STR / INT / DEF / VIT set rather than the mock's STR/AGI/INT/DEF. */
+ *  STR / INT / DEF / VIT set rather than the mock's STR/AGI/INT/DEF. Each is a chip of its own
+ *  colour on the side's sign, as the arena mockup paints them. */
 const STAT_KEYS = [
-    { label: 'STR', key: 'attack' },
-    { label: 'INT', key: 'intelligence' },
-    { label: 'DEF', key: 'defense' },
-    { label: 'VIT', key: 'life' },
+    { label: 'STR', key: 'attack', chip: 'chipStr' },
+    { label: 'INT', key: 'intelligence', chip: 'chipInt' },
+    { label: 'DEF', key: 'defense', chip: 'chipDef' },
+    { label: 'VIT', key: 'life', chip: 'chipVit' },
 ] as const;
 
 // The arena's entrance: each side steps in from its own edge on a spring. Reduced motion keeps
@@ -82,16 +83,17 @@ const PHONE_ROSTERS = [
 ] as const satisfies readonly { id: PhoneRoster; label: string }[];
 
 /**
- * One combatant on the arena floor: standing on its pedestal under a spotlight in its
- * side's colour, with its stats, its gear and its health beneath.
+ * One combatant in the arena, as the mockup stands it: its sign hung on the wall above (which
+ * side it is, its name, level and rarity, the rival's owner, and its stats as coloured chips),
+ * the pet itself standing on its side's rune pedestal, and its health on a bar at the foot.
  *
- * The pedestal is there whether or not a pet is, holding a "?" and saying what to do, so
- * choosing a fighter steps one onto a stage already drawn and nothing around it moves.
+ * The pedestal is there whether or not a pet is, holding a "?" while the sign says what to do,
+ * so choosing a fighter steps one onto a stage already drawn and nothing around it moves.
  */
 const CombatantCard: React.FC<{
     pet: Pet | OpponentPet | null;
     side: 'fighter' | 'rival';
-    /** Which side this is, on a pill over the card (beside the pet on a wide screen). */
+    /** Which side this is, at the head of its sign. */
     label: string;
     emptyLabel: string;
     owner?: string;
@@ -104,41 +106,40 @@ const CombatantCard: React.FC<{
 
     return (
         <div className={clsx(styles.combatant, rival && styles.combatantRival)}>
-            <div className={styles.combatantColLabel}>{label}</div>
+            <div className={styles.sign}>
+                <b className={styles.signTitle}>{label}</b>
+                {pet ? (
+                    <span className={styles.signName}>
+                        {pet.name}
+                        <small>
+                            Lv {pet.level} ·{' '}
+                            <span style={{ color: getRarityColor(pet.rarity) }}>{getRarityName(pet.rarity)}</span>
+                        </small>
+                    </span>
+                ) : (
+                    <span className={styles.signHint}>{emptyLabel}</span>
+                )}
+                {owner ? <span className={styles.signOwner}>{owner}</span> : null}
+                <ul className={styles.signStats} aria-label="Stats">
+                    {STAT_KEYS.map((stat) => (
+                        <li key={stat.label} className={styles[stat.chip]}>
+                            <small>{stat.label}</small>
+                            {props ? <b>{props[stat.key]}</b> : <b className={styles.statVoid} aria-hidden />}
+                        </li>
+                    ))}
+                </ul>
+            </div>
             <div className={styles.combatantStage}>
                 {/* Your fighter, on the left, is turned to face the rival, as it will in the fight. */}
-                <PetStage pet={pet} tone={rival ? 'flame' : 'sea'} emptyHint={emptyLabel} paired mirror={!rival} />
-                {pet && (
-                    <EquippedBadges equipped={equipped} rarity={pet.rarity} size="md" corner="top-right" />
-                )}
+                <PetStage pet={pet} tone={rival ? 'flame' : 'sea'} emptyHint={emptyLabel} paired mirror={!rival} plate={false} />
+                {pet && <EquippedBadges equipped={equipped} rarity={pet.rarity} size="md" corner="top-right" />}
             </div>
-            {pet && (
-                <span className={styles.combatantRarity} style={{ color: getRarityColor(pet.rarity) }}>
-                    {getRarityName(pet.rarity)}
-                </span>
-            )}
-            {owner ? <div className={styles.combatantOwner}>{owner}</div> : null}
-            <ul className={styles.combatantStats} aria-label="Stats">
-                {STAT_KEYS.map((stat) => (
-                    <li key={stat.label}>
-                        <small>{stat.label}</small>
-                        {props ? <b>{props[stat.key]}</b> : <b className={styles.statVoid} aria-hidden />}
-                    </li>
-                ))}
-            </ul>
-            <div className={styles.combatantHp}>
-                <span className={styles.combatantHpHead}>
-                    <b>HP</b>
-                    {pet ? <span>{hp}/100</span> : null}
-                </span>
+            <div className={clsx(styles.combatantHp, rival && styles.combatantHpRival)} aria-label={pet ? `Health ${hp} of 100` : undefined}>
+                <b>HP</b>
                 <span className={styles.combatantHpTrack}>
-                    {pet ? (
-                        <span
-                            className={clsx(styles.combatantHpFill, rival && styles.combatantHpFillRival)}
-                            style={{ width: `${hp}%` }}
-                        />
-                    ) : null}
+                    {pet ? <span className={styles.combatantHpFill} style={{ width: `${hp}%` }} /> : null}
                 </span>
+                <span className={styles.combatantHpValue}>{pet ? hp : '–'}</span>
             </div>
         </div>
     );
@@ -253,11 +254,12 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                     />
                 </m.div>
 
-                {/* The spine. One rail spanning both bays, rather than a VS floating between
-                    two hairlines that joined nothing and a win-rate box off to itself. */}
+                {/* The spine, as the mockup paints it: the bronze VS medallion, the gauge of your
+                    odds in its brass frame below it, the win rate on a plank, then the fight's keys,
+                    in the middle of the arena rather than on a row below everything. */}
                 <div className={styles.vs}>
                     <div className={styles.vsMark}>VS</div>
-                    <div className={clsx(styles.vsRail, !hasOdds && styles.vsRailUnknown)}>
+                    <div className={clsx(styles.vsRail, !hasOdds && styles.vsRailUnknown)} aria-hidden>
                         {hasOdds ? (
                             <>
                                 <div className={styles.vsRailFill} style={{ height: `${oddsPct}%` }} />
@@ -266,14 +268,13 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         ) : null}
                     </div>
                     <div className={styles.vsWinrate}>
-                        <div className={styles.vsWinrateLabel}>Win Rate</div>
-                        <div className={styles.vsWinrateVal}>{winRate}</div>
+                        <span className={styles.vsWinrateLabel}>Win rate</span>
+                        <Icon as={BattleIcon} glow="none" noGap />
+                        <span className={styles.vsWinrateVal}>{winRate}</span>
                     </div>
-                    {/* The fight's keys, under the odds in the middle of the arena rather than
-                        on a row of their own below everything, where a laptop had to scroll. */}
                     <div className={styles.vsActions}>
-                        <AuthActionButton tone="amber" onClick={onBattle} disabled={battleDisabled}>
-                            <Icon as={BattleIcon} /> {battleButtonLabel}
+                        <AuthActionButton tone="amber" className={styles.startKey} onClick={onBattle} disabled={battleDisabled}>
+                            {battleButtonLabel}
                         </AuthActionButton>
                         <NeonButton tone="ghost" size="sm" onClick={onCancel}>
                             Cancel

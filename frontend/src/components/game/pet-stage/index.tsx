@@ -24,16 +24,21 @@ type PetStageProps = {
     /** The mood it stands in, when its species has a pose sheet (see PetArt): cheering once its
      *  action succeeds, in love at the altar. */
     pose?: Pose;
+    /** Shows its name and level on a plate under the pedestal; a page that names the pet
+     *  elsewhere (the arena's signs) turns it off. */
+    plate?: boolean;
     className?: string;
 };
 
 /**
- * A pet standing on a lit pedestal: the centre of every page that acts on one pet.
+ * A pet standing on a lit pedestal: the centre of every page that acts on one pet. It stands
+ * whole, feet on the pedestal, as the page mockups paint their pets in the scene, rather than in
+ * a portrait's window; the arena's two sides stand on its painted rune pedestals.
  *
  * Before a pet is chosen the pedestal holds a ghostly "?" and says what to do, so choosing
  * one swaps a figure onto a stage that is already there and nothing below it moves.
  */
-const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, paired, mirror, pose, className }) => (
+const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, paired, mirror, pose, plate = true, className }) => (
     <div className={clsx(styles.stage, styles[tone], paired && styles.paired, className)}>
         <div className={styles.spot}>
             <span className={styles.beam} aria-hidden />
@@ -42,13 +47,13 @@ const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, pai
                 style={pet ? ({ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties) : undefined}
             >
                 {pet ? (
-                    <PetArt pet={pet} fill emojiClassName={styles.emoji} mirror={mirror} pose={pose} />
+                    <PetArt pet={pet} fill whole emojiClassName={styles.emoji} mirror={mirror} pose={pose} />
                 ) : (
                     <span className={styles.ghost}>?</span>
                 )}
             </div>
             <span className={styles.pedestal} aria-hidden />
-            {pet ? (
+            {!plate ? null : pet ? (
                 <div className={styles.plate}>
                     <b>{pet.name}</b>
                     <small>

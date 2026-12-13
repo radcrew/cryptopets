@@ -7,7 +7,8 @@
         "hub-night": "Turn this exact scene into a cosy night, keeping every island, building, bridge, waterfall, cloud, the crystal and the airships exactly where they are and exactly as large, in the same storybook 3D cartoon style: a deep blue starry night sky with a few soft glowing clouds and a big friendly moon low on the left, the grass still green under the cool moonlight, warm lanterns lit along the bridges and around every island, warm glowing windows in the hatchery, the hall and the shop, the hatchery's basket still full of its big pale eggs, glowing softly, torches burning on the arena walls, the waterfalls catching the moonlight, and the Pulse crystal above the arena glowing brighter blue. No animals or creatures, no interface and no text.",
         "hub-sky": "The same picture as the reference, unchanged in its composition and its scale: every island, building, bridge, waterfall and cloud stays exactly where it is and exactly as large. Only two things change. There are no airships anywhere: the sky and its clouds simply continue where they were. And the glowing blue crystal no longer floats just above the arena: it is far away in the sky, high above and well behind the arena, much smaller, softened by the distance and the haze, with a wide stretch of open sky between it and the arena, and no ring of light on the arena. No text anywhere. The same bright storybook 3D cartoon style, colours and light, crisp and detailed.",
         "hub-phone-sky": "The same picture as the reference, unchanged in its composition and its scale: every island, building, bridge, waterfall and cloud stays exactly where it is and exactly as large. Only two things change. There is no airship anywhere: the sky simply continues where it was. And the glowing blue crystal no longer floats between the islands just above the arena: it is far away in the open sky at the upper right, beside the chained tower and well above the island of rune stones, much smaller, softened by the distance and the haze, with nothing beneath it but sky. No text anywhere. The same bright storybook 3D cartoon style, colours and light, crisp and detailed.",
-        "page-clean": "The same picture as the reference, unchanged in its composition, its scale and its style: the same place, buildings, props, islands, sky and clouds exactly where they are and exactly as large. Only the game interface and the creatures are gone: no logo, no coin bar or wallet button, no title banner, no tabs, no buttons, no panels, trays, cards, plates, bars, badges, medallions or gauges, no labels and no text anywhere; where they were, the place simply continues, its floor, its grass, its walls and its sky. There are no animals, pets or creatures anywhere. The bottom of the picture carries on below the island, its rocky underside and the sea of clouds. The same bright storybook 3D cartoon style, colours and warm sunlight, crisp and detailed. {extra}"
+        "page-clean": "The same picture as the reference, unchanged in its composition, its scale and its style: the same place, buildings, props, islands, sky and clouds exactly where they are and exactly as large. Only the game interface and the creatures are gone: no logo, no coin bar or wallet button, no title banner, no tabs, no buttons, no panels, trays, cards, plates, bars, badges, medallions or gauges, no labels and no text anywhere; where they were, the place simply continues, its floor, its grass, its walls and its sky. There are no animals, pets or creatures anywhere. The bottom of the picture carries on below the island, its rocky underside and the sea of clouds. The same bright storybook 3D cartoon style, colours and warm sunlight, crisp and detailed. {extra}",
+        "piece": "Only the {what} from the reference picture, on its own, centred and filling most of the picture: {details}. Nothing else: no creatures or pets, no other part of the scene and no text of any other kind, in exactly the same bright storybook 3D cartoon style, colours and lighting as the reference."
     },
     "screens": {
         "magenta": " The background is one flat, solid, even, saturated magenta colour from edge to edge, like a magenta screen for keying, with no shadow, no glow, no gradient and no vignette.",
@@ -274,6 +275,45 @@
             "seed": 2,
             "maxWidth": 1920,
             "maxBytes": 204800
+        },
+        {
+            "id": "arena-vs",
+            "out": "frontend/src/assets/sky/arena/vs.webp",
+            "size": [512, 512],
+            "reference": { "file": "references/pages/battle-setup.webp", "crop": [690, 205, 165, 150] },
+            "template": "piece",
+            "what": "VS medallion",
+            "details": "a round bronze medallion with a riveted golden rim and a dark bronze centre, with the big bold letters VS across it in polished silver, seen face on",
+            "screen": "blue",
+            "seed": 1,
+            "maxWidth": 240,
+            "maxBytes": 24576
+        },
+        {
+            "id": "arena-pedestal-blue",
+            "out": "frontend/src/assets/sky/arena/pedestal-blue.webp",
+            "size": [1024, 640],
+            "reference": { "file": "references/pages/battle-setup.webp", "crop": [290, 440, 320, 170] },
+            "template": "piece",
+            "what": "round stone pedestal",
+            "details": "a round pedestal of pale carved stone blocks whose top is a glossy disc of glowing blue light with bright rune lines and sparkles, seen from slightly above as in the reference, empty, with nothing standing on it and no bar or label in front of it",
+            "screen": "magenta",
+            "seed": 1,
+            "maxWidth": 640,
+            "maxBytes": 61440
+        },
+        {
+            "id": "arena-pedestal-red",
+            "out": "frontend/src/assets/sky/arena/pedestal-red.webp",
+            "size": [1024, 640],
+            "reference": { "file": "references/pages/battle-setup.webp", "crop": [920, 430, 310, 170] },
+            "template": "piece",
+            "what": "round stone pedestal",
+            "details": "a round pedestal of pale carved stone blocks whose top is a glossy disc of glowing red light with bright rune lines and sparkles, seen from slightly above as in the reference, empty, with nothing standing on it",
+            "screen": "blue",
+            "seed": 1,
+            "maxWidth": 640,
+            "maxBytes": 61440
         }
     ]
 }

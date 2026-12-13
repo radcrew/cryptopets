@@ -139,174 +139,218 @@
     }
 }
 
-/* ── A combatant on the floor ────────────────────────────────────────────────
-   The pet on its pedestal under a spotlight in its side's colour (PetStage), then its
-   rarity, owner, stats and health beneath, all centred under the figure. */
+/* ── A combatant in the arena ───────────────────────────────────────────────
+   As the mockup stands it: the side's plank sign on the wall above, the pet on its rune
+   pedestal (PetStage), and its health on a framed bar at the foot. */
 .combatant {
     display: flex;
+    flex: 1;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
 }
 
-/* Positioned so the gear badges pin to the stage's corner. */
+/* Positioned so the gear badges pin to the stage's corner. The pet's frame leaves the height a
+   sign above and a health bar below need (PetStage reads `--stage-max`), so the arena fits
+   above the pets tray. */
 .combatantStage {
+    --stage-max: max(150px, var(--stage-room, 60vh) - 360px);
+    /* No plate under the pet here (its sign names it), so its stage is only as wide as it is. */
+    --spot-min: 0px;
+
     position: relative;
+    /* Down to the column's foot, so the two pedestals stand level whatever their signs hold. */
+    margin-top: auto;
 }
 
-/* A wide screen has room beside each pet that a stacked card wasted, while its height is
-   what a laptop runs short of: the stats and HP stand beside the pet, facing the VS column,
-   instead of under it. */
-@media (min-width: 1200px) {
-    .combatant {
-        display: grid;
-        grid-template-columns: auto minmax(0, 200px);
-        grid-template-areas:
-            'stage label'
-            'stage rarity'
-            'stage owner'
-            'stage stats'
-            'stage hp';
-        align-content: center;
-        justify-content: center;
-        column-gap: 18px;
-        row-gap: 8px;
-    }
-
-    .combatantRival {
-        grid-template-columns: minmax(0, 200px) auto;
-        grid-template-areas:
-            'label stage'
-            'rarity stage'
-            'owner stage'
-            'stats stage'
-            'hp stage';
-    }
-
-    .combatantStage {
-        grid-area: stage;
-    }
-
-    .combatantColLabel {
-        grid-area: label;
-        justify-self: center;
-    }
-
-    .combatantRarity {
-        grid-area: rarity;
-        justify-self: center;
-    }
-
-    .combatantOwner {
-        grid-area: owner;
-        justify-self: center;
-    }
-
-    .combatantStats {
-        grid-area: stats;
-        justify-content: center;
-    }
-
-    .combatantHp {
-        grid-area: hp;
-        width: 100%;
-    }
-}
-
-.combatantRarity {
-    margin-top: -2px;
-    font: 400 11px var(--cp-display-font);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-}
-
-.combatantOwner {
-    border-radius: 999px;
-    padding: 2px 10px;
-    background: rgb(58 31 10 / 72%);
-    font-size: 12px;
-    color: var(--cp-text-muted-dark);
-    font-variant-numeric: tabular-nums;
-}
-
-.combatantStats {
-    display: flex;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.combatantStats li {
+/* The side's sign: a wooden plank in a brass rim with a rivet at each corner, its title in
+   carved capitals, the pet's name under it and its stats as a row of coloured chips. */
+.sign {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 46px;
-    padding: 5px 8px;
-    border-radius: var(--cp-r-box);
-    background: linear-gradient(180deg, rgb(168 112 58 / 55%), rgb(98 57 24 / 82%));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 -2px 0 rgb(0 0 0 / 30%), 0 2px 0 rgb(0 0 0 / 30%),
-        0 0 18px -10px var(--bay);
+    gap: 3px;
+    width: min(300px, 100%);
+    padding: 7px 14px 9px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #a8693a, #8a5129 48%, #6e3d1c);
+    box-shadow:
+        inset 0 0 0 2px rgb(255 214 150 / 28%),
+        inset 0 2px 0 rgb(255 255 255 / 18%),
+        0 0 0 2px #4a2710,
+        0 4px 0 2px #3a1d0a,
+        0 10px 18px rgb(30 15 4 / 40%);
+    text-align: center;
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        top: 7px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #f6dc9a, #a8782c 70%);
+        box-shadow: 0 1px 0 rgb(0 0 0 / 45%);
+    }
+
+    &::before {
+        left: 8px;
+    }
+
+    &::after {
+        right: 8px;
+    }
 }
 
-.combatantStats small {
-    font-size: 9.5px;
-    letter-spacing: 0.1em;
-    color: var(--cp-text-muted-dark);
+.signTitle {
+    font: 400 clamp(14px, 1.5vw, 19px) var(--cp-display-font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
 }
 
-.combatantStats b {
-    font: 400 14px var(--cp-display-font);
+.signName {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    column-gap: 8px;
+    max-width: 100%;
+    font: 400 15px var(--cp-display-font);
     color: #fff;
+    text-shadow: 0 1px 0 #3a1d0a;
+
+    & small {
+        font: 600 12px var(--cp-content-font);
+        color: #f3dcb0;
+    }
+}
+
+.signHint {
+    font-size: 13px;
+    color: #f3dcb0;
+}
+
+.signOwner {
+    padding: 1px 10px;
+    border-radius: 999px;
+    background: rgb(40 20 6 / 55%);
+    font-size: 11.5px;
+    color: #f3dcb0;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The stats as chips of their own colours, as the mockup paints STR, INT, DEF and VIT. */
+.signStats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px;
+    margin: 3px 0 0;
+    padding: 0;
+    list-style: none;
+
+    & li {
+        --chip: #3d8ee5;
+
+        display: inline-flex;
+        align-items: baseline;
+        gap: 4px;
+        padding: 2px 8px 3px;
+        border-radius: 6px;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--chip) 80%, #fff), var(--chip) 55%, color-mix(in srgb, var(--chip) 80%, #000));
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 0 0 1.5px #2a1708, 0 2px 0 1.5px #2a1708;
+        color: #fff;
+        text-shadow: 0 1px 0 rgb(0 0 0 / 45%);
+    }
+
+    & small {
+        font: 400 10px var(--cp-display-font);
+        letter-spacing: 0.06em;
+    }
+
+    & b {
+        font: 700 13px var(--cp-content-font);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.chipStr {
+    --chip: #e0533d !important;
+}
+
+.chipInt {
+    --chip: #3d8ee5 !important;
+}
+
+.chipDef {
+    --chip: #4f8f9e !important;
+}
+
+.chipVit {
+    --chip: #3fae5a !important;
 }
 
 /* An empty stat: a short line where the number will go. */
 .statVoid {
-    display: block;
-    width: 18px;
+    display: inline-block;
+    width: 14px;
     height: 3px;
-    margin: 8px 0;
+    margin: 0 0 3px;
     border-radius: 999px;
-    background: rgb(255 255 255 / 20%);
+    background: rgb(255 255 255 / 55%);
 }
 
+/* Its health on a framed bar, as the mockup's: HP carved at the left, the green running to its
+   share, the number at the end, laid over the front of the pedestal's base. */
 .combatantHp {
-    width: min(240px, 100%);
-}
-
-.combatantHpHead {
+    position: relative;
+    z-index: 2;
     display: flex;
-    justify-content: space-between;
-    margin-bottom: 4px;
-    font-size: 12px;
-    color: #f3e2c0;
-}
+    align-items: center;
+    gap: 8px;
+    width: min(250px, 100%);
+    margin-top: -34px;
+    padding: 4px 10px 4px 12px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #5a3417, #3f220c);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 3px 6px rgb(30 15 4 / 40%);
 
-.combatantHpHead b {
-    font: 400 11px var(--cp-display-font);
-    color: #fff;
+    & > b {
+        font: 400 13px var(--cp-display-font);
+        color: #fff3d6;
+        text-shadow: 0 1px 0 #2a1708;
+    }
 }
 
 .combatantHpTrack {
-    display: block;
+    flex: 1;
     height: 12px;
     border-radius: 999px;
     overflow: hidden;
-    background: var(--isle-iron);
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 60%), 0 0 0 1px rgb(226 182 92 / 55%);
+    background: #241205;
+    box-shadow: inset 0 2px 3px rgb(0 0 0 / 70%);
 }
 
 .combatantHpFill {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, #12d49a, #74f7c8);
-    box-shadow: inset 0 3px 0 rgb(255 255 255 / 30%);
+    background: linear-gradient(90deg, #2fae3c, #6fdc58 80%, #57c7f0);
+    box-shadow: inset 0 3px 0 rgb(255 255 255 / 32%);
+    transition: width 0.4s ease;
 }
 
-.combatantHpFillRival {
-    background: linear-gradient(90deg, #d6409c, #ff9ad8);
+.combatantHpValue {
+    min-width: 22px;
+    font: 700 12px var(--cp-content-font);
+    color: #fff3d6;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 /* An empty bay drawn as an empty arena: floor grid, plinth and a passing sweep. The team
@@ -373,99 +417,176 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     padding: 0 4px;
     flex-shrink: 0;
     /* Wide enough for the fight's keys, which stand in this column. */
-    width: clamp(176px, 15vw, 220px);
+    width: clamp(190px, 17vw, 250px);
 }
 
-/* VS on a burst, between the two spotlights. */
+/* The bronze VS medallion, painted from the arena's mockup; the letters stay in the page for a
+   screen reader, drawn by the painting. */
 .vsMark {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 36%, #9a6233, var(--isle-iron) 72%);
-    box-shadow: 0 0 0 3px var(--isle-stone-hi), 0 0 0 6px var(--isle-iron), inset 0 2px 0 rgb(255 255 255 / 16%),
-        inset 0 -4px 8px rgb(0 0 0 / 55%), 0 8px 18px rgb(0 0 0 / 45%);
-    font: 400 22px var(--cp-display-font);
-    line-height: 1;
-    color: var(--isle-lantern);
-    text-shadow: 0 0 12px rgb(255 180 90 / 75%), 0 2px 0 #3a1d08;
-    animation: isle-vs-glow 2.6s ease-in-out infinite;
+    width: clamp(78px, 7.5vw, 112px);
+    aspect-ratio: 1;
+    background: url('../../../../../assets/sky/arena/vs.webp') center / contain no-repeat;
+    color: transparent;
+    font-size: 0;
+    filter: drop-shadow(0 6px 10px rgb(30 15 4 / 45%));
+    animation: vs-glow 2.6s ease-in-out infinite;
 }
 
+@keyframes vs-glow {
+    50% {
+        filter: drop-shadow(0 6px 10px rgb(30 15 4 / 45%)) drop-shadow(0 0 14px rgb(255 196 90 / 70%));
+    }
+}
+
+/* Your odds on a gauge in a brass frame, filling with gold from the foot, its notches drawn
+   across it. */
 .vsRail {
     position: relative;
     flex: 1;
-    width: 8px;
-    min-height: 20px;
-    border-radius: 5px;
+    width: 26px;
+    min-height: 40px;
+    max-height: 150px;
+    border-radius: 6px;
     overflow: hidden;
-    background: linear-gradient(90deg, #6a3d1b, var(--isle-iron));
-    border: 1px solid rgb(226 182 92 / 55%);
+    background: repeating-linear-gradient(180deg, transparent 0 13px, rgb(0 0 0 / 35%) 13px 15px), linear-gradient(90deg, #3a2210, #2a1708 50%, #3a2210);
+    box-shadow: inset 0 0 0 2px #d8a646, inset 0 0 0 4px #5a3417, 0 0 0 1.5px #2a1708, 0 4px 8px rgb(30 15 4 / 40%);
 }
 
 .vsRailFill {
     position: absolute;
-    inset-inline: 0;
-    bottom: 0;
-    background: linear-gradient(180deg, #9ff6ec, var(--isle-sea));
-    box-shadow: 0 0 14px rgb(63 214 200 / 55%);
+    inset-inline: 4px;
+    bottom: 4px;
+    max-height: calc(100% - 8px);
+    background: repeating-linear-gradient(180deg, transparent 0 13px, rgb(120 60 0 / 45%) 13px 15px), linear-gradient(90deg, #f5b52e, #ffe28a 50%, #f5b52e);
+    box-shadow: 0 0 12px rgb(255 196 90 / 55%);
     transition: height 0.4s ease;
 }
 
 .vsRailPin {
     position: absolute;
-    inset-inline: -4px;
+    inset-inline: 0;
     height: 2px;
-    background: #eef3ff;
-    box-shadow: 0 0 8px rgb(238 243 255 / 80%);
+    background: #fff7e0;
+    box-shadow: 0 0 8px rgb(255 240 200 / 85%);
     transition: bottom 0.4s ease;
 }
 
-/* No estimate yet: an even split drawn as neutral hatching, so the rail reads as
-   "not known" rather than as a real 50%. */
+/* No estimate yet: neutral hatching rather than a real even split. */
 .vsRailUnknown {
-    background: repeating-linear-gradient(
-        135deg,
-        rgb(138 130 207 / 18%) 0 5px,
-        transparent 5px 10px
-    );
+    background: repeating-linear-gradient(135deg, rgb(255 230 170 / 16%) 0 5px, transparent 5px 10px), #2a1708;
 }
 
+/* The win rate on a wooden plank, the crossed swords between the words and the number. */
 .vsWinrate {
-    text-align: center;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 16px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #5a3417, #3f220c);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 3px 6px rgb(30 15 4 / 40%);
+    color: #f6c453;
+    font-size: 16px;
 }
 
 .vsActions {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
+    align-items: center;
     gap: 8px;
     width: 100%;
     margin-top: 4px;
 }
 
+/* The fight's key, the biggest on the page, as the mockup's START BATTLE. */
+.startKey:global(.neon-btn) {
+    width: 100%;
+    min-height: 54px;
+    padding-inline: 18px;
+    font-size: clamp(17px, 1.5vw, 21px);
+}
+
 .vsWinrateLabel {
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 1.2px;
+    font: 400 14px var(--cp-display-font);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgb(255 241 208 / 42%);
-    margin-bottom: 3px;
+    color: #fff3d6;
+    text-shadow: 0 1px 0 #2a1708;
 }
 
 .vsWinrateVal {
-    font-family: var(--cp-title-font);
-    font-size: 20px;
-    font-weight: 900;
+    min-width: 40px;
+    font: 400 18px var(--cp-display-font);
     line-height: 1;
-    color: var(--isle-sea);
+    color: #fff3d6;
+    text-align: right;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 14px rgb(63 214 200 / 55%);
+    text-shadow: 0 1px 0 #2a1708;
+}
+
+/* A short, wide window (a laptop, a landscape tablet): the height the signs would take above the pets is what such
+   a window lacks, while it has width to spare, so each sign stands beside its pet, on the outer
+   side, the pets still facing each other across the VS, and the spine tightens. */
+@media (max-height: 820px) and (min-width: 900px) {
+    .combatant {
+        display: grid;
+        grid-template-columns: auto auto;
+        grid-template-areas:
+            'sign stage'
+            '. hp';
+        align-items: center;
+        justify-content: center;
+        column-gap: 10px;
+        row-gap: 0;
+    }
+
+    .combatantRival {
+        grid-template-areas:
+            'stage sign'
+            'hp .';
+    }
+
+    .sign {
+        grid-area: sign;
+        width: clamp(180px, 18vw, 240px);
+    }
+
+    .combatantStage {
+        --stage-max: max(124px, var(--stage-room, 60vh) - 200px);
+
+        grid-area: stage;
+        margin-top: 0;
+    }
+
+    .combatantHp {
+        grid-area: hp;
+        justify-self: center;
+        width: min(220px, 100%);
+    }
+
+    .vs {
+        gap: 6px;
+    }
+
+    .vsMark {
+        width: 64px;
+    }
+
+    .vsRail {
+        min-height: 18px;
+    }
+
+    .vsWinrate {
+        padding: 4px 12px;
+    }
+
+    .startKey:global(.neon-btn) {
+        min-height: 44px;
+    }
 }
 
 /* Round pill keys beside the rival list's title, in the pets tray. */
@@ -1612,31 +1733,6 @@
     }
 }
 
-/* A short window narrower than the side-by-side layout (a landscape tablet, a small laptop):
-   the stats stand under each pet, so each chip reads on one line and the gaps close up. */
-@media (max-height: 820px) and (min-width: 601px) and (max-width: 1199px) {
-    .combatant {
-        gap: 6px;
-    }
-
-    .combatantStats li {
-        flex-direction: row;
-        align-items: baseline;
-        gap: 5px;
-        min-width: 0;
-        padding: 4px 8px;
-    }
-
-    .statVoid {
-        margin: 0;
-        align-self: center;
-    }
-
-    .combatantHpHead {
-        margin-bottom: 2px;
-    }
-}
-
 /* Last in the file on purpose: the max-width 760px rules above also apply on a phone, and this
    has to win over them. */
 /* A phone: the two fighters stand side by side with the VS and the odds between them, the
@@ -1680,11 +1776,41 @@
         display: none;
     }
 
-    .combatantStats,
-    .combatantHp,
-    .combatantRarity,
-    .combatantOwner {
+    /* Each sign keeps its title and the pet's name; its stats, the rival's owner and the
+       health bars wait for the fight's own plates. */
+    .signStats,
+    .signOwner,
+    .combatantHp {
         display: none;
+    }
+
+    .sign {
+        gap: 1px;
+        padding: 5px 8px 6px;
+
+        &::before,
+        &::after {
+            display: none;
+        }
+    }
+
+    .signTitle {
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .signName {
+        flex-direction: column;
+        align-items: center;
+        font-size: 13px;
+
+        & small {
+            font-size: 10.5px;
+        }
+    }
+
+    .signHint {
+        font-size: 11.5px;
     }
 
     .vs {
@@ -1706,6 +1832,18 @@
     .vsWinrate {
         grid-area: rate;
         align-self: start;
+        gap: 4px;
+        padding: 3px 8px;
+        font-size: 12px;
+    }
+
+    .vsWinrateLabel {
+        display: none;
+    }
+
+    .vsWinrateVal {
+        min-width: 0;
+        font-size: 14px;
     }
 
     .vsActions {
@@ -1717,6 +1855,12 @@
 
     .vsActions > :first-child {
         flex: 1 1 auto;
+    }
+
+    .startKey:global(.neon-btn) {
+        width: auto;
+        min-height: 44px;
+        font-size: 16px;
     }
 
 }

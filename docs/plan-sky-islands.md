@@ -407,3 +407,10 @@ boards, the team map in plots of grass. The title screen, the More sheet, the di
 Defence tab followed, then the controls: buttons, tabs, round keys, fields and selects in the
 mockups' candy, wood, parchment and brass. Still to come: the pages behind sign-in checked
 with a signed-in wallet.
+ The pages are then brought to their mockups one at a time, the
+arena first: plank signs naming each side with its stats as coloured chips, the bronze VS
+medallion over a brass-framed gauge of the odds and the win rate on a plank, the start key large
+and Cancel small under it, and the two pets standing whole on the arena's blue and red rune
+pedestals (painted pieces cut from the mockup, as the dock's icons were), each with its health on
+a bar over the pedestal's front. On a short window the signs stand beside the pets instead of over
+them. Every page's stage now stands its pet whole on a pedestal rather than in a round window.

@@ -115,6 +115,12 @@ type PetArtProps = {
      * ahead, so turning to face the viewer, dozing off or cheering never waits on a picture.
      */
     warm?: boolean;
+    /**
+     * Draws the whole frame rather than zooming in on the animal: for a pet standing in a scene,
+     * on a pedestal or the ground, where its feet must land where the frame puts them, rather
+     * than one filling a portrait's window.
+     */
+    whole?: boolean;
 };
 
 /** The moods a pet about the islands changes to besides its idle one, decoded ahead so changing
@@ -132,7 +138,7 @@ const warm = (sheet: PoseSheet) => {
     }
 };
 
-const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle', warm: warmAhead = false }) => {
+const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle', warm: warmAhead = false, whole = false }) => {
     const [failed, setFailed] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -151,7 +157,7 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     // A sheet's frame leaves room round the animal for its other poses, so a portrait zooms in on
     // it about its own middle. `scale` and `transform-origin` rather than `transform`, which stays
     // free for the mirror here and for a caller's own (the islands turn a pet with it).
-    const focus: React.CSSProperties = sheet
+    const focus: React.CSSProperties = sheet && !whole
         ? { scale: String(sheet.portrait.zoom), transformOrigin: `${sheet.portrait.x * 100}% ${sheet.portrait.y * 100}%` }
         : {};
 
