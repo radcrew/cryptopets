@@ -20,19 +20,30 @@ describe('poseSheetFor', () => {
             }),
         );
         expect(found.sort()).toEqual([
+            'chameleon',
             'crab',
+            'crane',
+            'dove',
             'fox',
+            'gecko',
             'gorilla',
+            'husky',
+            'kangaroo',
             'komodo-dragon',
+            'lobster',
+            'lynx',
             'mammoth',
             'meerkat',
             'moose',
             'otter',
             'owl',
             'ox',
+            'peacock',
+            'puma',
             'swan',
             'velociraptor',
             'walrus',
+            'warthog',
         ]);
     });
 

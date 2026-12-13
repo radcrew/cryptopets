@@ -31,8 +31,8 @@ export type PoseSheet = {
     portrait: { x: number; y: number; zoom: number };
     /** Measured off the idle pose, as fractions of the frame: the line its legs hang from (`hip`),
      *  the span they stand across (`from` to `to`) and where its front legs end and its back legs
-     *  begin (`split`), so a walking pet's legs swing in turn from its own picture. Null for an
-     *  animal with no legs to swing. */
+     *  begin (`split`), so a rig can bend its legs out of its own picture as it walks
+     *  (`shore/rig-data.ts`). Null for an animal with no legs to swing. */
     legs: { hip: number; split: number; from: number; to: number } | null;
 };
 
@@ -121,6 +121,61 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         cry: { eyes: [[0.2, 0.67], [0.36, 0.66]], halo: { x: 0.28, y: 0.55, rx: 0.14, ry: 0.04 } },
         portrait: { x: 0.553, y: 0.525, zoom: 1.19 },
         legs: null,
+    }),
+    puma: sheet([7, 9], 'puma', {
+        cry: { eyes: [[0.29, 0.46], [0.44, 0.46]], halo: { x: 0.41, y: 0.27, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.506, y: 0.5, zoom: 1.28 },
+        legs: { hip: 0.69, split: 0.5, from: 0.26, to: 0.68 },
+    }),
+    lynx: sheet([3, 4], 'lynx', {
+        cry: { eyes: [[0.3, 0.46], [0.46, 0.46]], halo: { x: 0.43, y: 0.3, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.514, y: 0.508, zoom: 1.17 },
+        legs: { hip: 0.73, split: 0.49, from: 0.26, to: 0.68 },
+    }),
+    gecko: sheet([3, 14], 'gecko', {
+        cry: { eyes: [[0.22, 0.56], [0.44, 0.57]], halo: { x: 0.32, y: 0.42, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.507, y: 0.555, zoom: 1.18 },
+        legs: { hip: 0.63, split: 0.5, from: 0.16, to: 0.75 },
+    }),
+    chameleon: sheet([3, 9], 'chameleon', {
+        cry: { eyes: [[0.2, 0.62], [0.38, 0.62]], halo: { x: 0.36, y: 0.3, rx: 0.13, ry: 0.04 } },
+        portrait: { x: 0.52, y: 0.511, zoom: 1.2 },
+        legs: { hip: 0.736, split: 0.41, from: 0.18, to: 0.62 },
+    }),
+    kangaroo: sheet([2, 10], 'kangaroo', {
+        cry: { eyes: [[0.31, 0.44], [0.47, 0.43]], halo: { x: 0.42, y: 0.29, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.554, y: 0.497, zoom: 1.09 },
+        legs: { hip: 0.73, split: 0.43, from: 0.26, to: 0.55 },
+    }),
+    lobster: sheet([1, 8], 'lobster', {
+        cry: { eyes: [[0.33, 0.44], [0.44, 0.45]], halo: { x: 0.4, y: 0.37, rx: 0.12, ry: 0.035 } },
+        portrait: { x: 0.531, y: 0.523, zoom: 1.19 },
+        legs: { hip: 0.68, split: 0.5, from: 0.26, to: 0.7 },
+    }),
+    dove: sheet([6, 11], 'dove', {
+        cry: { eyes: [[0.22, 0.4], [0.41, 0.41]], halo: { x: 0.4, y: 0.17, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.543, y: 0.514, zoom: 1.2 },
+        legs: { hip: 0.879, split: 0.509, from: 0.29, to: 0.62 },
+    }),
+    peacock: sheet([5, 13], 'peacock', {
+        cry: { eyes: [[0.27, 0.45], [0.38, 0.43]], halo: { x: 0.34, y: 0.32, rx: 0.12, ry: 0.035 } },
+        portrait: { x: 0.587, y: 0.51, zoom: 1.19 },
+        legs: { hip: 0.73, split: 0.37, from: 0.21, to: 0.5 },
+    }),
+    crane: sheet([5, 2], 'crane', {
+        cry: { eyes: [[0.34, 0.27], [0.39, 0.28]], halo: { x: 0.37, y: 0.2, rx: 0.1, ry: 0.035 } },
+        portrait: { x: 0.538, y: 0.511, zoom: 1.07 },
+        legs: { hip: 0.641, split: 0.49, from: 0.34, to: 0.6 },
+    }),
+    husky: sheet([7, 3], 'husky', {
+        cry: { eyes: [[0.29, 0.5], [0.47, 0.5]], halo: { x: 0.42, y: 0.33, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.549, y: 0.499, zoom: 1.19 },
+        legs: { hip: 0.74, split: 0.5, from: 0.26, to: 0.7 },
+    }),
+    warthog: sheet([4, 11], 'warthog', {
+        cry: { eyes: [[0.3, 0.45], [0.45, 0.46]], halo: { x: 0.38, y: 0.29, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.512, y: 0.494, zoom: 1.25 },
+        legs: { hip: 0.72, split: 0.53, from: 0.26, to: 0.75 },
     }),
 };
 

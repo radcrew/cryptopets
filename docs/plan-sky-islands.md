@@ -251,7 +251,11 @@ time.
 
 ### Making the art
 
-Pictures are made with `scripts/sky-art/`, kept in the repo so any picture can be remade:
+Pictures are made with `scripts/sky-art/`, kept in the repo so any picture can be remade.
+`assets.json` lists the paintings, pages and icons one by one. `pets.json` lists the preset pets
+by species: the shared build settings and pet templates once, then each species' screen, look and
+poses, each pose with its own text and seed and anything of its own (a larger budget, another
+screen); the script builds every pet picture's entry from it, `pet-<species>-<pose>`.
 
 1. **Draft.** The ComfyUI driver paints from a prompt, or edits a reference picture, at a fixed
    size and seed.
@@ -273,7 +277,11 @@ Pictures are made with `scripts/sky-art/`, kept in the repo so any picture can b
    keeping its own detail (`regrade.mjs`). Boxes mark what the two paint differently: the
    rune stones, and the sky where a crystal, an airship and a rabbit were painted out (sky
    there is redrawn smoothly from the sky around it), and the distant crystal, which keeps its
-   own contrast.
+   own contrast. A pet's pose is a different picture from its idle one, so it cannot be relit
+   pixel for pixel; a species whose redrawn poses drifted from its coat (the lynx painted tan,
+   the husky violet) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
+   the idle picture's over the animal's own pixels, its lightness left alone (`match.mjs`). It
+   is only for a species that drifted: on one that had not, it dulled the poses.
 6. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
    the budget.
 7. **Masks and anchors** for pets, per pose.
@@ -353,7 +361,7 @@ CLAUDE.md.
 |---|---|---|
 | 1. Lock the look | Mockups of the hub and every page; a motion test of the pets on the stage. | Done on 2026-12-12. |
 | 2. Art kit | `scripts/sky-art/` (the ComfyUI driver, the keyer and the asset list); the hub paintings (wide and tall, day and night), the dock icons and the cursors. | Every asset is within budget and checked at game size. |
-| 3. Island hub | The layouts measured off the paintings, the theme, and the buttons, signs and lawns over them, replacing the village on the Shore; then the Phaser layer bringing the painting to life. Links, transition names and tests kept. Pets walk as today's pictures until phase 4. | The Shore works at every size with the default theme, with and without WebGL. |
+| 3. Island hub | The layouts measured off the paintings, the theme, and the buttons, signs and walking paths over them, replacing the village on the Shore; then the Phaser layer bringing the painting to life. Links, transition names and tests kept. Pets walk as today's pictures until phase 4. | The Shore works at every size with the default theme, with and without WebGL. |
 | 4. Preset pets pilot | The fox, the owl and the crab: pose sheets, masks and anchors; the pose `RigKit` with the new ending and soft edges; the art service composing still pictures. | The three species draw with every trait on the stage, the islands and the cards; the trait vectors are unchanged. |
 | 5. Launch roster | About 24 species, covering all nine body shapes. | Every pet of those species draws from its pose sheet. |
 | 6. Seasons | The six island skins, pet costumes, and the schedule that picks one. | A season switch changes the hub's art and the costumes, and nothing else. |
@@ -387,6 +395,11 @@ sheets everywhere a pet is pictured; every other pet keeps its version 7 paintin
 masks arrive, two pets of one species look alike. Still to come in phase 4: colour masks and
 accessory anchors, and the art service composing still pictures. The crab's
 attack pose barely differs from its idle one, so its strikes rely on the living painting's lunge.
+Later on 2026-12-13 every sheet gained a front view, which a pet on the islands turns through
+instead of flipping, and eleven more species joined, covering the other players' pets met so far
+(the puma, the lynx, the gecko, the chameleon, the kangaroo, the lobster, the dove, the peacock,
+the crane, the husky and the warthog): 24 species, all with every pose. Their recipes moved into
+`pets.json`, by species. No more species are being made for now.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and

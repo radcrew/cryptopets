@@ -71,7 +71,7 @@ const spaceFor = (el: HTMLElement, fullscreen: boolean) => {
  *
  * One painting of floating islands in an open sky, one place to an island, joined by rope bridges,
  * with the Pulse crystal above the Arena beating with the real drand round and the player's pets
- * wandering the islands' lawns. Each island is a door to a page that already exists: a button over
+ * walking the paths painted on the islands. Each island is a door to a page that already exists: a button over
  * it with a sign of real text. It owns no game state: everything comes from the same shared hooks
  * the HUD and the party use. Tapping a pet opens its sheet. Full screen, it is the home page.
  *

@@ -39,8 +39,8 @@ export const PACE: Readonly<Record<Gait, number>> = {
     flop: 22,
 };
 
-/** How long one stride of each gait takes, in seconds: its legs' walk cycle and its body's step
- *  keep this time together. */
+/** How long one stride of each gait takes, in seconds: its body's step keeps this time, and so
+ *  do its legs where a rig draws it (development only, `shore/rigs.ts`). */
 export const STRIDE: Readonly<Record<Gait, number>> = {
     trot: 0.56,
     lumber: 1,

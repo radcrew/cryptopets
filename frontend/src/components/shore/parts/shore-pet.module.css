@@ -15,8 +15,8 @@
     transition-timing-function: linear;
 }
 
-/* A pet stands on its point: the point is its feet, on the lawn, so its body and its name never
-   hang below the lawn's edge onto the island's sign. */
+/* A pet stands on its point: the point is its feet, on a path painted on an island, and its body
+   rises from there. */
 .pet {
     position: absolute;
     left: 0;
@@ -153,8 +153,8 @@
     transform: scaleX(-1);
 }
 
-/* Each gait's step while it walks, in time with its legs' walk cycle (`--stride`, set from the
-   gait); a small animal's and a crab's quick bobs come twice a stride. */
+/* Each gait's step while it walks, one to a stride (`--stride`, set from the gait); a small
+   animal's and a crab's quick bobs come twice a stride. */
 .walking .trot .gait {
     animation: trot var(--stride) ease-in-out infinite;
 }

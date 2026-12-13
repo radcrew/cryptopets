@@ -1,4 +1,7 @@
-// Makes the Sky Islands pictures listed in assets.json (docs/plan-sky-islands.md, Making the art).
+// Makes the Sky Islands pictures listed in assets.json and pets.json (docs/plan-sky-islands.md,
+// Making the art). assets.json lists the paintings, pages and icons one by one; pets.json lists
+// the preset pets by species, each with its look and its poses, and every pet picture's entry is
+// built from it here (see `petAssets`).
 //
 //   node scripts/sky-art/make.mjs list
 //   node scripts/sky-art/make.mjs draft <id> [--seeds 1,2,3]   paint candidates to choose from
@@ -8,7 +11,9 @@
 // .sky-art/<id>/sheet.png, keyed, on a checkerboard and on a dark ground, to choose from. The
 // chosen seed goes in the asset's "seed". An asset made by editing an edit can name an earlier
 // step in "regrade", whose colours its chosen painting then takes (regrade.mjs), both when it is
-// built and when another asset is painted from it. A build keys that painting, trims it, fits it
+// built and when another asset is painted from it. A pet's pose whose coat drifted from its
+// species' idle picture can name that picture in "match", whose tint it then takes (match.mjs).
+// A build keys that painting, trims it, fits it
 // to the asset's size and exports it as WebP at the best quality within its byte budget, down to
 // quality 66; below that it shrinks the picture instead, a tenth at a time, rather than let the
 // art go muddy. A painting already drafted is reused, so
@@ -24,12 +29,41 @@ import sharp from 'sharp';
 
 import { paint } from './comfy.mjs';
 import { keyScreen, opaqueBox } from './key.mjs';
+import { matchTint } from './match.mjs';
 import { regradeFiles } from './regrade.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
 const DRAFTS = path.join(REPO, '.sky-art');
-const { templates, screens, assets } = JSON.parse(fs.readFileSync(path.join(HERE, 'assets.json'), 'utf8'));
+const art = JSON.parse(fs.readFileSync(path.join(HERE, 'assets.json'), 'utf8'));
+const pets = JSON.parse(fs.readFileSync(path.join(HERE, 'pets.json'), 'utf8'));
+
+/**
+ * Every pet picture's entry, from pets.json: `pet-<species>-<pose>`, shipped at
+ * `assets/pets/<species>/<pose>.webp`. The idle pose is painted from the style reference with the
+ * species' look; every other pose is painted from the idle one, the front view by its own
+ * template. Each takes the shared `build` settings and the species' screen, and a pose's own
+ * fields (its pose text, its seed, any setting of its own) come last. A species with
+ * `"match": "idle"` has every other pose take its idle picture's tint (match.mjs).
+ */
+const petAssets = Object.entries(pets.species).flatMap(([species, sp]) =>
+    Object.entries(sp.poses).map(([pose, own]) => ({
+        id: `pet-${species}-${pose}`,
+        out: `frontend/src/assets/pets/${species}/${pose}.webp`,
+        reference: pose === 'idle' ? { file: 'references/pet-style.webp' } : { asset: `pet-${species}-idle` },
+        template: pose === 'idle' ? 'pet-idle' : pose === 'front' ? 'pet-front' : 'pet-pose',
+        animal: sp.animal ?? species.replaceAll('-', ' '),
+        screen: sp.screen,
+        ...pets.build,
+        ...(pose === 'idle' ? { look: sp.look } : {}),
+        ...(sp.match && pose !== sp.match ? { match: `pet-${species}-${sp.match}` } : {}),
+        ...own,
+    })),
+);
+
+const templates = { ...art.templates, ...pets.templates };
+const { screens } = art;
+const assets = [...art.assets, ...petAssets];
 const byId = new Map(assets.map((a) => [a.id, a]));
 const rel = (file) => path.relative(REPO, file).replaceAll('\\', '/');
 
@@ -132,7 +166,17 @@ const build = async (asset) => {
     // second pass): drafted, chosen and referred to, never shipped.
     if (!asset.out) throw new Error(`${asset.id}: has no "out"; it is only drafted, as a reference for another asset`);
     const k = await keyed(asset, await finished(asset));
-    const base = await k.image
+    let { image } = k;
+    if (asset.match) {
+        const source = byId.get(asset.match);
+        if (!source) throw new Error(`${asset.id}: no asset "${asset.match}" to match the tint of`);
+        const own = await image.raw().toBuffer({ resolveWithObject: true });
+        const theirs = await (await keyed(source, await finished(source))).image.ensureAlpha().raw().toBuffer();
+        const moved = matchTint(own.data, theirs);
+        console.log(`${asset.id}: tint moved ${moved.toFixed(1)} toward ${asset.match}'s`);
+        image = sharp(own.data, { raw: { width: own.info.width, height: own.info.height, channels: own.info.channels } });
+    }
+    const base = await image
         .resize({ width: asset.maxWidth, height: asset.maxHeight ?? asset.maxWidth, fit: 'inside', withoutEnlargement: true })
         .png()
         .toBuffer();
@@ -164,7 +208,7 @@ const [command, ...ids] = positionals;
 const pick = (list) =>
     list.map((id) => {
         const asset = byId.get(id);
-        if (!asset) throw new Error(`no asset "${id}" in assets.json`);
+        if (!asset) throw new Error(`no asset "${id}" in assets.json or pets.json`);
         return asset;
     });
 
