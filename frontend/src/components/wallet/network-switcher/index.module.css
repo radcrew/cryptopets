@@ -29,7 +29,7 @@
         color: var(--cp-cyan);
         font-size: 14px;
         font-weight: 600;
-        cursor: pointer;
+        cursor: var(--cp-cursor-pointer);
         transition: all 0.2s ease;
         box-shadow: inset 0 0 12px rgb(125 214 255 / 12%), 0 0 10px rgb(125 214 255 / 18%);
         min-width: 120px;

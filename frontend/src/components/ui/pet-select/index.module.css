@@ -21,7 +21,7 @@
     color: #f6f3ff;
     font: inherit;
     text-align: left;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     position: relative;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -145,7 +145,7 @@
     color: #f6f3ff;
     font: inherit;
     text-align: left;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 /* Keyboard and pointer share one highlight: two different "current row" cues in one

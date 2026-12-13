@@ -94,7 +94,7 @@
     padding: 0;
     border: 0;
     background: none;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     filter: drop-shadow(0 0 28px rgb(255 207 112 / 45%));
 
     &:hover {
@@ -109,7 +109,7 @@
     }
 
     &:disabled {
-        cursor: default;
+        cursor: var(--cp-cursor);
     }
 }
 

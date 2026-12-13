@@ -145,7 +145,7 @@
     background: rgb(8 10 28 / 72%);
     box-shadow: inset 0 0 0 2px rgb(52 211 153 / 25%);
     color: #c9cbe0;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.15s var(--cp-ease-spring), box-shadow 0.15s ease;
 }
 
@@ -195,7 +195,7 @@
     padding: 0;
     background: none;
     color: #c9cbe0;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 .guard small {

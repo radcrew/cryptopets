@@ -34,7 +34,7 @@
     font: 400 12px var(--cp-display-font);
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 
     &:hover:not(.active) {
         color: #fff;

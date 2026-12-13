@@ -49,7 +49,7 @@
     background: none;
     color: rgb(225 232 255 / 82%);
     font: inherit;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.25s var(--cp-ease-spring), color 0.18s ease;
 
     &:hover:not(:disabled) {

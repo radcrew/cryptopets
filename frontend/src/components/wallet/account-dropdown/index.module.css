@@ -65,7 +65,7 @@
         color: #8ed1ff;
         font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
         word-break: break-all;
-        cursor: pointer;
+        cursor: var(--cp-cursor-pointer);
         padding: 4px 8px;
         border-radius: 12px;
         transition: all 0.2s ease;

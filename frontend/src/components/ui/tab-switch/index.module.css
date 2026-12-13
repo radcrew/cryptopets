@@ -35,7 +35,7 @@
     letter-spacing: 0.05em;
     text-transform: uppercase;
     line-height: 1.4;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     opacity: 0.66;
     white-space: nowrap;
     transition:

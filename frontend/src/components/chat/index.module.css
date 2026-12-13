@@ -66,7 +66,7 @@
     color: inherit;
     font: inherit;
     text-align: left;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease;
 }
 
@@ -347,12 +347,12 @@
     font: 400 0.8rem var(--cp-display-font);
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 .composer button:disabled {
     opacity: 0.4;
-    cursor: default;
+    cursor: var(--cp-cursor);
 }
 
 /* The transcript's stand-in states. They take the same space the message list would, so
@@ -460,7 +460,7 @@
     font: inherit;
     font-size: 0.95rem;
     line-height: 1;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 /* Two things side by side cannot be a circle, so this one becomes a stadium and takes
@@ -510,7 +510,7 @@
     font: inherit;
     font-size: 1.15rem;
     line-height: 1;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     opacity: 0;
     transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
@@ -595,7 +595,7 @@
     background: transparent;
     font-size: 1.2rem;
     line-height: 1;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 .reactionOption:hover,
@@ -615,7 +615,7 @@
     border: none;
     border-inline-start: 1px solid rgb(148 163 184 / 20%);
     background: transparent;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 .reactionMoreChevron {

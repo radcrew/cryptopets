@@ -107,7 +107,7 @@
     color: rgb(125 214 255 / 50%);
     font-size: 13px;
     line-height: 1;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     padding: 2px 4px;
     transition: color 0.15s ease;
 
@@ -148,7 +148,7 @@
     background: transparent;
     border: none;
     border-bottom: 1px solid rgb(125 214 255 / 6%);
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: background 0.15s ease;
     text-align: left;
 

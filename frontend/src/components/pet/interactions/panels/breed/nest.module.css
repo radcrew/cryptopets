@@ -97,7 +97,7 @@
     box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 4px 0 #8a4a12;
     color: #2a1600;
     font-size: 14px;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.12s var(--cp-ease-spring), box-shadow 0.12s ease;
 }
 

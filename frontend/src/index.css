@@ -70,11 +70,30 @@ h1 {
     letter-spacing: 0.4px;
     background-color: rgb(5 13 30 / 92%);
     color: var(--cp-text-body-dark);
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 :where(button):disabled {
     cursor: not-allowed;
+}
+
+/* The game's cursors (styles/variables.css) everywhere: the brass arrow by default, lit over
+   links and the other things that are clicked, and the text cursor where text is typed. At zero
+   specificity, so a component's own cursor always wins. */
+:root {
+    cursor: var(--cp-cursor);
+}
+
+:where(a[href], summary, label[for], select) {
+    cursor: var(--cp-cursor-pointer);
+}
+
+:where(
+        input:not([type='button'], [type='submit'], [type='reset'], [type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+        textarea,
+        [contenteditable='true']
+    ) {
+    cursor: text;
 }
 
 /* One scrollbar everywhere: a slim rounded thumb, no track and no arrow buttons. Components

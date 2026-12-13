@@ -101,7 +101,7 @@
     padding: 0;
     border: 0;
     background: none;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 
     &:hover {
         border-color: transparent;

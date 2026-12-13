@@ -183,7 +183,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 /* Inside the slot's edge, since the slot clips: the same ring as every other key. */
@@ -279,7 +279,7 @@
     border-radius: 8px;
     background: rgb(5 13 30 / 88%);
     color: var(--cp-amber, #ffcf70);
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     box-shadow: inset 0 0 8px rgb(255 181 67 / 16%), 0 0 8px rgb(255 181 67 / 22%);
     transition: border-color 180ms ease, box-shadow 180ms ease;
 }
@@ -394,7 +394,7 @@
     font: 400 11px var(--cp-display-font);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 .claim:disabled {

@@ -53,7 +53,7 @@
     border-radius: 24px;
     background: none;
     color: inherit;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 .enter:focus-visible {

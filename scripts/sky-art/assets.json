@@ -15,30 +15,6 @@
     },
     "assets": [
         {
-            "id": "cloud-1",
-            "out": "frontend/src/assets/sky/cloud-1.webp",
-            "size": [1024, 512],
-            "reference": { "file": "references/hub-day.webp", "crop": [200, 120, 240, 120] },
-            "prompt": "Only one puffy white cloud like those in the reference picture, on its own and whole, centred, with soft rounded billows lit warm white on top and shaded pale blue-grey underneath, in exactly the same bright storybook 3D cartoon style. Nothing else at all: no sky, no islands, no text.",
-            "screen": "magenta",
-            "keep": 0.05,
-            "seed": 2,
-            "maxWidth": 520,
-            "maxBytes": 10240
-        },
-        {
-            "id": "cloud-2",
-            "out": "frontend/src/assets/sky/cloud-2.webp",
-            "size": [1024, 512],
-            "reference": { "file": "references/hub-day.webp", "crop": [1020, 150, 140, 70] },
-            "prompt": "Only one small, long, low puffy white cloud like those in the reference picture, on its own and whole, centred, lit warm white on top and shaded pale blue-grey underneath, in exactly the same bright storybook 3D cartoon style. Nothing else at all: no sky, no islands, no text.",
-            "screen": "magenta",
-            "keep": 0.05,
-            "seed": 3,
-            "maxWidth": 420,
-            "maxBytes": 8192
-        },
-        {
             "id": "icon-pets",
             "out": "frontend/src/assets/sky/dock/pets.webp",
             "size": [512, 512],

@@ -55,7 +55,7 @@
     color: inherit;
     font: inherit;
     text-align: left;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease;
 
     &:hover {

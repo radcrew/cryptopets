@@ -51,8 +51,8 @@ const spaceFor = (el: HTMLElement, fullscreen: boolean) => {
  * the HUD and the party use. Tapping a pet opens its sheet. Full screen, it is the home page.
  *
  * The painting is on screen at once, still. Once the browser is idle, Phaser brings it to life on
- * a canvas between the painting and the buttons (useSkyHub): the waterfalls run, the crystal
- * glows, light and clouds drift, and the whole scene drifts gently and leans toward the pointer.
+ * a canvas between the painting and the buttons (useSkyHub): steam rises where the waterfalls land,
+ * the crystal glows, light drifts up, and the whole scene drifts gently and leans toward the pointer.
  * Where the painting stops short of the scene's edge, the ground round it carries on the colours
  * of its own edges (usePaintingEdges).
  */
@@ -82,7 +82,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
     const layout = fit?.layout ?? WIDE;
     const painting = THEME.paintings[layout.name][light];
     const edges = usePaintingEdges(painting);
-    const hubArt = useMemo<HubArt>(() => ({ clouds: THEME.clouds, night: light === 'night' }), [light]);
+    const hubArt = useMemo<HubArt>(() => ({ night: light === 'night' }), [light]);
     const hub = useSkyHub(canvasHost, hubArt, view, driftEl);
     const { round } = usePulseRound();
     const { beat } = hub;

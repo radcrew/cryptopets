@@ -34,7 +34,7 @@ export function useSkyHub(host: HTMLElement | null, art: HubArt, view: HubView |
     const worldRef = useRef(world);
     worldRef.current = world;
     // A new scene for a new light; the same light keeps the same scene.
-    const signature = `${art.night} ${art.clouds.join(' ')}`;
+    const signature = String(art.night);
     const artRef = useRef(art);
     artRef.current = art;
 

@@ -82,13 +82,13 @@
     z-index: 1;
 }
 
-/* A notice on a plank, in the islands' wood and brass, hung in the sky just under the HUD. */
+/* A notice on a plank, in the islands' wood and brass, hung in the sky just under the HUD's left
+   end, clear of the Pulse's crystal in the middle. */
 .sign {
     position: absolute;
-    left: 50%;
+    left: 16px;
     top: calc(var(--hud-space, 78px) + 12px);
     z-index: 5;
-    transform: translateX(-50%);
     margin: 0;
     padding: 8px 16px;
     border-radius: 8px;
@@ -102,9 +102,11 @@
     color: #fff6dc;
 }
 
-/* In the tall layout (a phone, a tablet held upright) the notice is compact. It hangs over the
-   Tower, which is not open yet, rather than over the islands at the bottom, which are. */
+/* In the tall layout (a phone, a tablet held upright) the notice is compact and centred. It hangs
+   over the Tower, which is not open yet, rather than over the islands at the bottom, which are. */
 .tall .sign {
+    left: 50%;
+    transform: translateX(-50%);
     padding: 6px 12px;
     font-size: 12.5px;
 }
@@ -135,5 +137,5 @@ div.sign {
     font: 400 12px var(--cp-display-font);
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }

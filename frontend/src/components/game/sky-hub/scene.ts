@@ -1,17 +1,16 @@
 // The life over the Sky Islands painting (docs/plan-sky-islands.md, Scene architecture), drawn by
-// Phaser on a transparent canvas between the painting and the page's buttons, signs and pets: water
-// running down every painted waterfall with spray where it falls, a glow breathing round the Pulse
-// crystal that flares on each drand round, motes of light drifting up by day and stars twinkling
-// at night, and clouds passing in front. It also sets the scene's drift, a slow breath and a lean
-// toward the pointer, which the page applies to the painting, this canvas and its HTML together
-// (`onDrift`); only the clouds in front move further, which is what gives the scene its depth.
-// Only ever imported dynamically (useSkyHub), so Phaser stays out of the home page's first download.
+// Phaser on a transparent canvas between the painting and the page's buttons, signs and pets: steam
+// rising where every painted waterfall lands, a glow breathing round the Pulse crystal that flares
+// on each drand round, and motes of light drifting up by day and stars twinkling at night. It also
+// sets the scene's drift, a slow breath and a lean toward the pointer, which the page applies to
+// the painting, this canvas and its HTML together (`onDrift`). Only ever imported dynamically
+// (useSkyHub), so Phaser stays out of the home page's first download.
 import Phaser from 'phaser';
 
 import { DRIFT_ROOM, type Fit, type Layout } from '@components/shore/layout';
 
-/** What the scene draws by URL, and whether it is night. */
-export type HubArt = { clouds: readonly string[]; night: boolean };
+/** Whether the scene is over the night painting. */
+export type HubArt = { night: boolean };
 
 /** How the scene is laid out: the layout, where its painting sits on the scene, and the scene's
  *  size, in CSS pixels. The canvas is the scene with `DRIFT_ROOM` more on every side. */
@@ -29,10 +28,9 @@ export interface SkyHub {
 }
 
 /** The drift: a slow breath and a lean toward the pointer, in CSS pixels, together never more
- *  than `DRIFT_ROOM`. The clouds in front move this much more again. */
+ *  than `DRIFT_ROOM`. */
 const BREATH = { x: 5, y: 4 };
 const LEAN = { x: 9, y: 7 };
-const FRONT = 0.8;
 
 /** How long a stage may take to start before the page gives up on it and keeps its still painting. */
 const START_TIMEOUT_MS = 8000;
@@ -59,24 +57,6 @@ const drawGlow = (size: number) => {
     return canvas;
 };
 
-/** A thread of water running down a fall: bright in its middle, fading at both ends. */
-const drawStreak = () => {
-    const canvas = canvasOf(6, 40);
-    const g = canvas.getContext('2d');
-    if (!g) return canvas;
-    const fill = g.createLinearGradient(0, 0, 0, 40);
-    fill.addColorStop(0, 'rgba(255,255,255,0)');
-    fill.addColorStop(0.5, 'rgba(255,255,255,1)');
-    fill.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = fill;
-    g.fillRect(1, 0, 4, 40);
-    return canvas;
-};
-
-/** A cloud passing in front: its picture, its speed in CSS pixels a second, its height as a
- *  fraction of the scene, and its width as one of the scene's width. */
-type Drifter = { image: Phaser.GameObjects.Image; speed: number; y: number; w: number };
-
 class HubScene extends Phaser.Scene {
     onReady: () => void = () => {};
     follow: ((x: number, y: number) => void) | null = null;
@@ -88,7 +68,6 @@ class HubScene extends Phaser.Scene {
     private life: Phaser.GameObjects.GameObject[] = [];
     private halo: Phaser.GameObjects.Image | null = null;
     private sparks: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
-    private clouds: Drifter[] = [];
     private leanTo = { x: 0, y: 0 };
     private leaning = { x: 0, y: 0 };
     private time0 = 0;
@@ -99,51 +78,19 @@ class HubScene extends Phaser.Scene {
         this.k = k;
     }
 
-    preload() {
-        this.art.clouds.forEach((src, i) => this.load.image(`hub-cloud-${i}`, src));
-    }
-
     create() {
         this.textures.addCanvas('hub-glow', drawGlow(128));
-        this.textures.addCanvas('hub-streak', drawStreak());
         this.world = this.add.container(0, 0);
-
-        // Faint clouds crossing in front: high in the sky, and low over the sea of clouds.
-        const night = this.art.night;
-        const lanes = [
-            { y: 0.08, w: 0.16, speed: 9, a: 0.5 },
-            { y: 0.16, w: 0.1, speed: 13, a: 0.4 },
-            { y: 0.9, w: 0.26, speed: 18, a: 0.3 },
-            { y: 0.97, w: 0.2, speed: 24, a: 0.26 },
-        ];
-        const pictures = Math.max(1, this.art.clouds.length);
-        this.clouds = lanes.map((c, i) => ({
-            image: this.add
-                .image(0, 0, `hub-cloud-${i % pictures}`)
-                .setDepth(5)
-                .setAlpha(c.a * (night ? 0.6 : 1))
-                .setTint(night ? 0x7f90c4 : 0xffffff),
-            speed: c.speed,
-            y: c.y,
-            w: c.w,
-        }));
         this.time0 = this.time.now;
         this.onReady();
     }
 
     place(view: HubView) {
         const { k } = this;
-        const first = !this.view;
         this.view = view;
         const { layout, fit } = view;
         this.world.setPosition((fit.left + DRIFT_ROOM) * k, (fit.top + DRIFT_ROOM) * k).setScale((fit.width / layout.frame.width) * k);
         this.buildLife(layout);
-        const width = (view.width + DRIFT_ROOM * 2) * k;
-        for (const c of this.clouds) {
-            const w = c.w * width;
-            c.image.setDisplaySize(w, (w * c.image.height) / c.image.width);
-            if (first) c.image.setX(Math.random() * width);
-        }
     }
 
     /** The life on the painting, in its frame: built afresh whenever the layout is placed. */
@@ -151,42 +98,20 @@ class HubScene extends Phaser.Scene {
         for (const thing of this.life) thing.destroy();
         this.life = [];
         const night = this.art.night;
-        // Water running down each painted waterfall: bright threads and broad pale sheens pouring
-        // over the paint, and spray where it falls into the clouds.
+        // Steam rising where each painted waterfall lands in the clouds.
         for (const fall of layout.falls) {
-            const streaks = this.add.particles(fall.x, fall.y, 'hub-streak', {
-                x: { min: -fall.w * 0.4, max: fall.w * 0.4 },
-                speedY: { min: fall.h * 1.3, max: fall.h * 1.8 },
-                lifespan: 600,
-                scaleX: { min: (fall.w * 0.1) / 6, max: (fall.w * 0.18) / 6 },
-                scaleY: (fall.h * 0.3) / 40,
-                alpha: { start: night ? 0.55 : 0.8, end: 0.1 },
-                tint: night ? 0xcfe0ff : 0xffffff,
-                frequency: Math.max(14, 1100 / fall.h),
-                blendMode: Phaser.BlendModes.ADD,
-            });
-            const sheen = this.add.particles(fall.x, fall.y, 'hub-glow', {
-                speedY: { min: fall.h * 1.2, max: fall.h * 1.5 },
-                lifespan: 750,
-                scaleX: (fall.w * 0.9) / 128,
-                scaleY: (fall.h * 0.4) / 128,
-                alpha: { start: night ? 0.18 : 0.3, end: 0 },
-                tint: night ? 0xb8ccff : 0xe8f6ff,
-                frequency: 260,
-                blendMode: Phaser.BlendModes.ADD,
-            });
-            const mist = this.add.particles(fall.x, fall.y + fall.h * 0.95, 'hub-glow', {
+            const steam = this.add.particles(fall.x, fall.y + fall.h * 0.95, 'hub-glow', {
                 x: { min: -fall.w * 0.5, max: fall.w * 0.5 },
-                speedX: { min: -fall.w * 0.4, max: fall.w * 0.4 },
-                speedY: { min: -fall.w * 0.5, max: -fall.w * 0.1 },
-                scale: { start: (fall.w * 1.1) / 128, end: (fall.w * 2.2) / 128 },
-                alpha: { start: night ? 0.2 : 0.35, end: 0 },
+                speedX: { min: -fall.w * 0.35, max: fall.w * 0.35 },
+                speedY: { min: -fall.w * 0.6, max: -fall.w * 0.15 },
+                scale: { start: (fall.w * 1) / 128, end: (fall.w * 2.4) / 128 },
+                alpha: { start: night ? 0.2 : 0.32, end: 0 },
                 tint: night ? 0xb8ccff : 0xffffff,
-                lifespan: 1300,
-                frequency: 140,
+                lifespan: 1800,
+                frequency: 150,
             });
-            this.world.add([sheen, streaks, mist]);
-            this.life.push(sheen, streaks, mist);
+            this.world.add(steam);
+            this.life.push(steam);
         }
         // The Pulse: a glow breathing round the painted crystal, and sparks on the beat.
         const { pulse } = layout;
@@ -267,7 +192,6 @@ class HubScene extends Phaser.Scene {
 
     update(time: number, delta: number) {
         if (!this.view) return;
-        const { k } = this;
         const t = (time - this.time0) / 1000;
         const dt = Math.min(delta, 50) / 1000;
         this.leaning.x += (this.leanTo.x - this.leaning.x) * Math.min(1, dt * 2.5);
@@ -276,14 +200,6 @@ class HubScene extends Phaser.Scene {
             x: Math.sin(t * 0.21) * BREATH.x + this.leaning.x * LEAN.x,
             y: Math.cos(t * 0.17) * BREATH.y + this.leaning.y * LEAN.y,
         };
-        const width = (this.view.width + DRIFT_ROOM * 2) * k;
-        const height = (this.view.height + DRIFT_ROOM * 2) * k;
-        for (const c of this.clouds) {
-            const w = c.image.displayWidth;
-            c.image.x += c.speed * k * dt;
-            if (c.image.x - w / 2 > width) c.image.x = -w / 2;
-            c.image.y = c.y * height + drift.y * k * FRONT;
-        }
         this.follow?.(drift.x, drift.y);
     }
 }

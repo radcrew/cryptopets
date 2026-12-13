@@ -16,7 +16,7 @@
     border-radius: 50%;
     background: rgb(5 13 30 / 88%);
     color: var(--cp-cyan, #7dd6ff);
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     box-shadow: inset 0 0 8px rgb(125 214 255 / 16%), 0 0 8px rgb(125 214 255 / 22%);
     transition: border-color 180ms ease, box-shadow 180ms ease;
 }

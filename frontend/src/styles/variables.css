@@ -90,6 +90,17 @@
 }
 
 /* =============================================================================
+   Cursors — the game's own (scripts/sky-art/cursors.mjs): a brass arrow, and the
+   same arrow lit with a sparkle over anything that can be clicked. Each falls back
+   to the system's cursor where an image cannot be used.
+   ============================================================================= */
+:root {
+    --cp-cursor: image-set(url('../assets/ui/cursor/arrow.png') 1x, url('../assets/ui/cursor/arrow@2x.png') 2x) 3 2, auto;
+    --cp-cursor-pointer: image-set(url('../assets/ui/cursor/pointer.png') 1x, url('../assets/ui/cursor/pointer@2x.png') 2x) 3 2,
+        pointer;
+}
+
+/* =============================================================================
    Motion
    ============================================================================= */
 :root {

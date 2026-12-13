@@ -83,7 +83,7 @@
 }
 
 button.tile {
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 button.tile:focus-visible {
@@ -814,7 +814,7 @@ button.tile:focus-visible {
     background: none;
     color: rgb(225 232 255 / 82%);
     font: inherit;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: color 0.18s ease, transform 0.25s var(--cp-ease-spring);
 }
 
@@ -1019,7 +1019,7 @@ button.tile:focus-visible {
     box-shadow: inset 0 0 0 1px rgb(255 138 92 / 30%), 0 6px 14px rgb(0 0 0 / 35%);
     color: inherit;
     text-align: left;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease;
 }
 
@@ -1256,7 +1256,7 @@ button.tile:focus-visible {
 }
 
 button.lineupWho {
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 button.lineupWho:focus-visible {
@@ -1452,7 +1452,7 @@ button.lineupWho:focus-visible {
     color: var(--cp-cyan, #7dd6ff);
     font: inherit;
     text-decoration: underline;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 @media (max-width: 760px) {

@@ -20,7 +20,7 @@
 
 .option {
     position: relative;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 /* The radio itself stays in the page for the keyboard and screen readers, drawn as its pill. */
@@ -29,7 +29,7 @@
     inset: 0;
     margin: 0;
     opacity: 0;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 .pill {

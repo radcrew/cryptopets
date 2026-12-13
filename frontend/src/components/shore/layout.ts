@@ -32,10 +32,11 @@ export type Layout = {
     /** The painted Pulse crystal: its middle and its height. */
     pulse: Box;
     falls: readonly Fall[];
-    /** The part of the painting that must stay on screen and clear of the HUD and the dock: the
-     *  islands below their roofs, and their signs. The rest is sky and cloud and may be cut, or
-     *  pass under the HUD, whose middle is open (the Pulse's crystal, the Tower's roof). */
-    keep: { left: number; top: number; right: number; bottom: number };
+    /** The part of the painting that must stay clear of the HUD and the dock: the islands below
+     *  their roofs, and their signs. Above it, `sky` is the highest point that must still be on
+     *  screen, though it may pass under the HUD, whose middle is open: the tip of the Pulse's
+     *  crystal, or the Tower's roof. The rest is sky and cloud, and may be cut. */
+    keep: { left: number; top: number; right: number; bottom: number; sky: number };
 };
 
 /** The islands as the approved mockup has them: the Arena in the middle with the Pulse above it,
@@ -88,7 +89,7 @@ export const WIDE: Layout = {
         { x: 1469, y: 555, w: 43, h: 133 },
         { x: 1221, y: 344, w: 20, h: 78 },
     ],
-    keep: { left: 20, top: 110, right: 1585, bottom: 715 },
+    keep: { left: 20, top: 110, right: 1585, bottom: 715, sky: 6 },
 };
 
 /** The same islands as a path up the sky, for a scene taller than it is wide: the Tower at the
@@ -143,7 +144,7 @@ export const TALL: Layout = {
         { x: 394, y: 1319, w: 37, h: 137 },
         { x: 512, y: 1387, w: 37, h: 106 },
     ],
-    keep: { left: 100, top: 120, right: 880, bottom: 1400 },
+    keep: { left: 100, top: 120, right: 880, bottom: 1400, sky: 56 },
 };
 
 /** A scene at least this much wider than it is tall, between the HUD and the dock, takes the wide
@@ -153,6 +154,10 @@ const WIDE_FROM = 1;
 /** How far the painting may drift (useSkyHub), in pixels: it is drawn this much larger than the
  *  scene each way, so its edges never show. */
 export const DRIFT_ROOM = 16;
+
+/** How far below the scene's top edge the painting's `sky` point stays, so the drift never takes
+ *  it off screen. */
+const SKY_MARGIN = 14;
 
 /** Where the painting stands on the scene, in pixels. */
 export type Fit = { layout: Layout; left: number; top: number; width: number; height: number };
@@ -164,21 +169,31 @@ const settle = (wanted: number, size: number, span: number) =>
 
 /**
  * The painting that suits the scene, scaled to cover the scene where it can, but never so large
- * that its islands (`keep`) leave the room between the HUD (`top`) and the dock (`bottom`), and
- * placed with its islands centred in that room. Where the scene is a very different shape from the
- * painting, the painting stops short of an edge and the page's blurred copy fills the rest.
+ * that its islands (`keep`) leave the room between the HUD (`top`) and the dock (`bottom`) or its
+ * `sky` point leaves the screen, and placed with its islands centred in that room as far as those
+ * allow. Where the scene is a very different shape from the painting, the painting stops short of
+ * an edge and the ground round it carries on its colours (usePaintingEdges).
  */
 export const fitWorld = (scene: { width: number; height: number }, space: { top: number; bottom: number }): Fit => {
     const room = { top: space.top, height: Math.max(1, scene.height - space.top - space.bottom) };
     const layout = scene.width / room.height >= WIDE_FROM ? WIDE : TALL;
     const { frame, keep } = layout;
+    const floor = scene.height - space.bottom;
     const cover = Math.max((scene.width + DRIFT_ROOM * 2) / frame.width, (scene.height + DRIFT_ROOM * 2) / frame.height);
-    const fits = Math.min(scene.width / (keep.right - keep.left), room.height / (keep.bottom - keep.top));
+    const fits = Math.min(
+        scene.width / (keep.right - keep.left),
+        room.height / (keep.bottom - keep.top),
+        (floor - SKY_MARGIN) / (keep.bottom - keep.sky),
+    );
     const scale = Math.min(cover, fits);
     const width = frame.width * scale;
     const height = frame.height * scale;
     const left = settle(scene.width / 2 - ((keep.left + keep.right) / 2) * scale, width, scene.width);
-    const top = settle(room.top + room.height / 2 - ((keep.top + keep.bottom) / 2) * scale, height, scene.height);
+    const wanted = settle(room.top + room.height / 2 - ((keep.top + keep.bottom) / 2) * scale, height, scene.height);
+    // The sky point on screen and the islands under the HUD, and the signs above the dock.
+    const highest = Math.max(SKY_MARGIN - keep.sky * scale, space.top - keep.top * scale);
+    const lowest = floor - keep.bottom * scale;
+    const top = Math.min(lowest, Math.max(highest, wanted));
     return { layout, width, height, left, top };
 };
 

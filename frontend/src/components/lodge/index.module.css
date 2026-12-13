@@ -199,7 +199,7 @@
     background: rgb(0 0 0 / 35%);
     box-shadow: inset 0 0 0 1px rgb(201 164 92 / 22%);
     font-size: clamp(14px, 3.2vmin, 24px);
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.15s var(--cp-ease-spring), box-shadow 0.15s ease;
 
     &:hover {

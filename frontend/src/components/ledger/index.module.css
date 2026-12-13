@@ -62,7 +62,7 @@
         0 0 0 1px color-mix(in srgb, var(--glow) 35%, transparent), 0 12px 26px rgb(0 0 0 / 45%);
     color: #e2e4ee;
     text-align: center;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.25s var(--cp-ease-spring), box-shadow 0.2s ease;
 }
 
@@ -231,7 +231,7 @@
     padding: 4px 10px;
     background: rgb(255 255 255 / 12%);
     color: inherit;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 @media (prefers-reduced-motion: reduce) {

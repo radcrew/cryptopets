@@ -43,8 +43,8 @@ the owner until shared; their source pictures are in the art workspace.
   screen is keyed out (see Making the art).
 - **Home screen: the approved mockup's own painting.** The home screen is one painting of all
   the islands, the hub mockup cleaned of its interface, with real-text signs, buttons and the
-  player's pets laid over it and its waterfalls, crystal and clouds brought to life in code
-  (decided on 2026-12-12). The first build cut every island out as its own picture and laid them
+  player's pets laid over it and its crystal and the foot of its waterfalls brought to life in
+  code (decided on 2026-12-12). The first build cut every island out as its own picture and laid them
   out in code. Seen in the browser, the pieces read as stickers: each kept a faint rim of the
   keying screen, the painted waterfalls stood still, and the islands no longer shared one light.
   The mockup looked better because it was one painting, so it is used as one.
@@ -70,16 +70,19 @@ The mockup put the egg basket in the centre; the Arena takes that place.
 since every battle is seeded from one beat. It keeps the accessible name the moon has today
 (`The Pulse, drand round N`) and the faint round number beside it.
 
-**Life.** Water running down the painted waterfalls with spray where it falls, clouds drifting
-in front, motes of light by day and stars at night, the Pulse glowing and flaring on the beat, and
-pets wandering their islands' lawns. Later: birds, the airships crossing now and then (the
-carriers of events and deliveries), and pets crossing the bridges.
+**Life.** Steam rising where the painted waterfalls land, motes of light by day and stars at
+night, the Pulse glowing and flaring on the beat, and pets wandering their islands' lawns. The
+waterfalls themselves stay as painted: water drawn flowing over them, and clouds drawn drifting
+in front, both looked pasted on in the browser and were taken out. Later: birds, the airships
+crossing now and then (the carriers of events and deliveries), and pets crossing the bridges.
 
 **Interface.** The HUD keeps the logo, the coin counter and the wallet key. The dock keeps its
 six keys (Pets, Nest, Battle, Bag, Ranks, More) at about half the mockup's height; the
 mockup's dock took a fifth of the screen and showed Battle twice. Island signs are real text
 on plank or banner sprites, never words painted into a picture. A badge over an island shows
 real state: a pet whose cooldown has ended, an egg ready to settle, a season reward waiting.
+The mouse pointer is the game's own: a brass arrow, lit with a sparkle over anything that can be
+clicked (`scripts/sky-art/cursors.mjs`).
 
 **Time of day.** A day and a night painting (lanterns lit and a moon at night), switched by the
 player's clock; dawn and dusk stay tints over the day painting (`TimeTint`).
@@ -96,12 +99,12 @@ screen whole; nothing scrolls or pans.
   the Pulse crystal, and the part that must stay on screen (`keep`). A painting made again (a
   season, a repaint) keeps its layout, or the layout is measured again.
 - **Fitting.** The scene takes the painting that suits its shape, scaled to cover it where it can
-  but never so large that the islands leave the room between the HUD and the dock. Where the
-  window is a very different shape, the painting stops short of an edge, its edges fade, and a
-  blurred copy of it fills the rest. The sky above the islands may pass under the HUD, whose
-  middle is open.
-- **Theme.** The paintings and the clouds that drift past (`components/shore/theme.ts`). A season
-  is new paintings in the same layouts.
+  but never so large that the islands leave the room between the HUD and the dock, or the Pulse's
+  crystal leaves the screen; the crystal may pass under the HUD, whose middle is open. Where the
+  window is a very different shape, the painting stops short of an edge, its edges fade, and the
+  ground round it carries on the colours of its own edges.
+- **Theme.** The paintings (`components/shore/theme.ts`). A season is new paintings in the same
+  layouts.
 - **Islands are buttons over the painting.** Each is an oval over its island (its rounded corners
   take no clicks, so neighbours do not steal them) with a plank sign of real text. Hover and focus
   brighten the painting under it with a backdrop filter. It keeps its place's view transition
@@ -109,9 +112,9 @@ screen whole; nothing scrolls or pans.
   still grows out of the island.
 - **Phaser brings the painting to life** (`game/sky-hub/scene.ts`), on a transparent canvas between
   the painting and the buttons, loaded once the painting is on screen and the browser is idle:
-  water and spray on every painted waterfall, the Pulse's glow and sparks, motes or stars, clouds
-  passing in front. It sets the drift, a slow breath and a lean toward the pointer, which moves
-  the painting, the canvas and the buttons together, while the clouds in front move further.
+  steam where every painted waterfall lands, the Pulse's glow and sparks, motes or stars. It sets
+  the drift, a slow breath and a lean toward the pointer, which moves the painting, the canvas and
+  the buttons together.
   Where WebGL is missing, under reduced motion or when the browser asks to save data, the painting
   stays still and the Pulse flares in CSS.
 - **Walking behind buildings** would need each building painted apart from its island. Until then,
@@ -308,8 +311,7 @@ would not match the rest of the game.
 ## Budget
 
 - The hub's painting for one screen shape and one time of day: at most 300 KB (the wide one
-  2048 by 1152, the tall one 1152 by 2048), and only the one on screen loads. The clouds that
-  drift past are a few KB each.
+  2048 by 1152, the tall one 1152 by 2048), and only the one on screen loads.
 - A pose picture: at most 768 pixels tall and 70 KB as WebP. A battle loads the idle, attack
   and hurt poses of the pets in it first, and the defeated and victory poses while it plays.
 
@@ -329,7 +331,7 @@ CLAUDE.md.
 | Phase | Work | Done when |
 |---|---|---|
 | 1. Lock the look | Mockups of the hub and every page; a motion test of the pets on the stage. | Done on 2026-12-12. |
-| 2. Art kit | `scripts/sky-art/` (the ComfyUI driver, the keyer and the asset list); the hub paintings (wide and tall, day and night), clouds and the dock icons. | Every asset is within budget and checked at game size. |
+| 2. Art kit | `scripts/sky-art/` (the ComfyUI driver, the keyer and the asset list); the hub paintings (wide and tall, day and night), the dock icons and the cursors. | Every asset is within budget and checked at game size. |
 | 3. Island hub | The layouts measured off the paintings, the theme, and the buttons, signs and lawns over them, replacing the village on the Shore; then the Phaser layer bringing the painting to life. Links, transition names and tests kept. Pets walk as today's pictures until phase 4. | The Shore works at every size with the default theme, with and without WebGL. |
 | 4. Preset pets pilot | The fox, the owl and the crab: pose sheets, masks and anchors; the pose `RigKit` with the new ending and soft edges; the art service composing still pictures. | The three species draw with every trait on the stage, the islands and the cards; the trait vectors are unchanged. |
 | 5. Launch roster | About 24 species, covering all nine body shapes. | Every pet of those species draws from its pose sheet. |
@@ -355,7 +357,7 @@ beside phase 3.
 
 Phases 1 and 2 done on 2026-12-12. Phase 3 done the same day, then rebuilt on the mockup's own
 painting (see Decisions): the home screen is one painting per screen shape with buttons, signs and
-pets over it, and Phaser runs its waterfalls, the Pulse's glow, light and clouds. Phase 4 started: the fox, the owl and the crab have pose sheets, and the battle stage draws
+pets over it, and Phaser adds the steam at its waterfalls' feet, the Pulse's glow and drifting light. Phase 4 started: the fox, the owl and the crab have pose sheets, and the battle stage draws
 them with the pose kit (`rigs/posed.ts`) and its ending, in place of the knockout; every other pet
 keeps its version 7 painting. Still to come in phase 4: colour masks and accessory anchors, and the
 art service composing still pictures. The crab's

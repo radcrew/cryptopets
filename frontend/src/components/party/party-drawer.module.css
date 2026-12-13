@@ -68,7 +68,7 @@
     padding: 0;
     background: none;
     color: #eef0ff;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 .face {
@@ -179,7 +179,7 @@
     padding: 4px 12px;
     background: rgb(255 255 255 / 12%);
     color: #fff;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 @keyframes fade {
