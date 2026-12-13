@@ -1,56 +1,40 @@
-// The Sky Islands drawn by Phaser (docs/plan-sky-islands.md, Scene architecture): the sky, clouds
-// at three depths, the islands with their shadows on the cloud sea, the rope bridges between them
-// and the Pulse crystal over the Arena. The world drifts gently and leans toward the pointer, and
-// each layer moves at its own speed, which is what gives the scene its depth. The page keeps the
-// HTML over it: the islands' buttons and signs, the Pulse's round and the pets, which follow the
-// world's drift (`onDrift`). Only ever imported dynamically (useSkyHub), so Phaser stays out of the
-// home page's first download.
+// The life over the Sky Islands painting (docs/plan-sky-islands.md, Scene architecture), drawn by
+// Phaser on a transparent canvas between the painting and the page's buttons, signs and pets: water
+// running down every painted waterfall with spray where it falls, a glow breathing round the Pulse
+// crystal that flares on each drand round, motes of light drifting up by day and stars twinkling
+// at night, and clouds passing in front. It also sets the scene's drift, a slow breath and a lean
+// toward the pointer, which the page applies to the painting, this canvas and its HTML together
+// (`onDrift`); only the clouds in front move further, which is what gives the scene its depth.
+// Only ever imported dynamically (useSkyHub), so Phaser stays out of the home page's first download.
 import Phaser from 'phaser';
 
-import type { PlaceId } from '@constants/places';
-import type { Fit, Layout } from '@components/shore/layout';
+import { DRIFT_ROOM, type Fit, type Layout } from '@components/shore/layout';
 
-/** The pictures the scene draws, by URL. */
-export type HubArt = {
-    sky: string;
-    pulse: string;
-    clouds: readonly string[];
-    islands: Readonly<Record<PlaceId, string>>;
-    night: boolean;
-};
+/** What the scene draws by URL, and whether it is night. */
+export type HubArt = { clouds: readonly string[]; night: boolean };
 
-/** How the scene is laid out: the layout and where its frame sits in the canvas, in CSS pixels. */
+/** How the scene is laid out: the layout, where its painting sits on the scene, and the scene's
+ *  size, in CSS pixels. The canvas is the scene with `DRIFT_ROOM` more on every side. */
 export type HubView = { layout: Layout; fit: Fit; width: number; height: number };
 
 export interface SkyHub {
     place(view: HubView): void;
-    /** Lights an island up, or none. */
-    highlight(id: PlaceId | null): void;
     /** The Pulse beats: its glow flares and sparks fly. */
     beat(): void;
     /** Where the pointer is across the scene, -1 to 1 each way, or null once it has gone. */
     lean(x: number | null, y: number | null): void;
-    /** Called on every frame with the world's drift in CSS pixels, for the HTML to follow. */
+    /** Called on every frame with the scene's drift in CSS pixels, for the page to move by. */
     onDrift(follow: (x: number, y: number) => void): void;
     destroy(): void;
 }
 
-const PLACES: readonly PlaceId[] = ['tower', 'hall', 'training', 'stones', 'bag', 'nest', 'arena'];
+/** The drift: a slow breath and a lean toward the pointer, in CSS pixels, together never more
+ *  than `DRIFT_ROOM`. The clouds in front move this much more again. */
+const BREATH = { x: 5, y: 4 };
+const LEAN = { x: 9, y: 7 };
+const FRONT = 0.8;
 
-/** How far each layer moves for a pixel of the world's drift: the sky far off, the clouds between,
- *  the low clouds in front. */
-const DEPTH = { sky: 0.2, backClouds: 0.5, shadows: 0.85, frontClouds: 1.5 };
-
-/** The world's drift: a slow breath, and a lean toward the pointer, in CSS pixels. */
-const BREATH = { x: 9, y: 6 };
-const LEAN = { x: 16, y: 10 };
-
-/** Planks and ropes of a bridge, in the layout's frame (as the HTML bridges draw them). */
-const PLANK_GAP = 15;
-const PLANK = { along: 10, across: 34 };
-const ROPE_OFFSET = 19;
-
-/** How long a stage may take to start before the page gives up on it and keeps its own islands. */
+/** How long a stage may take to start before the page gives up on it and keeps its still painting. */
 const START_TIMEOUT_MS = 8000;
 
 const canvasOf = (width: number, height = width) => {
@@ -75,64 +59,39 @@ const drawGlow = (size: number) => {
     return canvas;
 };
 
-/** An island's shadow on the cloud sea: a soft dark oval. */
-const drawShadow = () => {
-    const canvas = canvasOf(256, 96);
+/** A thread of water running down a fall: bright in its middle, fading at both ends. */
+const drawStreak = () => {
+    const canvas = canvasOf(6, 40);
     const g = canvas.getContext('2d');
     if (!g) return canvas;
-    const fill = g.createRadialGradient(128, 48, 0, 128, 48, 128);
-    fill.addColorStop(0, 'rgba(20,40,80,0.5)');
-    fill.addColorStop(1, 'rgba(20,40,80,0)');
-    g.setTransform(1, 0, 0, 96 / 256, 0, 0);
+    const fill = g.createLinearGradient(0, 0, 0, 40);
+    fill.addColorStop(0, 'rgba(255,255,255,0)');
+    fill.addColorStop(0.5, 'rgba(255,255,255,1)');
+    fill.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = fill;
-    g.fillRect(0, 0, 256, 256);
+    g.fillRect(1, 0, 4, 40);
     return canvas;
 };
 
-type Point = { x: number; y: number };
-
-/** A cloud crossing the sky: its picture, its speed in CSS pixels a second, and its height as a
- *  fraction of the scene. */
-type Drifter = { image: Phaser.GameObjects.Image; speed: number; y: number };
-
-/** A bridge's curve: a quadratic from `from` to `to`, sagging at its middle. */
-const curve = (from: readonly [number, number], to: readonly [number, number], sag: number) => {
-    const a = { x: from[0], y: from[1] };
-    const b = { x: to[0], y: to[1] };
-    const c = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + sag * 2 };
-    const at = (t: number): Point => ({
-        x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * c.x + t ** 2 * b.x,
-        y: (1 - t) ** 2 * a.y + 2 * (1 - t) * t * c.y + t ** 2 * b.y,
-    });
-    const normal = (t: number): Point => {
-        const tx = 2 * (1 - t) * (c.x - a.x) + 2 * t * (b.x - c.x);
-        const ty = 2 * (1 - t) * (c.y - a.y) + 2 * t * (b.y - c.y);
-        const len = Math.hypot(tx, ty) || 1;
-        return { x: -ty / len, y: tx / len };
-    };
-    return { at, normal, length: Math.hypot(b.x - a.x, b.y - a.y) };
-};
+/** A cloud passing in front: its picture, its speed in CSS pixels a second, its height as a
+ *  fraction of the scene, and its width as one of the scene's width. */
+type Drifter = { image: Phaser.GameObjects.Image; speed: number; y: number; w: number };
 
 class HubScene extends Phaser.Scene {
     onReady: () => void = () => {};
-    private view: HubView | null = null;
-    private sky!: Phaser.GameObjects.Image;
-    private world!: Phaser.GameObjects.Container;
-    private shadows!: Phaser.GameObjects.Container;
-    private bridges!: Phaser.GameObjects.Graphics;
-    private islands = new Map<PlaceId, { image: Phaser.GameObjects.Image; light: Phaser.GameObjects.Image; phase: number; lift: number }>();
-    private pulse!: { crystal: Phaser.GameObjects.Image; halo: Phaser.GameObjects.Image; sparks: Phaser.GameObjects.Particles.ParticleEmitter };
-    private backClouds: Drifter[] = [];
-    private frontClouds: Drifter[] = [];
-    private base = { x: 0, y: 0, scale: 1 };
-    private drift = { x: 0, y: 0 };
-    private leanTo = { x: 0, y: 0 };
-    private leaning = { x: 0, y: 0 };
-    private lit: PlaceId | null = null;
-    private time0 = 0;
     follow: ((x: number, y: number) => void) | null = null;
     private readonly art: HubArt;
     private readonly k: number;
+    private view: HubView | null = null;
+    /** The painting's frame, placed and scaled over the painting. */
+    private world!: Phaser.GameObjects.Container;
+    private life: Phaser.GameObjects.GameObject[] = [];
+    private halo: Phaser.GameObjects.Image | null = null;
+    private sparks: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+    private clouds: Drifter[] = [];
+    private leanTo = { x: 0, y: 0 };
+    private leaning = { x: 0, y: 0 };
+    private time0 = 0;
 
     constructor(art: HubArt, k: number) {
         super({ key: 'sky-hub' });
@@ -141,204 +100,165 @@ class HubScene extends Phaser.Scene {
     }
 
     preload() {
-        this.load.image('hub-sky', this.art.sky);
-        this.load.image('hub-pulse', this.art.pulse);
         this.art.clouds.forEach((src, i) => this.load.image(`hub-cloud-${i}`, src));
-        for (const id of PLACES) this.load.image(`hub-island-${id}`, this.art.islands[id]);
     }
 
     create() {
         this.textures.addCanvas('hub-glow', drawGlow(128));
-        this.textures.addCanvas('hub-shadow', drawShadow());
-        this.sky = this.add.image(0, 0, 'hub-sky').setDepth(0);
+        this.textures.addCanvas('hub-streak', drawStreak());
+        this.world = this.add.container(0, 0);
 
-        // Clouds far behind the islands, drifting across at their own pace.
-        const cloudKeys = this.art.clouds.map((_, i) => `hub-cloud-${i}`);
-        const tint = this.art.night ? 0x7f90c4 : 0xffffff;
-        const back = [
-            { y: 0.1, w: 0.2, speed: 7, a: 0.9 },
-            { y: 0.24, w: 0.13, speed: 10, a: 0.85 },
-            { y: 0.05, w: 0.14, speed: 5, a: 0.7 },
-            { y: 0.36, w: 0.1, speed: 12, a: 0.6 },
+        // Faint clouds crossing in front: high in the sky, and low over the sea of clouds.
+        const night = this.art.night;
+        const lanes = [
+            { y: 0.08, w: 0.16, speed: 9, a: 0.5 },
+            { y: 0.16, w: 0.1, speed: 13, a: 0.4 },
+            { y: 0.9, w: 0.26, speed: 18, a: 0.3 },
+            { y: 0.97, w: 0.2, speed: 24, a: 0.26 },
         ];
-        this.backClouds = back.map((c, i) => ({
+        const pictures = Math.max(1, this.art.clouds.length);
+        this.clouds = lanes.map((c, i) => ({
             image: this.add
-                .image(0, 0, cloudKeys[i % cloudKeys.length]!)
-                .setDepth(1)
-                .setAlpha(c.a * (this.art.night ? 0.75 : 1))
-                .setTint(tint)
-                .setData('shape', c),
-            speed: c.speed,
-            y: c.y,
-        }));
-
-        this.world = this.add.container(0, 0).setDepth(3);
-        this.shadows = this.add.container(0, 0).setDepth(2);
-        this.bridges = this.add.graphics();
-        this.world.add(this.bridges);
-        for (const [i, id] of PLACES.entries()) {
-            const shadow = this.add.image(0, 0, 'hub-shadow').setData('id', id).setAlpha(0.45);
-            this.shadows.add(shadow);
-            const image = this.add.image(0, 0, `hub-island-${id}`);
-            const light = this.add.image(0, 0, `hub-island-${id}`).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-            this.world.add([image, light]);
-            this.islands.set(id, { image, light, phase: i * 1.7, lift: 0 });
-        }
-
-        // The Pulse: a glow that breathes behind the crystal, and sparks on the beat.
-        const halo = this.add
-            .image(0, 0, 'hub-glow')
-            .setBlendMode(Phaser.BlendModes.ADD)
-            .setTint(0x8fd4ff)
-            .setAlpha(0.5);
-        const crystal = this.add.image(0, 0, 'hub-pulse');
-        const sparks = this.add.particles(0, 0, 'hub-glow', {
-            speed: { min: 20, max: 70 },
-            scale: { start: 0.12, end: 0 },
-            alpha: { start: 0.9, end: 0 },
-            tint: [0xbfe8ff, 0x8fd4ff, 0xffffff],
-            lifespan: 900,
-            blendMode: Phaser.BlendModes.ADD,
-            emitting: false,
-        });
-        this.world.add([halo, crystal, sparks]);
-        this.pulse = { crystal, halo, sparks };
-
-        // Low clouds passing in front, faint, and at night a scatter of twinkling stars.
-        const front = [
-            { y: 0.86, w: 0.26, speed: 16, a: 0.38 },
-            { y: 0.93, w: 0.18, speed: 22, a: 0.32 },
-        ];
-        this.frontClouds = front.map((c, i) => ({
-            image: this.add
-                .image(0, 0, cloudKeys[(i + 1) % cloudKeys.length]!)
+                .image(0, 0, `hub-cloud-${i % pictures}`)
                 .setDepth(5)
-                .setAlpha(c.a)
-                .setTint(tint)
-                .setData('shape', c),
+                .setAlpha(c.a * (night ? 0.6 : 1))
+                .setTint(night ? 0x7f90c4 : 0xffffff),
             speed: c.speed,
             y: c.y,
+            w: c.w,
         }));
-        if (this.art.night) {
-            this.add
-                .particles(0, 0, 'hub-glow', {
-                    x: { min: 0, max: 4000 },
-                    y: { min: 0, max: 900 },
-                    scale: { start: 0.05, end: 0.02 },
-                    alpha: { start: 0, end: 0.9, ease: (t: number) => Math.sin(t * Math.PI) },
-                    lifespan: 3200,
-                    frequency: 90,
-                    blendMode: Phaser.BlendModes.ADD,
-                })
-                .setDepth(0.5);
-        }
         this.time0 = this.time.now;
         this.onReady();
     }
 
     place(view: HubView) {
         const { k } = this;
+        const first = !this.view;
         this.view = view;
         const { layout, fit } = view;
-        const width = view.width * k;
-        const height = view.height * k;
-        // The sky covers the canvas with room to drift.
-        const sky = this.textures.get('hub-sky').getSourceImage() as HTMLImageElement;
-        const cover = Math.max(width / sky.width, height / sky.height) * 1.08;
-        this.sky.setDisplaySize(sky.width * cover, sky.height * cover).setPosition(width / 2, height / 2);
-
-        this.base = { x: fit.left * k, y: fit.top * k, scale: (fit.width / layout.frame.width) * k };
-        this.world.setScale(this.base.scale);
-        this.shadows.setScale(this.base.scale);
-
-        for (const [id, island] of this.islands) {
-            const slot = layout.islands[id];
-            const source = this.textures.get(`hub-island-${id}`).getSourceImage() as HTMLImageElement;
-            const h = (slot.w * source.height) / source.width;
-            island.image.setDisplaySize(slot.w, h).setPosition(slot.x, slot.y);
-            island.light.setDisplaySize(slot.w, h).setPosition(slot.x, slot.y);
-            const shadow = this.shadows.list.find((s) => s.getData('id') === id) as Phaser.GameObjects.Image;
-            // Far below on the cloud sea, a little under the island's tip.
-            shadow.setDisplaySize(slot.w * 1.1, slot.w * 0.2).setPosition(slot.x, slot.y + h * 0.5 + slot.w * 0.1);
-        }
-        // Nearer islands (lower in the frame) over the ones behind them.
-        const order = [...this.islands.entries()].sort((a, b) => layout.islands[a[0]].y - layout.islands[b[0]].y);
-        for (const [, island] of order) {
-            this.world.bringToTop(island.image);
-            this.world.bringToTop(island.light);
-        }
-
-        const crystal = this.textures.get('hub-pulse').getSourceImage() as HTMLImageElement;
-        const pw = layout.pulse.w;
-        this.pulse.crystal.setDisplaySize(pw, (pw * crystal.height) / crystal.width).setPosition(layout.pulse.x, layout.pulse.y);
-        this.pulse.halo.setDisplaySize(pw * 3.2, pw * 3.2).setPosition(layout.pulse.x, layout.pulse.y);
-        this.pulse.sparks.setPosition(layout.pulse.x, layout.pulse.y);
-        this.world.bringToTop(this.pulse.halo);
-        this.world.bringToTop(this.pulse.crystal);
-        this.world.bringToTop(this.pulse.sparks);
-
-        this.drawBridges(layout);
-        for (const c of [...this.backClouds, ...this.frontClouds]) {
-            const shape = c.image.getData('shape') as { w: number };
-            const w = shape.w * width;
-            c.image.setDisplaySize(w, (w * c.image.height) / c.image.width).setY(c.y * height);
-            if (c.image.x === 0) c.image.setX(Math.random() * width);
+        this.world.setPosition((fit.left + DRIFT_ROOM) * k, (fit.top + DRIFT_ROOM) * k).setScale((fit.width / layout.frame.width) * k);
+        this.buildLife(layout);
+        const width = (view.width + DRIFT_ROOM * 2) * k;
+        for (const c of this.clouds) {
+            const w = c.w * width;
+            c.image.setDisplaySize(w, (w * c.image.height) / c.image.width);
+            if (first) c.image.setX(Math.random() * width);
         }
     }
 
-    private drawBridges(layout: Layout) {
-        const g = this.bridges.clear();
+    /** The life on the painting, in its frame: built afresh whenever the layout is placed. */
+    private buildLife(layout: Layout) {
+        for (const thing of this.life) thing.destroy();
+        this.life = [];
         const night = this.art.night;
-        for (const bridge of layout.bridges) {
-            const { at, normal, length } = curve(bridge.from, bridge.to, bridge.sag);
-            const count = Math.max(2, Math.floor(length / PLANK_GAP));
-            g.fillStyle(night ? 0x5d4a52 : 0xb5793f, 1);
-            g.lineStyle(2.5, night ? 0x2e2530 : 0x6e4320, 1);
-            for (let i = 0; i <= count; i++) {
-                const t = i / count;
-                const p = at(t);
-                const n = normal(t);
-                const along = { x: n.y, y: -n.x };
-                const corner = (s: number, u: number) =>
-                    new Phaser.Math.Vector2(
-                        p.x + (along.x * s * PLANK.along) / 2 + (n.x * u * PLANK.across) / 2,
-                        p.y + (along.y * s * PLANK.along) / 2 + (n.y * u * PLANK.across) / 2,
-                    );
-                const plank = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
-                g.fillPoints(plank, true);
-                g.strokePoints(plank, true);
-            }
-            g.lineStyle(4, night ? 0x2c2230 : 0x5a3a1c, 1);
-            for (const side of [-1, 1]) {
-                const rope = Array.from({ length: 25 }, (_, i) => {
-                    const t = i / 24;
-                    const p = at(t);
-                    const n = normal(t);
-                    return new Phaser.Math.Vector2(p.x + n.x * side * ROPE_OFFSET, p.y + n.y * side * ROPE_OFFSET);
-                });
-                g.strokePoints(rope, false);
-            }
+        // Water running down each painted waterfall: bright threads and broad pale sheens pouring
+        // over the paint, and spray where it falls into the clouds.
+        for (const fall of layout.falls) {
+            const streaks = this.add.particles(fall.x, fall.y, 'hub-streak', {
+                x: { min: -fall.w * 0.4, max: fall.w * 0.4 },
+                speedY: { min: fall.h * 1.3, max: fall.h * 1.8 },
+                lifespan: 600,
+                scaleX: { min: (fall.w * 0.1) / 6, max: (fall.w * 0.18) / 6 },
+                scaleY: (fall.h * 0.3) / 40,
+                alpha: { start: night ? 0.55 : 0.8, end: 0.1 },
+                tint: night ? 0xcfe0ff : 0xffffff,
+                frequency: Math.max(14, 1100 / fall.h),
+                blendMode: Phaser.BlendModes.ADD,
+            });
+            const sheen = this.add.particles(fall.x, fall.y, 'hub-glow', {
+                speedY: { min: fall.h * 1.2, max: fall.h * 1.5 },
+                lifespan: 750,
+                scaleX: (fall.w * 0.9) / 128,
+                scaleY: (fall.h * 0.4) / 128,
+                alpha: { start: night ? 0.18 : 0.3, end: 0 },
+                tint: night ? 0xb8ccff : 0xe8f6ff,
+                frequency: 260,
+                blendMode: Phaser.BlendModes.ADD,
+            });
+            const mist = this.add.particles(fall.x, fall.y + fall.h * 0.95, 'hub-glow', {
+                x: { min: -fall.w * 0.5, max: fall.w * 0.5 },
+                speedX: { min: -fall.w * 0.4, max: fall.w * 0.4 },
+                speedY: { min: -fall.w * 0.5, max: -fall.w * 0.1 },
+                scale: { start: (fall.w * 1.1) / 128, end: (fall.w * 2.2) / 128 },
+                alpha: { start: night ? 0.2 : 0.35, end: 0 },
+                tint: night ? 0xb8ccff : 0xffffff,
+                lifespan: 1300,
+                frequency: 140,
+            });
+            this.world.add([sheen, streaks, mist]);
+            this.life.push(sheen, streaks, mist);
         }
-    }
-
-    highlight(id: PlaceId | null) {
-        if (this.lit === id) return;
-        for (const [key, island] of this.islands) {
-            const on = key === id;
-            this.tweens.killTweensOf([island.light, island]);
-            this.tweens.add({ targets: island.light, alpha: on ? 0.18 : 0, duration: 260, ease: 'Sine.Out' });
-            this.tweens.add({ targets: island, lift: on ? 1 : 0, duration: 300, ease: 'Back.Out' });
-        }
-        this.lit = id;
+        // The Pulse: a glow breathing round the painted crystal, and sparks on the beat.
+        const { pulse } = layout;
+        const r = pulse.h / 2;
+        this.halo = this.add
+            .image(pulse.x, pulse.y, 'hub-glow')
+            .setBlendMode(Phaser.BlendModes.ADD)
+            .setTint(0x8fd4ff)
+            .setDisplaySize(r * 2.6, r * 2.6)
+            .setAlpha(0.35);
+        this.sparks = this.add.particles(pulse.x, pulse.y, 'hub-glow', {
+            speed: { min: r * 0.5, max: r * 1.6 },
+            scale: { start: (r * 0.22) / 128, end: 0 },
+            alpha: { start: 0.9, end: 0 },
+            tint: [0xbfe8ff, 0x8fd4ff, 0xffffff],
+            lifespan: 900,
+            blendMode: Phaser.BlendModes.ADD,
+            emitting: false,
+        });
+        // Motes of light floating up over the islands by day, or stars twinkling in the sky at night.
+        const { width, height } = layout.frame;
+        const fade = { start: 0, end: 1, ease: (t: number) => Math.sin(t * Math.PI) };
+        const motes = this.add.particles(
+            0,
+            0,
+            'hub-glow',
+            night
+                ? {
+                      x: { min: 0, max: width },
+                      y: { min: 0, max: height * 0.4 },
+                      scale: { min: 0.03, max: 0.07 },
+                      alpha: { ...fade, end: 0.95 },
+                      tint: [0xffffff, 0xdfe8ff, 0xfff2c8],
+                      lifespan: { min: 2000, max: 4000 },
+                      frequency: 90,
+                      blendMode: Phaser.BlendModes.ADD,
+                  }
+                : {
+                      x: { min: 0, max: width },
+                      y: { min: height * 0.25, max: height },
+                      speedY: { min: -26, max: -8 },
+                      speedX: { min: -8, max: 8 },
+                      scale: { start: 0.08, end: 0.03 },
+                      alpha: { ...fade, end: 0.7 },
+                      tint: [0xfff6d8, 0xffffff],
+                      lifespan: 5000,
+                      frequency: 180,
+                      blendMode: Phaser.BlendModes.ADD,
+                  },
+        );
+        this.world.add([this.halo, this.sparks, motes]);
+        this.life.push(this.halo, this.sparks, motes);
+        this.tweens.add({ targets: this.halo, alpha: 0.65, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     }
 
     beat() {
-        if (!this.view) return;
-        this.tweens.killTweensOf(this.pulse.halo);
-        const size = this.view.layout.pulse.w * 3.2;
-        this.pulse.halo.setAlpha(0.95).setDisplaySize(size * 1.3, size * 1.3);
-        this.tweens.add({ targets: this.pulse.halo, alpha: 0.5, displayWidth: size, displayHeight: size, duration: 1400, ease: 'Quad.Out' });
-        this.pulse.sparks.explode(10);
+        if (!this.view || !this.halo || !this.sparks) return;
+        const r = this.view.layout.pulse.h / 2;
+        this.tweens.killTweensOf(this.halo);
+        this.halo.setAlpha(1).setDisplaySize(r * 3.4, r * 3.4);
+        this.tweens.add({
+            targets: this.halo,
+            alpha: 0.35,
+            displayWidth: r * 2.6,
+            displayHeight: r * 2.6,
+            duration: 1400,
+            ease: 'Quad.Out',
+            onComplete: () => {
+                if (this.halo) this.tweens.add({ targets: this.halo, alpha: 0.65, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+            },
+        });
+        this.sparks.explode(10);
     }
 
     lean(x: number | null, y: number | null) {
@@ -352,47 +272,25 @@ class HubScene extends Phaser.Scene {
         const dt = Math.min(delta, 50) / 1000;
         this.leaning.x += (this.leanTo.x - this.leaning.x) * Math.min(1, dt * 2.5);
         this.leaning.y += (this.leanTo.y - this.leaning.y) * Math.min(1, dt * 2.5);
-        this.drift = {
+        const drift = {
             x: Math.sin(t * 0.21) * BREATH.x + this.leaning.x * LEAN.x,
             y: Math.cos(t * 0.17) * BREATH.y + this.leaning.y * LEAN.y,
         };
-        const dx = this.drift.x * k;
-        const dy = this.drift.y * k;
-        this.world.setPosition(this.base.x + dx, this.base.y + dy);
-        this.shadows.setPosition(this.base.x + dx * DEPTH.shadows, this.base.y + dy * DEPTH.shadows);
-        const width = this.view.width * k;
-        const height = this.view.height * k;
-        this.sky.setPosition(width / 2 + dx * DEPTH.sky, height / 2 + dy * DEPTH.sky);
-
-        // Each island floats gently, out of step with the others, and rises when lit.
-        const layout = this.view.layout;
-        for (const [id, island] of this.islands) {
-            const slot = layout.islands[id];
-            const y = slot.y + Math.sin(t * 0.9 + island.phase) * slot.w * 0.008 - island.lift * slot.w * 0.025;
-            island.image.setY(y);
-            island.light.setY(y);
+        const width = (this.view.width + DRIFT_ROOM * 2) * k;
+        const height = (this.view.height + DRIFT_ROOM * 2) * k;
+        for (const c of this.clouds) {
+            const w = c.image.displayWidth;
+            c.image.x += c.speed * k * dt;
+            if (c.image.x - w / 2 > width) c.image.x = -w / 2;
+            c.image.y = c.y * height + drift.y * k * FRONT;
         }
-        this.pulse.crystal.setY(layout.pulse.y + Math.sin(t * 1.5) * layout.pulse.w * 0.08);
-        this.pulse.halo.setY(this.pulse.crystal.y);
-
-        const cross = (clouds: Drifter[], depth: number) => {
-            for (const c of clouds) {
-                const w = c.image.displayWidth;
-                c.image.x += c.speed * k * dt;
-                if (c.image.x - w / 2 > width + 40 * k) c.image.x = -w / 2;
-                c.image.y = c.y * height + dy * depth;
-            }
-        };
-        cross(this.backClouds, DEPTH.backClouds);
-        cross(this.frontClouds, DEPTH.frontClouds);
-
-        this.follow?.(this.drift.x, this.drift.y);
+        this.follow?.(drift.x, drift.y);
     }
 }
 
 /**
  * Starts the hub in `host`, sized to it. Resolves to null where it cannot start, and the page
- * keeps its HTML islands. `onLost` is called if the browser later takes the WebGL context away.
+ * keeps its still painting. `onLost` is called if the browser later takes the WebGL context away.
  */
 export async function createSkyHub(host: HTMLElement, art: HubArt, onLost?: () => void): Promise<SkyHub | null> {
     const k = Math.min(globalThis.devicePixelRatio || 1, 2);
@@ -416,7 +314,7 @@ export async function createSkyHub(host: HTMLElement, art: HubArt, onLost?: () =
             type: Phaser.WEBGL,
             canvas,
             parent: host,
-            backgroundColor: art.night ? '#0d1838' : '#8cc8ef',
+            transparent: true,
             banner: false,
             autoFocus: false,
             // Every device switched off by name, as the battle stage does: the page's HTML takes
@@ -460,9 +358,6 @@ export async function createSkyHub(host: HTMLElement, art: HubArt, onLost?: () =
                 scene.cameras.main.setSize(width, height);
             }
             scene.place(view);
-        },
-        highlight(id) {
-            scene.highlight(id);
         },
         beat() {
             scene.beat();

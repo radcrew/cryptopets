@@ -1,10 +1,12 @@
 {
     "templates": {
-        "island": "Only {what} from the reference picture, on its own: {details}. The whole floating island is shown, centred, with room all round it: its grassy top and its earthy rock underside tapering to a point below, and nothing else at all: no sky, no clouds, no other islands, no bridges, no signs, no text and no animals. Seen from slightly above in three-quarter view, in exactly the same bright storybook 3D cartoon style, chunky shapes, colours and warm sunlight as the reference.",
-        "island-night": "The same floating island as the reference picture, unchanged in its shape, its layout and every detail, now at night: lit by cool blue moonlight with deep blue shadows, every lantern, window and torch on it glowing warm orange, and a soft glow on anything that shines. Still nothing else in the picture: no sky, no clouds, no stars, no text. Only the island is lit by the night: the background around it stays exactly the same flat, bright, fully saturated magenta as in the reference, not darkened, dimmed or tinted at all.",
         "icon": "Only the {what} from the reference picture, on its own as a single chunky game icon, centred and filling most of the picture: {details}. No button, no frame, no wooden plate, no label and no text, in exactly the same bright storybook 3D cartoon style, colours and lighting as the reference.",
         "pet-idle": "A single cute chibi {animal} pet in exactly the same bright storybook 3D cartoon style, soft warm lighting and level of detail as the reference picture, but a {animal} rather than the reference's animal: {look}. {pose} Full body, seen in three-quarter view facing to the left, centred, filling about two thirds of the picture's height, with its feet near the bottom. Alone, with nothing else in the picture: no ground, no shadow, no effects, no text.",
-        "pet-pose": "The same {animal} as the reference picture, unchanged in its colours, markings, proportions, art style and lighting, now {pose}. Full body, seen in three-quarter view facing to the left, at the same size in the picture, with its feet on the same level as in the reference. Nothing else in the picture: no ground, no shadow, no effects, no text."
+        "pet-pose": "The same {animal} as the reference picture, unchanged in its colours, markings, proportions, art style and lighting, now {pose}. Full body, seen in three-quarter view facing to the left, at the same size in the picture, with its feet on the same level as in the reference. Nothing else in the picture: no ground, no shadow, no effects, no text.",
+        "hub-clean": "The same picture as the reference, unchanged in its composition and its scale: every island, building, bridge, waterfall, cloud, crystal and airship stays exactly where it is and exactly as large, filling the picture edge to edge as in the reference. Only the game interface and the creatures are gone: no logo plank, no coin bar, no wallet button, no text anywhere, and no animals, pets or creatures on any island, just their empty grass; the sky simply continues where the interface was. The same bright storybook 3D cartoon style, colours and warm sunlight, crisp, clear and detailed, with no haze or fog over the islands.",
+        "hub-phone-clean": "The same picture as the reference, unchanged in its composition and its scale: every island, building, bridge, waterfall, cloud, crystal and airship stays exactly where it is and exactly as large, filling the picture edge to edge as in the reference. Only these things change: the dark bar across the top with its logo and button is gone and the blue sky continues there; there are no animals, pets or creatures on any island, just their empty grass; the round island at the lower left holds a small market stall with a red and white striped awning, wooden crates and barrels in place of its circle of green stones; and the island at the lower right keeps its nest of eggs and its little hut. No text anywhere. The same bright storybook 3D cartoon style, colours and warm sunlight, crisp, clear and detailed, with no haze or fog over the islands.",
+        "hub-phone-fix": "The same picture as the reference, unchanged in its composition and its scale: every island, building, bridge, waterfall, cloud, crystal and airship stays exactly where it is and exactly as large. Only two things change: the empty round grass island on the right, just above the blue crystal, now holds a ring of eight carved green rune stones around a round stone plate with a glowing yellow rune, set flat in its grass; and there is no rabbit, animal or creature anywhere, just the empty grass where it stood. No text anywhere. The same bright storybook 3D cartoon style, colours and warm sunlight, crisp, clear and detailed.",
+        "hub-night": "Turn this exact scene into a cosy night, keeping every island, building, bridge, waterfall, cloud, the crystal and the airships exactly where they are and exactly as large, in the same storybook 3D cartoon style: a deep blue starry night sky with a few soft glowing clouds and a big friendly moon low on the left, the grass still green under the cool moonlight, warm lanterns lit along the bridges and around every island, warm glowing windows in the hatchery, the hall and the shop, the hatchery's basket still full of its big pale eggs, glowing softly, torches burning on the arena walls, the waterfalls catching the moonlight, and the Pulse crystal above the arena glowing brighter blue. No animals or creatures, no interface and no text."
     },
     "screens": {
         "magenta": " The background is one flat, solid, even, saturated magenta colour from edge to edge, like a magenta screen for keying, with no shadow, no glow, no gradient and no vignette.",
@@ -12,136 +14,6 @@
         "green": " The background is one flat, solid, even, saturated pure green colour from edge to edge, like a green screen for keying, with no shadow, no glow, no gradient and no vignette."
     },
     "assets": [
-        {
-            "id": "sky-day",
-            "out": "frontend/src/assets/sky/sky-day.webp",
-            "size": [2048, 1152],
-            "reference": { "file": "references/hub-day.webp" },
-            "prompt": "The same sky as the reference picture with every island, building, bridge, airship and interface element gone: only a soft bright blue sky, puffy white clouds drifting at different heights, and a sea of soft clouds far below, lit by warm gentle sunlight, in exactly the same bright storybook 3D cartoon style and colours as the reference. Nothing else at all, no text.",
-            "seed": 1,
-            "maxWidth": 1920,
-            "maxBytes": 143360
-        },
-        {
-            "id": "sky-night",
-            "out": "frontend/src/assets/sky/sky-night.webp",
-            "size": [2048, 1152],
-            "reference": { "asset": "sky-day" },
-            "prompt": "The same sky as the reference picture, with the same clouds in the same places, now at night: a deep blue night sky full of small twinkling stars, the clouds lit softly by cool moonlight with silvery edges, and the sea of clouds far below glowing faintly blue, in exactly the same bright storybook 3D cartoon style. No moon, nothing else at all, no text.",
-            "seed": 2,
-            "maxWidth": 1920,
-            "maxBytes": 143360
-        },
-        {
-            "id": "arena",
-            "out": "frontend/src/assets/sky/day/arena.webp",
-            "size": [1024, 1024],
-            "reference": { "file": "references/hub-day.webp", "crop": [540, 130, 470, 470] },
-            "template": "island",
-            "what": "the large central island with the round stone arena",
-            "details": "a round stone colosseum with arched walls and coloured pennant flags on poles, a paved stone floor inside it, small round bushes on the grass around it and a little blue waterfall pouring off one edge of the island; no crystal above it",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 2,
-            "maxWidth": 900,
-            "maxBytes": 92160
-        },
-        {
-            "id": "training",
-            "out": "frontend/src/assets/sky/day/training.webp",
-            "size": [1024, 1024],
-            "reference": { "file": "references/hub-day.webp", "crop": [295, 190, 340, 340] },
-            "template": "island",
-            "what": "the small training island",
-            "details": "a training ground with a round archery target on a wooden stand, wooden training dummies and a rack of wooden practice weapons, and a little blue waterfall pouring off one edge",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 2,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "nest",
-            "out": "frontend/src/assets/sky/day/nest.webp",
-            "size": [1024, 1024],
-            "reference": { "file": "references/hub-day.webp", "crop": [825, 400, 420, 420] },
-            "template": "island",
-            "what": "the hatchery island",
-            "details": "a cosy wooden hatchery hut with a round window and a shingled roof, a big round straw nest full of cream speckled eggs in front of it, a few stones in the grass and a little blue waterfall pouring off one edge",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 1,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "hall",
-            "out": "frontend/src/assets/sky/day/hall.webp",
-            "size": [1024, 1024],
-            "reference": { "file": "references/hub-day.webp", "crop": [0, 315, 380, 380] },
-            "template": "island",
-            "what": "the island with the hall of champions",
-            "details": "a small pale stone hall with a columned front, a triangular roof and a plain blank plaque with no letters on it, and a big shining golden trophy cup on a plinth in front of it, small trees on the grass and a little blue waterfall pouring off one edge",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 4,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "shop",
-            "out": "frontend/src/assets/sky/day/shop.webp",
-            "size": [1024, 1024],
-            "reference": { "file": "references/hub-day.webp", "crop": [1176, 330, 360, 360] },
-            "template": "island",
-            "what": "the market island",
-            "details": "a wooden market stall with a red and cream striped awning, wooden crates and barrels stacked around it, small trees on the grass and a little blue waterfall pouring off one edge",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 1,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "ledger",
-            "out": "frontend/src/assets/sky/day/ledger.webp",
-            "size": [1024, 1024],
-            "reference": { "file": "references/hub-day.webp", "crop": [385, 460, 330, 330] },
-            "template": "island",
-            "what": "the small island with the circle of runestones",
-            "details": "a circle of flat mossy green runestones set in the grass around a round stone slab carved with softly glowing teal runes, and a little blue waterfall pouring off one edge",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 2,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "tower",
-            "out": "frontend/src/assets/sky/day/tower.webp",
-            "size": [1024, 1024],
-            "reference": { "file": "references/hub-day.webp", "crop": [1000, 60, 360, 360] },
-            "template": "island",
-            "what": "the island with the tall stone tower",
-            "details": "a tall round grey stone tower with a pointed roof and a few small windows, bound in heavy iron chains, rising from a floating island ringed by thick puffy white clouds that hide part of its base, and a little blue waterfall pouring off one edge",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 1,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "pulse",
-            "out": "frontend/src/assets/sky/pulse.webp",
-            "size": [768, 768],
-            "reference": { "file": "references/hub-day.webp", "crop": [680, 0, 190, 190] },
-            "prompt": "Only the glowing blue crystal from the reference picture, on its own and whole, centred: a tall faceted pale blue crystal floating upright, shining softly from within, above a small glowing ring of light. Nothing else at all: no sky, no clouds, no flags, no buildings, no text. In exactly the same bright storybook 3D cartoon style as the reference.",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 1,
-            "maxWidth": 260,
-            "maxBytes": 16384
-        },
         {
             "id": "cloud-1",
             "out": "frontend/src/assets/sky/cloud-1.webp",
@@ -165,90 +37,6 @@
             "seed": 3,
             "maxWidth": 420,
             "maxBytes": 8192
-        },
-        {
-            "id": "night-arena",
-            "out": "frontend/src/assets/sky/night/arena.webp",
-            "size": [1024, 1024],
-            "reference": { "asset": "arena" },
-            "template": "island-night",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 1,
-            "maxWidth": 900,
-            "maxBytes": 92160
-        },
-        {
-            "id": "night-training",
-            "out": "frontend/src/assets/sky/night/training.webp",
-            "size": [1024, 1024],
-            "reference": { "asset": "training" },
-            "template": "island-night",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 1,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "night-nest",
-            "out": "frontend/src/assets/sky/night/nest.webp",
-            "size": [1024, 1024],
-            "reference": { "asset": "nest" },
-            "template": "island-night",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 2,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "night-hall",
-            "out": "frontend/src/assets/sky/night/hall.webp",
-            "size": [1024, 1024],
-            "reference": { "asset": "hall" },
-            "template": "island-night",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 1,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "night-shop",
-            "out": "frontend/src/assets/sky/night/shop.webp",
-            "size": [1024, 1024],
-            "reference": { "asset": "shop" },
-            "template": "island-night",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 2,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "night-ledger",
-            "out": "frontend/src/assets/sky/night/ledger.webp",
-            "size": [1024, 1024],
-            "reference": { "asset": "ledger" },
-            "template": "island-night",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 1,
-            "maxWidth": 640,
-            "maxBytes": 65536
-        },
-        {
-            "id": "night-tower",
-            "out": "frontend/src/assets/sky/night/tower.webp",
-            "size": [1024, 1024],
-            "reference": { "asset": "tower" },
-            "prompt": "The same floating island and tower as the reference picture, unchanged in shape, layout and every detail, keeping the thick ring of puffy white clouds round the tower's base, now at night: the tower and island lit by cool blue moonlight with deep blue shadows, its windows glowing warm orange, and the clouds softly silvered by the moon. Still nothing else in the picture: no sky, no stars, no text. Only the island is lit by the night: the background around it stays exactly the same flat, bright, fully saturated magenta as in the reference, not darkened, dimmed or tinted at all.",
-            "screen": "magenta",
-            "keep": 0.02,
-            "seed": 6,
-            "maxWidth": 640,
-            "maxBytes": 65536
         },
         {
             "id": "icon-pets",
@@ -570,6 +358,55 @@
             "maxHeight": 768,
             "maxBytes": 71680,
             "seed": 1
+        },
+        {
+            "id": "hub-day",
+            "out": "frontend/src/assets/sky/hub/day.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/hub-day.webp" },
+            "template": "hub-clean",
+            "seed": 1,
+            "maxWidth": 2048,
+            "maxBytes": 307200
+        },
+        {
+            "id": "hub-night",
+            "out": "frontend/src/assets/sky/hub/night.webp",
+            "size": [2048, 1152],
+            "reference": { "asset": "hub-day" },
+            "template": "hub-night",
+            "seed": 3,
+            "maxWidth": 2048,
+            "maxBytes": 307200
+        },
+        {
+            "id": "hub-phone-a",
+            "size": [1152, 2048],
+            "reference": { "file": "references/hub-phone.webp" },
+            "template": "hub-phone-clean",
+            "seed": 3
+        },
+        {
+            "id": "hub-phone-day",
+            "out": "frontend/src/assets/sky/hub/phone-day.webp",
+            "size": [1152, 2048],
+            "reference": { "asset": "hub-phone-a" },
+            "template": "hub-phone-fix",
+            "seed": 2,
+            "maxWidth": 1152,
+            "maxHeight": 2048,
+            "maxBytes": 286720
+        },
+        {
+            "id": "hub-phone-night",
+            "out": "frontend/src/assets/sky/hub/phone-night.webp",
+            "size": [1152, 2048],
+            "reference": { "asset": "hub-phone-day" },
+            "template": "hub-night",
+            "seed": 3,
+            "maxWidth": 1152,
+            "maxHeight": 2048,
+            "maxBytes": 286720
         }
     ]
 }

@@ -41,11 +41,18 @@ the owner until shared; their source pictures are in the art workspace.
   paints a fake checkerboard into the picture (tested on 2026-12-12). So every picture that needs
   a transparent ground is painted on a flat colour screen that appears nowhere in it, and the
   screen is keyed out (see Making the art).
+- **Home screen: the approved mockup's own painting.** The home screen is one painting of all
+  the islands, the hub mockup cleaned of its interface, with real-text signs, buttons and the
+  player's pets laid over it and its waterfalls, crystal and clouds brought to life in code
+  (decided on 2026-12-12). The first build cut every island out as its own picture and laid them
+  out in code. Seen in the browser, the pieces read as stickers: each kept a faint rim of the
+  keying screen, the painted waterfalls stood still, and the islands no longer shared one light.
+  The mockup looked better because it was one painting, so it is used as one.
 - **Not real-time 3D, for now** (see Why not real-time 3D yet).
 
 ## The hub
 
-**Islands.** One place to an island, each a separate picture on a transparent ground:
+**Islands.** One place to an island, all in one painting:
 
 | Island | Page | Notes |
 |---|---|---|
@@ -63,9 +70,10 @@ The mockup put the egg basket in the centre; the Arena takes that place.
 since every battle is seeded from one beat. It keeps the accessible name the moon has today
 (`The Pulse, drand round N`) and the faint round number beside it.
 
-**Life.** Waterfalls off the island edges, clouds drifting at two depths, birds, an airship
-crossing now and then (later the carrier of events and deliveries), and pets wandering their
-islands and crossing the bridges.
+**Life.** Water running down the painted waterfalls with spray where it falls, clouds drifting
+in front, motes of light by day and stars at night, the Pulse glowing and flaring on the beat, and
+pets wandering their islands' lawns. Later: birds, the airships crossing now and then (the
+carriers of events and deliveries), and pets crossing the bridges.
 
 **Interface.** The HUD keeps the logo, the coin counter and the wallet key. The dock keeps its
 six keys (Pets, Nest, Battle, Bag, Ranks, More) at about half the mockup's height; the
@@ -73,44 +81,40 @@ mockup's dock took a fifth of the screen and showed Battle twice. Island signs a
 on plank or banner sprites, never words painted into a picture. A badge over an island shows
 real state: a pet whose cooldown has ended, an egg ready to settle, a season reward waiting.
 
-**Time of day.** Day and night versions of the sky and the islands (lanterns lit at night),
-replacing the colour tint over one painting (`TimeTint`); dawn and dusk can stay tints over
-the day version.
+**Time of day.** A day and a night painting (lanterns lit and a moon at night), switched by the
+player's clock; dawn and dusk stay tints over the day painting (`TimeTint`).
 
-**Phones.** The islands rearrange rather than crop: a vertical sky path the player scrolls up
-inside the scene, as the Shore's village pans sideways today. The page itself still never
-scrolls.
+**Phones.** A second painting arranges the islands as a vertical sky path, the phone mockup
+cleaned of its interface, with its duplicate rune circle repainted as the Shop. It fits the
+screen whole; nothing scrolls or pans.
 
 ## Scene architecture
 
-The Shore today is one painting with buttons measured onto it (`components/shore/village.ts`).
-Sky Islands is a layout of separate pieces instead, and the layout is fixed while the art can
-change:
-
-- **Layout.** Island slots (one per place), bridges between them, cloud layers, and where each
-  decoration and each walking path goes, per screen shape (wide, tablet, phone). Defined once
-  in code.
-- **Theme.** For each slot, the picture to put in it; the sky; the colours and the interface
-  kit's look; the weather effect (snow, petals, bubbles); the ambient sound. A theme is a
-  manifest plus its assets, so a season is new art in the same slots, never a new layout.
-- **Islands are components.** Each is a button holding its picture, its sign, its badge and its
-  idle motion (a slow bob). Hover and focus lift and brighten the island. The island keeps its
-  place's view transition name (`constants/places`), so pages still grow out of it.
-- **Bridges are drawn in code.** Planks and ropes along a curve between two slots, so they fit
-  every layout without a picture per bridge and screen shape.
-- **One Phaser scene draws the home screen** (decided on 2026-12-12, for true 2.5D): the sky,
-  clouds at several depths, the bridges, the islands, the Pulse crystal and, from phase 4, the
-  pets as living paintings. A camera drifts and leans toward the pointer, so each layer moves at
-  its own speed, and can later pan and zoom between islands. Phaser (370 KB gzipped, measured, shared
-  with the battle stage) is loaded only once the HTML version below is on screen, so the first
-  screen is never held up.
-- **HTML stays over and under it.** Over the canvas, the island buttons (invisible, with their
-  real-text signs), the Pulse's round and the pets' buttons follow the camera, so a tap, the
-  keyboard, screen readers and the view transitions keep working. Under it, the first version's
-  HTML islands stand in while Phaser loads, and for good where WebGL is missing, under reduced
-  motion or when the browser asks to save data.
-- **Walking behind buildings** needs each building painted apart from its island, as its own
-  picture anchored at its base, so pets and buildings sort by depth. Until the islands are split,
+- **Two paintings, two layouts.** A wide painting and a tall one (`frontend/src/assets/sky/hub/`,
+  each by day and by night), and for each a layout measured off it (`components/shore/layout.ts`):
+  every place's island, the middle of its sign, the lawn its pets walk, every painted waterfall,
+  the Pulse crystal, and the part that must stay on screen (`keep`). A painting made again (a
+  season, a repaint) keeps its layout, or the layout is measured again.
+- **Fitting.** The scene takes the painting that suits its shape, scaled to cover it where it can
+  but never so large that the islands leave the room between the HUD and the dock. Where the
+  window is a very different shape, the painting stops short of an edge, its edges fade, and a
+  blurred copy of it fills the rest. The sky above the islands may pass under the HUD, whose
+  middle is open.
+- **Theme.** The paintings and the clouds that drift past (`components/shore/theme.ts`). A season
+  is new paintings in the same layouts.
+- **Islands are buttons over the painting.** Each is an oval over its island (its rounded corners
+  take no clicks, so neighbours do not steal them) with a plank sign of real text. Hover and focus
+  brighten the painting under it with a backdrop filter. It keeps its place's view transition
+  name (`constants/places`), and as it leaves it shows its own piece of the painting, so the page
+  still grows out of the island.
+- **Phaser brings the painting to life** (`game/sky-hub/scene.ts`), on a transparent canvas between
+  the painting and the buttons, loaded once the painting is on screen and the browser is idle:
+  water and spray on every painted waterfall, the Pulse's glow and sparks, motes or stars, clouds
+  passing in front. It sets the drift, a slow breath and a lean toward the pointer, which moves
+  the painting, the canvas and the buttons together, while the clouds in front move further.
+  Where WebGL is missing, under reduced motion or when the browser asks to save data, the painting
+  stays still and the Pulse flares in CSS.
+- **Walking behind buildings** would need each building painted apart from its island. Until then,
   pets walk the lawns in front of their buildings.
 
 ## Seasons
@@ -246,8 +250,9 @@ Pictures are made with `scripts/sky-art/`, kept in the repo so any picture can b
    several seeds is chosen. Its other poses are painted from that picture as the reference, so
    the animal stays itself.
 3. **Screen.** A picture that needs transparency is painted on a flat screen colour that appears
-   nowhere in it: blue for most pets, magenta for anything with grass, water or blue in it (the
-   islands), green for blue or purple pets.
+   nowhere in it: blue for most pets, magenta for anything with grass, water or blue in it,
+   green for blue or purple pets. The home paintings need none: they are whole scenes, edited
+   from the approved mockups.
 4. **Key.** The keyer fits the screen's gentle falloff, takes each pixel's transparency from how
    strongly it shows the screen colour, keeps everything the screen cannot reach from the
    picture's edge solid, takes the screen's colour back out of the edge pixels, and keeps only
@@ -302,11 +307,9 @@ would not match the rest of the game.
 
 ## Budget
 
-- The hub's pictures for one theme and one time of day: at most 600 KB (the sky at most
-  150 KB, the Arena at most 90 KB and 900 pixels wide, every other island at most 64 KB and
-  640 pixels, decorations the rest), loaded sky first, then islands, then decorations. Set from
-  the first island kit: at 40 KB an island had to drop to quality 50 or shrink below what a
-  high-density screen shows, and the day kit came to about 530 KB.
+- The hub's painting for one screen shape and one time of day: at most 300 KB (the wide one
+  2048 by 1152, the tall one 1152 by 2048), and only the one on screen loads. The clouds that
+  drift past are a few KB each.
 - A pose picture: at most 768 pixels tall and 70 KB as WebP. A battle loads the idle, attack
   and hurt poses of the pets in it first, and the defeated and victory poses while it plays.
 
@@ -326,9 +329,9 @@ CLAUDE.md.
 | Phase | Work | Done when |
 |---|---|---|
 | 1. Lock the look | Mockups of the hub and every page; a motion test of the pets on the stage. | Done on 2026-12-12. |
-| 2. Island kit | `scripts/sky-art/` (the ComfyUI driver, the keyer and the asset list); the sky (day and night), one picture per island on a transparent ground, the Pulse crystal, clouds and the dock icons. | Every asset is within budget and checked on light and dark grounds. |
-| 3. Island hub | The layout, the theme manifest and the HTML islands, replacing the village on the Shore; then the Phaser hub scene over them (sky, clouds, bridges, islands, the Pulse, the camera) with the HTML following its camera. Links, transition names and tests kept. Pets walk as today's pictures until phase 4. | The Shore works at every size with the default theme, with and without WebGL. |
-| 4. Preset pets pilot | The fox, the owl and the crab: pose sheets, masks and anchors; the pose `RigKit` with the new ending and soft edges; pets in the hub scene as living paintings, walking the lawns and bridges, with the islands split so they pass behind buildings; the art service composing still pictures. | The three species draw with every trait on the stage, the islands and the cards; the trait vectors are unchanged. |
+| 2. Art kit | `scripts/sky-art/` (the ComfyUI driver, the keyer and the asset list); the hub paintings (wide and tall, day and night), clouds and the dock icons. | Every asset is within budget and checked at game size. |
+| 3. Island hub | The layouts measured off the paintings, the theme, and the buttons, signs and lawns over them, replacing the village on the Shore; then the Phaser layer bringing the painting to life. Links, transition names and tests kept. Pets walk as today's pictures until phase 4. | The Shore works at every size with the default theme, with and without WebGL. |
+| 4. Preset pets pilot | The fox, the owl and the crab: pose sheets, masks and anchors; the pose `RigKit` with the new ending and soft edges; the art service composing still pictures. | The three species draw with every trait on the stage, the islands and the cards; the trait vectors are unchanged. |
 | 5. Launch roster | About 24 species, covering all nine body shapes. | Every pet of those species draws from its pose sheet. |
 | 6. Seasons | The six island skins, pet costumes, and the schedule that picks one. | A season switch changes the hub's art and the costumes, and nothing else. |
 | 7. Other pages | The interface kit and island backdrops on every page. | No page shows the Moonlit Isle look except the autumn skin. |
@@ -347,14 +350,13 @@ beside phase 3.
 - **Eye shapes.** Overlays at the eye anchors, or dropped from the look.
 - **Where the season schedule lives.** A frontend calendar, or a backend setting that can change
   without a release.
-- **The phone layout.** A vertical sky path, or a sideways pan like the village has now.
 
 ## Status
 
-Phases 1 and 2 done on 2026-12-12. Phase 3 done the same day: the HTML islands replaced the
-village, and the Phaser hub scene draws them in 2.5D where it can; pets still walk as HTML pictures
-over it. Phase 4 started: the fox, the owl and the crab have pose sheets, and the battle stage draws
+Phases 1 and 2 done on 2026-12-12. Phase 3 done the same day, then rebuilt on the mockup's own
+painting (see Decisions): the home screen is one painting per screen shape with buttons, signs and
+pets over it, and Phaser runs its waterfalls, the Pulse's glow, light and clouds. Phase 4 started: the fox, the owl and the crab have pose sheets, and the battle stage draws
 them with the pose kit (`rigs/posed.ts`) and its ending, in place of the knockout; every other pet
-keeps its version 7 painting. Still to come in phase 4: colour masks and accessory anchors, pets in
-the hub scene with the islands split, and the art service composing still pictures. The crab's
+keeps its version 7 painting. Still to come in phase 4: colour masks and accessory anchors, and the
+art service composing still pictures. The crab's
 attack pose barely differs from its idle one, so its strikes rely on the living painting's lunge.

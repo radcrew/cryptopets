@@ -108,6 +108,9 @@ const draft = async (asset, seeds) => {
 };
 
 const build = async (asset) => {
+    // An asset with no `out` is a step on the way to another (the phone's home painting before its
+    // second pass): drafted, chosen and referred to, never shipped.
+    if (!asset.out) throw new Error(`${asset.id}: has no "out"; it is only drafted, as a reference for another asset`);
     const k = await keyed(asset, await painting(asset, asset.seed));
     const base = await k.image
         .resize({ width: asset.maxWidth, height: asset.maxHeight ?? asset.maxWidth, fit: 'inside', withoutEnlargement: true })
@@ -146,12 +149,12 @@ const pick = (list) =>
     });
 
 if (command === 'list') {
-    for (const a of assets) console.log(`${a.id.padEnd(16)} seed ${String(a.seed).padEnd(3)} ${a.out}`);
+    for (const a of assets) console.log(`${a.id.padEnd(16)} seed ${String(a.seed).padEnd(3)} ${a.out ?? '(drafted only)'}`);
 } else if (command === 'draft') {
     const seeds = values.seeds.split(',').map(Number);
     for (const asset of pick(ids)) await draft(asset, seeds);
 } else if (command === 'build') {
-    for (const asset of values.all ? assets : pick(ids)) await build(asset);
+    for (const asset of values.all ? assets.filter((a) => a.out) : pick(ids)) await build(asset);
 } else {
     console.log('usage: node scripts/sky-art/make.mjs list | draft <id...> [--seeds 1,2,3] | build <id...> | build --all');
     process.exitCode = 1;

@@ -13,22 +13,24 @@
     transition-timing-function: ease-in-out;
 }
 
+/* A pet stands on its point: the point is its feet, on the lawn, so its body and its name never
+   hang below the lawn's edge onto the island's sign. */
 .pet {
     position: absolute;
     left: 0;
     top: 0;
     width: var(--pet-size);
     aspect-ratio: 1;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -100%);
 }
 
 /* A pair stands either side of the point, a hand's width apart. */
 .pairLeft {
-    transform: translate(calc(-100% - 5px), -50%);
+    transform: translate(calc(-100% - 5px), -100%);
 }
 
 .pairRight {
-    transform: translate(5px, -50%);
+    transform: translate(5px, -100%);
 }
 
 /* The heart between a pair, high in the gap where the two round frames curve apart, so it
@@ -38,7 +40,7 @@
     left: 0;
     top: 0;
     z-index: 1;
-    transform: translate(-50%, calc(-50% - var(--pet-size) * 0.42));
+    transform: translate(-50%, calc(-50% - var(--pet-size) * 0.92));
     font-size: 20px;
     line-height: 0;
     color: var(--isle-rose);

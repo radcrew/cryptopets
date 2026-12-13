@@ -1,11 +1,11 @@
 /* CSS Module — class names are local; reference via `import styles from './islands.module.css'`.
-   Each island is a button the size of its picture, centred on its slot in the layout's frame
-   (islands.tsx), its height following the picture's own. The picture floats; the button itself
-   stays put, so its view transition and its sign do not move with it. */
+   Each island is a button over its island in the painting (islands.tsx): an oval, so the corners
+   of one island's box never take a click meant for the island beside it (rounded corners take no
+   pointer events). Its sign is a child, so it is placed and clicked with it. */
 .island {
     position: absolute;
-    transform: translate(-50%, -50%);
     border: 0;
+    border-radius: 50%;
     padding: 0;
     background: none;
     cursor: pointer;
@@ -20,45 +20,39 @@
     }
 }
 
-.art {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: auto;
-    user-select: none;
-    filter: drop-shadow(0 18px 22px rgb(30 60 110 / 22%));
-    transition:
-        translate 0.3s ease,
-        filter 0.3s ease;
-    animation: bob 7s ease-in-out infinite;
-    animation-delay: var(--bob-delay, 0s);
+/* The glow under an island (islands.tsx): the painting under its oval brightens on hover and focus,
+   most at its heart, with a little of the place's colour. It lies under every button, over the
+   painting and the canvas, which its backdrop filter reads. */
+.glow {
+    position: absolute;
+    z-index: 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--tag) 14%, transparent), transparent);
+    backdrop-filter: brightness(1.2) saturate(1.06);
+    mask-image: radial-gradient(closest-side, #000 45%, transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
 }
 
-/* Lifted and lit: hover, and keyboard focus with a glow in the island's colour. */
-.island:hover .art,
-.island:focus-visible .art {
-    translate: 0 -2.5%;
-    filter: brightness(1.07) saturate(1.08) drop-shadow(0 0 14px color-mix(in srgb, var(--tag) 70%, transparent))
-        drop-shadow(0 22px 24px rgb(30 60 110 / 26%));
+.island:hover + .glow,
+.island:focus-visible + .glow {
+    opacity: 1;
 }
 
-/* Drawn by the canvas: the picture only keeps the button its size and shape, until the island
-   is opened and the page grows out of it (islands.tsx). */
-.live .art {
-    visibility: hidden;
-    animation: none;
+/* Leaving for its page: the button shows its own piece of the painting, for the view
+   transition's snapshot to grow into the page. */
+.island[data-leaving] {
+    border-radius: 0;
+    background: var(--painting) var(--piece-at) / var(--piece-size) no-repeat;
 }
 
-.live[data-leaving] .art {
-    visibility: visible;
-}
-
-/* A plank sign with real text at the island's front edge, in the islands' wood and brass, with a
-   gem of the place's colour. */
+/* A plank sign with real text on the island's front, in the islands' wood and brass, with a gem of
+   the place's colour. */
 .sign {
     position: absolute;
-    left: 50%;
-    top: var(--sign-at, 60%);
+    left: var(--sign-x, 50%);
+    top: var(--sign-y, 60%);
     z-index: 1;
     transform: translate(-50%, -50%);
     display: inline-flex;
@@ -135,23 +129,8 @@
     --tag: #ff5ab4;
 }
 
-@keyframes bob {
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-
-    50% {
-        transform: translateY(-1.4%);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .art {
-        animation: none;
-    }
-
-    .art,
+    .glow,
     .sign {
         transition: none;
     }

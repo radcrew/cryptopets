@@ -11,13 +11,12 @@ import { useParty } from '@contexts/party';
 import { useLevelGlow } from '@hooks/useLevelGlow';
 import { useSkyLight } from '@hooks/useTimeOfDay';
 import { shoreGroups } from './groups';
-import { fitWorld, lawnOn, slotBox, WIDE } from './layout';
-import Bridges from './parts/bridges';
-import Clouds from './parts/clouds';
+import { boxStyle, DRIFT_ROOM, fitWorld, lawnOn, WIDE } from './layout';
 import Islands from './parts/islands';
 import PulseCrystal from './parts/pulse-crystal';
 import ShorePet from './parts/shore-pet';
 import { THEME } from './theme';
+import { groundFor, usePaintingEdges } from './usePaintingEdges';
 import styles from './index.module.css';
 
 /** More than this and the islands turn into a crowd; the party (the dock's Pets key) has everyone. */
@@ -45,24 +44,26 @@ const spaceFor = (el: HTMLElement, fullscreen: boolean) => {
 /**
  * The Sky Islands: the home screen as a place rather than a dashboard (docs/plan-sky-islands.md).
  *
- * A cluster of floating islands in an open sky, one place to an island, joined by rope bridges,
- * with the Pulse crystal above the Arena beating with the real drand round, clouds drifting at two
- * depths, and the player's pets wandering the islands' lawns. Each island is a door to a page that
- * already exists. It owns no game state: everything comes from the same shared hooks the HUD and
- * the party use. Tapping a pet opens its sheet. Full screen, it is the home page.
+ * One painting of floating islands in an open sky, one place to an island, joined by rope bridges,
+ * with the Pulse crystal above the Arena beating with the real drand round and the player's pets
+ * wandering the islands' lawns. Each island is a door to a page that already exists: a button over
+ * it with a sign of real text. It owns no game state: everything comes from the same shared hooks
+ * the HUD and the party use. Tapping a pet opens its sheet. Full screen, it is the home page.
  *
- * It is drawn twice over. The HTML islands are on screen at once and are the whole scene where
- * Phaser cannot start; once the browser is idle, Phaser draws the scene in 2.5D under them
- * (useSkyHub), and the HTML keeps only its buttons, signs and pets, moving with the scene's drift.
+ * The painting is on screen at once, still. Once the browser is idle, Phaser brings it to life on
+ * a canvas between the painting and the buttons (useSkyHub): the waterfalls run, the crystal
+ * glows, light and clouds drift, and the whole scene drifts gently and leans toward the pointer.
+ * Where the painting stops short of the scene's edge, the ground round it carries on the colours
+ * of its own edges (usePaintingEdges).
  */
 const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) => {
     const { isConnected } = useChainCapabilities();
     const { pets, isLoading, progressSettled } = usePetList();
     const { openPet, openSummon } = useParty();
     const light = useSkyLight();
-    const art = THEME.islands[light];
     const scene = useRef<HTMLElement>(null);
     const [worldEl, setWorldEl] = useState<HTMLDivElement | null>(null);
+    const [driftEl, setDriftEl] = useState<HTMLDivElement | null>(null);
     const [canvasHost, setCanvasHost] = useState<HTMLDivElement | null>(null);
     const [view, setView] = useState<HubView | null>(null);
     const fit = view?.fit ?? null;
@@ -79,31 +80,23 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
         return () => observer.disconnect();
     }, [fullscreen]);
     const layout = fit?.layout ?? WIDE;
-
-    // The same pictures for the canvas, by day or by night.
-    const hubArt = useMemo<HubArt>(
-        () => ({
-            sky: THEME.sky[light],
-            pulse: THEME.pulse,
-            clouds: [...new Set(THEME.clouds.map((c) => c.src))],
-            islands: Object.fromEntries(Object.entries(art).map(([id, a]) => [id, a.src])) as HubArt['islands'],
-            night: light === 'night',
-        }),
-        [art, light],
-    );
-    const hub = useSkyHub(canvasHost, hubArt, view, worldEl);
+    const painting = THEME.paintings[layout.name][light];
+    const edges = usePaintingEdges(painting);
+    const hubArt = useMemo<HubArt>(() => ({ clouds: THEME.clouds, night: light === 'night' }), [light]);
+    const hub = useSkyHub(canvasHost, hubArt, view, driftEl);
     const { round } = usePulseRound();
     const { beat } = hub;
     useEffect(() => {
         beat();
     }, [round, beat]);
     const worldWidth = fit?.width ?? UNMEASURED_WIDTH;
+    const box = fit ? { left: fit.left, top: fit.top, width: fit.width, height: fit.height } : undefined;
 
     // Each lawn holds as many pets as fit across it at this size.
     const lawns = WALK_ON.flatMap((id) => {
-        const shape = art[id];
-        if (!shape.lawn) return [];
-        const { reach, lane } = lawnOn(layout, id, { aspect: shape.aspect, lawn: shape.lawn });
+        const { lawn } = layout.places[id];
+        if (!lawn) return [];
+        const { reach, lane } = lawnOn(layout, lawn);
         const room = Math.max(1, Math.floor((((reach.max - reach.min) / 100) * worldWidth) / WALKER_ROOM));
         return [{ id, reach, lane, room }];
     });
@@ -151,47 +144,42 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
             }}
             style={{ '--walker-size': `${Math.round(Math.min(64, Math.max(34, worldWidth * 0.042)))}px` } as React.CSSProperties}
         >
-            {!hub.live && <img className={styles.sky} src={THEME.sky[light]} alt="" draggable={false} />}
-            {!hub.live && <Clouds clouds={THEME.clouds} front={false} />}
-            <div ref={setCanvasHost} className={styles.canvas} aria-hidden />
-
             <div
-                ref={setWorldEl}
-                className={styles.world}
-                style={fit ? { left: fit.left, top: fit.top, width: fit.width, height: fit.height } : undefined}
-            >
-                {!hub.live && <Bridges layout={layout} />}
-                <Islands layout={layout} art={art} live={hub.live} onHighlight={hub.highlight} />
-                <PulseCrystal
-                    src={THEME.pulse}
-                    live={hub.live}
-                    roundShown={layout.name === 'wide'}
-                    style={{ ...slotBox(layout, layout.pulse), minWidth: 26 }}
-                />
+                className={styles.ground}
+                style={edges && view ? { background: groundFor(edges, view.fit.top, view.fit.height, view.height) } : undefined}
+                aria-hidden
+            />
+            <div ref={setDriftEl} className={styles.drift}>
+                <img className={styles.painting} src={painting} style={box} alt="" draggable={false} />
+                <div ref={setCanvasHost} className={styles.canvas} style={{ inset: -DRIFT_ROOM }} aria-hidden />
 
-                {placed.map(({ group, lawn, slot }) => (
-                    <ShorePet
-                        key={group.map((pet) => pet.id).join('+')}
-                        walkers={group.map((pet) => ({
-                            pet,
-                            resting: statusFor(pet).battleOnCooldown ? statusFor(pet).battleLabel : null,
-                            married: Boolean(spouses[pet.id]) || group.length > 1,
-                            risen: hasRisen(pet),
-                            onOpen: () => {
-                                acknowledge(pet);
-                                openPet(String(pet.id));
-                            },
-                        }))}
-                        slot={slot}
-                        slots={used.get(lawn.id) ?? 1}
-                        lane={lawn.lane}
-                        reach={lawn.reach}
-                        lookX={lookX}
-                    />
-                ))}
+                <div ref={setWorldEl} className={styles.world} style={box}>
+                    <Islands layout={layout} painting={painting} />
+                    <PulseCrystal live={hub.live} roundShown={layout.name === 'wide'} style={boxStyle(layout, layout.pulse)} />
+
+                    {placed.map(({ group, lawn, slot }) => (
+                        <ShorePet
+                            key={group.map((pet) => pet.id).join('+')}
+                            walkers={group.map((pet) => ({
+                                pet,
+                                resting: statusFor(pet).battleOnCooldown ? statusFor(pet).battleLabel : null,
+                                married: Boolean(spouses[pet.id]) || group.length > 1,
+                                risen: hasRisen(pet),
+                                onOpen: () => {
+                                    acknowledge(pet);
+                                    openPet(String(pet.id));
+                                },
+                            }))}
+                            slot={slot}
+                            slots={used.get(lawn.id) ?? 1}
+                            lane={lawn.lane}
+                            reach={lawn.reach}
+                            lookX={lookX}
+                        />
+                    ))}
+                </div>
             </div>
 
-            {!hub.live && <Clouds clouds={THEME.clouds} front />}
             <TimeTint />
 
             {candidates.map((pet) => (

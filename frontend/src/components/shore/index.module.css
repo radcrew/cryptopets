@@ -1,7 +1,8 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   The Sky Islands (index.tsx): the sky fills the scene, and `.world` is the layout's frame, fitted
-   whole between the HUD and the dock and placed by index.tsx (fitWorld). Everything in the world is
-   laid out in the frame, so it stays put at any window shape. */
+   The Sky Islands (index.tsx): the painting, placed by index.tsx (fitWorld), covers the scene where
+   it can, over a ground that carries on its edges' colours wherever it does not reach. `.world` is
+   the painting's own box, so the buttons, signs and pets laid out in its frame stay on its islands
+   at any window shape. */
 /* A size container, so the signs, clouds and pets scale with the scene rather than the window: a
    scene is not always as wide as the viewport. */
 .shore {
@@ -26,17 +27,37 @@
     box-shadow: none;
 }
 
-.sky {
+/* The ground behind the painting: its edges' colours, top to bottom (usePaintingEdges), set by
+   index.tsx once the painting has loaded. */
+.ground {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* The painting, the canvas over it and the buttons over that: moved together by the scene's
+   drift (useSkyHub). */
+.drift {
+    position: absolute;
+    inset: 0;
+}
+
+/* Its edges fade, so where it stops short of the scene's edge it melts into the ground. */
+.painting {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    mask-image: linear-gradient(90deg, transparent, #000 2%, #000 98%, transparent),
+        linear-gradient(180deg, transparent, #000 2%, #000 98%, transparent);
+    mask-composite: intersect;
     user-select: none;
     pointer-events: none;
 }
 
-/* Where Phaser draws the scene (useSkyHub), under the HTML: faded in once it draws. */
+/* Where Phaser draws the painting's life (useSkyHub), between the painting and the buttons:
+   faded in once it draws. Its inset, set by index.tsx, reaches past the scene by the drift's room. */
 .canvas {
     position: absolute;
     inset: 0;
@@ -81,11 +102,9 @@
     color: #fff6dc;
 }
 
-/* In the tall layout (a phone, a tablet held upright) the sky under the HUD is the Tower's, and
-   the frame leaves the air above the dock free, for a compact notice. */
+/* In the tall layout (a phone, a tablet held upright) the notice is compact. It hangs over the
+   Tower, which is not open yet, rather than over the islands at the bottom, which are. */
 .tall .sign {
-    top: auto;
-    bottom: calc(var(--dock-space, 100px) + 8px);
     padding: 6px 12px;
     font-size: 12.5px;
 }
