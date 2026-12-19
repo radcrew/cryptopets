@@ -440,4 +440,8 @@ and its verdict on a plank. The Hall of Champions followed: its top three standi
 silver and bronze blocks, and the rest on parchment rows with your own lit gold. The Sky Market's
 stalls became cream cards on a parchment board, its pets painted from their pose sheets; the
 Tower's floors became plank signs up its painted tower; and the Trainer's Lodge stood its card on
-the left with a glimpse of the bestiary and the medals on the right.
+the left with a glimpse of the bestiary and the medals on the right. The reward card became the
+hatch mockup's parchment card with a ribbon title and the pet standing in light, and the More
+sheet the mockup's wooden board of coloured tiles. The Marriage page waits on its painting: the
+mockup's flowered arch was drafted (seeds 3 and 4) but the model kept the arch it was asked to
+paint out, so it needs another try before the page can stand its pets under an arch of its own.

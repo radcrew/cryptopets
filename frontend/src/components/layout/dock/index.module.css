@@ -162,45 +162,93 @@
 
 /* Every page, as wooden tiles on a board above the dock. */
 .sheet {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    width: min(560px, 100%);
-    padding: 14px;
-    border-radius: 22px;
-    background: linear-gradient(170deg, rgb(154 98 51 / 97%), rgb(93 54 24 / 98%) 70%);
-    /* Blurs the page behind it, so a bright scene element never shows through the tiles. */
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    box-shadow: inset 0 0 0 2px rgb(226 182 92 / 80%), inset 0 3px 0 rgb(255 236 190 / 18%), 0 24px 50px rgb(40 22 6 / 50%);
+    position: fixed;
+    left: 50%;
+    /* In the middle of the room between the HUD and the dock, as the mockup centres it. */
+    top: calc(50% + (var(--hud-space, 78px) - var(--dock-space, 100px)) / 2);
+    translate: -50% -50%;
+    box-sizing: border-box;
+    width: min(780px, calc(100vw - 24px));
+    max-height: calc(100dvh - var(--hud-space, 78px) - var(--dock-space, 100px) - 12px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+    padding: 16px 22px 14px;
+    border-radius: 20px;
+    /* Planks of wood, side by side, under a brass rim. */
+    background:
+        repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), rgb(58 29 10 / 30%) calc(25% - 2px) 25%),
+        linear-gradient(180deg, #a06a38, #8a5428 50%, #6e3f1a);
+    box-shadow: inset 0 0 0 3px #e2b65c, inset 0 0 0 6px #6a3d14, inset 0 4px 0 6px rgb(255 236 190 / 18%),
+        0 0 0 3px #3a1d0a, 0 8px 0 3px #3a1d0a, 0 28px 56px rgb(30 15 4 / 55%);
     animation: rise 0.3s var(--cp-ease-spring);
 }
 
+.sheetTitle {
+    margin: 0;
+    font: 400 clamp(22px, 2.4vw, 30px) var(--cp-display-font);
+    text-align: center;
+    color: #fff3d6;
+    text-shadow:
+        2px 2px 0 #3a1d0a,
+        -2px 2px 0 #3a1d0a,
+        2px -2px 0 #3a1d0a,
+        -2px -2px 0 #3a1d0a,
+        0 4px 0 #3a1d0a;
+}
+
+.sheetClose {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+}
+
+.places {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+}
+
+/* A place: a tile of its own colour, its icon large and its name under it. */
 .place {
     --tone: var(--isle-sea-glow);
+    --face-hi: #5fb3ab;
+    --face-lo: #2e6f6a;
 
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    padding: 10px 6px;
-    border-radius: 16px;
-    border: 1px solid transparent;
-    background: linear-gradient(170deg, #b07a42, #8a5428);
-    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 60%), inset 0 2px 0 rgb(255 236 190 / 20%), 0 3px 0 #3a1f0a;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.2;
+    min-height: 108px;
+    padding: 12px 6px 12px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, var(--face-hi), var(--face-lo));
+    box-shadow: inset 0 0 0 2px rgb(255 236 190 / 45%), inset 0 3px 0 rgb(255 255 255 / 25%), 0 0 0 2px #3a1d0a,
+        0 5px 0 2px #3a1d0a;
+    font: 400 15px / 1.15 var(--cp-display-font);
+    letter-spacing: 0.01em;
     text-align: center;
-    color: var(--isle-parchment);
-    text-shadow: 0 1px 0 #3a1f0a;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a, 1px 0 0 #3a1d0a, -1px 0 0 #3a1d0a;
     transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease;
 
     &:hover:not(:disabled) {
-        transform: translateY(-3px);
-        box-shadow: inset 0 0 0 2px var(--tone), inset 0 2px 0 rgb(255 236 190 / 20%), 0 5px 0 #3a1f0a,
-            0 0 14px color-mix(in srgb, var(--tone) 50%, transparent);
+        transform: translateY(var(--cp-lift));
+        box-shadow: inset 0 0 0 2px #ffe7a8, inset 0 3px 0 rgb(255 255 255 / 25%), 0 0 0 2px #3a1d0a,
+            0 7px 0 2px #3a1d0a, 0 0 18px rgb(255 226 140 / 55%);
+    }
+
+    &:active:not(:disabled) {
+        transform: none;
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--cp-focus-ring);
+        outline-offset: 3px;
     }
 
     &:disabled {
@@ -209,26 +257,29 @@
     }
 }
 
+/* Where the player is: a white ring inside the gold and a stronger glow. */
 .place.here {
-    box-shadow: inset 0 0 0 2px var(--tone), inset 0 2px 0 rgb(255 236 190 / 20%), 0 3px 0 #3a1f0a,
-        0 0 14px color-mix(in srgb, var(--tone) 45%, transparent);
+    box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #ffd25a, 0 0 0 2px #3a1d0a, 0 5px 0 2px #3a1d0a,
+        0 0 22px rgb(255 210 90 / 80%);
 }
 
 .placeIcon {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
-    font-size: 24px;
-    background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 85%, white), color-mix(in srgb, var(--tone) 70%, #3a1f0a));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 40%), 0 3px 0 rgb(58 31 10 / 70%);
+    width: 54px;
+    height: 54px;
+    font-size: 44px;
+    filter: drop-shadow(0 3px 0 rgb(58 29 10 / 55%));
+}
+
+.placeIcon img {
+    width: 100%;
+    height: 100%;
 }
 
 /* The icon set's credit, across the foot of the sheet. */
 .credit {
-    grid-column: 1 / -1;
-    margin: 2px 0 0;
+    margin: 0;
     font-size: 10.5px;
     text-align: center;
     color: rgb(255 233 196 / 80%);
@@ -238,31 +289,100 @@
     color: var(--isle-brass-hi);
 }
 
+/* A planned place's tag, a small plank across the tile's foot. */
 .soon {
-    font-size: 9px;
+    position: absolute;
+    bottom: -9px;
+    left: 50%;
+    translate: -50% 0;
+    padding: 2px 10px 3px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #e2554a, #a82a20);
+    box-shadow: 0 0 0 2px #3a1d0a;
+    font-size: 11px;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--cp-text-light-dark);
+    color: #fff3d6;
 }
 
 .cyan {
     --tone: var(--isle-sea-glow);
+    --face-hi: #5fb3ab;
+    --face-lo: #2e6f6a;
 }
 
 .violet {
     --tone: var(--isle-arcane-glow);
+    --face-hi: #9a7cc0;
+    --face-lo: #5d4380;
 }
 
 .magenta {
     --tone: var(--isle-rose-glow);
+    --face-hi: #e0675a;
+    --face-lo: #a83228;
 }
 
 .amber {
     --tone: var(--cp-amber);
+    --face-hi: #f0b04a;
+    --face-lo: #b8711c;
 }
 
 .emerald {
     --tone: var(--isle-moss-glow);
+    --face-hi: #8fbb48;
+    --face-lo: #4f7a1e;
+}
+
+/* Narrower: four tiles a row, then three on a phone, smaller. */
+@media (max-width: 760px) {
+    .places {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
+
+@media (max-width: 560px), (max-height: 700px) {
+    .places {
+        gap: 9px;
+    }
+
+    .place {
+        min-height: 84px;
+        padding: 8px 4px 10px;
+        font-size: 12.5px;
+    }
+
+    .placeIcon {
+        width: 40px;
+        height: 40px;
+        font-size: 32px;
+    }
+}
+
+@media (max-width: 460px) {
+    .sheet {
+        gap: 10px;
+        padding: 12px 12px 10px;
+    }
+
+    .places {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .place {
+        min-height: 72px;
+        padding: 6px 4px 8px;
+        gap: 3px;
+    }
+
+    .placeIcon {
+        width: 34px;
+        height: 34px;
+        font-size: 28px;
+    }
 }
 
 @media (max-width: 560px) {

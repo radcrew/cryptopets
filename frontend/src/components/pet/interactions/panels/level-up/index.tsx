@@ -186,7 +186,7 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                 <Celebration
                     title="Level up!"
                     sub={`${celebrated.pet.name} reached level ${celebrated.level}`}
-                    art={<PetArt pet={celebrated.pet} fill />}
+                    art={<PetArt pet={celebrated.pet} whole pose="victory" />}
                     tone={getRarityColor(celebrated.pet.rarity)}
                     sound="levelUp"
                     onClose={() => setCelebrated(null)}

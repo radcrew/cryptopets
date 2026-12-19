@@ -70,7 +70,7 @@ const BreedPanel: React.FC<BreedPanelProps> = ({ isStandaloneView = true }) => {
                     intro="egg"
                     title="It hatched!"
                     sub={child ? `Meet ${child.name}, a ${getRarityName(child.rarity)} pet` : `Meet ${hatchling.name}`}
-                    art={child ? <PetArt pet={child} fill /> : undefined}
+                    art={child ? <PetArt pet={child} whole pose="happy" /> : undefined}
                     tone={child ? getRarityColor(child.rarity) : undefined}
                     sound="hatch"
                     onClose={onHatchlingSeen}

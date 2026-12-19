@@ -21,6 +21,7 @@ import petsIcon from '@assets/sky/dock/pets.webp';
 import ranksIcon from '@assets/sky/dock/ranks.webp';
 import styles from './index.module.css';
 import Icon, { IslandIcon } from '@components/ui/icon';
+import RoundKey from '@components/ui/round-key';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 type DockKey = {
@@ -81,37 +82,48 @@ const Dock: React.FC = () => {
         <nav className={styles.dock} aria-label="Primary" ref={root}>
             {sheetOpen && (
                 <div className={styles.sheet} role="dialog" aria-label="All places">
-                    <button
-                        type="button"
-                        className={clsx(styles.place, styles.cyan, pathname === DASHBOARD_HOME && styles.here)}
-                        onClick={() => navigate(DASHBOARD_HOME)}
-                        aria-current={pathname === DASHBOARD_HOME ? 'page' : undefined}
-                    >
-                        <span className={styles.placeIcon} aria-hidden>
-                            <Icon as={IslandIcon} glow="none" noGap />
-                        </span>
-                        <span>Sky Islands</span>
-                    </button>
-                    {places.map((item) => {
-                        const here = item.path != null && isOn(pathname, item.path);
-                        return (
-                            <button
-                                key={item.id}
-                                type="button"
-                                className={clsx(styles.place, styles[item.tone], here && styles.here)}
-                                onClick={() => item.path && navigate(item.path)}
-                                disabled={item.deferred}
-                                aria-current={here ? 'page' : undefined}
-                                title={item.deferred ? `${item.label}: coming soon` : item.label}
-                            >
-                                <span className={styles.placeIcon} aria-hidden>
-                                    <img src={item.iconSrc} alt="" width={26} height={26} />
-                                </span>
-                                <span>{item.label}</span>
-                                {(item.deferred || item.soon) && <span className={styles.soon}>Soon</span>}
-                            </button>
-                        );
-                    })}
+                    {/* As the More sheet's mockup sets it: a wooden board over the scene, titled,
+                        with a round key to close it and a big coloured tile for every place. */}
+                    <h2 className={styles.sheetTitle}>All places</h2>
+                    <RoundKey
+                        icon="close"
+                        className={styles.sheetClose}
+                        onClick={() => setSheetOpen(false)}
+                        aria-label="Close the list of places"
+                    />
+                    <div className={styles.places}>
+                        <button
+                            type="button"
+                            className={clsx(styles.place, styles.cyan, pathname === DASHBOARD_HOME && styles.here)}
+                            onClick={() => navigate(DASHBOARD_HOME)}
+                            aria-current={pathname === DASHBOARD_HOME ? 'page' : undefined}
+                        >
+                            <span className={styles.placeIcon} aria-hidden>
+                                <Icon as={IslandIcon} glow="none" noGap />
+                            </span>
+                            <span>Sky Islands</span>
+                        </button>
+                        {places.map((item) => {
+                            const here = item.path != null && isOn(pathname, item.path);
+                            return (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    className={clsx(styles.place, styles[item.tone], here && styles.here)}
+                                    onClick={() => item.path && navigate(item.path)}
+                                    disabled={item.deferred}
+                                    aria-current={here ? 'page' : undefined}
+                                    title={item.deferred ? `${item.label}: coming soon` : item.label}
+                                >
+                                    <span className={styles.placeIcon} aria-hidden>
+                                        <img src={item.iconSrc} alt="" width={48} height={48} />
+                                    </span>
+                                    <span>{item.label}</span>
+                                    {(item.deferred || item.soon) && <span className={styles.soon}>Soon</span>}
+                                </button>
+                            );
+                        })}
+                    </div>
                     {/* Game Icons' licence (CC BY 3.0) asks for this credit wherever its icons are shown. */}
                     <p className={styles.credit}>
                         Icons by Lorc, Delapouite and others at{' '}

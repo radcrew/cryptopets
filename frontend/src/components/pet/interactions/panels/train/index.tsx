@@ -171,7 +171,7 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
                 <Celebration
                     title="Trained!"
                     sub={`${trained.name} worked hard and earned XP`}
-                    art={<PetArt pet={trained} fill />}
+                    art={<PetArt pet={trained} whole pose="happy" />}
                     tone={getRarityColor(trained.rarity)}
                     sound="levelUp"
                     onClose={() => setTrained(null)}

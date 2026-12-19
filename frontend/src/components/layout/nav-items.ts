@@ -87,7 +87,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     },
     {
         id: 'leaderboard',
-        label: 'Leaderboard',
+        label: 'Hall of Champions',
         iconSrc: leaderboardIcon,
         tone: 'amber',
         path: LEADERBOARD_PATH,

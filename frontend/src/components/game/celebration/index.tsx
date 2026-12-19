@@ -32,7 +32,9 @@ type CelebrationProps = {
 };
 
 /**
- * A reward moment over the page: rays, the pet or item, a stamped title, its sound.
+ * A reward moment over the page, as the hatch mockup draws it: a parchment card with its title on
+ * a wooden ribbon, the pet or item standing in rays of light (a hatchling still in the bottom of
+ * its shell), what happened, and the key that closes it; and its sound.
  *
  * Purely a celebration of something that has already happened. Every caller opens it from
  * a success the feature already reported, and closing it changes nothing. Escape closes it
@@ -93,12 +95,17 @@ const Celebration: React.FC<CelebrationProps> = ({ title, sub, art, tone, sound,
             >
                 {stage === 'reveal' ? (
                     <>
-                        <span className={styles.rays} aria-hidden />
-                        {art && <div className={styles.art}>{art}</div>}
                         <h2 className={styles.title}>{title}</h2>
+                        <span className={styles.rays} aria-hidden />
+                        {art && (
+                            <div className={styles.art}>
+                                {art}
+                                {intro === 'egg' && <Shell />}
+                            </div>
+                        )}
                         {sub && <p className={styles.sub}>{sub}</p>}
                         {children}
-                        <NeonButton tone="amber" onClick={onClose}>
+                        <NeonButton tone="amber" className={styles.done} onClick={onClose}>
                             Nice!
                         </NeonButton>
                     </>
@@ -157,6 +164,26 @@ const Egg: React.FC<{ cracks: number }> = ({ cracks }) => (
         {CRACKS.slice(0, cracks).map((d) => (
             <path key={d} d={d} fill="none" stroke="#5a2a10" strokeWidth="2.6" strokeLinecap="round" />
         ))}
+    </svg>
+);
+
+/** The bottom of the cracked egg, in front of the hatchling standing in it. */
+const Shell: React.FC = () => (
+    <svg className={styles.shell} viewBox="0 0 100 60" aria-hidden>
+        <defs>
+            <linearGradient id="celebration-shell" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#fffaf0" />
+                <stop offset="1" stopColor="#ecd3a0" />
+            </linearGradient>
+        </defs>
+        <path
+            d="M4 14 L14 4 L24 15 L35 2 L46 14 L57 3 L67 15 L78 4 L88 15 L96 8 C99 38 80 58 50 58 C20 58 1 38 4 14 Z"
+            fill="url(#celebration-shell)"
+            stroke="#b98a4c"
+            strokeWidth="2"
+            strokeLinejoin="round"
+        />
+        <path d="M14 30 C22 44 36 50 50 51" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".6" />
     </svg>
 );
 
