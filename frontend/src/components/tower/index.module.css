@@ -1,196 +1,333 @@
-/* CSS Module — class names are local; reference via `import styles from './index.module.css'`. */
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   The Tower as its mockup sets it: the floors as wooden plank signs stacked up the painted tower,
+   narrowing toward the summit, the season's progress and the climb key on the sky to its left,
+   and the board of the highest climbers hanging to its right. */
+
+/* The Coming soon frame stands back, so the tower's own painting is the page; its note is a
+   caption on a dark band. It is no wider than the mockup's spread, so the ribbon crosses the
+   corner over the climbers' board rather than the window's. */
+.soon {
+    width: min(1160px, 100%);
+    margin: 0 auto;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.soon > p {
+    align-self: center;
+    margin: 0 150px 10px;
+    padding: 5px 14px 6px;
+    border-radius: 999px;
+    background: rgb(40 22 8 / 72%);
+    color: #fff1d0;
+    font-size: 13px;
+    text-align: center;
+}
+
 .layout {
     display: grid;
-    grid-template-columns: minmax(0, 240px) minmax(0, 460px) minmax(0, 240px);
-    justify-content: center;
-    align-items: start;
+    grid-template-columns: minmax(0, 280px) minmax(0, 380px) minmax(0, 280px);
+    justify-content: space-between;
+    align-items: center;
     gap: 24px;
 }
 
 .side {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    align-items: center;
+    gap: 14px;
 }
 
-.card {
+/* The season's progress: a ring of the place's colours round a dark stone, and the best floor
+   beside it, cream on the sky. */
+.progress {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 14px 16px;
-    border-radius: 18px;
-    background: linear-gradient(170deg, #9a6233, #5d3618 70%);
-    box-shadow: 0 0 0 1px color-mix(in srgb, rgb(125 214 255 / 35%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%);
+    gap: 8px;
+    text-align: center;
 }
 
 .ring {
     display: grid;
     place-items: center;
-    width: 58px;
-    height: 58px;
+    width: 132px;
+    height: 132px;
     border-radius: 50%;
-    font-family: var(--cp-display-font);
+    background:
+        radial-gradient(circle, #3a3f4a 0 52%, transparent 53%),
+        conic-gradient(#ffd25a 0 25%, #3f8fe8 25% 50%, #e0553a 50% 75%, #f0912c 75% 100%);
+    box-shadow: inset 0 0 0 4px #fff3d6, 0 0 0 4px #3a1d0a, 0 8px 16px rgb(30 15 4 / 40%);
+}
+
+.ring b {
+    font: 400 30px var(--cp-display-font);
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #10131a;
+}
+
+.best {
+    display: flex;
+    flex-direction: column;
+}
+
+.best b {
+    font: 400 26px var(--cp-display-font);
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a, 0 0 8px rgb(30 15 4 / 50%);
+}
+
+.best small,
+.caption {
+    font: 400 15px var(--cp-display-font);
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a, 0 0 8px rgb(30 15 4 / 60%);
+}
+
+.caption {
+    margin: 0;
     font-size: 13px;
-    background: radial-gradient(circle, #5d3618 60%, transparent 62%),
-        conic-gradient(var(--cp-amber) 0 4%, #8a5428 4% 100%);
+    text-align: center;
 }
 
-.big {
-    font-family: var(--cp-title-font);
-    font-size: 30px;
-    font-weight: 800;
+/* The board of the highest climbers: wood with a brass rim, titled on a plank. */
+.board {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 220px;
+    padding: 0 16px 16px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 0 0 2px #3a1d0a, 0 6px 0 2px #3a1d0a,
+        0 12px 20px rgb(30 15 4 / 35%);
 }
 
-.big small {
-    font-size: 14px;
-    color: var(--cp-text-muted-dark);
+.heading {
+    margin: 0 -16px;
+    padding: 12px 16px 10px;
+    border-bottom: 2px solid rgb(58 29 10 / 55%);
+    font: 400 20px var(--cp-display-font);
+    text-align: center;
+    color: #ffe7a8;
+    text-shadow: 0 2px 0 #3a1d0a;
 }
 
 .muted {
     margin: 0;
     font-size: 13px;
-    color: var(--cp-text-muted-dark);
+    text-align: center;
+    color: rgb(255 241 208 / 75%);
 }
 
-.heading {
-    width: 100%;
-    margin: 0 0 4px;
-    font-family: var(--cp-display-font);
-    font-size: 14px;
-    letter-spacing: 0.06em;
-    color: var(--cp-cyan);
-}
-
+/* The tower's signs, top floor first, each a little narrower than the one under it. */
 .column {
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* A wooden plank sign with a brass rim. */
+.sign {
+    box-sizing: border-box;
+    padding: 5px 14px 6px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #b07a42, #8a5428 55%, #6a3d1b);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 2px 0 rgb(255 236 190 / 25%), 0 0 0 2px #3a1d0a, 0 4px 0 2px #3a1d0a;
+    font: 400 15px var(--cp-display-font);
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
 }
 
 .summit {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding-bottom: 6px;
+    gap: 6px;
     text-align: center;
-}
-
-.summit b {
-    font-family: var(--cp-lore-font);
-    font-size: 14px;
-    letter-spacing: 0.1em;
-    color: #e6f7ff;
 }
 
 .summit small {
     font-size: 12px;
-    color: var(--cp-text-muted-dark);
+    color: #fff3d6;
+    text-shadow: 0 1px 0 #3a1d0a, 0 0 6px rgb(30 15 4 / 70%);
 }
 
 .crystal {
-    width: 34px;
-    height: 50px;
+    width: 30px;
+    height: 44px;
     clip-path: polygon(50% 0, 100% 45%, 50% 100%, 0 45%);
     background: linear-gradient(135deg, #fff, #a6e6ff 45%, #3a7ad9);
     filter: drop-shadow(0 0 14px rgb(125 214 255 / 70%));
     animation: float 2.6s ease-in-out infinite;
 }
 
-.gap,
-.base {
-    padding: 8px 0;
-    font-family: var(--cp-title-font);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--cp-text-light-dark);
+.gap {
+    padding: 2px 12px 3px;
+    border-radius: 999px;
+    background: rgb(40 22 8 / 60%);
+    font: 400 12px var(--cp-display-font);
+    letter-spacing: 0.04em;
+    color: #ffe7a8;
 }
 
-/* Stone tiers, narrowing toward the top. */
-.crenel {
-    width: calc(100% - var(--i) * 12px + 8px);
-    height: 10px;
-    background: repeating-linear-gradient(90deg, #2b3678 0 14px, transparent 14px 24px);
-}
-
+/* A floor: its number, who guards it, and what clearing it pays. The higher, the narrower. */
 .floor {
-    position: relative;
-    box-sizing: border-box;
-    width: calc(100% - var(--i) * 12px);
-    min-height: 62px;
     display: grid;
-    grid-template-columns: 34px 48px minmax(0, 1fr) auto;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
     align-items: center;
     gap: 10px;
-    padding: 8px 12px;
-    background: linear-gradient(90deg, #6a3d1b, #9a6233 50%, #6a3d1b);
-    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 35%);
-    filter: brightness(0.62) saturate(0.6);
+    width: 100%;
+    text-align: left;
+    filter: saturate(0.75) brightness(0.85);
 }
 
+.floor:nth-of-type(3) {
+    width: 76%;
+}
+
+.floor:nth-of-type(4) {
+    width: 80%;
+}
+
+.floor:nth-of-type(5) {
+    width: 84%;
+}
+
+.floor:nth-of-type(6) {
+    width: 88%;
+}
+
+.floor:nth-of-type(7) {
+    width: 92%;
+}
+
+/* The floor to climb next, lit gold. */
 .next {
-    z-index: 1;
     filter: none;
-    background: linear-gradient(90deg, #17305e, #2f6fb0 50%, #17305e);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--cp-cyan) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 0 30px rgb(125 214 255 / 45%);
+    background: linear-gradient(180deg, #ffe27a, #f0b23a 55%, #c97f16);
+    box-shadow: inset 0 0 0 2px #fff1b0, 0 0 0 2px #5a2f06, 0 4px 0 2px #5a2f06, 0 0 22px rgb(255 210 90 / 70%);
+    color: #4a2606;
+    text-shadow: 0 1px 0 rgb(255 255 255 / 40%);
 }
 
 .number {
-    font-family: var(--cp-title-font);
-    font-size: 18px;
-    font-weight: 800;
+    font: 400 18px var(--cp-display-font);
     text-align: center;
-    color: var(--cp-gold);
-}
-
-.warden {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    font-family: var(--cp-display-font);
-    font-size: 20px;
-    color: rgb(255 224 160 / 60%);
-    background: #050816;
-    box-shadow: 0 0 0 1px color-mix(in srgb, rgb(255 255 255 / 20%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%);
 }
 
 .info b {
     display: block;
-    font-size: 15px;
+    font-weight: 400;
 }
 
 .info small {
-    font-size: 12px;
-    color: var(--cp-text-muted-dark);
+    font: 400 11px var(--cp-content-font);
+    font-weight: 700;
+    opacity: 0.8;
+    text-shadow: none;
 }
 
 .reward {
-    font-family: var(--cp-title-font);
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--cp-emerald);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+}
+
+.chest {
+    color: #ffe27a;
 }
 
 .base {
-    width: calc(100% + 20px);
+    width: 104%;
     text-align: center;
-    border-radius: 0 0 50% 50% / 0 0 100% 100%;
-    background: linear-gradient(#6a3d1b, #3a1f0a);
+    border-radius: 8px 8px 16px 16px;
+}
+
+/* A short window: each floor's sign keeps to its number, its name and its reward. */
+@media (max-height: 760px) {
+    .info small {
+        display: none;
+    }
+
+    .column {
+        gap: 5px;
+    }
+
+    .crystal {
+        width: 24px;
+        height: 34px;
+    }
+
+    .ring {
+        width: 104px;
+        height: 104px;
+    }
 }
 
 @media (max-width: 980px) {
     .layout {
         grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+    }
+
+    .soon > p {
+        margin-inline: 0 96px;
+    }
+}
+
+/* A phone: the tower first, as the page is about it, the progress in a row under it, and the
+   note and the empty climbers' board left out, since the page's caption and the ribbon say it. */
+@media (max-width: 600px) {
+    .soon > p,
+    .layout > .side:last-child {
+        display: none;
+    }
+
+    .column {
+        order: -1;
+        width: 100%;
+    }
+
+    .layout {
+        gap: 14px;
+    }
+
+    .progress {
+        flex-direction: row;
+        gap: 12px;
+    }
+
+    .ring {
+        width: 64px;
+        height: 64px;
+    }
+
+    .ring b {
+        font-size: 18px;
+    }
+
+    .best b {
+        font-size: 20px;
     }
 }
 
 @keyframes float {
     50% {
         transform: translateY(-4px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .crystal {
+        animation: none;
     }
 }

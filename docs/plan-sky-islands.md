@@ -437,4 +437,7 @@ Pulse's crystal floating between them where a VS emblem stood, and the banter an
 parchment boards. The Ledger Stones followed theirs: each battle a granite stone on the grass, and
 the chosen one standing large beside them with its checks on a slate, ticked green as it is read,
 and its verdict on a plank. The Hall of Champions followed: its top three standing crowned on gold,
-silver and bronze blocks, and the rest on parchment rows with your own lit gold.
+silver and bronze blocks, and the rest on parchment rows with your own lit gold. The Sky Market's
+stalls became cream cards on a parchment board, its pets painted from their pose sheets; the
+Tower's floors became plank signs up its painted tower; and the Trainer's Lodge stood its card on
+the left with a glimpse of the bestiary and the medals on the right.

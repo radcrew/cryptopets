@@ -4,6 +4,7 @@ import { getRarityColor, getRarityName, useChainCapabilities } from '@shared/cor
 
 import DashboardPanel from '@components/common/dashboard-panel';
 import ComingSoon from '@components/game/coming-soon';
+import { poseSheetNamed } from '@components/game/pose-sheets';
 import ItemArt from '@components/item/item-art';
 import NeonButton from '@components/ui/neon-button';
 import { DASHBOARD_HOME } from '@constants/interactionRoutes';
@@ -17,16 +18,19 @@ type Listing = {
     sub: string;
     price: number;
     seller: string;
-} & ({ pet: string } | { itemType: string });
+} & ({ species: string } | { itemType: string });
 
-/** Sample stalls. The items are real catalog entries, so their art is the real art. */
+/** Sample stalls. The pets are drawn from their species' pose sheets and the items are real
+ *  catalog entries, so every picture is the game's own art. */
 const LISTINGS: readonly Listing[] = [
-    { pet: '🐉', name: 'Emberwing', rarity: 4, sub: 'Lv 9 · Fury', price: 0.04, seller: 'Juno' },
+    { species: 'peacock', name: 'Emberwing', rarity: 4, sub: 'Lv 9 · Fury', price: 0.04, seller: 'Juno' },
     { itemType: '3', name: 'Sunder Maul', rarity: 5, sub: 'Equipment · weapon', price: 0.06, seller: 'Kestrel' },
-    { pet: '🦊', name: 'Quickpaw', rarity: 2, sub: 'Lv 4 · Swift', price: 0.008, seller: 'Mira' },
+    { species: 'fox', name: 'Quickpaw', rarity: 2, sub: 'Lv 4 · Swift', price: 0.008, seller: 'Mira' },
     { itemType: '101', name: 'Greater Tonic', rarity: 3, sub: 'Consumable · ×3', price: 0.012, seller: 'Oren' },
-    { pet: '🐢', name: 'Mossback', rarity: 3, sub: 'Lv 6 · Shell', price: 0.018, seller: 'Pip' },
+    { species: 'gecko', name: 'Mossback', rarity: 3, sub: 'Lv 6 · Shell', price: 0.018, seller: 'Pip' },
     { itemType: '21', name: 'Focus Sigil', rarity: 4, sub: 'Equipment · charm', price: 0.025, seller: 'Juno' },
+    { species: 'owl', name: 'Hootwise', rarity: 3, sub: 'Lv 5 · Sage', price: 0.015, seller: 'Kestrel' },
+    { species: 'husky', name: 'Frostpaw', rarity: 1, sub: 'Lv 3 · Tank', price: 0.005, seller: 'Oren' },
 ];
 
 const STEPS = [
@@ -37,7 +41,9 @@ const STEPS = [
 
 /**
  * The Sky Market, a planned mode (roadmap §7): pets and items listed by trainers, bought
- * by others, every trade settled on chain.
+ * by others, every trade settled on chain. As its mockup lays it out, the stalls are cream
+ * cards on a parchment board, and the trainer's own stall and the steps of a trade are
+ * wooden boards beside it.
  *
  * A preview only. The listings, sellers and prices are sample content inside a Coming soon
  * frame; nothing here reads a listing or moves an asset. Prices show in the active chain's
@@ -54,7 +60,10 @@ const Market: React.FC = () => {
             description="Trade pets and gear with other trainers."
             back={() => navigate(DASHBOARD_HOME)}
         >
-            <ComingSoon note="List your pets and items at your own price, and buy from other trainers. Every trade settles on chain.">
+            <ComingSoon
+                className={styles.soon}
+                note="List your pets and items at your own price, and buy from other trainers. Every trade settles on chain."
+            >
                 <div className={styles.layout}>
                     <div className={styles.main}>
                         <div className={styles.toolbar}>
@@ -79,9 +88,13 @@ const Market: React.FC = () => {
                                     className={styles.listing}
                                     style={{ '--rc': getRarityColor(listing.rarity) } as React.CSSProperties}
                                 >
-                                    <span className={styles.art}>
-                                        {'pet' in listing ? (
-                                            <span className={styles.petArt}>{listing.pet}</span>
+                                    <span className={clsx(styles.art, 'species' in listing && styles.petFrame)}>
+                                        {'species' in listing ? (
+                                            <img
+                                                className={styles.petPicture}
+                                                src={poseSheetNamed(listing.species)?.poses.happy}
+                                                alt=""
+                                            />
                                         ) : (
                                             <ItemArt item={{ itemType: listing.itemType, name: listing.name }} />
                                         )}

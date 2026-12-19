@@ -32,6 +32,8 @@ import Icon, {
     BattleIcon,
     EggIcon,
     LevelUpIcon,
+    MedalIcon,
+    PawIcon,
     RingIcon,
     ScrollIcon,
     SpellbookIcon,
@@ -95,12 +97,82 @@ const championOf = (pets: readonly Pet[]): Pet | null =>
         return pet.rarity > best.rarity ? pet : best;
     }, null);
 
-const Stat: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
+/** One of the card's rows: its icon and name, and its value at the row's end. */
+const Stat: React.FC<{ icon: IconType; label: string; value: React.ReactNode }> = ({ icon, label, value }) => (
     <div className={styles.stat}>
-        <dt>{label}</dt>
+        <dt>
+            <Icon as={icon} glow="none" />
+            {label}
+        </dt>
         <dd>{value}</dd>
     </div>
 );
+
+/** How many of the bestiary's entries the glimpse beside the card shows. */
+const GLIMPSE_CELLS = 9;
+
+/**
+ * Beside the card, as the Lodge's mockup sets them: a glimpse of the bestiary, the entries found
+ * first, and of the medals, the earned ones first. Each is a key to its own tab.
+ */
+const Glimpses: React.FC<{
+    rows: BestiaryEntry[][];
+    owned: number;
+    achievements: Achievement[];
+    seen: Set<string>;
+    onOpen: (tab: Tab) => void;
+}> = ({ rows, owned, achievements, seen, onOpen }) => {
+    const entries = rows.flat();
+    const cells = [...entries.filter((e) => e.best), ...entries.filter((e) => !e.best)].slice(0, GLIMPSE_CELLS);
+    const medals = [...achievements.filter((a) => a.earned), ...achievements.filter((a) => !a.earned)].slice(0, 3);
+    const earned = achievements.filter((a) => a.earned).length;
+    return (
+        <div className={styles.glimpses}>
+            <button
+                type="button"
+                className={styles.glimpse}
+                onClick={() => onOpen('bestiary')}
+                aria-label={`Open the bestiary: ${owned} of ${BESTIARY_SIZE} found`}
+            >
+                <span className={styles.glimpseTitle} aria-hidden>
+                    Bestiary <small>{`${owned} / ${BESTIARY_SIZE}`}</small>
+                </span>
+                <span className={styles.glimpseGrid} aria-hidden>
+                    {cells.map((entry) => (
+                        <span
+                            key={`${entry.kind}-${entry.skill}`}
+                            className={clsx(styles.glimpseCell, entry.best && styles.owned)}
+                            style={
+                                entry.best
+                                    ? ({ '--rc': getRarityColor(entry.best.rarity) } as React.CSSProperties)
+                                    : undefined
+                            }
+                        >
+                            {entry.best ? (
+                                <PetArt pet={entry.best} fill />
+                            ) : (
+                                <span className={styles.silhouette}>{getPetAvatar(BigInt(entry.kind))}</span>
+                            )}
+                        </span>
+                    ))}
+                </span>
+            </button>
+            <button
+                type="button"
+                className={styles.badges}
+                onClick={() => onOpen('achievements')}
+                aria-label={`Open the achievements: ${earned} of ${achievements.length} earned`}
+            >
+                {medals.map((a) => (
+                    <span key={a.id} className={clsx(styles.badge, a.earned && styles.badgeEarned)} aria-hidden>
+                        <Icon as={MEDALS[a.id]} glow="none" noGap />
+                        {a.earned && !seen.has(a.id) && <span className={styles.badgeNew}>New</span>}
+                    </span>
+                ))}
+            </button>
+        </div>
+    );
+};
 
 /** The bestiary's grid, six kinds by eight skills, and a line about the chosen entry. */
 const BestiaryGrid: React.FC<{ rows: BestiaryEntry[][] }> = ({ rows }) => {
@@ -304,59 +376,73 @@ const Lodge: React.FC = () => {
             <TabSwitch options={tabs} value={tab} onChange={setTab} label="Lodge" tone="amber" />
 
             {tab === 'card' && (
-                <section className={styles.card} aria-label="Your trainer card">
-                    <header className={styles.cardHead}>
-                        <span className={styles.rankSeal} aria-hidden>
-                            {rank ? `#${rank.rank}` : <Icon as={TrophyIcon} glow="none" noGap />}
-                        </span>
-                        <span className={styles.who}>
-                            <b>{walletAddress ? `Trainer ${shortAddress(walletAddress)}` : 'Trainer'}</b>
-                            <small>
-                                {!isAuthenticated
-                                    ? 'Sign in to see your rank'
-                                    : rank
-                                      ? `Rank #${rank.rank} on the player board`
-                                      : 'Unranked · win a fight to join the board'}
-                            </small>
-                        </span>
-                    </header>
-                    <dl className={styles.stats}>
-                        <Stat label="Wins" value={isLoading ? '…' : totals.wins} />
-                        <Stat label="Losses" value={isLoading ? '…' : totals.losses} />
-                        <Stat label="Pets" value={isLoading ? '…' : pets.length} />
-                        <Stat
-                            label="On the Ledger"
-                            value={
-                                stones.isError
-                                    ? '—'
-                                    : ledgerBattles === null
-                                      ? '…'
-                                      : ledgerBattles === LEDGER_READ
-                                        ? `${LEDGER_READ}+`
-                                        : ledgerBattles
-                            }
-                        />
-                        <Stat label="Bestiary" value={`${bestiary.owned} / ${BESTIARY_SIZE}`} />
-                        <Stat label="Achievements" value={`${earned.length} / ${achievements.length}`} />
-                    </dl>
-                    {champion && (
-                        <div className={styles.champion}>
-                            <span
-                                className={styles.championArt}
-                                style={{ '--rc': getRarityColor(champion.rarity) } as React.CSSProperties}
-                            >
-                                <PetArt pet={champion} fill />
+                <div className={styles.cardTab}>
+                    <section className={styles.card} aria-label="Your trainer card">
+                        <header className={styles.cardHead}>
+                            <span className={styles.rankSeal} aria-hidden>
+                                {rank ? `#${rank.rank}` : <Icon as={TrophyIcon} glow="none" noGap />}
                             </span>
-                            <span>
-                                <small>Your champion</small>
-                                <b>{champion.name}</b>
+                            <span className={styles.who}>
+                                <b>{walletAddress ? `Trainer ${shortAddress(walletAddress)}` : 'Trainer'}</b>
                                 <small>
-                                    Lv {champion.level} · {getPetClass(champion.dna)}
+                                    {!isAuthenticated
+                                        ? 'Sign in to see your rank'
+                                        : rank
+                                          ? `Rank #${rank.rank} on the player board`
+                                          : 'Unranked · win a fight to join the board'}
                                 </small>
                             </span>
-                        </div>
-                    )}
-                </section>
+                        </header>
+                        <dl className={styles.stats}>
+                            <Stat icon={TrophyIcon} label="Wins" value={isLoading ? '…' : totals.wins} />
+                            <Stat icon={BattleIcon} label="Losses" value={isLoading ? '…' : totals.losses} />
+                            <Stat icon={PawIcon} label="Pets" value={isLoading ? '…' : pets.length} />
+                            <Stat
+                                icon={ScrollIcon}
+                                label="On the Ledger"
+                                value={
+                                    stones.isError
+                                        ? '—'
+                                        : ledgerBattles === null
+                                          ? '…'
+                                          : ledgerBattles === LEDGER_READ
+                                            ? `${LEDGER_READ}+`
+                                            : ledgerBattles
+                                }
+                            />
+                            <Stat icon={SpellbookIcon} label="Bestiary" value={`${bestiary.owned} / ${BESTIARY_SIZE}`} />
+                            <Stat
+                                icon={MedalIcon}
+                                label="Achievements"
+                                value={`${earned.length} / ${achievements.length}`}
+                            />
+                        </dl>
+                        {champion && (
+                            <div className={styles.champion}>
+                                <span
+                                    className={styles.championArt}
+                                    style={{ '--rc': getRarityColor(champion.rarity) } as React.CSSProperties}
+                                >
+                                    <PetArt pet={champion} fill />
+                                </span>
+                                <span>
+                                    <small className={styles.championLabel}>Your champion</small>
+                                    <b>{champion.name}</b>
+                                    <small>
+                                        Lv {champion.level} · {getPetClass(champion.dna)}
+                                    </small>
+                                </span>
+                            </div>
+                        )}
+                    </section>
+                    <Glimpses
+                        rows={bestiary.rows}
+                        owned={bestiary.owned}
+                        achievements={achievements}
+                        seen={seen}
+                        onOpen={setTab}
+                    />
+                </div>
             )}
 
             {tab === 'bestiary' && <BestiaryGrid rows={bestiary.rows} />}

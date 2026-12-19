@@ -1,23 +1,53 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
    The Trainer's Lodge in timber and brass, the frame's material (docs/plan-moonlit-isle.md). */
 
-/* ---- The trainer card ---- */
+/* ---- The trainer card ----
+   As the Lodge's mockup sets it: the card on a wooden board on the left, the lodge's painting
+   open in the middle, and a glimpse of the bestiary and the medals on the right. */
+.cardTab {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 400px) minmax(0, 1fr) minmax(0, 290px);
+    grid-template-areas: 'card . glimpses';
+    align-items: center;
+    gap: 24px;
+    margin-top: 10px;
+
+    /* Narrower, the lodge's middle closes up. */
+    @media (max-width: 1199px) {
+        grid-template-columns: minmax(0, 400px) minmax(0, 290px);
+        grid-template-areas: 'card glimpses';
+        justify-content: space-between;
+    }
+
+    /* A phone: the card alone; the bestiary and the medals are a tab away. */
+    @media (max-width: 760px) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: 'card';
+    }
+}
+
 .card {
+    grid-area: card;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    width: min(100%, 620px);
-    margin: 0 auto;
-    padding: 18px 20px;
-    border-radius: var(--cp-r-card);
-    background: radial-gradient(ellipse 70% 50% at 50% 0%, rgb(255 180 90 / 12%), transparent 70%),
-        linear-gradient(170deg, var(--isle-wood-hi), var(--isle-wood) 55%, var(--isle-wood-lo));
-    box-shadow: inset 0 0 0 2px var(--isle-brass), inset 0 2px 0 rgb(255 233 196 / 16%), 0 18px 40px rgb(0 0 0 / 45%);
-    color: var(--isle-parchment);
+    gap: 12px;
+    padding: 16px 18px 18px;
+    border-radius: 16px;
+    background:
+        radial-gradient(circle at 12px 12px, #fff1c0 0 2px, #6a3d14 3px, transparent 3.5px),
+        radial-gradient(circle at calc(100% - 12px) 12px, #fff1c0 0 2px, #6a3d14 3px, transparent 3.5px),
+        radial-gradient(circle at 12px calc(100% - 12px), #fff1c0 0 2px, #6a3d14 3px, transparent 3.5px),
+        radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #fff1c0 0 2px, #6a3d14 3px, transparent 3.5px),
+        linear-gradient(180deg, #b58048, #94602f 55%, #7a4a22);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 25%), 0 0 0 2px #3a1d0a, 0 6px 0 2px #3a1d0a,
+        0 16px 28px rgb(30 15 4 / 40%);
+    color: #fff3d6;
 
     @media (max-height: 760px) {
-        gap: 10px;
-        padding: 12px 16px;
+        gap: 8px;
+        padding: 12px 16px 14px;
     }
 }
 
@@ -27,17 +57,24 @@
     gap: 14px;
 }
 
+/* The trainer's seal: their rank struck on a gold medallion, or a trophy until they have one. */
 .rankSeal {
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    width: 58px;
-    height: 58px;
+    width: 62px;
+    height: 62px;
     border-radius: 50%;
     background: radial-gradient(circle at 50% 35%, #ffe7a6, #c9891c 70%);
-    box-shadow: inset 0 0 0 3px #fff4c2, 0 0 0 3px #7a4a0c, 0 6px 14px rgb(0 0 0 / 45%);
+    box-shadow: inset 0 0 0 3px #fff4c2, 0 0 0 3px #3a1d0a, 0 5px 0 3px #3a1d0a;
     font: 400 18px var(--cp-display-font);
     color: #3a1d08;
+
+    @media (max-height: 760px) {
+        width: 50px;
+        height: 50px;
+        font-size: 16px;
+    }
 }
 
 .who {
@@ -49,66 +86,96 @@
 
 .who b {
     font: 400 20px var(--cp-display-font);
-    letter-spacing: 0.03em;
+    letter-spacing: 0.02em;
+    text-shadow: 0 2px 0 #3a1d0a;
 }
 
 .who small {
-    color: rgb(255 233 196 / 70%);
+    align-self: flex-start;
+    padding: 2px 10px 3px;
+    border-radius: 999px;
+    background: rgb(40 22 8 / 55%);
+    color: #ffe7a8;
 }
 
+/* The figures as rows of dark slate, each with its icon and its value at the end. */
 .stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     margin: 0;
-
-    @media (max-width: 480px) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 .stat {
-    padding: 8px 10px;
-    border-radius: var(--cp-r-box);
-    background: rgb(0 0 0 / 28%);
-    box-shadow: inset 0 0 0 1px rgb(201 164 92 / 35%);
-    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #4a3a2a, #3a2c1e);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 40%), 0 1px 0 rgb(255 236 190 / 25%);
 
     dt {
-        font-size: 11px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: rgb(255 233 196 / 65%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 400 16px var(--cp-display-font);
+        letter-spacing: 0.01em;
+        color: #fff3d6;
+    }
+
+    dt svg {
+        color: #ffd25a;
+        filter: drop-shadow(0 1px 0 #3a1d0a);
     }
 
     dd {
-        margin: 2px 0 0;
-        font: 400 20px var(--cp-display-font);
+        margin: 0;
+        font: 400 17px var(--cp-display-font);
         font-variant-numeric: tabular-nums;
-        color: #fff4dc;
+        color: #fff3d6;
+    }
+
+    @media (max-height: 760px) {
+        padding-block: 3px;
+
+        dt,
+        dd {
+            font-size: 14px;
+        }
     }
 }
 
+/* The champion: its portrait in a round window, ringed in its rarity colour. */
 .champion {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding-top: 12px;
-    border-top: 1px solid rgb(201 164 92 / 35%);
+    gap: 14px;
+    padding-top: 10px;
+    border-top: 2px solid rgb(58 29 10 / 45%);
 
+    /* `#root` centres the app's text, so a column beside a portrait says it starts at the left. */
     > span:last-child {
         display: flex;
         flex-direction: column;
         min-width: 0;
+        text-align: left;
     }
 
     small {
-        color: rgb(255 233 196 / 70%);
+        color: rgb(255 243 214 / 80%);
     }
 
     b {
         font: 400 17px var(--cp-display-font);
+        text-shadow: 0 2px 0 #3a1d0a;
     }
+}
+
+.championLabel {
+    font: 400 15px var(--cp-display-font);
+    color: #ffe7a8;
 }
 
 /* Positioned: PetArt's `fill` sizes the art to its nearest positioned frame, this one. */
@@ -117,13 +184,162 @@
     display: grid;
     place-items: center;
     flex-shrink: 0;
-    width: 56px;
-    height: 56px;
+    width: 72px;
+    height: 72px;
     overflow: hidden;
     border-radius: 50%;
     background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
-    box-shadow: 0 0 0 3px var(--rc), 0 0 16px var(--rc);
+    box-shadow: 0 0 0 3px var(--rc), 0 0 0 5px #3a1d0a, 0 0 16px var(--rc);
+    font-size: 40px;
+
+    @media (max-height: 760px) {
+        width: 52px;
+        height: 52px;
+        font-size: 30px;
+    }
+}
+
+/* ---- The glimpses beside the card ---- */
+.glimpses {
+    grid-area: glimpses;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+
+    @media (max-width: 760px) {
+        display: none;
+    }
+}
+
+/* The bestiary's first entries on a dark slate under a plank, as the mockup hangs it. */
+.glimpse {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 12px 12px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgb(52 60 70 / 92%), rgb(36 42 50 / 92%));
+    box-shadow: inset 0 0 0 2px rgb(201 164 92 / 55%), 0 12px 22px rgb(30 15 4 / 35%);
+    color: inherit;
+    cursor: var(--cp-cursor-pointer);
+    transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease;
+
+    &:hover {
+        transform: translateY(var(--cp-lift));
+        box-shadow: inset 0 0 0 2px #ffd25a, 0 0 18px rgb(255 210 90 / 45%), 0 12px 22px rgb(30 15 4 / 35%);
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--cp-focus-ring);
+        outline-offset: 3px;
+    }
+}
+
+.glimpseTitle {
+    align-self: center;
+    margin-top: -12px;
+    padding: 6px 22px 7px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #b07a42, #8a5428 55%, #6a3d1b);
+    box-shadow: inset 0 0 0 2px #e2b65c, 0 4px 0 #3a1d0a;
+    font: 400 17px var(--cp-display-font);
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+
+    small {
+        margin-left: 6px;
+        font-size: 13px;
+        color: #ffe7a8;
+    }
+}
+
+.glimpseGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+/* An entry's portrait, or the dark shape of one not found yet. */
+.glimpseCell {
+    --rc: rgb(201 164 92 / 40%);
+
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 10px;
+    background: rgb(0 0 0 / 30%);
+    box-shadow: inset 0 0 0 2px rgb(201 164 92 / 30%);
     font-size: 30px;
+
+    @media (max-height: 760px) {
+        font-size: 22px;
+    }
+}
+
+/* The earned medals as rosettes, the newest marked, as the mockup pins them. */
+.badges {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: var(--cp-cursor-pointer);
+
+    &:hover .badge {
+        transform: translateY(var(--cp-lift));
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--cp-focus-ring);
+        outline-offset: 4px;
+        border-radius: 12px;
+    }
+}
+
+.badge {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #6a6058, #3a322c);
+    box-shadow: 0 0 0 3px #8a7a64, 0 0 0 5px #3a1d0a, 0 6px 10px rgb(30 15 4 / 40%);
+    font-size: 30px;
+    color: rgb(255 243 214 / 45%);
+    transition: transform 0.2s var(--cp-ease-spring);
+
+    @media (max-height: 760px) {
+        width: 50px;
+        height: 50px;
+        font-size: 24px;
+    }
+}
+
+.badgeEarned {
+    background: radial-gradient(circle at 50% 35%, #ffe7a6, #c9891c 70%);
+    box-shadow: 0 0 0 3px #fff4c2, 0 0 0 5px #7a4a0c, 0 0 18px rgb(255 210 90 / 60%), 0 6px 10px rgb(30 15 4 / 40%);
+    color: #5a2f06;
+}
+
+.badgeNew {
+    position: absolute;
+    bottom: -8px;
+    left: 50%;
+    translate: -50% 0;
+    padding: 1px 8px 2px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #7be05a, #3f9a1e);
+    box-shadow: 0 0 0 2px #1f4a0c;
+    font: 400 10px var(--cp-display-font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff;
 }
 
 /* ---- The bestiary ---- */
