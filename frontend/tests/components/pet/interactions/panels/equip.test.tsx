@@ -22,6 +22,9 @@ vi.mock('@shared/core', () => ({
     describeItemEffect: (effect: { atk?: number } | null) => (effect ? `+${effect.atk} ATK` : null),
     getPetAvatar: () => '🐾',
     petArtUrl: () => null,
+    // The worn item's picture in its slot; no image service in tests.
+    itemArtUrl: () => null,
+    itemFallbackArtUrl: () => null,
 }));
 
 vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => vi.fn() }));

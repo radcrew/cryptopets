@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import clsx from 'clsx';
 import {
     describeItemEffect,
     getRarityColor,
@@ -15,7 +16,8 @@ import TransactionStatus from '@components/common/transaction-status';
 import NeonButton from '@components/ui/neon-button';
 import PetPicker from '@components/ui/pet-picker';
 import PetTray, { TrayList } from '@components/layout/pet-tray';
-import PetStage, { StageKicker } from '@components/game/pet-stage';
+import PetStage from '@components/game/pet-stage';
+import ItemArt from '@components/item/item-art';
 import { useNotifyError } from '@hooks/useNotifyError';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
 import styles from './index.module.css';
@@ -35,9 +37,9 @@ import styles from './index.module.css';
  */
 
 const SLOTS = [
-    { index: SLOT.weapon, label: 'Weapon' },
-    { index: SLOT.armor, label: 'Armor' },
-    { index: SLOT.trinket, label: 'Trinket' },
+    { index: SLOT.weapon, label: 'Weapon', area: 'weapon' },
+    { index: SLOT.armor, label: 'Armor', area: 'armor' },
+    { index: SLOT.trinket, label: 'Trinket', area: 'trinket' },
 ] as const;
 
 export type EquipPanelProps = {
@@ -125,15 +127,21 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
         <>
             {/* No heading of its own: it is the Bag's Equipment tab, which names it. */}
             <div className="interface">
-                {/* The pet on its pedestal, its three gear slots beside it like a character
-                    screen. Always drawn, with a "?" before a pet is chosen, so nothing moves. */}
-                <PetStage
-                    className="interaction-visual"
-                    pet={selectedPetObj}
-                    tone="amber"
-                    emptyHint="Pick a pet from your roster below."
-                >
-                    <StageKicker>Gear</StageKicker>
+                {/* As the Equipment mockup sets it, like a character screen: the weapon's board on
+                    the left, the pet on its stone pedestal in the middle with its armour under it,
+                    and the trinket's board on the right. The pet is always drawn, with a "?"
+                    before one is chosen, so nothing moves. */}
+                <div className={styles.screen}>
+                    {/* No name plate: the roster's chosen key names it, and the room under the
+                        pet is its armour's. */}
+                    <PetStage
+                        className={styles.pet}
+                        pet={selectedPetObj}
+                        tone="amber"
+                        ground="lab"
+                        plate={false}
+                        emptyHint="Pick a pet from your roster below."
+                    />
                     {!canEquip && (
                         // Said out loud rather than shown as a dead control: on Solana there is
                         // no item contract yet, and on EVM the address may simply be unset.
@@ -142,23 +150,39 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                     {canEquip && !selectedPet && <p className={styles.note}>Choose a pet to see what it wears.</p>}
                     {selectedPet && canEquip && (
                         <ul className={styles.slots}>
-                            {SLOTS.map(({ index, label }) => {
+                            {SLOTS.map(({ index, label, area }) => {
                                 const equipped = bySlot.get(index);
                                 const options = bySlotChoices.get(index) ?? [];
                                 return (
-                                    <li key={index} className={styles.slot}>
+                                    <li
+                                        key={index}
+                                        className={clsx(styles.slot, styles[area])}
+                                        style={
+                                            equipped
+                                                ? ({ '--rarity': getRarityColor(equipped.item.rarity) } as React.CSSProperties)
+                                                : undefined
+                                        }
+                                    >
                                         <span className={styles.slotLabel}>{label}</span>
+
+                                        {/* The slot itself: what is worn there, its effect on a tag,
+                                            or an empty well. */}
+                                        <span className={clsx(styles.well, equipped && styles.filled)} aria-hidden>
+                                            {equipped ? (
+                                                <>
+                                                    <ItemArt item={equipped.item} />
+                                                    {describeItemEffect(equipped.item.effect) && (
+                                                        <span className={styles.tag}>
+                                                            {describeItemEffect(equipped.item.effect)}
+                                                        </span>
+                                                    )}
+                                                </>
+                                            ) : null}
+                                        </span>
 
                                         {equipped ? (
                                             <>
-                                                <span
-                                                    className={styles.equipped}
-                                                    style={
-                                                        {
-                                                            '--rarity': getRarityColor(equipped.item.rarity),
-                                                        } as React.CSSProperties
-                                                    }
-                                                >
+                                                <span className={styles.equipped}>
                                                     <span className={styles.equippedName}>
                                                         {equipped.item.name}
                                                     </span>
@@ -218,7 +242,7 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                             })}
                         </ul>
                     )}
-                </PetStage>
+                </div>
 
                 {/* In the pets tray, above the dock: the same place on every screen. */}
                 <PetTray label="Your roster">

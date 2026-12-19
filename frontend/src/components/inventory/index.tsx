@@ -432,10 +432,12 @@ const Inventory: React.FC = () => {
                                 {pending.map((entry) => (
                                     <li key={entry.entitlementId} className={styles.pendingRow}>
                                         <span
-                                            className={styles.pendingDot}
-                                            style={{ background: getRarityColor(entry.item.rarity) }}
+                                            className={styles.pendingArt}
+                                            style={{ '--rarity': getRarityColor(entry.item.rarity) } as React.CSSProperties}
                                             aria-hidden
-                                        />
+                                        >
+                                            <ItemArt item={entry.item} />
+                                        </span>
                                         <span className={styles.pendingName}>
                                             {entry.item.name} ×{entry.quantity}
                                         </span>
