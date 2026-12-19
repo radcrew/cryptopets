@@ -277,6 +277,30 @@
             "maxBytes": 204800
         },
         {
+            "id": "page-marriage",
+            "out": "frontend/src/assets/sky/pages/marriage.webp",
+            "size": [2048, 1152],
+            "reference": { "file": "references/pages/marriage.webp" },
+            "extra": "The wedding arch is gone entirely: no flowers on a frame, no curtains, no wooden posts and no glow where it stood. The top of the round island is an open meadow of short green grass with a pale round stone floor in its middle, empty, and behind it only the blue sky and soft clouds. A few blossom bushes and drifting pink petals stay round the island's edges.",
+            "template": "page-clean",
+            "seed": 5,
+            "maxWidth": 1920,
+            "maxBytes": 204800
+        },
+        {
+            "id": "marriage-arch",
+            "out": "frontend/src/assets/sky/marriage/arch.webp",
+            "size": [1280, 768],
+            "reference": { "file": "references/pages/marriage.webp", "crop": [330, 130, 860, 340] },
+            "template": "piece",
+            "what": "flowered wedding arch",
+            "details": "a curved wooden arch wound thickly with pink, peach and cream flowers and green leaves, cream curtains draped from its top and tied back at each side, standing on two short pale stone bases, seen face on, with the open space under it completely empty: no creatures, no heart, no light and no floor",
+            "screen": "blue",
+            "seed": 2,
+            "maxWidth": 900,
+            "maxBytes": 92160
+        },
+        {
             "id": "arena-vs",
             "out": "frontend/src/assets/sky/arena/vs.webp",
             "size": [512, 512],

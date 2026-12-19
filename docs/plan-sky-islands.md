@@ -442,9 +442,9 @@ stalls became cream cards on a parchment board, its pets painted from their pose
 Tower's floors became plank signs up its painted tower; and the Trainer's Lodge stood its card on
 the left with a glimpse of the bestiary and the medals on the right. The reward card became the
 hatch mockup's parchment card with a ribbon title and the pet standing in light, and the More
-sheet the mockup's wooden board of coloured tiles. The Marriage page waits on its painting: the
-mockup's flowered arch was drafted (seeds 3 and 4) but the model kept the arch it was asked to
-paint out, so it needs another try before the page can stand its pets under an arch of its own.
+sheet the mockup's wooden board of coloured tiles. The Marriage page followed: its island was
+painted again without the arch (seeds 3 and 4 had kept it; seed 5, with a firmer instruction,
+did not), and the arch was cut from the mockup as a piece the page stands behind the two pets.
 The Bag became the mockup's leather backpack, and its Equipment tab the character screen with
 the weapon and the trinket on boards either side of the pet. Messages followed, its conversations
 on a wooden board and the open one on parchment, and Level Up its plaques and stone pedestal.

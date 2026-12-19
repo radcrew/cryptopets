@@ -7,6 +7,7 @@ import {
     LEDGER_PATH,
     LEVELUP_PATH,
     MARKET_PATH,
+    MARRIAGE_PATH,
     TEAM_BATTLE_PATH,
     TOWER_PATH,
     TRAIN_PATH,
@@ -18,6 +19,7 @@ import arena from '@assets/sky/pages/arena.webp';
 import hall from '@assets/sky/pages/hall.webp';
 import lodge from '@assets/sky/pages/lodge.webp';
 import market from '@assets/sky/pages/market.webp';
+import marriage from '@assets/sky/pages/marriage.webp';
 import nest from '@assets/sky/pages/nest.webp';
 import potions from '@assets/sky/pages/potions.webp';
 import sky from '@assets/sky/pages/sky.webp';
@@ -36,7 +38,8 @@ export type Scene =
     | 'lodge'
     | 'potions'
     | 'tower'
-    | 'market';
+    | 'market'
+    | 'marriage';
 
 /** Each place's painting (docs/plan-sky-islands.md, Other pages), made by `scripts/sky-art/`
  *  from its approved page mockup with the interface and the creatures painted out. */
@@ -51,6 +54,7 @@ const PAINTINGS: Readonly<Record<Scene, string>> = {
     potions,
     tower,
     market,
+    marriage,
 };
 
 /** The ambient sound each place plays, until the islands have sounds of their own. */
@@ -65,6 +69,7 @@ export const SOUND_OF: Readonly<Record<Scene, AmbientPlace>> = {
     potions: 'market',
     tower: 'hall',
     market: 'market',
+    marriage: 'shore',
 };
 
 const SCENE_BY_PATH: [string, Scene][] = [
@@ -78,6 +83,7 @@ const SCENE_BY_PATH: [string, Scene][] = [
     [LEVELUP_PATH, 'potions'],
     [TOWER_PATH, 'tower'],
     [MARKET_PATH, 'market'],
+    [MARRIAGE_PATH, 'marriage'],
 ];
 
 /** The place a page happens in; anything without a place of its own is out in the open sky. */
@@ -88,7 +94,7 @@ export const sceneFor = (pathname: string): Scene =>
  * The world behind every page: its own island, close up, in the Sky Islands' daylight (the
  * arena for battles, the nest for breeding, the Hall of Champions for the leaderboard, the
  * Ledger Stones, the Training Ground, the Trainer's Lodge, the potion island for levelling up,
- * the Tower and the Sky Market), and the open sky for everything else. Each is one still painting, framed from the bottom
+ * the Tower, the Sky Market and the wedding island), and the open sky for everything else. Each is one still painting, framed from the bottom
  * centre so its island stays in view at every screen shape. Pure decoration; `dim` softens it a
  * little under a page's panels.
  */

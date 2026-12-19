@@ -36,7 +36,7 @@ describe('sceneFor', () => {
         expect(sceneFor('/train')).toBe('training');
         expect(sceneFor('/trainer')).toBe('lodge');
         expect(sceneFor('/levelup')).toBe('potions');
-        expect(sceneFor('/marriage')).toBe('sky');
+        expect(sceneFor('/marriage')).toBe('marriage');
         expect(sceneFor('/tower')).toBe('tower');
         expect(sceneFor('/market')).toBe('market');
         expect(sceneFor('/inventory')).toBe('sky');

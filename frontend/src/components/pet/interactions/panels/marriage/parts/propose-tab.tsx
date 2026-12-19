@@ -8,6 +8,7 @@ import PetSearchDropdown from '@components/ui/pet-search-dropdown';
 import styles from '../index.module.css';
 import altar from '../altar.module.css';
 import Icon, { HeartIcon, RingIcon } from '@components/ui/icon';
+import archArt from '@assets/sky/marriage/arch.webp';
 
 export type ProposeTabProps = {
     chainPets: Pet[];
@@ -43,13 +44,50 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
 
     return (
         <div className={styles.tabPanel}>
-            {/* The altar: your pet on one side, the partner's on the other, the proposal between. */}
+            {/* The altar, as the Marriage mockup paints it: both pets standing face to face under
+                the wedding island's flowered arch with a heart beating between them, and under
+                the arch the search that finds the partner and the key that proposes. */}
             <div className={altar.scene}>
-                <PetStage pet={myPetObj} tone="magenta" emptyHint="Choose your pet below." paired pose="love" />
-                <div className={altar.arch}>
+                <div className={altar.altar}>
+                    <img className={altar.archArt} src={archArt} alt="" aria-hidden draggable={false} />
+                    {/* No name plates: the mockup has none, the tray marks your pet and the search
+                        names the partner's. */}
+                    <PetStage
+                        className={altar.pair}
+                        pet={myPetObj}
+                        tone="magenta"
+                        emptyHint="Choose your pet below."
+                        paired
+                        mirror
+                        pose="love"
+                        plate={false}
+                    />
                     <span className={altar.heart} aria-hidden>
                         <Icon as={HeartIcon} glow="none" noGap />
                     </span>
+                    <PetStage
+                        className={altar.pair}
+                        pet={partnerPet}
+                        tone="magenta"
+                        emptyHint={partnerId ? `Pet #${partnerId}` : "Find your partner's pet."}
+                        paired
+                        pose="love"
+                        plate={false}
+                    />
+                </div>
+                <div className={altar.controls}>
+                    <label className={altar.search} htmlFor="propose-partner-pet">
+                        <span>Partner&apos;s pet</span>
+                        <PetSearchDropdown
+                            id="propose-partner-pet"
+                            chain={chain}
+                            value={partnerId}
+                            onChange={setPartnerId}
+                            placeholder="Search by name or ID…"
+                            disabled={busy}
+                            excludeIds={myPet ? [myPet] : []}
+                        />
+                    </label>
                     <AuthActionButton
                         className={styles.proposeButton}
                         tone="magenta"
@@ -65,27 +103,6 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                             </>
                         )}
                     </AuthActionButton>
-                </div>
-                <div className={altar.side}>
-                    <PetStage
-                        pet={partnerPet}
-                        tone="magenta"
-                        emptyHint={partnerId ? `Pet #${partnerId}` : "Find your partner's pet."}
-                        paired
-                        pose="love"
-                    />
-                    <label className={altar.search} htmlFor="propose-partner-pet">
-                        <span>Partner&apos;s pet</span>
-                        <PetSearchDropdown
-                            id="propose-partner-pet"
-                            chain={chain}
-                            value={partnerId}
-                            onChange={setPartnerId}
-                            placeholder="Search by name or ID…"
-                            disabled={busy}
-                            excludeIds={myPet ? [myPet] : []}
-                        />
-                    </label>
                 </div>
             </div>
 

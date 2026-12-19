@@ -123,9 +123,11 @@ describe('MarriagePanel', () => {
         expect(screen.getByRole('radio', { name: /Rex/ })).toBeInTheDocument();
         expect(screen.getByRole('radio', { name: /Blaze/ })).toBeInTheDocument();
 
-        // The chosen pet takes its place at the altar.
+        // The chosen pet takes its place at the altar: of the two empty spots under the arch,
+        // only the partner's is left waiting.
+        expect(screen.getAllByText('?')).toHaveLength(2);
         await choosePet('Rex');
-        expect(screen.getAllByText('Rex').length).toBeGreaterThan(1);
+        expect(screen.getAllByText('?')).toHaveLength(1);
     });
 
     it('disables Send Proposal when no pet or partner is selected', () => {

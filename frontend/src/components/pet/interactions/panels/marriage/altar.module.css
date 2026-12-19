@@ -1,91 +1,89 @@
 /* CSS Module — class names are local; reference via `import styles from './altar.module.css'`.
-   The altar: two pets on magenta pedestals, and between them a flowered arch with a beating
-   heart and the key that sends the proposal. */
+   The altar, as the Marriage mockup paints it on the wedding island: both pets standing face to
+   face under the flowered arch (scripts/sky-art, cut from the mockup), a heart beating between
+   them, and under the arch the search that finds the partner and the key that proposes. */
 .scene {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 220px) minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 16px;
-    margin: 6px 0 16px;
+    gap: 12px;
+    margin: 0 0 12px;
 
     @media (max-height: 820px) {
-        margin: 0 0 8px;
-    }
-
-    /* A phone: your pet, the heart and the partner on one row, then the search that finds the
-       partner, then the key, each piece placed straight into this grid (the arch and the
-       partner's side give up their own boxes for it). */
-    @media (max-width: 600px) {
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-        grid-template-areas:
-            'mine heart partner'
-            'search search search'
-            'key key key';
-        align-items: center;
-        gap: 6px;
-        margin-bottom: 4px;
+        gap: 8px;
+        margin-bottom: 6px;
     }
 }
 
-.side {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
+/* The pair under the arch, sized together from one measure, a pet's height (`--pet`): the arch
+   stands a little over twice as tall behind them, its feet on the line their pedestals stand on,
+   so its opening always frames the two of them with the heart between. */
+.altar {
+    --pet: clamp(104px, 18vh, 210px);
+    --arch-h: calc(var(--pet) * 1.85);
 
-    /* A wide screen has room beside the partner's pedestal for the search that finds it,
-       which stacked under it cost the row a laptop needs for the roster. */
-    @media (min-width: 1200px) {
-        flex-direction: row;
-        justify-content: center;
-        gap: 16px;
-    }
-}
-
-/* A rose-gold arch over the heart. */
-.arch {
     position: relative;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 16px;
-    width: 100%;
-    max-width: 220px;
-    /* Shorter on a short screen, so the roster under the altar is not pushed out of sight. */
-    min-height: clamp(150px, 24vh, 200px);
-    padding: 30px 14px 16px;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0;
+    height: var(--arch-h);
+    padding: 0 calc(var(--pet) * 0.5);
 }
 
-.arch::before {
-    content: '';
+/* Each pet at the pair's measure, its stage no wider than its pet. */
+.altar .pair > div {
+    --fw: var(--pet);
+    --spot-min: 0;
+}
+
+.archArt {
     position: absolute;
-    inset: 0 10px 50px;
-    border: 8px solid #e88fbf;
-    border-bottom: 0;
-    border-radius: 110px 110px 0 0;
-    box-shadow: 0 0 18px rgb(255 123 203 / 45%), inset 0 0 18px rgb(255 123 203 / 25%);
+    bottom: 0;
+    left: 50%;
+    width: auto;
+    height: var(--arch-h);
+    max-width: none;
+    translate: -50% 0;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 8px 10px rgb(40 20 30 / 25%));
+}
+
+/* The pets stand in front of the arch, their pedestals a little above its feet. */
+.altar > :not(.archArt) {
+    position: relative;
+    margin-bottom: calc(var(--pet) * 0.08);
 }
 
 .heart {
-    color: var(--isle-rose-glow);
-    filter: drop-shadow(0 0 16px rgb(242 138 182 / 60%));
-    position: relative;
-    font-size: 56px;
+    align-self: center;
+    color: #ff7aa8;
+    font-size: calc(var(--pet) * 0.38);
     line-height: 1;
-    filter: drop-shadow(0 0 16px rgb(255 123 203 / 70%));
+    filter: drop-shadow(0 0 14px rgb(255 123 203 / 80%)) drop-shadow(0 3px 0 rgb(120 20 60 / 60%));
     animation: beat 1.4s ease-in-out infinite;
+}
+
+/* Under the arch: the search for the partner's pet, then the key. */
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px 14px;
 }
 
 .search {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    width: min(260px, 100%);
+    width: min(340px, 90vw);
     font: 400 11px var(--cp-display-font);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #ff9ad8;
+    color: #fff3d6;
+    text-shadow: 0 1px 0 #6a1a3a, 0 0 6px rgb(106 26 58 / 60%);
 }
 
 @keyframes beat {
@@ -106,48 +104,13 @@
 
 @media (prefers-reduced-motion: reduce) {
     .heart {
-    color: var(--isle-rose-glow);
-    filter: drop-shadow(0 0 16px rgb(242 138 182 / 60%));
         animation: none;
     }
 }
 
-@media (max-width: 600px) {
-    .scene > :first-child {
-        grid-area: mine;
-    }
-
-    .arch,
-    .side {
-        display: contents;
-    }
-
-    .arch::before {
-        display: none;
-    }
-
-    .heart {
-    color: var(--isle-rose-glow);
-    filter: drop-shadow(0 0 16px rgb(242 138 182 / 60%));
-        grid-area: heart;
-        font-size: 30px;
-    }
-
-    .arch > :not(.heart) {
-        grid-area: key;
-        justify-self: center;
-    }
-
-    .side > :first-child {
-        grid-area: partner;
-    }
-
-    .search {
-        grid-area: search;
-        justify-self: center;
-    }
-
-    /* The field's own placeholder says what it finds; its name stays for screen readers. */
+/* A short window or a phone: the field's placeholder says what it finds, so its name stays for
+   screen readers only, and the arch keeps a little less room over the pets. */
+@media (max-height: 820px), (max-width: 600px) {
     .search > span:first-child {
         position: absolute;
         width: 1px;
@@ -158,19 +121,29 @@
     }
 }
 
-/* A short window narrower than a desktop (a landscape tablet, a small laptop): as on a phone,
-   the field's placeholder says what it finds, and the scene sits closer to the tray. */
-@media (max-height: 820px) and (min-width: 601px) and (max-width: 1199px) {
-    .search > span:first-child {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+/* A short, wide window (a laptop): the search and the key stand beside the arch rather than
+   under it, so the pair keeps its height above the tray. */
+@media (max-height: 860px) and (min-width: 900px) {
+    .scene {
+        flex-direction: row;
+        justify-content: center;
+        gap: clamp(16px, 3vw, 40px);
     }
 
-    .scene {
-        margin-bottom: 4px;
+    .controls {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        width: min(300px, 30vw);
+    }
+
+    .search {
+        width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    .altar {
+        --pet: clamp(80px, 22vw, 110px);
     }
 }

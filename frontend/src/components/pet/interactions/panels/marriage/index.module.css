@@ -455,3 +455,46 @@
         margin-bottom: 0;
     }
 }
+
+/* On the wedding island each list stands on a parchment board, as the Marriage mockup hangs its
+   sent proposals: the island's pale floor and grass would swallow words laid straight on them. */
+.proposalsTab > .tabPanel,
+.proposalsTab > .sentSection,
+.statusSection {
+    margin-top: 12px;
+    padding: 14px 16px 16px;
+    border-top: 0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #fbf2dc, #f1dfb6);
+    box-shadow: inset 0 0 0 2px #d2b07a, inset 0 0 24px rgb(150 100 40 / 14%), 0 0 0 3px #7a4a22,
+        0 12px 22px rgb(30 15 4 / 35%);
+    color: #4a3016;
+}
+
+.proposalsTab .tabHint {
+    color: #4a3016;
+}
+
+.proposalsTab .proposalsEmpty,
+.sentSection .proposalsList:empty::after {
+    color: #7a5a34;
+}
+
+.sentLabel,
+.statusLabel {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 400 17px var(--cp-display-font);
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: #6a3d1b;
+}
+
+/* In the middle of the island rather than from edge to edge of a wide window. */
+.proposalsTab,
+.statusSection {
+    width: min(1100px, 100%);
+    margin-inline: auto;
+    box-sizing: border-box;
+}
