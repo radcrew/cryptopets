@@ -444,7 +444,8 @@ the left with a glimpse of the bestiary and the medals on the right. The reward 
 hatch mockup's parchment card with a ribbon title and the pet standing in light, and the More
 sheet the mockup's wooden board of coloured tiles. The Marriage page followed: its island was
 painted again without the arch (seeds 3 and 4 had kept it; seed 5, with a firmer instruction,
-did not), and the arch was cut from the mockup as a piece the page stands behind the two pets.
+did not), and the arch was cut from the mockup as a piece the page stands behind the two pets. The More
+sheet's tiles took painted icons too, most cut from their place as the home painting shows it.
 The Bag became the mockup's leather backpack, and its Equipment tab the character screen with
 the weapon and the trinket on boards either side of the pet. Messages followed, its conversations
 on a wooden board and the open one on parchment, and Level Up its plaques and stone pedestal.

@@ -15,25 +15,27 @@ import {
     TRAIN_PATH,
     TRAINER_PATH,
 } from '@constants/interactionRoutes';
-import battleIcon from '@assets/nav-icons/battle.svg';
-import teamBattleIcon from '@assets/nav-icons/team-battle.svg';
-import breedIcon from '@assets/nav-icons/breed.svg';
-import levelupIcon from '@assets/nav-icons/levelup.svg';
-import trainIcon from '@assets/nav-icons/train.svg';
-import itemsIcon from '@assets/nav-icons/items.svg';
-import marriageIcon from '@assets/nav-icons/marriage.svg';
-import renameIcon from '@assets/nav-icons/rename.svg';
-import messagesIcon from '@assets/nav-icons/messages.svg';
-import leaderboardIcon from '@assets/nav-icons/leaderboard.svg';
-import towerIcon from '@assets/nav-icons/tower.svg';
-import ledgerIcon from '@assets/nav-icons/ledger.svg';
-import marketIcon from '@assets/nav-icons/market.svg';
-import lodgeIcon from '@assets/nav-icons/lodge.svg';
+// Painted icons (scripts/sky-art/, `place-*` in assets.json): each place as it stands on the
+// islands, and the dock's own icons for the places the dock also has a key for.
+import battleIcon from '@assets/sky/places/arena.webp';
+import teamBattleIcon from '@assets/sky/places/team.webp';
+import breedIcon from '@assets/sky/dock/nest.webp';
+import levelupIcon from '@assets/sky/places/levelup.webp';
+import trainIcon from '@assets/sky/places/train.webp';
+import itemsIcon from '@assets/sky/dock/bag.webp';
+import marriageIcon from '@assets/sky/places/marriage.webp';
+import renameIcon from '@assets/sky/places/rename.webp';
+import messagesIcon from '@assets/sky/places/messages.webp';
+import leaderboardIcon from '@assets/sky/dock/ranks.webp';
+import towerIcon from '@assets/sky/places/tower.webp';
+import ledgerIcon from '@assets/sky/places/ledger.webp';
+import marketIcon from '@assets/sky/places/market.webp';
+import lodgeIcon from '@assets/sky/places/lodge.webp';
 
 export type NavItem = {
     id: string;
     label: string;
-    /** URL of the Claude-Design-generated nav icon (colored SVG, viewBox 48×48). */
+    /** URL of the place's painted icon, shown on its tile in the dock's More sheet. */
     iconSrc: string;
     /** The tile's accent colour in the dock's More sheet. */
     tone: IconTone;

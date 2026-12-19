@@ -19,8 +19,8 @@ import moreIcon from '@assets/sky/dock/more.webp';
 import nestIcon from '@assets/sky/dock/nest.webp';
 import petsIcon from '@assets/sky/dock/pets.webp';
 import ranksIcon from '@assets/sky/dock/ranks.webp';
+import homeIcon from '@assets/sky/places/home.webp';
 import styles from './index.module.css';
-import Icon, { IslandIcon } from '@components/ui/icon';
 import RoundKey from '@components/ui/round-key';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
@@ -99,7 +99,7 @@ const Dock: React.FC = () => {
                             aria-current={pathname === DASHBOARD_HOME ? 'page' : undefined}
                         >
                             <span className={styles.placeIcon} aria-hidden>
-                                <Icon as={IslandIcon} glow="none" noGap />
+                                <img src={homeIcon} alt="" width={48} height={48} />
                             </span>
                             <span>Sky Islands</span>
                         </button>
