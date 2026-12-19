@@ -2043,7 +2043,34 @@ button.lineupWho:focus-visible {
    and `.fieldPlane`), each pet standing upright on a glowing ring in its side's colour with its
    name and health over its head, the Pulse's crystal floating over the line between the zones,
    each side's health on a wooden plate, and the keys under the field. */
+/* The title on its plank in the HUD's open middle, the Back key at its end. */
+.fightTitle {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 14px auto 2px;
+}
+
+/* Below 1200 pixels wide the HUD's open middle is too narrow for the title and its key, so they
+   stand under the HUD, a phone's a little smaller. */
+@media (max-width: 1199px) {
+    .fightTitle {
+        margin-top: calc(var(--hud-space, 78px) - 4px);
+    }
+}
+
+@media (max-width: 640px) {
+    .fightPanel .fightBanner {
+        padding: 7px 18px 8px;
+        font-size: 15px;
+    }
+}
+
 .fightPanel .fightBanner {
+    max-width: none;
+    margin: 0;
     padding: 9px 30px 10px;
     font-size: 20px;
 }
@@ -2320,7 +2347,7 @@ button.lineupWho:focus-visible {
 
     /* The banner stands at the middle of the window, as the HUD around it expects, rather than
        over the field, which the log's board pushes left into the HUD's chips. */
-    .fightMain .fightBanner {
+    .fightMain .fightTitle {
         translate: 145px 0;
     }
 }
@@ -2339,13 +2366,18 @@ button.lineupWho:focus-visible {
     }
 }
 
-/* A phone: the plates below the HUD's two rows, and the field the whole width, tilted less so its
-   rows stand apart, its pets larger and over each only its health. */
+/* A phone: the plates under the title, which already stands below the HUD's two rows, the log a
+   little shorter, and the field the whole width, tilted less so its rows stand apart, its pets
+   larger and over each only its health. */
 @media (max-width: 640px) {
     .fightPanel .sceneHud {
         gap: 8px;
-        margin-top: 46px;
+        margin-top: 6px;
         padding-inline: 8px;
+    }
+
+    .fightMain > .fightLog {
+        height: calc(92px + var(--dock-space, 0px));
     }
 
     .fightPanel .scenePlate {

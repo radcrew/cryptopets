@@ -650,9 +650,11 @@
 /* Minimizes the overlay (handleBack) — the battle keeps running in the
    background and the overlay auto-reopens once the result is ready. Only in
    the fighting scene; the result scene has its own "Leave" action instead. */
+/* A close key on a scene with no title plank to stand at the end of (a replay that is still
+   loading): under the game's own HUD, which covers the screen's top corners. */
 .sceneBack {
     position: absolute;
-    top: 18px;
+    top: calc(var(--hud-space, 78px) + 8px);
     left: 20px;
     z-index: 3;
 }
@@ -1743,12 +1745,19 @@
    The fight's title on a larger plank, the fighters' talk on a parchment board pinned to the wall
    beside the arena, and the battle log on a parchment strip along its foot, its lines standing
    above the dock. */
-/* The fight's title, between the two plates. */
-.hud .duelBanner {
+/* The fight's title between the two plates, its Back key at the plank's end. */
+.hud .duelTitle {
     flex: 0 1 auto;
     align-self: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.hud .duelBanner {
     max-width: none;
-    margin: 4px 0 0;
+    margin: 0;
     padding: 9px 26px 10px;
     font-size: clamp(14px, 1.3vw, 20px);
     white-space: nowrap;
@@ -1776,7 +1785,7 @@
         gap: 8px 12px;
     }
 
-    .hud .duelBanner {
+    .hud .duelTitle {
         order: -1;
         margin: 0 auto;
         align-self: center;

@@ -436,4 +436,5 @@ mockup: a plate in each top corner with the pet's portrait, the two pets facing 
 Pulse's crystal floating between them where a VS emblem stood, and the banter and the log on
 parchment boards. The Ledger Stones followed theirs: each battle a granite stone on the grass, and
 the chosen one standing large beside them with its checks on a slate, ticked green as it is read,
-and its verdict on a plank.
+and its verdict on a plank. The Hall of Champions followed: its top three standing crowned on gold,
+silver and bronze blocks, and the rest on parchment rows with your own lit gold.

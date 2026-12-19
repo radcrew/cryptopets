@@ -402,15 +402,17 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
             aria-label="Team battle"
             tabIndex={-1}
         >
-            {onHide && hideable && (
-                <RoundKey icon="back" className={duel.sceneBack} onClick={onHide} aria-label="Back" />
-            )}
             <div className={duel.sceneLayout}>
                 <div className={clsx(duel.sceneMain, styles.fightMain)}>
                     <div className={clsx(duel.sceneArenaPanel, styles.fightPanel)}>
-                        <div className={clsx(duel.sceneBanner, styles.fightBanner)}>
-                            <Icon as={BattleIcon} glow="none" />
-                            Team Battle <Icon as={BattleIcon} glow="none" noGap />
+                        {/* The title on its plank, with the Back key at its end while the fight
+                            can be left, as the fight mockups set it. */}
+                        <div className={styles.fightTitle}>
+                            <div className={clsx(duel.sceneBanner, styles.fightBanner)}>
+                                <Icon as={BattleIcon} glow="none" />
+                                Team Battle <Icon as={BattleIcon} glow="none" noGap />
+                            </div>
+                            {onHide && hideable && <RoundKey icon="back" onClick={onHide} aria-label="Back" />}
                         </div>
 
                         <div className={styles.sceneHud}>

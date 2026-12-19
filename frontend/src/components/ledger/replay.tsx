@@ -152,15 +152,17 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
 
     return (
         <div ref={dialog} className={duel.scene} role="dialog" aria-modal="true" aria-label="Battle replay">
-            <RoundKey icon="close" className={duel.sceneBack} onClick={onClose} aria-label="Close the replay" />
             <div className={duel.sceneLayout}>
                 <div className={duel.sceneMain}>
                     <div className={duel.sceneArenaPanel}>
                         <div className={duel.hud}>
                             <FighterPlate side="isFighter" name={mineName} hp={animation.hp1Percent} attrs={attrs(mine)} />
-                            <div className={clsx(duel.sceneBanner, duel.duelBanner)}>
-                                <Icon as={ScrollIcon} glow="none" />
-                                Stone #{stone.sequence.toLocaleString()} · Replay
+                            <div className={duel.duelTitle}>
+                                <div className={clsx(duel.sceneBanner, duel.duelBanner)}>
+                                    <Icon as={ScrollIcon} glow="none" />
+                                    Stone #{stone.sequence.toLocaleString()} · Replay
+                                </div>
+                                <RoundKey icon="close" onClick={onClose} aria-label="Close the replay" />
                             </div>
                             <FighterPlate side="isEnemy" name={theirName} hp={animation.hp2Percent} attrs={attrs(theirs)} />
                         </div>

@@ -305,17 +305,19 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     if (!showResult) {
         return (
             <div ref={dialog.ref} className={styles.scene} role="dialog" aria-modal="true" aria-label="Battle" tabIndex={-1}>
-                <RoundKey icon="back" className={styles.sceneBack} onClick={onBack} aria-label="Back" />
                 <div className={styles.sceneLayout}>
                     <div className={styles.sceneMain}>
                         <div className={styles.sceneArenaPanel}>
-                            {/* A plate in each top corner and the fight's title between them, as its
-                                mockup sets them. */}
+                            {/* A plate in each top corner and the fight's title between them, its
+                                Back key at the plank's end, as its mockup sets them. */}
                             <div className={styles.hud}>
                                 <FighterPlate side="isFighter" name={fighterName} hp={fighterHp} pet={fighter} attrs={fighterAttrs} />
-                                <div className={clsx(styles.sceneBanner, styles.duelBanner)}>
-                                    <Icon as={BattleIcon} glow="none" />
-                                    {preResultTitle} <Icon as={BattleIcon} glow="none" noGap />
+                                <div className={styles.duelTitle}>
+                                    <div className={clsx(styles.sceneBanner, styles.duelBanner)}>
+                                        <Icon as={BattleIcon} glow="none" />
+                                        {preResultTitle} <Icon as={BattleIcon} glow="none" noGap />
+                                    </div>
+                                    <RoundKey icon="back" onClick={onBack} aria-label="Back" />
                                 </div>
                                 <FighterPlate side="isEnemy" name={opponentName} hp={enemyHp} pet={opponent} attrs={enemyAttrs} />
                             </div>
