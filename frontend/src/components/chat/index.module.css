@@ -1,11 +1,8 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   Private chat: thread rail plus one conversation.
-
-   Violet is the page's accent, not the magenta the marriage panels use. Chat borrowed
-   that wholesale and every surface ran hot at once — bubbles, avatars, chips, the send
-   button. Violet is the same neon family a step cooler, carried at low alpha so the pet
-   art is the one saturated thing on screen; the faces are what the page is for. Cyan
-   stays reserved for signals that must not read as decoration: the seen receipt. */
+   Private chat, as the Messages mockup lays it out: the conversations on a wooden board, each
+   with its two married pets' faces and a heart, and the open one on parchment beside it, the
+   other side's words on cream paper and yours in blue. The pets' faces are what the page is
+   for, so they are the brightest things on it. */
 
 /* The messaging panel is the one screen that should end at the bottom of the window
    rather than at the bottom of its content.
@@ -28,133 +25,198 @@
    rather than pushing the composer past the bottom edge. */
 .layout {
     display: grid;
-    grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: minmax(0, 370px) minmax(0, 1fr);
+    gap: 22px;
     flex: 1;
     min-height: 0;
     align-items: stretch;
+    /* No wider than the mockup's two boards, in the middle of the island. */
+    width: min(1180px, 100%);
+    margin: 0 auto;
 }
 
+/* The conversations on a wooden board with a brass rim, as the Messages mockup hangs them. */
 .threadList {
     list-style: none;
-    margin: 0;
-    padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     /* Scrolls on its own so a long thread list cannot stretch the row and push the
        conversation off the bottom. */
     min-height: 0;
     overflow-y: auto;
-    /* Room inside its own edge for a hovered letter's lift and an open one's glow. */
-    margin: calc(-1 * var(--cp-bleed));
-    padding: var(--cp-bleed);
+    margin: 0;
+    padding: 12px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #8a5a2e, #6e4420 55%, #5a3416);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 20%), 0 0 0 2px #3a1d0a, 0 6px 0 2px #3a1d0a,
+        0 14px 26px rgb(30 15 4 / 40%);
 }
 
-/* A thread as a sealed letter: parchment-dark paper, a wax seal at its edge. */
+/* A conversation: a plank with the two pets' faces, who they are, and a heart at its end. */
 .threadButton {
     position: relative;
     width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 12px 14px 12px 52px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 14px 9px 10px;
     border: 0;
-    border-radius: 14px;
-    background: linear-gradient(170deg, #9a6233, #5d3618 70%);
-    box-shadow: inset 0 0 0 1px rgb(233 216 184 / 16%), 0 6px 14px rgb(0 0 0 / 35%);
-    color: inherit;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 55%), inset 0 2px 0 rgb(255 236 190 / 18%), 0 3px 0 #3a1d0a;
+    color: #fff3d6;
     font: inherit;
     text-align: left;
     cursor: var(--cp-cursor-pointer);
     transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease;
 }
 
-.threadButton::before {
-    content: '♥';
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    transform: translateY(-50%);
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ff6f8a, #a3203e 70%);
-    box-shadow: 0 0 0 3px rgb(163 32 62 / 45%), 0 3px 6px rgb(0 0 0 / 45%);
-    color: rgb(255 220 228 / 80%);
-    font-size: 14px;
-}
-
 .threadButton:hover {
     transform: translateY(var(--cp-lift));
-    box-shadow: inset 0 0 0 1px rgb(233 216 184 / 40%), 0 0 18px -6px rgb(255 211 90 / 55%), 0 8px 16px rgb(0 0 0 / 40%);
+    box-shadow: inset 0 0 0 1.5px #ffe7a8, inset 0 2px 0 rgb(255 236 190 / 18%), 0 5px 0 #3a1d0a,
+        0 0 16px rgb(255 211 90 / 45%);
 }
 
 .threadButton:active {
     transform: none;
 }
 
+.threadButton:focus-visible {
+    outline: 3px solid var(--cp-focus-ring);
+    outline-offset: 3px;
+}
+
+/* The open one: a white ring inside the gold and a stronger glow. */
 .threadButton.isActive {
-    box-shadow: inset 0 0 0 2px rgb(255 224 138 / 90%), 0 0 22px -6px rgb(255 211 90 / 70%), 0 6px 14px rgb(0 0 0 / 35%);
+    box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #ffd25a, 0 3px 0 #3a1d0a, 0 0 22px rgb(255 211 90 / 70%);
+}
+
+/* The two pets, side by side, the second tucked a little behind the first. */
+.threadFaces,
+.headerFaces {
+    display: flex;
+}
+
+.face {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
+    box-shadow: 0 0 0 2px #e2b65c, 0 0 0 4px #3a1d0a;
+    font-size: 28px;
+    line-height: 1;
+}
+
+.face + .face {
+    margin-left: -8px;
+}
+
+.face img {
+    width: 100%;
+    height: 100%;
+}
+
+.threadText {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
 }
 
 .threadName {
-    font-size: 0.9rem;
-    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    font: 400 15px var(--cp-display-font);
+    letter-spacing: 0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 2px 0 #3a1d0a;
 }
 
-.threadSub,
-.conversationSub {
-    font-size: 0.75rem;
-    opacity: 0.6;
+.threadSub {
     overflow: hidden;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: rgb(255 243 214 / 75%);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-/* The open letter case. */
+.threadHeart {
+    font-size: 26px;
+    line-height: 1;
+    color: #ff5c6e;
+    text-shadow: 0 2px 0 #6a0f1c, 1px 0 0 #6a0f1c, -1px 0 0 #6a0f1c;
+}
+
+/* The open conversation on parchment, as the mockup lays it beside the board. */
 .conversation {
     display: flex;
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    border-radius: 22px;
-    background: linear-gradient(170deg, rgb(122 74 34 / 90%), rgb(74 42 18 / 94%));
-    box-shadow: 0 0 0 2px rgb(226 182 92 / 70%), 0 16px 34px rgb(30 15 4 / 45%);
+    border-radius: 16px;
+    background: linear-gradient(180deg, #fbf2dc, #f1dfb6);
+    box-shadow: inset 0 0 0 2px #d2b07a, inset 0 0 30px rgb(150 100 40 / 14%), 0 0 0 3px #7a4a22,
+        0 16px 34px rgb(30 15 4 / 45%);
+    color: #4a3016;
 }
 
 .conversationHeader {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
+    align-items: center;
+    gap: 14px;
     padding: 12px 18px;
-    border-bottom: 1px solid rgb(226 182 92 / 30%);
+    border-bottom: 2px solid rgb(122 74 34 / 30%);
+}
+
+.headerFaces .face {
+    width: 50px;
+    height: 50px;
+    font-size: 32px;
+    box-shadow: 0 0 0 2px #c89b5c, 0 0 0 4px #7a4a22;
+}
+
+.headerText {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
 .conversationTitle {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.95rem;
-    font-weight: 700;
+    font: 400 17px var(--cp-display-font);
+    font-variant-numeric: tabular-nums;
+    color: #3e2408;
 }
 
-/* Presence. Grey is the resting state and green is the exception, so a thread that is
-   simply quiet does not look like an error. Sized in em so it tracks the title. */
+.conversationSub {
+    overflow: hidden;
+    font-size: 0.8rem;
+    color: #7a5a34;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Presence: a round light at the header's end. Grey is the resting state and green the
+   exception, so a thread that is simply quiet does not look like an error. */
 .dot {
-    width: 0.55em;
-    height: 0.55em;
     flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin-left: auto;
     border-radius: 50%;
-    background: rgb(148 163 184 / 55%);
+    background: radial-gradient(circle at 35% 30%, #d8dce4, #8a93a3 70%);
+    box-shadow: 0 0 0 2px #3a1d0a;
 }
 
 .dot.isOnline {
-    background: rgb(52 211 153);
-    /* A faint halo so it reads as "lit" at this size rather than as a dark speck. */
-    box-shadow: 0 0 0 3px rgb(52 211 153 / 18%);
+    background: radial-gradient(circle at 35% 30%, #b8ffb0, #2fae3a 70%);
+    /* A halo so it reads as lit. */
+    box-shadow: 0 0 0 2px #1f4a0c, 0 0 12px rgb(80 220 90 / 70%);
 }
 
 /* Stated plainly rather than blocking the composer: sending still works while the
@@ -164,7 +226,11 @@
     font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    opacity: 0.5;
+    color: #7a5a34;
+}
+
+.offline + .dot {
+    margin-left: 0;
 }
 
 .messages {
@@ -222,10 +288,12 @@
     align-items: flex-start;
     gap: 2px;
     padding: 9px 15px;
-    /* A speech bubble: round, with the corner nearest the speaker tucked in as its tail. */
+    /* A speech bubble: round, with the corner nearest the speaker tucked in as its tail.
+       Theirs is cream paper on the parchment; yours is the mockup's blue. */
     border-radius: 18px 18px 18px 6px;
-    background: rgb(58 31 10 / 70%);
-    box-shadow: inset 0 0 0 1px rgb(125 214 255 / 32%), 0 4px 12px rgb(0 0 0 / 30%);
+    background: #fffaf0;
+    box-shadow: inset 0 0 0 1.5px #d4b07a, 0 3px 6px rgb(90 60 20 / 20%);
+    color: #3e2408;
     /* `#root` in App.css centres the whole app, so anything that wants ordinary prose
        has to say so — see `.threadButton`, which already had to. A centred second line
        under a longer first one does not read as a message. The meta below is placed by
@@ -243,8 +311,10 @@
 
 .message.isMine .bubble {
     border-radius: 18px 18px 6px 18px;
-    background: linear-gradient(135deg, rgb(181 140 255 / 30%), rgb(255 123 203 / 22%));
-    box-shadow: inset 0 0 0 1px rgb(255 123 203 / 35%), 0 4px 12px rgb(0 0 0 / 30%);
+    background: linear-gradient(180deg, #78bcf2, #4590dc);
+    box-shadow: inset 0 0 0 1.5px #2a6bb0, inset 0 2px 0 rgb(255 255 255 / 30%), 0 3px 0 #2a5a90;
+    color: #fff;
+    text-shadow: 0 1px 0 rgb(20 60 110 / 50%);
 }
 
 /* The pet behind each side of the thread. Round, because that is what reads as a
@@ -253,19 +323,20 @@
 .messageFace,
 .messageFaceGap {
     flex-shrink: 0;
-    width: 28px;
+    width: 34px;
 }
 
 .messageFace {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 28px;
-    font-size: 1.5rem;
+    height: 34px;
+    font-size: 1.6rem;
     line-height: 1;
     border-radius: 50%;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 45%, rgb(181 140 255 / 14%), transparent 68%);
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
+    box-shadow: 0 0 0 2px #c89b5c;
 }
 
 .messageFace img {
@@ -285,7 +356,7 @@
 .messageTime {
     flex-shrink: 0;
     font-size: 0.7rem;
-    opacity: 0.5;
+    opacity: 0.65;
     font-variant-numeric: tabular-nums;
 }
 
@@ -300,7 +371,7 @@
     display: flex;
     gap: 10px;
     padding: 12px 16px 14px;
-    border-top: 1px solid rgb(226 182 92 / 30%);
+    border-top: 2px solid rgb(122 74 34 / 30%);
     flex-shrink: 0;
     /* The box grows upward from the bottom edge, so the Send button stays on the last
        line rather than floating beside the middle of a long draft. */
@@ -382,8 +453,10 @@
         overflow-y: visible;
     }
 
+    /* A set width, since a row sized to its content would squeeze the names out; the strip
+       scrolls sideways to the rest. */
     .threadButton {
-        width: auto;
+        width: 240px;
         flex-shrink: 0;
     }
 }
@@ -404,7 +477,7 @@
 }
 
 .receipt.isSeen {
-    color: rgb(255 224 160 / 100%);
+    color: #fff6a8;
     opacity: 1;
 }
 
@@ -412,12 +485,12 @@
    Under the row, indented past the pet so the chips line up with the bubble rather than
    with the avatar beside it. 36px is the face plus the row's gap. */
 .reactions {
-    padding-inline-start: 36px;
+    padding-inline-start: 42px;
 }
 
 .message.isMine .reactions {
     padding-inline-start: 0;
-    padding-inline-end: 36px;
+    padding-inline-end: 42px;
 }
 
 /* Only rendered when a message actually has reactions, so no rule is needed to hide it. */
@@ -439,9 +512,9 @@
     width: 30px;
     height: 30px;
     padding: 0;
-    border: 1px solid rgb(255 224 160 / 22%);
+    border: 1px solid #d4b07a;
     border-radius: 999px;
-    background: rgb(58 31 10 / 85%);
+    background: #fffaf0;
     color: inherit;
     font: inherit;
     font-size: 0.95rem;
@@ -459,8 +532,8 @@
 
 /* Your own reaction reads as pressed, because tapping it again is what takes it off. */
 .reactionChip.isMineReaction {
-    border-color: rgb(181 140 255 / 45%);
-    background: rgb(181 140 255 / 13%);
+    border-color: #4590dc;
+    background: #dcefff;
 }
 
 .reactionCount {
@@ -492,7 +565,7 @@
     border: 1px solid transparent;
     border-radius: 50%;
     background: transparent;
-    color: rgb(255 241 208 / 55%);
+    color: rgb(74 48 22 / 55%);
     font: inherit;
     font-size: 1.15rem;
     line-height: 1;
@@ -509,9 +582,9 @@
 
 .reactionAdd:hover,
 .reactionAdd:focus-visible {
-    color: #fff6e4;
-    border-color: rgb(255 224 160 / 35%);
-    background: rgb(255 224 160 / 12%);
+    color: #3e2408;
+    border-color: #c89b5c;
+    background: rgb(255 250 240 / 80%);
 }
 
 /* Absolute rather than in flow: in flow it would widen the row and shove the bubble
@@ -626,11 +699,8 @@
     align-items: center;
     gap: 10px;
     margin: 6px 0 2px;
-    color: rgb(255 241 208 / 45%);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
+    font: 400 15px var(--cp-display-font);
+    color: #6a4a24;
 }
 
 .dayMark::before,
@@ -638,7 +708,7 @@
     content: '';
     flex: 1;
     height: 1px;
-    background: rgb(255 224 160 / 14%);
+    background: rgb(122 74 34 / 28%);
 }
 
 /* Holds the top of the list while a page is on its way. Present but empty when there is
@@ -647,7 +717,7 @@
 .historyNotice {
     flex-shrink: 0;
     min-height: 18px;
-    color: rgb(255 241 208 / 45%);
+    color: #7a5a34;
     font-size: 0.75rem;
     font-style: italic;
     text-align: center;

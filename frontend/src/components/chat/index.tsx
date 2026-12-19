@@ -278,6 +278,26 @@ const ReactionAdd: React.FC<{
     );
 };
 
+/** The two married pets behind a thread, side by side in round windows. */
+const Faces: React.FC<{ thread: ChatThread; className: string }> = ({ thread, className }) => {
+    const { mine, theirs } = facesOf(thread);
+    return (
+        <span className={className} aria-hidden>
+            {[mine, theirs].map((pet, i) =>
+                pet ? (
+                    <span key={i} className={styles.face}>
+                        <PetArt pet={pet} />
+                    </span>
+                ) : null,
+            )}
+        </span>
+    );
+};
+
+/**
+ * The conversations, as the Messages mockup hangs them on a wooden board: each row the two
+ * married pets' faces, who they are, and a heart.
+ */
 const ThreadList: React.FC<{
     threads: ChatThread[];
     selectedId: string | null;
@@ -296,8 +316,14 @@ const ThreadList: React.FC<{
                     onClick={() => onSelect(thread.threadId)}
                     aria-current={thread.threadId === selectedId ? 'true' : undefined}
                 >
-                    <span className={styles.threadName}>{shortAddress(thread.counterpart)}</span>
-                    <span className={styles.threadSub}>{marriageLine(thread)}</span>
+                    <Faces thread={thread} className={styles.threadFaces} />
+                    <span className={styles.threadText}>
+                        <span className={styles.threadName}>{marriageLine(thread)}</span>
+                        <span className={styles.threadSub}>with {shortAddress(thread.counterpart)}</span>
+                    </span>
+                    <span className={styles.threadHeart} aria-hidden>
+                        ♥
+                    </span>
                 </button>
             </li>
         ))}
@@ -438,26 +464,26 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
     return (
         <div className={styles.conversation}>
             <header className={styles.conversationHeader}>
-                <span className={styles.conversationTitle}>
-                    <span
-                        className={
-                            counterpartOnline ? `${styles.dot} ${styles.isOnline}` : styles.dot
-                        }
-                        // The dot is the whole signal, so it carries the text rather than
-                        // relying on colour, which a screen reader cannot see and a
-                        // colour-blind player may not distinguish.
-                        role="img"
-                        aria-label={counterpartOnline ? 'Online' : 'Offline'}
-                        title={counterpartOnline ? 'Online now' : 'Offline'}
-                    />
-                    {shortAddress(thread.counterpart)}
+                <Faces thread={thread} className={styles.headerFaces} />
+                <span className={styles.headerText}>
+                    <span className={styles.conversationTitle}>{shortAddress(thread.counterpart)}</span>
+                    <span className={styles.conversationSub}>{marriageLine(thread)}</span>
                 </span>
-                <span className={styles.conversationSub}>{marriageLine(thread)}</span>
                 {!isLive && (
                     <span className={styles.offline} title="Reconnecting; messages still send">
                         reconnecting
                     </span>
                 )}
+                {/* A round light at the header's end, as the mockup lights it. */}
+                <span
+                    className={counterpartOnline ? `${styles.dot} ${styles.isOnline}` : styles.dot}
+                    // The dot is the whole signal, so it carries the text rather than
+                    // relying on colour, which a screen reader cannot see and a
+                    // colour-blind player may not distinguish.
+                    role="img"
+                    aria-label={counterpartOnline ? 'Online' : 'Offline'}
+                    title={counterpartOnline ? 'Online now' : 'Offline'}
+                />
             </header>
 
             {error ? (
@@ -571,7 +597,7 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
                     maxLength={2000}
                     aria-label="Message"
                 />
-                <NeonButton type="submit" tone="emerald" size="sm" disabled={!draft.trim() || isSending}>
+                <NeonButton type="submit" tone="amber" size="sm" disabled={!draft.trim() || isSending}>
                     {isSending ? 'Sending…' : 'Send'}
                 </NeonButton>
             </form>

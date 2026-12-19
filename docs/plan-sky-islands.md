@@ -446,4 +446,5 @@ sheet the mockup's wooden board of coloured tiles. The Marriage page waits on it
 mockup's flowered arch was drafted (seeds 3 and 4) but the model kept the arch it was asked to
 paint out, so it needs another try before the page can stand its pets under an arch of its own.
 The Bag became the mockup's leather backpack, and its Equipment tab the character screen with
-the weapon and the trinket on boards either side of the pet.
+the weapon and the trinket on boards either side of the pet. Messages followed, its conversations
+on a wooden board and the open one on parchment.
