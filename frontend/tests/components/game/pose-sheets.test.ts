@@ -20,6 +20,7 @@ describe('poseSheetFor', () => {
             }),
         );
         expect(found.sort()).toEqual([
+            'bat',
             'chameleon',
             'crab',
             'crane',
@@ -39,11 +40,16 @@ describe('poseSheetFor', () => {
             'owl',
             'ox',
             'peacock',
+            'penguin',
             'puma',
+            'rabbit',
+            'snake',
             'swan',
+            'turtle',
             'velociraptor',
             'walrus',
             'warthog',
+            'wolf',
         ]);
     });
 
