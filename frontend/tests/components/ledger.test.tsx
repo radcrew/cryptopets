@@ -175,8 +175,36 @@ describe('LedgerStones', () => {
             </MemoryRouter>,
         );
         const tablet = screen.getByRole('dialog', { name: 'Ledger Stone #1284' });
-        expect(tablet).toHaveTextContent('Duel · won in 7 rounds · Pulse beat #9,000');
+        expect(tablet).toHaveTextContent('Rex vs Pet #42');
+        expect(tablet).toHaveTextContent('Duel · won in 7 rounds');
+        expect(tablet).toHaveTextContent('Pulse beat #9,000');
         expect(tablet).toHaveTextContent('The fight replays blow for blow');
+    });
+
+    it('stands the newest stone beside the grid on a wide window, and the one tapped after it', async () => {
+        const matchMedia = vi.fn((query: string) => ({
+            matches: query === '(min-width: 1000px)',
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }));
+        vi.stubGlobal('matchMedia', matchMedia);
+        try {
+            Object.assign(reading, { data: checked(true) });
+            renderPage();
+            // Nothing tapped yet, and the newest already stands, on the page rather than over it.
+            expect(useLedgerStone).toHaveBeenLastCalledWith('btl_1');
+            expect(screen.getByRole('region', { name: 'Ledger Stone #1284' })).toHaveTextContent('Rex vs Pet #42');
+            expect(screen.queryByRole('dialog')).toBeNull();
+            expect(screen.getByRole('button', { name: /Read stone #1,284/ })).toHaveAttribute('aria-current', 'true');
+
+            await userEvent.click(screen.getByRole('button', { name: /Read stone #1,283/ }));
+            expect(useLedgerStone).toHaveBeenLastCalledWith('btl_0');
+            expect(screen.getByRole('button', { name: /Read stone #1,283/ })).toHaveAttribute('aria-current', 'true');
+            expect(screen.getByRole('button', { name: /Read stone #1,284/ })).not.toHaveAttribute('aria-current');
+            expect(screen.queryByRole('dialog')).toBeNull();
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it('plays a stone that holds true again, from its receipt, with your pet on the left', async () => {

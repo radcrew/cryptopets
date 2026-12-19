@@ -434,4 +434,6 @@ on the arena floor cheering or crying, a row of what the fight paid (its XP, a l
 and Watch Again, the numbered Ledger Stone and Leave. The duel's fight then followed its own
 mockup: a plate in each top corner with the pet's portrait, the two pets facing off with the
 Pulse's crystal floating between them where a VS emblem stood, and the banter and the log on
-parchment boards.
+parchment boards. The Ledger Stones followed theirs: each battle a granite stone on the grass, and
+the chosen one standing large beside them with its checks on a slate, ticked green as it is read,
+and its verdict on a plank.

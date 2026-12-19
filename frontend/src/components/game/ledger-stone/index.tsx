@@ -79,34 +79,24 @@ const LedgerStone: React.FC<LedgerStoneProps> = ({ record, caption, triggerClass
 };
 
 /**
- * The stone itself, over the page. The Ledger Stones page opens it for any past battle, and
- * passes `onWatch` to offer the fight again; it is offered only on a stone that holds true.
+ * The stone's face: its number, who fought, the Pulse beat it was seeded from and a rune for
+ * each check, the verdict on a plank across its foot, and under it the keys to read it and,
+ * where it holds true, to watch its fight again. The pop-up and the stone the Ledger page
+ * stands beside its grid both show this.
  */
-export const LedgerTablet: React.FC<{
+const Tablet: React.FC<{
     record: LedgerRecord;
-    caption: string;
-    onClose: () => void;
+    caption: React.ReactNode;
     onWatch?: () => void;
-}> = ({ record, caption, onClose, onWatch }) => {
+    /** Standing on the page rather than over it: a region of the page, headed one level lower. */
+    standing?: boolean;
+}> = ({ record, caption, onWatch, standing = false }) => {
     const { play } = useSound();
     const { checks, sequence, battleId } = record;
     const total = checks.length;
     const holds = checks.every((check) => check.ok);
     // How many runes are lit, or null before the stone has been read.
     const [lit, setLit] = useState<number | null>(null);
-    const dialog = useRef<HTMLDivElement>(null);
-    useDialogFocus(dialog);
-    const closeRef = useRef(onClose);
-    closeRef.current = onClose;
-
-    useEffect(() => {
-        dialog.current?.querySelector<HTMLButtonElement>('[data-read]')?.focus();
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') closeRef.current();
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, []);
 
     useEffect(() => {
         if (lit === null) return undefined;
@@ -121,70 +111,54 @@ export const LedgerTablet: React.FC<{
 
     const reading = lit !== null && lit < total;
     const read = lit === total;
+    const Heading = standing ? 'h3' : 'h2';
+    const Root = standing ? 'section' : 'div';
 
-    return createPortal(
-        // The veil is the dialog, so the close key can sit in the screen's corner, clear of the
-        // stone's arched top and its title.
-        <div ref={dialog} className={styles.veil} role="dialog" aria-modal="true" aria-label={`Ledger Stone #${sequence}`}>
-            <RoundKey icon="close" className={styles.close} onClick={onClose} aria-label="Close the Ledger Stone" />
-            <div className={styles.tablet}>
-                <h2 className={styles.title}>Ledger Stone · #{sequence.toLocaleString()}</h2>
-                <p className={styles.caption}>
-                    {caption} · Pulse beat #{record.round.toLocaleString()}
+    return (
+        <Root
+            className={clsx(styles.tablet, standing && styles.standing)}
+            aria-label={standing ? `Ledger Stone #${sequence}` : undefined}
+        >
+            <div className={styles.rock}>
+                <Heading className={styles.title}>Ledger Stone #{sequence.toLocaleString()}</Heading>
+                <p className={styles.caption}>{caption}</p>
+
+                <div className={styles.slate}>
+                    <p className={styles.beat}>
+                        Pulse beat <b>#{record.round.toLocaleString()}</b>
+                    </p>
+                    <ol className={styles.runes}>
+                        {checks.map((check, i) => {
+                            const rune = RUNES[check.check];
+                            const on = lit !== null && i < lit;
+                            return (
+                                <li
+                                    key={check.check}
+                                    className={clsx(styles.rune, on && styles.lit, on && !check.ok && styles.cracked)}
+                                >
+                                    <span className={styles.glyph} aria-hidden>
+                                        {on ? (check.ok ? '✓' : '✗') : (GLYPHS[i] ?? i + 1)}
+                                    </span>
+                                    <span>
+                                        {rune?.title ?? check.check}
+                                        {on && <span className={styles.srOnly}>{check.ok ? ': passed' : ': failed'}</span>}
+                                        <small>
+                                            {on && !check.ok
+                                                ? (check.detail ?? 'This check failed')
+                                                : (rune?.says(record) ?? 'A check from the public verifier')}
+                                        </small>
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ol>
+                </div>
+
+                <p className={clsx(styles.verdict, read && !holds && styles.verdictCracked)} aria-live="polite">
+                    <span key={read ? 'read' : 'unread'} className={clsx(read && styles.stamp)}>
+                        {read ? (holds ? 'The stone holds true' : 'The stone is cracked') : 'Not read yet'}
+                    </span>
                 </p>
-
-                <ol className={styles.runes}>
-                    {checks.map((check, i) => {
-                        const rune = RUNES[check.check];
-                        const on = lit !== null && i < lit;
-                        return (
-                            <li
-                                key={check.check}
-                                className={clsx(styles.rune, on && styles.lit, on && !check.ok && styles.cracked)}
-                            >
-                                <span className={styles.glyph} aria-hidden>
-                                    {on ? (check.ok ? '✓' : '✗') : (GLYPHS[i] ?? i + 1)}
-                                </span>
-                                <span>
-                                    {rune?.title ?? check.check}
-                                    {on && <span className={styles.srOnly}>{check.ok ? ': passed' : ': failed'}</span>}
-                                    <small>
-                                        {on && !check.ok
-                                            ? (check.detail ?? 'This check failed')
-                                            : (rune?.says(record) ?? 'A check from the public verifier')}
-                                    </small>
-                                </span>
-                            </li>
-                        );
-                    })}
-                </ol>
-
-                <div className={styles.verdict} aria-live="polite">
-                    {read && (
-                        <span className={clsx(styles.stamp, !holds && styles.stampCracked)}>
-                            {holds ? 'The stone holds true' : 'The stone is cracked'}
-                        </span>
-                    )}
-                </div>
-
-                <div className={styles.keys}>
-                    <NeonButton
-                        data-read
-                        tone="emerald"
-                        // Not `disabled`: a disabled button drops keyboard focus to the page.
-                        aria-disabled={reading}
-                        onClick={() => {
-                            if (!reading) setLit(prefersStill() ? total : 0);
-                        }}
-                    >
-                        {read ? 'Read it again' : 'Read the stone'}
-                    </NeonButton>
-                    {onWatch && holds && (
-                        <NeonButton tone="ghost" onClick={onWatch}>
-                            Watch the battle
-                        </NeonButton>
-                    )}
-                </div>
 
                 <p className={styles.note}>
                     Every battle is carved into a Ledger Stone: a signed receipt anyone can replay. Your browser
@@ -196,9 +170,76 @@ export const LedgerTablet: React.FC<{
                     Battle <code>{battleId}</code>
                 </p>
             </div>
+
+            <div className={styles.keys}>
+                <NeonButton
+                    data-read
+                    tone="emerald"
+                    // Not `disabled`: a disabled button drops keyboard focus to the page.
+                    aria-disabled={reading}
+                    onClick={() => {
+                        if (!reading) setLit(prefersStill() ? total : 0);
+                    }}
+                >
+                    {read ? 'Read it again' : 'Read the stone'}
+                </NeonButton>
+                {onWatch && holds && (
+                    <NeonButton tone="ghost" onClick={onWatch}>
+                        Watch the battle
+                    </NeonButton>
+                )}
+            </div>
+        </Root>
+    );
+};
+
+/**
+ * The stone over the page. The battle result's Ledger Stone key opens it, and so does the
+ * Ledger Stones page on a window too narrow to stand it beside the grid, passing `onWatch` to
+ * offer the fight again; it is offered only on a stone that holds true.
+ */
+export const LedgerTablet: React.FC<{
+    record: LedgerRecord;
+    caption: React.ReactNode;
+    onClose: () => void;
+    onWatch?: () => void;
+}> = ({ record, caption, onClose, onWatch }) => {
+    const dialog = useRef<HTMLDivElement>(null);
+    useDialogFocus(dialog);
+    const closeRef = useRef(onClose);
+    closeRef.current = onClose;
+
+    useEffect(() => {
+        dialog.current?.querySelector<HTMLButtonElement>('[data-read]')?.focus();
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') closeRef.current();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
+    return createPortal(
+        // The veil is the dialog, so the close key can sit in the screen's corner, clear of the
+        // stone's arched top and its title.
+        <div
+            ref={dialog}
+            className={styles.veil}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Ledger Stone #${record.sequence}`}
+        >
+            <RoundKey icon="close" className={styles.close} onClick={onClose} aria-label="Close the Ledger Stone" />
+            <Tablet record={record} caption={caption} onWatch={onWatch} />
         </div>,
         document.body,
     );
 };
+
+/** The chosen stone standing on the Ledger Stones page beside its grid, as the page's mockup sets it. */
+export const StandingStone: React.FC<{
+    record: LedgerRecord;
+    caption: React.ReactNode;
+    onWatch?: () => void;
+}> = (props) => <Tablet {...props} standing />;
 
 export default LedgerStone;
