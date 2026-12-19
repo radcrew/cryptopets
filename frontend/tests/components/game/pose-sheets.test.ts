@@ -21,16 +21,21 @@ describe('poseSheetFor', () => {
         );
         expect(found.sort()).toEqual([
             'bat',
+            'bear',
+            'cat',
             'chameleon',
             'crab',
             'crane',
             'dove',
+            'duck',
             'fox',
+            'frog',
             'gecko',
             'gorilla',
             'husky',
             'kangaroo',
             'komodo-dragon',
+            'lion',
             'lobster',
             'lynx',
             'mammoth',
@@ -41,6 +46,7 @@ describe('poseSheetFor', () => {
             'ox',
             'peacock',
             'penguin',
+            'phoenix',
             'puma',
             'rabbit',
             'snake',
@@ -72,6 +78,7 @@ describe('poseSheetFor', () => {
             }),
         );
         expect(poseSheetFor(undefined)).toBeNull();
-        expect(poseSheetFor(traitsOf(0, 0))).toBeNull();
+        // The rhino has no sheet yet.
+        expect(poseSheetFor(traitsOf(0, 2))).toBeNull();
     });
 });

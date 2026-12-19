@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../contexts/ApiClientContext';
 import type { OpponentPet, PetChain } from '../../types/pet';
+import { servedSpeciesId } from '../../utils/pets/servedSpeciesId';
 
 const SEARCH_QUERY = `
     query SearchPets($chain: String!, $query: String!, $limit: Int) {
         searchPets(chain: $chain, query: $query, limit: $limit) {
             id chain owner name dna
-            level rarity winCount lossCount readyAt
+            level rarity winCount lossCount readyAt speciesId
             xp generation spouseId
         }
     }
@@ -24,6 +25,7 @@ interface SearchPetDto {
     winCount: number;
     lossCount: number;
     readyAt: number;
+    speciesId: number;
     xp: number;
     generation: number;
     spouseId: string;
@@ -105,6 +107,7 @@ export const useSearchPets = (
                 winCount: p.winCount,
                 lossCount: p.lossCount,
                 readyAt: p.readyAt,
+                speciesId: servedSpeciesId(p.chain, p.speciesId),
                 xp: p.xp,
                 generation: p.generation,
                 spouseId: Number(p.spouseId) || undefined,

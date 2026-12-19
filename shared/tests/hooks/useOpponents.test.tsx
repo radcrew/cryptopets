@@ -23,6 +23,7 @@ const dto = {
     winCount: 1,
     lossCount: 0,
     readyAt: 0,
+    speciesId: 0,
 };
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
@@ -60,6 +61,21 @@ describe('useOpponents', () => {
         );
         expect(result.current.opponents[0]).toMatchObject({ id: 'o1', dna: 42n, level: 5 });
         expect(result.current.total).toBe(1);
+    });
+
+    // The rival's fight plate shows its skill from its species id, read as its own chain reads it:
+    // on EVM a 0 is a species, on Solana it is the roster's default and means none.
+    it('keeps an EVM species id of 0, and leaves out a Solana one', async () => {
+        const solana = (speciesId: number) => ({ ...dto, id: `s${speciesId}`, chain: 'solana', speciesId });
+        post.mockResolvedValue({
+            data: { data: { opponents: { opponents: [dto, solana(0), solana(5)], total: 3, page: 0, pageSize: 20 } } },
+        });
+        const { result } = renderHook(() => useOpponents({ chain: 'evm' }), { wrapper });
+
+        await waitFor(() => expect(result.current.opponents).toHaveLength(3));
+
+        expect(post.mock.calls[0]![1].query).toContain('speciesId');
+        expect(result.current.opponents.map((o) => o.speciesId)).toEqual([0, undefined, 5]);
     });
 
     it('surfaces graphql errors', async () => {

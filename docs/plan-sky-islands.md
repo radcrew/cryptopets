@@ -263,7 +263,10 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    several seeds is chosen. Its other poses are painted from that picture as the reference, so
    the animal stays itself. A pose whose shared template does not fit the body names a template
    of its own: the front view asks for front legs side by side, which gave the snake feet, so the
-   snake's front view takes `pet-front-coiled`, its neck rising out of its coils.
+   snake's front view takes `pet-front-coiled`, its neck rising out of its coils. The style
+   reference is a fox, and a seed can copy it, ears, tail and orange coat: the bear came out
+   orange and the phoenix with four legs until their looks said what they are not ("a bear cub,
+   not a fox", "a bird, not a fox and not a four-legged animal").
 3. **Screen.** A picture that needs transparency is painted on a flat screen colour that appears
    nowhere in it: blue for most pets, magenta for anything with grass, water or blue in it,
    green for blue or purple pets. The home paintings need none: they are whole scenes, edited
@@ -281,7 +284,7 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    there is redrawn smoothly from the sky around it), and the distant crystal, which keeps its
    own contrast. A pet's pose is a different picture from its idle one, so it cannot be relit
    pixel for pixel; a species whose redrawn poses drifted from its coat (the lynx painted tan,
-   the husky violet, the wolf brown) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
+   the husky violet, the wolf brown, the duck cream) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
    the idle picture's over the animal's own pixels, its lightness left alone (`match.mjs`). It
    is only for a species that drifted: on one that had not, it dulled the poses.
 6. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
@@ -403,7 +406,10 @@ instead of flipping, and eleven more species joined, covering the other players'
 the crane, the husky and the warthog): 24 species, all with every pose. Their recipes moved into
 `pets.json`, by species. On 2026-12-19 six more joined (the bat, the snake, the rabbit, the
 penguin, the wolf and the turtle), so phase 5 is done: 30 species, covering all nine body shapes,
-with the bat the first flyer and the snake the first legless one.
+with the bat the first flyer and the snake the first legless one. Later that day six more joined,
+chosen to even out the archetypes rather than by count, since every animal is equally
+likely: the cat, the bear, the lion, the duck, the frog and the phoenix, three of them for the
+Phoenix archetype, which had only the dove. 36 species.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and

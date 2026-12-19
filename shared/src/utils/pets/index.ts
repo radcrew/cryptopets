@@ -2,6 +2,7 @@ export { mapEvmPet, type EvmRawPet } from './mapEvmPet';
 export { mapSolanaPet, type SolanaPetAccountRow } from './mapSolanaPet';
 export { getRarityColor, getRarityName, isPetReadyAt } from './cosmetics';
 export { getPetSkill, type PetSkill } from './skills';
+export { servedSpeciesId } from './servedSpeciesId';
 export {
     achievementsOf,
     bestiaryOf,

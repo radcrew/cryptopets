@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../contexts/ApiClientContext';
 import { useAuth } from '../../contexts/AuthContext';
 import type { OpponentPet, PetChain } from '../../types/pet';
+import { servedSpeciesId } from '../../utils/pets/servedSpeciesId';
 
 const OPPONENTS_QUERY = `
     query Opponents($chain: String!, $minLevel: Int, $page: Int, $pageSize: Int) {
         opponents(chain: $chain, minLevel: $minLevel, page: $page, pageSize: $pageSize) {
             opponents {
                 id chain owner name dna
-                level rarity winCount lossCount readyAt
+                level rarity winCount lossCount readyAt speciesId
             }
             total page pageSize emptyReason
         }
@@ -27,6 +28,7 @@ interface OpponentDto {
     winCount: number;
     lossCount: number;
     readyAt: number;
+    speciesId: number;
 }
 
 interface OpponentsPage {
@@ -118,6 +120,7 @@ export const useOpponents = ({ chain, minLevel, page = 0, enabled = true }: UseO
                 winCount: o.winCount,
                 lossCount: o.lossCount,
                 readyAt: o.readyAt,
+                speciesId: servedSpeciesId(o.chain, o.speciesId),
             })) ?? [],
         [query.data],
     );
