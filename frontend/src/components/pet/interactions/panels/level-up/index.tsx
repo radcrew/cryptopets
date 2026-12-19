@@ -126,16 +126,23 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
                     className="interaction-visual"
                     pet={selectedPetObj}
                     tone="violet"
+                    ground="lab"
                     emptyHint="Pick a pet from your roster below."
                     pose={success ? 'victory' : 'idle'}
                 >
                     <StageKicker>Level up</StageKicker>
                     {selectedPetObj && selectedXp ? (
                         <>
+                            {/* The jump on two wooden plaques with the elixir between them, as the
+                                Level Up mockup carves them. */}
                             <div className={styles.transition}>
-                                <span className={clsx(styles.badge, styles.badgeCur)}>Lv {selectedPetObj.level}</span>
+                                <span className={clsx(styles.badge, styles.badgeCur)}>
+                                    <small>Lv</small> {selectedPetObj.level}
+                                </span>
                                 <Potion brewing={isPending} />
-                                <span className={clsx(styles.badge, styles.badgeNext)}>Lv {selectedPetObj.level + 1}</span>
+                                <span className={clsx(styles.badge, styles.badgeNext)}>
+                                    <small>Lv</small> {selectedPetObj.level + 1}
+                                </span>
                             </div>
                             <StageBar
                                 label="XP"
