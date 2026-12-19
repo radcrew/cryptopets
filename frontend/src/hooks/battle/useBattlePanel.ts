@@ -17,6 +17,7 @@ import {
     useCreateBattleRoom,
     useLiveBattleAnimation,
     useOpponents,
+    usePendingItems,
     usePetList,
     useWinEstimate,
     type BattlePersonas,
@@ -606,6 +607,21 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         [receipt, battle.checks],
     );
 
+    // What the fight paid, for the result: the XP the signed receipt awards your pet (you are its
+    // attacker), and any item it dropped, written with the receipt and waiting in the bag. The
+    // waiting items are read again once a receipt arrives, since the drop came with it.
+    const pendingItems = usePendingItems(activeChainKind);
+    const { refetch: refetchPending } = pendingItems;
+    const receiptId = receipt?.battleId;
+    useEffect(() => {
+        if (receiptId) refetchPending();
+        // Once per receipt: the function is a new one on every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [receiptId]);
+    const drop = receiptId
+        ? (pendingItems.pending.find((entry) => entry.source === 'battle_drop' && entry.sourceRef === receiptId)?.item ?? null)
+        : null;
+
     const overlay: BattleOverlayProps = {
         open: overlayOpen,
         showResult,
@@ -643,6 +659,8 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         awaitingPulse: battle.state === 'accepted' || battle.state === 'committed',
         liveStrike,
         ledger,
+        xpAwarded: receipt?.progression?.attacker.xpAwarded ?? null,
+        drop,
     };
 
     const setup: BattleSetupProps = {

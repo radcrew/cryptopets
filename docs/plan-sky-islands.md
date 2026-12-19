@@ -428,4 +428,7 @@ fight followed its mockup onto the same floor: the 6 by 3 map in perspective, ea
 glowing ring with its health over its head, the Pulse's crystal over the centre line, and Pause and
 Skip to result under the field. Every element's blow became grander for both battles: a rune circle
 under a pet that casts, and where a blow lands a pillar of fire, a geyser, lightning from the sky,
-thorned vines, a swirling void or a nova and falling stars.
+thorned vines, a swirling void or a nova and falling stars. Both battles then end on the result
+mockup: the verdict on a gold plaque (slate for a loss) with a ribbon, confetti on a win, the pets
+on the arena floor cheering or crying, a row of what the fight paid (its XP, a level up, a drop),
+and Watch Again, the numbered Ledger Stone and Leave.

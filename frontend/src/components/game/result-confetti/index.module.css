@@ -1,0 +1,40 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`. */
+.fall {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.fall i {
+    position: absolute;
+    top: -20px;
+    width: 11px;
+    height: 6px;
+    border-radius: 1px;
+    opacity: 0.95;
+    rotate: var(--spin);
+    animation: fall linear infinite both;
+}
+
+.fall .wide {
+    width: 14px;
+    height: 8px;
+}
+
+@keyframes fall {
+    from {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+
+    to {
+        transform: translate3d(40px, 110vh, 0) rotate(720deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fall {
+        display: none;
+    }
+}

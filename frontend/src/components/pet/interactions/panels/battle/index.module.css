@@ -1331,130 +1331,6 @@
     color: #ffc0de;
 }
 
-/* Result banner: a wooden board on the arena, so its lines read on the sunlit floor. */
-.sceneResult {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 18px 30px 20px;
-    border-radius: var(--cp-r-card);
-    background: var(--cp-soft-fill);
-    box-shadow: var(--cp-soft-rim), var(--cp-soft-drop);
-    text-align: center;
-    animation: cp-victory-burst 0.6s ease both;
-}
-
-.sceneResult.isDefeat {
-    animation: cp-defeat-drop 0.5s ease both;
-}
-
-.sceneResult.isPending {
-    animation: cp-battle-enter 0.4s ease both;
-}
-
-.sceneArt {
-    position: relative;
-    margin-bottom: 6px;
-
-    svg {
-        width: 180px;
-        height: 120px;
-        filter: drop-shadow(0 0 14px rgb(0 255 157 / 30%));
-    }
-}
-
-/* Your fighter, standing in front of the result art: it jumps for joy after a win, and slumps,
-   greyed and tilted, after a loss. Positioned, as PetArt's `fill` frame. */
-.resultPet {
-    position: absolute;
-    left: 50%;
-    bottom: -14px;
-    width: 64px;
-    height: 64px;
-    margin-left: -32px;
-    overflow: hidden;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
-    box-shadow: 0 0 0 3px var(--rc), 0 0 18px var(--rc), 0 8px 14px rgb(0 0 0 / 50%);
-    font-size: 36px;
-}
-
-.cheer {
-    animation: result-cheer 0.9s var(--cp-ease-spring) 0.3s infinite;
-}
-
-.slump {
-    filter: grayscale(0.6) brightness(0.75);
-    transform: translateY(6px) rotate(-12deg);
-    animation: result-slump 0.8s ease-out both;
-}
-
-@keyframes result-cheer {
-    0%,
-    100% {
-        transform: translateY(0) scale(1, 1);
-    }
-
-    20% {
-        transform: translateY(2px) scale(1.08, 0.9);
-    }
-
-    50% {
-        transform: translateY(-22px) scale(0.95, 1.06);
-    }
-}
-
-@keyframes result-slump {
-    from {
-        transform: translateY(0) rotate(0deg);
-    }
-
-    to {
-        transform: translateY(6px) rotate(-12deg);
-    }
-}
-
-.sceneResult.isDefeat .sceneArt svg {
-    filter: drop-shadow(0 0 14px rgb(255 123 203 / 30%));
-}
-
-.sceneResult.isPending .sceneArt svg {
-    filter: drop-shadow(0 0 10px rgb(125 214 255 / 28%));
-    animation: battle-result-pending-spin 2s linear infinite;
-}
-
-.sceneResultTitle {
-    font-family: var(--cp-title-font);
-    font-size: 48px;
-    font-weight: 900;
-    line-height: 1.1;
-    color: var(--cp-emerald);
-    text-shadow: 0 0 40px rgb(15 255 174 / 55%);
-}
-
-.sceneResult.isDefeat .sceneResultTitle {
-    color: var(--cp-magenta);
-    text-shadow: 0 0 40px rgb(255 123 203 / 55%);
-}
-
-.sceneResult.isPending .sceneResultTitle {
-    font-size: 32px;
-    color: var(--cp-cyan);
-    text-shadow: 0 0 30px rgb(125 214 255 / 50%);
-}
-
-.sceneResultSub {
-    margin-top: 6px;
-    font-size: 14px;
-    color: rgb(255 241 208 / 55%);
-}
-
-.sceneResultVs {
-    font-size: 12px;
-    color: rgb(255 241 208 / 40%);
-}
-
 .sceneActions {
     display: flex;
     gap: 14px;
@@ -1540,16 +1416,6 @@
     color: #fff8ea;
 }
 
-/* battle-only keyframe, kept with its sole consumer. */
-@keyframes battle-result-pending-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
-}
-
 /* Battle-only keyframes moved here from styles/animations.css (sole consumer). */
 @keyframes cp-battle-enter {
     from {
@@ -1585,30 +1451,6 @@
         filter: drop-shadow(0 0 42px #ff7bcb);
     }
 }
-@keyframes cp-victory-burst {
-    0% {
-        opacity: 0;
-        transform: scale(0.4) rotate(-8deg);
-    }
-    65% {
-        opacity: 1;
-        transform: scale(1.08) rotate(3deg);
-    }
-    100% {
-        opacity: 1;
-        transform: none;
-    }
-}
-@keyframes cp-defeat-drop {
-    from {
-        opacity: 0;
-        transform: scale(1.3) translateY(-30px);
-    }
-    to {
-        opacity: 1;
-        transform: none;
-    }
-}
 
 /* Local copy of the shared float keyframe (other panels still use the global). */
 @keyframes cp-ko-stamp {
@@ -1637,11 +1479,7 @@
 @media (prefers-reduced-motion: reduce) {
     .scene,
     .sceneAvatar,
-    .sceneClash,
-    .sceneResult,
-    .sceneResult.isPending .sceneArt svg,
-    .cheer,
-    .slump {
+    .sceneClash {
         animation: none !important;
     }
 }
@@ -1807,4 +1645,118 @@
         font-size: 16px;
     }
 
+}
+
+/* ── The result, as its mockup lays it out ───────────────────────────────────
+   The verdict on a plaque at the top of the arena, both pets standing on its rune pedestals
+   below it (yours cheering or crying, the rival the other way), what the fight paid on a row of
+   chips, and the keys under them, clear of the dock. Confetti falls behind it all on a win. */
+.resultStage {
+    position: relative;
+    justify-content: flex-start;
+    gap: clamp(6px, 1.4vh, 16px);
+    /* Under the HUD: between its two ends there is too little room for the plaque on a laptop. */
+    padding: calc(var(--hud-space, 78px) - 22px) 24px calc(var(--dock-space, 100px) + 6px);
+    overflow: hidden;
+}
+
+.resultPets {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: clamp(16px, 7vw, 140px);
+}
+
+.resultPets .resultSpot {
+    --fw: clamp(120px, min(30vh, 22vw), 300px);
+    --spot-min: 0px;
+}
+
+.resultKeys {
+    position: relative;
+    z-index: 2;
+    gap: 18px;
+}
+
+.resultKeys .resultDone,
+.resultKeys .resultReplay,
+.resultKeys .resultStone {
+    min-width: 180px;
+    padding: 13px 28px 14px;
+    font-size: clamp(14px, 1.3vw, 18px);
+}
+
+.resultStone small {
+    font-size: 0.85em;
+    opacity: 0.85;
+}
+
+/* The fighters' talk stands below the HUD's wallet keys on a wide window. */
+@media (min-width: 761px) {
+    .sceneDialogueRail {
+        padding-top: calc(var(--hud-space, 78px) - 12px);
+    }
+}
+
+/* Below a desktop's width the side board narrows on the result, so the arena keeps its room. */
+@media (min-width: 761px) and (max-width: 1199px) {
+    .isResult .sceneDialogueRail {
+        flex-basis: 290px;
+    }
+}
+
+/* A phone: under both of the HUD's rows, the two pets as wide as the screen allows, and the
+   fighters' talk on its board under the arena, its lines standing above the dock. */
+@media (max-width: 760px) {
+    .resultStage {
+        padding-top: calc(var(--hud-space, 112px) - 8px);
+        padding-bottom: 10px;
+        /* The safety net every page keeps: on a very short phone it scrolls rather than clipping. */
+        overflow-y: auto;
+    }
+
+    .resultPets {
+        flex: 0 0 auto;
+    }
+
+    .resultPets .resultSpot {
+        --fw: clamp(96px, 28vw, 150px);
+    }
+
+    .resultKeys {
+        gap: 8px;
+    }
+
+    .resultKeys .resultDone,
+    .resultKeys .resultReplay,
+    .resultKeys .resultStone {
+        min-width: 0;
+        padding: 8px 12px 9px;
+        font-size: 12px;
+    }
+
+    .isResult .sceneDialogueRail {
+        box-sizing: border-box;
+        flex-basis: calc(104px + var(--dock-space, 96px));
+        max-height: none;
+        padding-bottom: var(--dock-space, 96px);
+    }
+}
+
+/* A short window: smaller pets, and the keys closer together. */
+@media (max-height: 760px) and (min-width: 761px) {
+    .resultPets .resultSpot {
+        --fw: clamp(100px, min(24vh, 20vw), 220px);
+    }
+
+    .resultKeys .resultDone,
+    .resultKeys .resultReplay,
+    .resultKeys .resultStone {
+        min-width: 0;
+        padding: 10px 20px 11px;
+    }
 }

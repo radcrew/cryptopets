@@ -9,10 +9,10 @@ import {
     type Attrs,
     type BattleOutcome,
     type DialogueTurn,
+    type ItemDefinition,
     type OpponentPet,
     type Pet,
 } from '@shared/core';
-import BattleResultArt from '../battle-result-art';
 import BattleDialogue from '../battle-dialogue';
 import type { MechanicalLogLine } from '../types';
 import RoundKey from '@components/ui/round-key';
@@ -21,8 +21,12 @@ import vsClashImage from '@assets/images/background/vs.png';
 import PetArt from '@components/pet/pet-art';
 import LedgerStone, { type LedgerRecord } from '@components/game/ledger-stone';
 import PulseMoment from '@components/game/pulse-moment';
-import ResultStamp from '@components/game/result-stamp';
-import Icon, { BattleIcon, BrainIcon, ChatIcon, CrystalBallIcon, HomeIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
+import PetStage from '@components/game/pet-stage';
+import ResultBanner from '@components/game/result-banner';
+import ResultConfetti from '@components/game/result-confetti';
+import RewardRow, { type Reward } from '@components/game/reward-row';
+import ItemArt from '@components/item/item-art';
+import Icon, { BattleIcon, BrainIcon, ChatIcon, CrystalBallIcon, HomeIcon, MedalIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
 import { SKILL_ICONS } from '@constants/skillIcons';
 import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
 import BattleArena, { type ArenaStrike } from './battle-arena';
@@ -81,6 +85,10 @@ export type BattleOverlayProps = {
     liveStrike?: ArenaStrike | null;
     /** The verified receipt's checks, shown as the Ledger Stone on the result screen. */
     ledger?: LedgerRecord | null;
+    /** The XP the signed receipt awards your pet, shown with the result. */
+    xpAwarded?: number | null;
+    /** An item this battle dropped for you, waiting in the bag to be claimed. */
+    drop?: ItemDefinition | null;
 };
 
 /** Pet banter panel — the fighters' conversation, shown in the right-hand rail. */
@@ -271,12 +279,13 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     awaitingPulse = false,
     liveStrike = null,
     ledger = null,
+    xpAwarded = null,
+    drop = null,
 }) => {
     const canLeave = battleOutcome !== null && resultDialogueDone;
     const dialog = useBattleSceneFocus(showResult ? (canLeave ? onDone : undefined) : onBack, showResult);
 
     const isVictory = battleOutcome?.result === 'victory';
-    const isDefeat = battleOutcome?.result === 'defeat';
 
     const fighterHp = liveHp1Percent ?? (fighter ? getLifePercent(fighter) : 100);
     const enemyHp = liveHp2Percent ?? (opponent ? getLifePercent(opponent) : 100);
@@ -348,11 +357,16 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     }
 
     // ── Result scene ───────────────────────────────────────────────────────────
-    const bannerClass = clsx(
-        styles.sceneResult,
-        battleOutcome === null && styles.isPending,
-        isDefeat && styles.isDefeat,
-    );
+    // As the result mockup lays it out: the verdict carved on a plaque over the arena, both pets
+    // on their pedestals (yours cheering or crying, the rival the other way), what the fight paid,
+    // and the keys under them; the fighters' talk stays on its board down the side.
+    const won = battleOutcome === null ? null : isVictory;
+    const rewards: Reward[] = [];
+    if (battleOutcome !== null) {
+        if (xpAwarded) rewards.push({ key: 'xp', label: `+${xpAwarded} XP`, art: <Icon as={SparklesIcon} glow="none" noGap /> });
+        if (battleOutcome.leveledUp) rewards.push({ key: 'level', label: 'Level up!', gold: true, art: <Icon as={MedalIcon} glow="none" noGap /> });
+        if (drop) rewards.push({ key: 'drop', label: drop.name, art: <ItemArt item={drop} />, colour: getRarityColor(drop.rarity) });
+    }
 
     return (
         <div
@@ -365,75 +379,80 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
         >
             <div className={styles.sceneLayout}>
                 <div className={styles.sceneMain}>
-                    <div className={styles.sceneResultContent}>
-                        <div className={bannerClass}>
-                            <div className={styles.sceneArt} aria-hidden>
-                                <BattleResultArt outcome={battleOutcome} />
-                                {/* Your fighter in front of the art, jumping for joy or slumped,
-                                    once the result is known. */}
-                                {fighter && battleOutcome !== null && (
-                                    <span
-                                        className={clsx(styles.resultPet, isVictory ? styles.cheer : styles.slump)}
-                                        style={{ '--rc': getRarityColor(fighter.rarity) } as React.CSSProperties}
-                                    >
-                                        <PetArt pet={fighter} fill pose={isVictory ? 'victory' : 'defeated'} />
-                                    </span>
-                                )}
-                            </div>
-                            {battleOutcome === null ? (
-                                <div className={styles.sceneResultTitle}>Resolving…</div>
-                            ) : (
-                                <ResultStamp won={isVictory} className={styles.sceneResultTitle}>
-                                    {isVictory ? 'VICTORY!' : 'DEFEATED'}
-                                </ResultStamp>
-                            )}
-                            <div className={styles.sceneResultSub} role="status">
-                                {battleOutcome === null
+                    <div className={clsx(styles.sceneResultContent, styles.resultStage)}>
+                        {won && <ResultConfetti />}
+                        <ResultBanner
+                            won={won}
+                            title={won === null ? 'Resolving…' : won ? 'VICTORY!' : 'DEFEATED'}
+                            sub={
+                                battleOutcome === null
                                     ? 'Checking battle outcome…'
                                     : isVictory
-                                    ? battleOutcome.leveledUp
-                                        ? 'Your pet won and leveled up!'
-                                        : 'Your pet won the battle!'
-                                    : 'Your pet was defeated. Train harder and try again!'}
-                            </div>
-                            {opponent && battleOutcome !== null ? (
-                                <div className={styles.sceneResultVs}>
-                                    {isVictory
+                                      ? battleOutcome.leveledUp
+                                          ? 'Your pet won and leveled up!'
+                                          : 'Your pet won the battle!'
+                                      : 'Your pet was defeated. Train harder and try again!'
+                            }
+                            caption={
+                                opponent && battleOutcome !== null
+                                    ? isVictory
                                         ? `vs ${opponent.name} (Lv.${opponent.level})`
-                                        : `Lost to ${opponent.name} (Lv.${opponent.level})`}
-                                </div>
-                            ) : null}
-                        </div>
+                                        : `Lost to ${opponent.name} (Lv.${opponent.level})`
+                                    : undefined
+                            }
+                        />
 
                         {battleOutcome !== null && (
-                            <div className={styles.sceneActions}>
-                                {canReplay ? (
-                                    <button type="button" className={styles.resultReplay} onClick={onWatchReplay}>
-                                        <Icon as={ReplayIcon} glow="none" />
-                                        Watch Again
-                                    </button>
-                                ) : null}
-                                {ledger ? (
-                                    <LedgerStone
-                                        record={ledger}
-                                        caption={`${fighterName} vs ${opponentName} · ${isVictory ? 'won' : 'lost'} in ${ledger.rounds} ${ledger.rounds === 1 ? 'round' : 'rounds'}`}
-                                        triggerClassName={styles.resultStone}
+                            <>
+                                <div className={styles.resultPets}>
+                                    <PetStage
+                                        pet={fighter ?? null}
+                                        tone="sea"
+                                        emptyHint=""
+                                        paired
+                                        mirror
+                                        plate={false}
+                                        pose={isVictory ? 'victory' : 'defeated'}
+                                        className={styles.resultSpot}
                                     />
-                                ) : null}
-                                <button
-                                    type="button"
-                                    className={styles.resultDone}
-                                    onClick={onDone}
-                                    disabled={!canLeave}
-                                >
-                                    <Icon as={HomeIcon} glow="none" />
-                                    Leave
-                                </button>
-                            </div>
+                                    <PetStage
+                                        pet={opponent ?? null}
+                                        tone="flame"
+                                        emptyHint=""
+                                        paired
+                                        plate={false}
+                                        pose={isVictory ? 'defeated' : 'victory'}
+                                        className={styles.resultSpot}
+                                    />
+                                </div>
+                                <RewardRow rewards={rewards} />
+                                <div className={clsx(styles.sceneActions, styles.resultKeys)}>
+                                    {canReplay ? (
+                                        <button type="button" className={styles.resultReplay} onClick={onWatchReplay}>
+                                            <Icon as={ReplayIcon} glow="none" />
+                                            Watch Again
+                                        </button>
+                                    ) : null}
+                                    {ledger ? (
+                                        <LedgerStone
+                                            record={ledger}
+                                            caption={`${fighterName} vs ${opponentName} · ${isVictory ? 'won' : 'lost'} in ${ledger.rounds} ${ledger.rounds === 1 ? 'round' : 'rounds'}`}
+                                            triggerClassName={styles.resultStone}
+                                        />
+                                    ) : null}
+                                    <button
+                                        type="button"
+                                        className={styles.resultDone}
+                                        onClick={onDone}
+                                        disabled={!canLeave}
+                                    >
+                                        <Icon as={HomeIcon} glow="none" />
+                                        Leave
+                                    </button>
+                                </div>
+                            </>
                         )}
                     </div>
-
-                    <MechanicalLog lines={liveLog} />
                 </div>
 
                 {battleOutcome !== null ? (

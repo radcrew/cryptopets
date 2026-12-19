@@ -1,0 +1,86 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   A battle's rewards as wooden chips with a brass rim, one beside another. */
+.row {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.chip {
+    --chip-rim: #e2b65c;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px 7px 8px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 2px var(--chip-rim), inset 0 3px 0 rgb(255 236 190 / 20%), 0 0 0 2px #3a1d0a, 0 4px 0 2px #3a1d0a,
+        0 8px 12px rgb(30 15 4 / 35%);
+    font: 400 clamp(14px, 1.3vw, 18px) / 1.1 var(--cp-display-font);
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+    animation: pop 0.4s var(--cp-ease-spring) both;
+}
+
+.chip:nth-child(2) {
+    animation-delay: 0.08s;
+}
+
+.chip:nth-child(3) {
+    animation-delay: 0.16s;
+}
+
+.chip:nth-child(4) {
+    animation-delay: 0.24s;
+}
+
+/* The reward that matters most. */
+.gold {
+    background: linear-gradient(180deg, #ffe27a, #f0b23a 50%, #c97f16);
+    color: #fff8dc;
+    text-shadow: 0 2px 0 #6a3a00, 0 0 6px rgb(106 58 0 / 60%);
+}
+
+.art {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgb(30 15 4 / 45%);
+    font-size: 18px;
+}
+
+.art img {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.label {
+    white-space: nowrap;
+}
+
+@keyframes pop {
+    from {
+        transform: scale(0.6);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chip {
+        animation: none;
+    }
+}

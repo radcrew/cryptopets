@@ -49,6 +49,9 @@ const pets = [{ id: 'p1', name: 'Rex', level: 3, winCount: 1, lossCount: 0, chai
 const BLAZE = { id: 'opp1', name: 'Blaze', owner: '0xopp', level: 2 };
 /** Reassigned, not mutated, when a case refetches it: a refetch hands over a new list. */
 let opponents = [BLAZE];
+/** The items waiting in the bag, and the read that fetches them again. */
+let pending: { source: string; sourceRef: string; item: { name: string } }[] = [];
+const refetchPending = vi.fn();
 
 vi.mock('@shared/core', async () => {
     // The strike playback is real, not stubbed: the result-card gating cases below assert on
@@ -91,6 +94,7 @@ vi.mock('@shared/core', async () => {
         // effect below can be asserted on across renders.
         useOpponents: () => ({ opponents, isLoading: false, isFetching: false, refetch: refetchOpponents }),
         useWinEstimate: () => ({ winProbability: null, isLoading: false, samples: null }),
+        usePendingItems: () => ({ pending, refetch: refetchPending }),
     };
 });
 
@@ -115,6 +119,7 @@ beforeEach(() => {
     mocks.locationState = null;
     mocks.params = {};
     opponents = [BLAZE];
+    pending = [];
     capturedOnSuccess = undefined;
     capturedBattleOptions = undefined;
 });
@@ -150,6 +155,22 @@ describe('useBattlePanel', () => {
         });
         const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
         expect(result.current.overlay.ledger).toEqual({ battleId: 'b_9', sequence: 31, round: 777, rounds: 6, checks });
+    });
+
+    it("hands the result the XP the receipt awards and the item this battle dropped, read again once the receipt arrives", () => {
+        const sword = { name: 'Ember Blade' };
+        pending = [
+            { source: 'battle_drop', sourceRef: 'b_8', item: { name: 'Old Shield' } },
+            { source: 'battle_drop', sourceRef: 'b_9', item: sword },
+        ];
+        Object.assign(battle, {
+            verifiedReceipt: { battleId: 'b_9', sequence: 31, beacon: { round: 777 }, result: { rounds: 6 }, progression: { attacker: { xpAwarded: 42 } } },
+        });
+        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        expect(result.current.overlay.xpAwarded).toBe(42);
+        // Only this battle's drop, not one an earlier fight paid.
+        expect(result.current.overlay.drop).toBe(sword);
+        expect(refetchPending).toHaveBeenCalledTimes(1);
     });
 
     it('setup.battleDisabled is true when no fighter or opponent is selected', () => {

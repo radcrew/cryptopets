@@ -71,7 +71,7 @@ const LedgerStone: React.FC<LedgerStoneProps> = ({ record, caption, triggerClass
         <>
             <button type="button" className={triggerClassName} onClick={() => setOpen(true)}>
                 <Icon as={ScrollIcon} glow="none" />
-                Ledger Stone
+                Ledger Stone <small>#{record.sequence.toLocaleString()}</small>
             </button>
             {open && <LedgerTablet record={record} caption={caption} onClose={() => setOpen(false)} />}
         </>

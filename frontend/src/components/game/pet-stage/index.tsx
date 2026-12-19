@@ -48,6 +48,7 @@ const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, pai
             <div
                 className={clsx(styles.figure, !pet && styles.empty)}
                 style={pet ? ({ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties) : undefined}
+                data-pose={pose}
             >
                 {pet ? (
                     <PetArt pet={pet} fill whole emojiClassName={styles.emoji} mirror={mirror} pose={pose} />

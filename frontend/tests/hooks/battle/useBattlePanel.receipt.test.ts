@@ -60,6 +60,8 @@ vi.mock('@shared/core', async (importOriginal) => ({
     useCreateBattleRoom: () => ({ createRoom: async () => null, isLoading: false }),
     useOpponents: () => ({ opponents: [BLAZE], isLoading: false, isFetching: false, refetch: vi.fn() }),
     useWinEstimate: () => ({ winProbability: null, isLoading: false, samples: null }),
+    // The bag is not what this is about.
+    usePendingItems: () => ({ pending: [], refetch: vi.fn() }),
 }));
 
 import { MISMATCH_NOTICE_MESSAGE } from '@components/pet/interactions/panels/battle/battle-utils';

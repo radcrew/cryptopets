@@ -137,16 +137,26 @@ describe('BattleOverlay', () => {
         expect(screen.getByText('Lost to Rival (Lv.5)')).toBeInTheDocument();
     });
 
-    it('stands your fighter in front of the result: cheering after a win, slumped after a loss', () => {
+    it('stands both pets on the arena for the result: yours cheering after a win and crying after a loss, the rival the other way', () => {
+        const poses = (container: HTMLElement) => [...container.querySelectorAll('[data-pose]')].map((el) => el.getAttribute('data-pose'));
         const { container, rerender } = render(<BattleOverlay {...baseProps({ fighter })} />);
-        expect(container.querySelector('.resultPet')).toHaveClass('cheer');
+        expect(poses(container)).toEqual(['victory', 'defeated']);
 
         rerender(<BattleOverlay {...baseProps({ fighter, battleOutcome: { result: 'defeat', leveledUp: false } })} />);
-        expect(container.querySelector('.resultPet')).toHaveClass('slump');
+        expect(poses(container)).toEqual(['defeated', 'victory']);
 
         // Not before the result is known.
         rerender(<BattleOverlay {...baseProps({ fighter, battleOutcome: null })} />);
-        expect(container.querySelector('.resultPet')).toBeNull();
+        expect(poses(container)).toEqual([]);
+    });
+
+    it('shows what the fight paid: the XP, a level up and the item it dropped', () => {
+        const drop = { itemType: '7', key: 'ember_blade', category: 'equipment', slot: 0, rarity: 3, effect: null, name: 'Ember Blade', description: '' };
+        render(<BattleOverlay {...baseProps({ battleOutcome: { result: 'victory', leveledUp: true }, xpAwarded: 42, drop: drop as never })} />);
+        const rewards = screen.getByRole('list', { name: 'Rewards' });
+        expect(rewards).toHaveTextContent('+42 XP');
+        expect(rewards).toHaveTextContent('Level up!');
+        expect(rewards).toHaveTextContent('Ember Blade');
     });
 
     it('gates the result actions until the dialogue is done', () => {
@@ -180,22 +190,27 @@ describe('BattleOverlay', () => {
     });
 
     it('puts the banter panel in a labeled rail, separate from the mechanical log', () => {
-        render(<BattleOverlay {...baseProps({ liveLog: [{ text: 'Round 1 — Hero strikes Villain for 10 dmg', isFighter: true }] })} />);
+        render(<BattleOverlay {...baseProps({ showResult: false, liveLog: [{ text: 'Round 1 — Hero strikes Villain for 10 dmg', isFighter: true }] })} />);
 
         expect(screen.getByLabelText('Pet banter')).toBeInTheDocument();
         expect(screen.getByText('Round 1 — Hero strikes Villain for 10 dmg')).toBeInTheDocument();
     });
 
-    it('shows the mechanical log by default with a waiting placeholder when liveLog is null (no live-replay feature)', () => {
-        render(<BattleOverlay {...baseProps({ liveLog: null })} />);
+    it('shows the mechanical log during the fight with a waiting placeholder when liveLog is null (no live-replay feature)', () => {
+        render(<BattleOverlay {...baseProps({ showResult: false, liveLog: null })} />);
         expect(screen.getByText('Battle Log')).toBeInTheDocument();
         expect(screen.getByText(/first blow hasn.t landed yet/)).toBeInTheDocument();
     });
 
     it('shows a waiting placeholder when liveLog is an empty array', () => {
-        render(<BattleOverlay {...baseProps({ liveLog: [] })} />);
+        render(<BattleOverlay {...baseProps({ showResult: false, liveLog: [] })} />);
         expect(screen.getByText('Battle Log')).toBeInTheDocument();
         expect(screen.getByText(/first blow hasn.t landed yet/)).toBeInTheDocument();
+    });
+
+    it('leaves the log off the result, which gives its room to the pets and what they won', () => {
+        render(<BattleOverlay {...baseProps({ liveLog: [{ text: 'Round 1 — Hero strikes Villain for 10 dmg', isFighter: true }] })} />);
+        expect(screen.queryByText('Battle Log')).toBeNull();
     });
 
     it('starts the Phaser stage as the arena opens with both pets, where WebGL exists', async () => {
