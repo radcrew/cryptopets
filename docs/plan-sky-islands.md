@@ -431,4 +431,7 @@ under a pet that casts, and where a blow lands a pillar of fire, a geyser, light
 thorned vines, a swirling void or a nova and falling stars. Both battles then end on the result
 mockup: the verdict on a gold plaque (slate for a loss) with a ribbon, confetti on a win, the pets
 on the arena floor cheering or crying, a row of what the fight paid (its XP, a level up, a drop),
-and Watch Again, the numbered Ledger Stone and Leave.
+and Watch Again, the numbered Ledger Stone and Leave. The duel's fight then followed its own
+mockup: a plate in each top corner with the pet's portrait, the two pets facing off with the
+Pulse's crystal floating between them where a VS emblem stood, and the banter and the log on
+parchment boards.

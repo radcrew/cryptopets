@@ -2262,13 +2262,6 @@ button.lineupWho:focus-visible {
     pointer-events: none;
 }
 
-.fightCrystal svg {
-    display: block;
-    width: 100%;
-    filter: drop-shadow(0 0 10px rgb(120 200 255 / 90%)) drop-shadow(0 0 24px rgb(80 150 255 / 60%));
-    animation: fight-crystal 3.2s ease-in-out infinite;
-}
-
 /* While the fight waits on its Pulse, the crystal beats. */
 .fightWaiting .fightCrystal svg {
     animation:

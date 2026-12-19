@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { LazyMotion, m } from 'motion/react';
 import React, { useRef, useState } from 'react';
 
+import FieldCrystal from '@components/game/field-crystal';
 import PetArt from '@components/pet/pet-art';
 
 import type { ArtPet } from './art';
@@ -210,29 +211,6 @@ export interface BattleBoardProps {
     victimPop?: React.ReactNode;
 }
 
-/** The Pulse's crystal, floating over the line between the two zones as the fight's mockup paints
- *  it: every battle is seeded from its beat. Drawn here rather than painted, so it can glow. */
-const FieldCrystal: React.FC = () => (
-    <span className={styles.fightCrystal} aria-hidden>
-        <svg viewBox="0 0 40 96">
-            <defs>
-                <linearGradient id="fight-crystal-l" x1="0" x2="1">
-                    <stop offset="0" stopColor="#dff6ff" />
-                    <stop offset="1" stopColor="#6fc4ff" />
-                </linearGradient>
-                <linearGradient id="fight-crystal-r" x1="0" x2="1">
-                    <stop offset="0" stopColor="#3f8fe8" />
-                    <stop offset="1" stopColor="#2a5fc0" />
-                </linearGradient>
-            </defs>
-            <path d="M20 2 L6 40 L20 94 Z" fill="url(#fight-crystal-l)" />
-            <path d="M20 2 L34 40 L20 94 Z" fill="url(#fight-crystal-r)" />
-            <path d="M20 2 L6 40 L20 46 L34 40 Z" fill="#f4fbff" opacity="0.55" />
-            <path d="M20 2 L6 40 L20 94 L34 40 Z" fill="none" stroke="#eafaff" strokeWidth="1.2" strokeLinejoin="round" />
-        </svg>
-    </span>
-);
-
 /**
  * The 6×3 battle map, read-only, laid on the arena's floor in perspective as the team fight's
  * mockup lays it: the attackers' zone on the left (front at the centre line), the defenders' on
@@ -254,7 +232,7 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({ fighters, actor, victi
                     <React.Fragment key={side}>
                         {side === 1 && (
                             <span className={styles.fieldLine} aria-hidden>
-                                <FieldCrystal />
+                                <FieldCrystal className={styles.fightCrystal} />
                             </span>
                         )}
                         <div className={styles.zone}>

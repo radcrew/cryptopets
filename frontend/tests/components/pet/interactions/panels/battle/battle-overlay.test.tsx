@@ -342,7 +342,8 @@ describe('BattleOverlay', () => {
         try {
             const finish = { ...strike(), entry: { ...strike().entry, hp2After: 0n } };
             render(<BattleOverlay {...baseProps({ showResult: false, fighter, liveLog: [], liveStrike: finish })} />);
-            const rival = () => document.querySelector(`[data-art="${opponent.name}"]`)!.parentElement!;
+            // The arena's picture, not the plate's portrait of the same pet.
+            const rival = () => document.querySelector(`[class*="sceneAvatar"] > [data-art="${opponent.name}"]`)!.parentElement!;
             // The blow is on its way: the rival still stands.
             expect(rival()).not.toHaveClass('sceneAvatarOut');
             expect(screen.queryByText('K.O.', { selector: '[class*="sceneKo"]' })).toBeNull();

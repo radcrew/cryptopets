@@ -17,10 +17,10 @@ import BattleDialogue from '../battle-dialogue';
 import type { MechanicalLogLine } from '../types';
 import RoundKey from '@components/ui/round-key';
 import styles from '../index.module.css';
-import vsClashImage from '@assets/images/background/vs.png';
 import PetArt from '@components/pet/pet-art';
 import LedgerStone, { type LedgerRecord } from '@components/game/ledger-stone';
 import PulseMoment from '@components/game/pulse-moment';
+import FieldCrystal from '@components/game/field-crystal';
 import PetStage from '@components/game/pet-stage';
 import ResultBanner from '@components/game/result-banner';
 import ResultConfetti from '@components/game/result-confetti';
@@ -101,7 +101,7 @@ const DialogueRail: React.FC<{
     waiting: string;
     title: string;
 }> = ({ turns, isLoading, attackerName, defenderName, onComplete, waiting, title }) => (
-    <aside className={styles.sceneDialogueRail} aria-label="Pet banter">
+    <aside className={clsx(styles.sceneDialogueRail, styles.banterBoard)} aria-label="Pet banter">
         <div className={styles.log}>
             <div className={styles.logTitle}>
                 <Icon as={ChatIcon} glow="none" />
@@ -131,7 +131,7 @@ const DialogueRail: React.FC<{
 export const MechanicalLog: React.FC<{ lines: MechanicalLogLine[] | null | undefined }> = ({ lines }) => {
     const entries = lines ?? [];
     return (
-        <div className={styles.sceneMechLog}>
+        <div className={clsx(styles.sceneMechLog, styles.parchmentLog)}>
             <div className={styles.mechLogTitle}>
                 <Icon as={BattleIcon} glow="none" />
                 Battle Log
@@ -174,6 +174,12 @@ export const FighterPlate: React.FC<{
     const out = hp <= 0;
     return (
         <div className={clsx(styles.plate, styles[side], out && styles.plateOut)}>
+            {pet ? (
+                <span className={styles.platePortrait} aria-hidden>
+                    <PetArt pet={pet} mirror={side === 'isFighter'} />
+                </span>
+            ) : null}
+            <div className={styles.plateBody}>
             <div className={styles.plateHead}>
                 {pet ? (
                     <span
@@ -232,6 +238,7 @@ export const FighterPlate: React.FC<{
                     </span>
                 </div>
             ) : null}
+            </div>
         </div>
     );
 };
@@ -302,15 +309,13 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                 <div className={styles.sceneLayout}>
                     <div className={styles.sceneMain}>
                         <div className={styles.sceneArenaPanel}>
-                            <div className={styles.sceneBanner}>
-                                <Icon as={BattleIcon} glow="none" />
-                                {preResultTitle} <Icon as={BattleIcon} glow="none" noGap />
-                            </div>
-
+                            {/* A plate in each top corner and the fight's title between them, as its
+                                mockup sets them. */}
                             <div className={styles.hud}>
                                 <FighterPlate side="isFighter" name={fighterName} hp={fighterHp} pet={fighter} attrs={fighterAttrs} />
-                                <div className={styles.hudDivider} aria-hidden>
-                                    <span className={styles.hudVsBadge}>VS</span>
+                                <div className={clsx(styles.sceneBanner, styles.duelBanner)}>
+                                    <Icon as={BattleIcon} glow="none" />
+                                    {preResultTitle} <Icon as={BattleIcon} glow="none" noGap />
                                 </div>
                                 <FighterPlate side="isEnemy" name={opponentName} hp={enemyHp} pet={opponent} attrs={enemyAttrs} />
                             </div>
@@ -327,7 +332,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                                     awaitingPulse ? (
                                         <PulseMoment />
                                     ) : (
-                                        <img className={styles.sceneClash} src={vsClashImage} alt="" aria-hidden />
+                                        <FieldCrystal className={styles.duelCrystal} />
                                     )
                                 }
                             />

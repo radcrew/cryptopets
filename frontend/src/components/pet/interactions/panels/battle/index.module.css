@@ -773,37 +773,66 @@
     box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 5px 0 rgb(58 31 10 / 45%);
 }
 
-/* HP bars */
-/* ── Fighter HUD plates (top bar) ────────────────────────────────────────────
-   Each side is one wooden plate with a brass rim and a stripe of its side's colour on the
-   edge away from the VS medallion, so the HUD reads as a structured versus panel rather
-   than a pile of stacked text. */
+/* ── Fighter HUD plates ──────────────────────────────────────────────────────
+   As the fight's mockup sets them: a wooden plate in each top corner with a brass rim, the pet's
+   portrait in a sky window on its outer end, and its name, health and stats beside it. */
 .hud {
     flex-shrink: 0;
     display: flex;
-    align-items: stretch;
-    gap: 0;
-    padding: 14px 20px 10px;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    /* Under the game's own HUD, which floats over the top of the screen. */
+    padding: calc(var(--hud-space, 78px) - 14px) 20px 4px;
 }
 
 .plate {
+    flex: 0 1 420px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px 12px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 0 0 2px #3a1d0a, 0 5px 0 2px #3a1d0a,
+        0 10px 18px rgb(30 15 4 / 35%);
+}
+
+.plate.isEnemy {
+    flex-direction: row-reverse;
+}
+
+.plateBody {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 14px 22px;
-    border-radius: var(--cp-r-box);
-    background: var(--cp-soft-fill);
-    box-shadow: var(--cp-soft-rim), var(--cp-soft-drop);
+    gap: 6px;
 }
 
-.plate.isFighter {
-    box-shadow: inset 5px 0 0 rgb(125 214 255 / 85%), var(--cp-soft-rim), var(--cp-soft-drop);
+/* The pet's face in a round sky window, ringed in its side's colour. */
+.platePortrait {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #d3ecff, #8cc4ef 70%);
+    box-shadow: inset 0 0 0 3px #7dd6ff, 0 0 0 2px #3a1d0a, 0 4px 8px rgb(30 15 4 / 40%);
+    font-size: 54px;
+    line-height: 1;
 }
 
-.plate.isEnemy {
-    box-shadow: inset -5px 0 0 rgb(255 123 203 / 85%), var(--cp-soft-rim), var(--cp-soft-drop);
+.plate.isEnemy .platePortrait {
+    box-shadow: inset 0 0 0 3px #ff7bcb, 0 0 0 2px #3a1d0a, 0 4px 8px rgb(30 15 4 / 40%);
+}
+
+.platePortrait img {
+    width: 100%;
+    height: 100%;
 }
 
 .plateHead {
@@ -828,7 +857,7 @@
     flex: 1;
     min-width: 0;
     font-family: var(--cp-display-font);
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 400;
     letter-spacing: 0.04em;
     text-shadow: 0 2px 0 rgb(58 31 10 / 70%);
@@ -891,7 +920,7 @@
 
 .plateHpVal {
     font-family: var(--cp-title-font);
-    font-size: 18px;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: 0.5px;
     color: var(--cp-emerald);
@@ -899,7 +928,7 @@
 }
 
 .plateGaugeTrack {
-    height: 14px;
+    height: 12px;
     background:
         repeating-linear-gradient(
             135deg,
@@ -995,45 +1024,6 @@
     color: rgb(255 241 208 / 70%);
 }
 
-/* ── VS divider: a pulsing hex badge breaking a connecting energy line ──────── */
-.hudDivider {
-    flex: 0 0 72px;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.hudDivider::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 1px;
-    transform: translateY(-50%);
-    background: linear-gradient(90deg, rgb(226 182 92 / 0%), rgb(226 182 92 / 85%), rgb(226 182 92 / 0%));
-}
-
-.hudVsBadge {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 40% 32%, #fff3c4, #f0c45c 45%, #b07a2a);
-    box-shadow: 0 0 0 3px #5d3618, 0 4px 0 #3a1f0a, 0 8px 14px rgb(40 22 6 / 45%);
-    font-family: var(--cp-display-font);
-    font-size: 16px;
-    font-weight: 400;
-    letter-spacing: 0.04em;
-    color: #4a2810;
-    animation: cp-vs-pulse 2.4s ease-in-out infinite;
-}
-
 /* Arena: the duel's pets stand here, drawn by the Phaser stage on the canvas over it
    (battle-arena.tsx). Where the stage cannot start, the arena is the camera instead: each
    strike pushes it toward the victim, and a hard one shakes it. */
@@ -1044,13 +1034,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    gap: clamp(12px, 6vw, 120px);
     padding: 8px 20px;
 }
 
 .sceneFighter {
     position: relative;
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -1088,7 +1078,7 @@
    badge on one row, so a flat 8rem would overflow on a narrow window. The vw
    term lets them shrink together instead. */
 .sceneAvatar {
-    font-size: clamp(4.5rem, 15vw, 8rem);
+    font-size: clamp(4.5rem, min(14vw, 22vh), 11rem);
     line-height: 1;
     animation: cp-float 3.6s ease-in-out infinite;
     transition: opacity 0.2s ease;
@@ -1181,12 +1171,12 @@
     color: var(--cp-magenta);
 }
 
-.sceneClash {
-    flex-shrink: 0;
-    width: 110px;
-    height: auto;
-    object-fit: contain;
-    animation: cp-vs-pulse 1.4s ease-in-out infinite;
+/* The Pulse's crystal, floating between the two pets as the fight's mockup paints it. */
+.duelCrystal {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: clamp(40px, 4.5vw, 70px);
+    margin-top: 2%;
 }
 
 .sceneStatus {
@@ -1440,17 +1430,6 @@
     }
 }
 
-@keyframes cp-vs-pulse {
-    0%,
-    100% {
-        transform: scale(1);
-        filter: drop-shadow(0 0 18px #ff7bcb);
-    }
-    50% {
-        transform: scale(1.14);
-        filter: drop-shadow(0 0 42px #ff7bcb);
-    }
-}
 
 /* Local copy of the shared float keyframe (other panels still use the global). */
 @keyframes cp-ko-stamp {
@@ -1478,8 +1457,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .scene,
-    .sceneAvatar,
-    .sceneClash {
+    .sceneAvatar {
         animation: none !important;
     }
 }
@@ -1702,9 +1680,9 @@
     }
 }
 
-/* Below a desktop's width the side board narrows on the result, so the arena keeps its room. */
+/* Below a desktop's width the side board narrows, so the arena keeps its room. */
 @media (min-width: 761px) and (max-width: 1199px) {
-    .isResult .sceneDialogueRail {
+    .sceneDialogueRail {
         flex-basis: 290px;
     }
 }
@@ -1759,4 +1737,183 @@
         min-width: 0;
         padding: 10px 20px 11px;
     }
+}
+
+/* ── The duel's boards, as its fight mockup paints them ──────────────────────
+   The fight's title on a larger plank, the fighters' talk on a parchment board pinned to the wall
+   beside the arena, and the battle log on a parchment strip along its foot, its lines standing
+   above the dock. */
+/* The fight's title, between the two plates. */
+.hud .duelBanner {
+    flex: 0 1 auto;
+    align-self: flex-start;
+    max-width: none;
+    margin: 4px 0 0;
+    padding: 9px 26px 10px;
+    font-size: clamp(14px, 1.3vw, 20px);
+    white-space: nowrap;
+}
+
+/* A short window: plates without their row of pills, and a smaller portrait, so the arena keeps
+   the height its pets need. */
+@media (max-height: 760px) {
+    .plate .plateMeta {
+        display: none;
+    }
+
+    .platePortrait {
+        width: 54px;
+        height: 54px;
+        font-size: 44px;
+    }
+}
+
+/* Narrower than a desktop: the title on a row of its own over the two plates, which share the
+   width between them. */
+@media (max-width: 1199px) {
+    .hud {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+    }
+
+    .hud .duelBanner {
+        order: -1;
+        margin: 0 auto;
+        align-self: center;
+    }
+
+    .hud .plate {
+        order: 1;
+        flex: 1 1 0;
+    }
+
+    /* A line break after the banner, so the plates stand on the row under it. */
+    .hud::after {
+        content: '';
+        order: 0;
+        flex-basis: 100%;
+        height: 0;
+    }
+}
+
+/* A phone: the title may wrap, the plates keep only the name, the health and the portrait, the log
+   is a short strip, and the banter at the foot stands its lines above the dock. */
+@media (max-width: 760px) {
+    .plate .plateMeta,
+    .plate .plateStats {
+        display: none;
+    }
+
+    .sceneMechLog.parchmentLog {
+        height: 96px;
+        padding-bottom: 0;
+    }
+
+    .sceneDialogueRail.banterBoard {
+        box-sizing: border-box;
+        flex-basis: calc(110px + var(--dock-space, 96px));
+        max-height: none;
+        padding-bottom: var(--dock-space, 96px);
+    }
+
+    .banterBoard .log {
+        margin: 6px 10px;
+    }
+}
+
+@media (max-width: 600px) {
+    .hud .duelBanner {
+        white-space: normal;
+    }
+
+    .platePortrait {
+        width: 40px;
+        height: 40px;
+        font-size: 32px;
+    }
+}
+
+.banterBoard .log {
+    margin: 10px 12px 12px;
+    padding: 10px 12px 12px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f7e9c8, #ecd5a4);
+    box-shadow: inset 0 0 0 2px #c89b5c, inset 0 0 26px rgb(140 90 30 / 22%), 0 6px 14px rgb(30 15 4 / 40%);
+}
+
+/* Its name on a wooden plank across its top. */
+.banterBoard .logTitle {
+    margin: -2px -4px 8px;
+    padding: 6px 12px 7px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 1.5px #e2b65c, 0 3px 0 #3a1d0a;
+    font: 400 18px var(--cp-display-font);
+    letter-spacing: 0.06em;
+    text-align: center;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+}
+
+.banterBoard .logBody {
+    padding-top: 4px;
+}
+
+.banterBoard .logWaiting {
+    color: #8a6a44;
+}
+
+/* Each line a slip of paper, your pet's on the left and the rival's on the right. */
+.banterBoard :global(.battle-dialogue .line) {
+    border: 0;
+    background: #fffaf0;
+    box-shadow: 0 0 0 1.5px #d4b07a, 0 2px 4px rgb(90 60 20 / 25%);
+}
+
+.banterBoard :global(.battle-dialogue .line .text) {
+    color: #4a3016;
+}
+
+.banterBoard :global(.battle-dialogue .line.is-attacker .speaker) {
+    color: #17807e;
+}
+
+.banterBoard :global(.battle-dialogue .line.is-defender .speaker) {
+    color: #c2387a;
+}
+
+.banterBoard :global(.battle-dialogue .thinking) {
+    color: #7a5a34;
+}
+
+/* The log: a parchment strip under a wooden rim, its lines dark ink, your pet's in teal and the
+   rival's in rose. */
+.parchmentLog {
+    box-sizing: border-box;
+    height: calc(124px + var(--dock-space, 100px));
+    padding-bottom: var(--dock-space, 100px);
+    background: linear-gradient(180deg, #f3e1b8, #e6cd98);
+    border-top: 4px solid #7a4a22;
+    box-shadow: inset 0 3px 0 #c89b5c, inset 0 0 30px rgb(140 90 30 / 22%);
+}
+
+.parchmentLog .mechLogTitle {
+    font: 400 17px var(--cp-display-font);
+    letter-spacing: 0.06em;
+    color: #6a3d1b;
+    text-shadow: none;
+}
+
+.parchmentLog .mechLogEntry,
+.parchmentLog .mechLogWaiting {
+    font-size: 13px;
+    color: #4a3016;
+}
+
+.parchmentLog .mechLogEntry.isFighter {
+    color: #17807e;
+}
+
+.parchmentLog .mechLogEntry.isEnemy {
+    color: #b3326e;
 }

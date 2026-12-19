@@ -11,7 +11,7 @@ import {
     type StrikeLogEntry,
 } from '@shared/core';
 
-import vsClashImage from '@assets/images/background/vs.png';
+import FieldCrystal from '@components/game/field-crystal';
 import ResultStamp from '@components/game/result-stamp';
 import { strikeLabel } from '@components/game/strike-pop/label';
 import PetArt from '@components/pet/pet-art';
@@ -156,14 +156,11 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
             <div className={duel.sceneLayout}>
                 <div className={duel.sceneMain}>
                     <div className={duel.sceneArenaPanel}>
-                        <div className={duel.sceneBanner}>
-                            <Icon as={ScrollIcon} glow="none" />
-                            Stone #{stone.sequence.toLocaleString()} · Replay
-                        </div>
                         <div className={duel.hud}>
                             <FighterPlate side="isFighter" name={mineName} hp={animation.hp1Percent} attrs={attrs(mine)} />
-                            <div className={duel.hudDivider} aria-hidden>
-                                <span className={duel.hudVsBadge}>VS</span>
+                            <div className={clsx(duel.sceneBanner, duel.duelBanner)}>
+                                <Icon as={ScrollIcon} glow="none" />
+                                Stone #{stone.sequence.toLocaleString()} · Replay
                             </div>
                             <FighterPlate side="isEnemy" name={theirName} hp={animation.hp2Percent} attrs={attrs(theirs)} />
                         </div>
@@ -175,7 +172,7 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
                             fighterName={mineName}
                             opponentName={theirName}
                             strike={strike}
-                            center={<img className={duel.sceneClash} src={vsClashImage} alt="" aria-hidden />}
+                            center={<FieldCrystal className={duel.duelCrystal} />}
                         />
                         <div className={styles.replayEnd} aria-live="polite">
                             {animation.done && (
