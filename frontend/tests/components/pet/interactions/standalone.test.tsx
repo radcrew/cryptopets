@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 
 const capabilities = { isConnected: false, kind: 'evm' };
-const petList = { pets: [] as { id: string }[], isLoading: false };
+const petList = { pets: [] as { id: string }[], isLoading: false, error: null as Error | null, refetch: vi.fn() };
 
 vi.mock('@shared/core', () => ({
     useChainCapabilities: () => capabilities,
@@ -44,6 +44,7 @@ beforeEach(() => {
     capabilities.isConnected = false;
     petList.pets = [];
     petList.isLoading = false;
+    petList.error = null;
 });
 
 describe('InteractionStandalone', () => {
@@ -66,6 +67,21 @@ describe('InteractionStandalone', () => {
             </InteractionStandalone>,
         );
         expect(screen.getByText('Loading your pets...')).toBeInTheDocument();
+    });
+
+    it('says the pets could not be read, with a retry, rather than offering to summon one', async () => {
+        capabilities.isConnected = true;
+        petList.error = new Error('RPC timeout');
+        render(
+            <InteractionStandalone action="breed">
+                <span>content</span>
+            </InteractionStandalone>,
+        );
+        expect(screen.getByTestId('state-card')).toHaveTextContent('Your pets could not be found');
+        expect(screen.queryByRole('button', { name: 'Summon a pet' })).toBeNull();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        expect(petList.refetch).toHaveBeenCalled();
     });
 
     it('shows no-pets state when connected and pets list is empty', () => {

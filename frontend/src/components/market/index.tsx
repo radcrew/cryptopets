@@ -28,7 +28,7 @@ const LISTINGS: readonly Listing[] = [
     { species: 'fox', name: 'Quickpaw', rarity: 2, sub: 'Lv 4 · Swift', price: 0.008, seller: 'Mira' },
     { itemType: '101', name: 'Greater Tonic', rarity: 3, sub: 'Consumable · ×3', price: 0.012, seller: 'Oren' },
     { species: 'gecko', name: 'Mossback', rarity: 3, sub: 'Lv 6 · Shell', price: 0.018, seller: 'Pip' },
-    { itemType: '21', name: 'Focus Sigil', rarity: 4, sub: 'Equipment · charm', price: 0.025, seller: 'Juno' },
+    { itemType: '21', name: 'Focus Sigil', rarity: 4, sub: 'Equipment · trinket', price: 0.025, seller: 'Juno' },
     { species: 'owl', name: 'Hootwise', rarity: 3, sub: 'Lv 5 · Sage', price: 0.015, seller: 'Kestrel' },
     { species: 'husky', name: 'Frostpaw', rarity: 1, sub: 'Lv 3 · Tank', price: 0.005, seller: 'Oren' },
 ];
@@ -62,7 +62,7 @@ const Market: React.FC = () => {
         >
             <ComingSoon
                 className={styles.soon}
-                note="List your pets and items at your own price, and buy from other trainers. Every trade settles on chain."
+                note="You will list your pets and items at your own price and buy from other trainers. Every trade will settle on chain."
             >
                 <div className={styles.layout}>
                     <div className={styles.main}>

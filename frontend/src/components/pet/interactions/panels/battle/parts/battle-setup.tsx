@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { m } from 'motion/react';
 import {
-    getLifePercent,
     getRarityColor,
     getRarityName,
     opponentKey,
@@ -27,13 +26,19 @@ import PetTray, { TrayList } from '@components/layout/pet-tray';
 import PetStage from '@components/game/pet-stage';
 import StatChips from '@components/game/stat-chips';
 import NeonButton from '@components/ui/neon-button';
+import RoundKey from '@components/ui/round-key';
+import FighterRoster, { type RestingPet } from './fighter-roster';
 
 export type BattleSetupProps = {
     selectedFighter: Pet | null;
     opponent?: OpponentPet;
+    /** Why the chosen pet is not standing ready, said on the fighter's sign: it is resting. */
+    fighterNote?: string | null;
     randomMatchDisabled: boolean;
     onRandomMatch: () => void;
     readyPets: ReadyPet[];
+    /** The player's resting pets, shown after the ready ones but not to be picked. */
+    restingPets?: RestingPet[];
     /** The player's pets are still being read, so an empty list means "not yet", not "none". */
     petsLoading: boolean;
     selectedPet1: string;
@@ -41,14 +46,27 @@ export type BattleSetupProps = {
     sortedOpponents: OpponentPet[];
     selectedOpponentKey: string;
     onSelectOpponent: (key: string) => void;
+    /** Signed out, the rivals are never asked for, so an empty list says nothing about them. */
+    signedIn?: boolean;
     opponentsLoading: boolean;
+    /** A read of the rivals is under way, the first or a refresh. */
+    opponentsFetching?: boolean;
+    /** The rivals could not be read. */
+    opponentsFailed?: boolean;
     /** Why the picker is empty, when it is. Null whenever there is anything to show. */
     opponentsEmptyReason: OpponentsEmptyReason | null;
     onRefreshOpponents: () => void;
     onBattle: () => void;
     battleDisabled: boolean;
     battleButtonLabel: string;
-    onCancel: () => void;
+    /** Clears the chosen fighter and rival. */
+    onClear: () => void;
+    /** A battle is being started or fought: the setup cannot be cleared meanwhile. */
+    inFlight?: boolean;
+    /** Brings back a battle's scene put away while it runs, or null when there is none. */
+    onWatchBattle?: (() => void) | null;
+    /** The pets tray, which would float over a fight's scene, waits while one is open. */
+    showRosters?: boolean;
     winEstimate: WinEstimateResult;
 };
 
@@ -88,7 +106,6 @@ const CombatantCard: React.FC<{
     equipped?: readonly EquippedItem[];
 }> = ({ pet, side, label, emptyLabel, owner, equipped }) => {
     const rival = side === 'rival';
-    const hp = pet ? getLifePercent(pet) : 0;
 
     return (
         <div className={clsx(styles.combatant, rival && styles.combatantRival)}>
@@ -113,12 +130,13 @@ const CombatantCard: React.FC<{
                 <PetStage pet={pet} tone={rival ? 'flame' : 'sea'} emptyHint={emptyLabel} paired mirror={!rival} plate={false} />
                 {pet && <EquippedBadges equipped={equipped} rarity={pet.rarity} size="md" corner="top-right" />}
             </div>
-            <div className={clsx(styles.combatantHp, rival && styles.combatantHpRival)} aria-label={pet ? `Health ${hp} of 100` : undefined}>
+            {/* Every fight starts at full health, so the bar stands full until the fight moves it. */}
+            <div className={clsx(styles.combatantHp, rival && styles.combatantHpRival)} aria-label={pet ? 'Full health' : undefined}>
                 <b>HP</b>
                 <span className={styles.combatantHpTrack}>
-                    {pet ? <span className={styles.combatantHpFill} style={{ width: `${hp}%` }} /> : null}
+                    {pet ? <span className={styles.combatantHpFill} style={{ width: '100%' }} /> : null}
                 </span>
-                <span className={styles.combatantHpValue}>{pet ? hp : '–'}</span>
+                <span className={styles.combatantHpValue}>{pet ? '100%' : '–'}</span>
             </div>
         </div>
     );
@@ -132,22 +150,30 @@ const CombatantCard: React.FC<{
 const BattleSetup: React.FC<BattleSetupProps> = ({
     selectedFighter,
     opponent,
+    fighterNote = null,
     randomMatchDisabled,
     onRandomMatch,
     readyPets,
+    restingPets = [],
     petsLoading,
     selectedPet1,
     onSelectFighter,
     sortedOpponents,
     selectedOpponentKey,
     onSelectOpponent,
+    signedIn = true,
     opponentsLoading,
+    opponentsFetching = false,
+    opponentsFailed = false,
     opponentsEmptyReason,
     onRefreshOpponents,
     onBattle,
     battleDisabled,
     battleButtonLabel,
-    onCancel,
+    onClear,
+    inFlight = false,
+    onWatchBattle = null,
+    showRosters = true,
     winEstimate,
 }) => {
     // Which roster a phone shows. Choosing a fighter moves on to the rivals when none is
@@ -172,7 +198,7 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
     );
     const { byPet: equippedByPet } = usePetEquipmentForPets({ chain, petIds });
 
-    const winRate = winEstimate.isLoading
+    const winChance = winEstimate.isLoading
         ? '…'
         : winEstimate.winProbability != null
         ? `${Math.round(winEstimate.winProbability * 100)}%`
@@ -192,17 +218,36 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
         [sortedOpponents],
     );
 
-    // Names which of four situations produced the blank picker. They are identical to a
-    // player and only some are theirs to act on, so "none" alone sends people looking for
-    // a mistake that may not be theirs.
-    const opponentEmpty = opponentsLoading
+    // Names which situation produced the blank picker. They are identical to a player and only
+    // some are theirs to act on, so "none" alone sends people looking for a mistake that may not
+    // be theirs. Signed out and a failed read come first: neither says anything about the rivals.
+    const opponentEmpty = !signedIn
+        ? 'Sign in to see rivals'
+        : opponentsLoading
         ? 'Finding challengers…'
         : sortedOpponents.length === 0
-        ? describeNoOpponents(opponentsEmptyReason)
+        ? opponentsFailed
+            ? 'Could not load rivals'
+            : describeNoOpponents(opponentsEmptyReason)
+        : selectedOpponentKey
+        ? 'That rival is no longer open to a fight. Pick another.'
         : 'Select an opponent';
+
+    const fighterEmpty =
+        fighterNote ??
+        (petsLoading ? 'Loading your pets…' : readyPets.length === 0 ? 'No ready fighters' : 'Choose your fighter');
 
     return (
         <div className={clsx('interface', styles.battleSetup)}>
+            {/* A battle put away while it runs: the way back to it. */}
+            {onWatchBattle && (
+                <p className={styles.runningNote} role="status">
+                    Your battle is still running.
+                    <NeonButton tone="amber" size="xs" onClick={onWatchBattle}>
+                        Watch it
+                    </NeonButton>
+                </p>
+            )}
 
             <div className={styles.showdown}>
                 {/* Your fighter */}
@@ -211,20 +256,14 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                         label="Your Fighter"
                         pet={selectedFighter}
                         side="fighter"
-                        emptyLabel={
-                            petsLoading
-                                ? 'Loading your pets…'
-                                : readyPets.length === 0
-                                ? 'No ready fighters'
-                                : 'Choose your fighter'
-                        }
+                        emptyLabel={fighterEmpty}
                         equipped={selectedFighter ? equippedByPet.get(String(selectedFighter.id)) : undefined}
                     />
                 </m.div>
 
                 {/* The spine, as the mockup paints it: the bronze VS medallion, the gauge of your
-                    odds in its brass frame below it, the win rate on a plank, then the fight's keys,
-                    in the middle of the arena rather than on a row below everything. */}
+                    odds in its brass frame below it, the win chance on a plank, then the fight's
+                    keys, in the middle of the arena rather than on a row below everything. */}
                 <div className={styles.vs}>
                     <div className={styles.vsMark}>VS</div>
                     <div className={clsx(styles.vsRail, !hasOdds && styles.vsRailUnknown)} aria-hidden>
@@ -235,25 +274,26 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                             </>
                         ) : null}
                     </div>
+                    {/* The estimated chance of this fight going your way, not the pet's record. */}
                     <div className={styles.vsWinrate}>
-                        <span className={styles.vsWinrateLabel}>Win rate</span>
+                        <span className={styles.vsWinrateLabel}>Win chance</span>
                         <Icon as={BattleIcon} glow="none" noGap />
-                        <span className={styles.vsWinrateVal}>{winRate}</span>
+                        <span className={styles.vsWinrateVal}>{winChance}</span>
                     </div>
                     <div className={styles.vsActions}>
                         <AuthActionButton tone="amber" className={styles.startKey} onClick={onBattle} disabled={battleDisabled}>
                             {battleButtonLabel}
                         </AuthActionButton>
-                        <NeonButton tone="ghost" size="sm" onClick={onCancel}>
-                            Cancel
+                        <NeonButton tone="ghost" size="sm" onClick={onClear} disabled={inFlight}>
+                            Clear
                         </NeonButton>
                     </div>
                 </div>
 
-                {/* On-chain rival */}
+                {/* The rival */}
                 <m.div {...enterFrom(48)} className={clsx(styles.combatantCol, styles.combatantColRival)}>
                     <CombatantCard
-                        label="On-Chain Rival"
+                        label="Rival"
                         pet={opponent ?? null}
                         side="rival"
                         emptyLabel={opponentEmpty}
@@ -263,71 +303,74 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                 </m.div>
             </div>
 
-            {/* The rosters, in the pets tray above the dock: your ready pets and the rivals open to
-                a challenge, side by side, or taking turns behind a switch on a phone. */}
-            <PetTray
-                label="Rosters"
-                phoneSwitch={
-                    <TabSwitch
-                        options={PHONE_ROSTERS}
-                        value={phoneRoster}
-                        onChange={setPhoneRoster}
-                        label="Roster"
-                        tone="amber"
-                    />
-                }
-            >
-                <TrayList title="Pick your fighter" phoneHidden={phoneRoster !== 'fighters'}>
-                    <PetPicker
-                        layout="strip"
-                        label="Choose your fighter"
-                        pets={readyPets}
-                        value={selectedPet1}
-                        onChange={pickFighter}
-                        emptyHint={petsLoading ? 'Loading your pets…' : 'No ready fighters'}
-                    />
-                </TrayList>
-                <TrayList
-                    title="Pick a rival"
-                    phoneHidden={phoneRoster !== 'rivals'}
-                    actions={
-                        <>
-                        <button
-                            type="button"
-                            className={styles.rosterKey}
-                            onClick={onRandomMatch}
-                            disabled={randomMatchDisabled}
-                            title={
-                                selectedFighter
-                                    ? 'Pick a random opponent near your fighter level'
-                                    : 'Select your fighter first'
-                            }
-                        >
-                            <Icon as={DiceIcon} glow="none" />
-                            Random
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.rosterKey}
-                            onClick={onRefreshOpponents}
-                            disabled={opponentsLoading}
-                        >
-                            {opponentsLoading ? '…' : 'Refresh'}
-                        </button>
-                        </>
+            {/* The rosters, in the pets tray above the dock: your pets and the rivals open to a
+                challenge, side by side, or taking turns behind a switch on a phone. Not while a
+                fight's scene is open: the tray's slot stands above the page, so it would float
+                over the scene's log and keys. */}
+            {showRosters && (
+                <PetTray
+                    label="Rosters"
+                    phoneSwitch={
+                        <TabSwitch
+                            options={PHONE_ROSTERS}
+                            value={phoneRoster}
+                            onChange={setPhoneRoster}
+                            label="Roster"
+                            tone="amber"
+                        />
                     }
                 >
-                    <PetPicker
-                        layout="strip"
-                        label="Select an opponent"
-                        pets={opponentOptions}
-                        value={selectedOpponentKey}
-                        onChange={onSelectOpponent}
-                        emptyHint={opponentEmpty}
-                    />
-                </TrayList>
-            </PetTray>
-
+                    <TrayList title="Pick your fighter" phoneHidden={phoneRoster !== 'fighters'}>
+                        <FighterRoster
+                            ready={readyPets}
+                            resting={restingPets}
+                            value={selectedPet1}
+                            onChange={pickFighter}
+                            emptyHint={petsLoading ? 'Loading your pets…' : 'No ready fighters'}
+                        />
+                    </TrayList>
+                    <TrayList
+                        title="Pick a rival"
+                        phoneHidden={phoneRoster !== 'rivals'}
+                        actions={
+                            <span className={styles.rosterKeys}>
+                                <NeonButton
+                                    tone="ghost"
+                                    size="xs"
+                                    onClick={onRandomMatch}
+                                    disabled={randomMatchDisabled}
+                                    title={
+                                        selectedFighter
+                                            ? 'Pick a random opponent near your fighter level'
+                                            : 'Select your fighter first'
+                                    }
+                                >
+                                    <Icon as={DiceIcon} glow="none" />
+                                    Random
+                                </NeonButton>
+                                <RoundKey
+                                    icon="refresh"
+                                    size="sm"
+                                    className={clsx(styles.refreshKey, opponentsFetching && styles.refreshBusy)}
+                                    onClick={onRefreshOpponents}
+                                    disabled={!signedIn || opponentsFetching}
+                                    aria-busy={opponentsFetching}
+                                    aria-label="Refresh the rivals"
+                                />
+                            </span>
+                        }
+                    >
+                        <PetPicker
+                            layout="strip"
+                            label="Select an opponent"
+                            pets={opponentOptions}
+                            value={selectedOpponentKey}
+                            onChange={onSelectOpponent}
+                            emptyHint={opponentEmpty}
+                        />
+                    </TrayList>
+                </PetTray>
+            )}
         </div>
     );
 };

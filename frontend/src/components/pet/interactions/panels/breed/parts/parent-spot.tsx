@@ -1,5 +1,5 @@
 import React from 'react';
-import { getPetClass, type Pet } from '@shared/core';
+import { petKindName, type Pet } from '@shared/core';
 
 import PetStage from '@components/game/pet-stage';
 import StatChips from '@components/game/stat-chips';
@@ -15,6 +15,8 @@ type ParentSpotProps = {
     onNext?: () => void;
     /** Turns it to face right, toward the nest beside it: the parent on the left. */
     mirror?: boolean;
+    /** Said under the pet's name on its plaque: how long it rests before it can breed again. */
+    note?: string;
 };
 
 /**
@@ -22,7 +24,7 @@ type ParentSpotProps = {
  * pedestal, a stone plaque on the pedestal's front with keys either side of its name to cycle to
  * another of the player's pets, and its stats as chips under it.
  */
-const ParentSpot: React.FC<ParentSpotProps> = ({ pet, emptyHint, cycleName, onPrev, onNext, mirror }) => (
+const ParentSpot: React.FC<ParentSpotProps> = ({ pet, emptyHint, cycleName, onPrev, onNext, mirror, note }) => (
     <div className={styles.parent}>
         <PetStage
             pet={pet}
@@ -45,8 +47,9 @@ const ParentSpot: React.FC<ParentSpotProps> = ({ pet, emptyHint, cycleName, onPr
                     <>
                         <b>{pet.name}</b>
                         <small>
-                            Lv {pet.level} · {getPetClass(pet.dna)}
+                            Lv {pet.level} · {petKindName(pet)}
                         </small>
+                        {note && <small className={styles.resting}>{note}</small>}
                     </>
                 ) : (
                     <small>{emptyHint}</small>

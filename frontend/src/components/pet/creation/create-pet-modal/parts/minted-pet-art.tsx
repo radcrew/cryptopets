@@ -31,9 +31,16 @@ type Props = {
     /** Null until the mint settles; renders the placeholder. */
     petId: string | null;
     chain: PetChain;
+    /** The Solana pet's Core asset key, which its art is addressed by; unused on EVM. */
+    assetKey?: string;
+    /**
+     * What to show for a pet that exists but has no painting to wait for, because no art service
+     * is configured (or a Solana pet's asset key is not known yet): its own picture or emoji.
+     */
+    fallback?: React.ReactNode;
 };
 
-const MintedPetArt: React.FC<Props> = ({ petId, chain }) => {
+const MintedPetArt: React.FC<Props> = ({ petId, chain, assetKey, fallback }) => {
     const [attempt, setAttempt] = useState(0);
     const [loaded, setLoaded] = useState(false);
     const [gaveUp, setGaveUp] = useState(false);
@@ -42,16 +49,20 @@ const MintedPetArt: React.FC<Props> = ({ petId, chain }) => {
     // A dialog closed mid-generation must not leave a timer behind.
     useEffect(() => () => clearTimeout(timer.current), []);
 
+    const url = petId ? petImageUrl({ id: petId, chain, assetKey }) : null;
+    // A pet with no address to ask for art: nothing is being painted, so saying so would leave
+    // "Painting your pet…" up for good.
+    const noPortrait = Boolean(petId) && !url;
+
     // A second mint in the same session starts over rather than showing the
-    // previous pet's portrait while the new one generates.
+    // previous pet's portrait while the new one generates, and so does a Solana
+    // pet whose asset key arrives after its id.
     useEffect(() => {
         clearTimeout(timer.current);
         setAttempt(0);
         setLoaded(false);
         setGaveUp(false);
-    }, [petId]);
-
-    const url = petId ? petImageUrl({ id: petId, chain }) : null;
+    }, [url]);
 
     const onError = () => {
         const delay = RETRY_SCHEDULE_MS[attempt];
@@ -62,7 +73,7 @@ const MintedPetArt: React.FC<Props> = ({ petId, chain }) => {
         timer.current = setTimeout(() => setAttempt((n) => n + 1), delay);
     };
 
-    const waiting = Boolean(petId) && !loaded && !gaveUp;
+    const waiting = Boolean(url) && !loaded && !gaveUp;
 
     return (
         <div className={styles.portrait}>
@@ -83,7 +94,8 @@ const MintedPetArt: React.FC<Props> = ({ petId, chain }) => {
                 />
             ) : null}
 
-            {loaded ? null : (
+            {noPortrait && fallback}
+            {loaded || (noPortrait && fallback) ? null : (
                 <span className={styles.portraitMark} aria-hidden>
                     ?
                 </span>

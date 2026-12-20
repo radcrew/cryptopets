@@ -1,12 +1,15 @@
 import clsx from 'clsx';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 
 import { AuthActionButton } from '@components/common';
 import InfoTooltip from '@components/ui/info-tooltip';
+import { useParty } from '@contexts/party';
 import { useTeamBattlePanel } from '@hooks/team/useTeamBattlePanel';
+import { useDragScroll } from '@hooks/useDragScroll';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 import PetTray, { TrayList } from '@components/layout/pet-tray';
 import {
+    describeBattleStage,
     shortAddress,
     SQUAD_SIZE,
     type Tactic,
@@ -15,6 +18,7 @@ import {
     usePetNames,
 } from '@shared/core';
 
+import { describeBattleFailure, RECORD_UNCHECKED, signingLine } from '../battle/battle-words';
 import duel from '../battle/index.module.css';
 import { type ArtPet, teamPetArt } from './art';
 import { tacticShort } from './tactics';
@@ -24,18 +28,13 @@ import TeamLineup, { type LineupPet, ORDINALS } from './team-lineup';
 import TeamPetGrid from './team-pet-grid';
 import SideSwitch from '@components/ui/side-switch';
 import Icon, { DiceIcon, ShieldIcon } from '@components/ui/icon';
+import RoundKey from '@components/ui/round-key';
 import styles from './index.module.css';
 import NeonButton from '@components/ui/neon-button';
 
-const STATE_LABELS: Record<string, string> = {
-    accepted: 'Challenge accepted. Freezing both teams…',
-    committed: 'Waiting for the randomness round both sides were promised…',
-    seeded: 'Fighting…',
-    computed: 'Fight computed. Waiting for the independent verifier to agree…',
-    verified: 'Verified. Signing the receipt…',
-};
-
 const teamLabel = (o: TeamOpponent) => `${shortAddress(o.defenderOwner)}'s team`;
+/** A team's level band is who it takes on, not how strong it is, so it is said that way. */
+const bandLabel = (o: TeamOpponent) => `Takes challengers Lv ${o.minLevel}–${o.maxLevel}`;
 
 const PHONE_SIDES = [
     { id: 'squad', label: 'Your squad' },
@@ -53,15 +52,27 @@ const PHONE_SIDES = [
  * battle (they are what an attacker would counter-build from), so the screen shows only the
  * team's owner and level band, and the battle scene reveals the defenders with the result.
  */
-const TeamChallenge: React.FC = () => {
+const TeamChallenge: React.FC<{
+    /** Told whether a team battle is being signed or fought, so the page can lock what would
+     *  drop it (its tabs and the arena's mode switch). */
+    onBusyChange?: (busy: boolean) => void;
+}> = ({ onBusyChange }) => {
     const panel = useTeamBattlePanel();
     // A running battle reports its own failure on the battle scene; anything else is an alert.
     useErrorAlert(panel.inBattle ? null : panel.error, 'team-challenge');
     const { activeKind } = useChainCapabilities();
+    const { openSummon } = useParty();
     const { moving, inFlight } = panel;
+    const teamsRef = useDragScroll<HTMLDivElement>();
+
+    useEffect(() => {
+        onBusyChange?.(inFlight);
+    }, [inFlight, onBusyChange]);
+    // Leaving the page mid-battle does not leave the page's controls locked behind it.
+    useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
 
     const ownPet = useCallback((petId: string) => panel.pets.find((p) => p.id === petId), [panel.pets]);
-    const petName = useCallback((petId: string) => ownPet(petId)?.name ?? `Pet ${petId}`, [ownPet]);
+    const petName = useCallback((petId: string) => ownPet(petId)?.name ?? `Pet #${petId}`, [ownPet]);
     const ownArt = (petId: string): ArtPet => ownPet(petId) ?? teamPetArt(petId, 0n, petName(petId));
     const opponent = panel.opponent;
 
@@ -75,7 +86,7 @@ const TeamChallenge: React.FC = () => {
         (side: 0 | 1, slot: number) => {
             const petId = panel.result?.playback.fighters[side][slot]?.petId ?? (side === 0 ? panel.squad[slot]?.petId : undefined);
             if (!petId) return side === 0 ? `Your pet ${slot + 1}` : `Rival ${slot + 1}`;
-            return side === 0 ? petName(petId) : (rivalNames.get(petId) ?? `Pet ${petId}`);
+            return side === 0 ? petName(petId) : (rivalNames.get(petId) ?? `Pet #${petId}`);
         },
         [panel.result, panel.squad, petName, rivalNames],
     );
@@ -105,11 +116,16 @@ const TeamChallenge: React.FC = () => {
         };
     });
 
+    // Too few pets for a squad at all: no amount of choosing fixes that, so it is said first,
+    // with the way to get another.
+    const tooFewPets = !panel.petsLoading && panel.pets.length < SQUAD_SIZE;
     // Why the battle cannot start yet, or that it can.
     const hint = inFlight
         ? 'Your team battle is under way.'
         : panel.petsLoading
         ? 'Loading your pets…'
+        : tooFewPets
+        ? `A team battle needs three pets, and you have ${panel.pets.length === 0 ? 'none' : panel.pets.length}.`
         : !panel.signedIn
           ? 'Sign in to challenge a team.'
           : !opponent
@@ -145,13 +161,16 @@ const TeamChallenge: React.FC = () => {
         startHp: 1,
         note: tacticShort(m.tactic),
     }));
+    // The same words the duel uses for the same moments (`battle-words`, `describeBattleStage`).
     const status =
         panel.phase === 'submitting'
-            ? 'Confirm the challenge in your wallet…'
+            ? signingLine(Boolean(panel.sessionActive))
             : panel.phase === 'failed'
-              ? `This battle did not finish: ${panel.failureReason ?? panel.error?.message ?? 'unknown reason'}.`
+              ? panel.resultUnverified
+                  ? RECORD_UNCHECKED
+                  : describeBattleFailure(panel.battleState, panel.failureReason)
               : panel.phase === 'running'
-                ? (STATE_LABELS[panel.battleState ?? 'accepted'] ?? 'Battle in progress…')
+                ? describeBattleStage(panel.battleState ?? 'accepted')
                 : null;
 
     return (
@@ -159,13 +178,15 @@ const TeamChallenge: React.FC = () => {
             {panel.inBattle && !panel.sceneOpen && (
                 <p className={styles.status} role="status">
                     {panel.phase === 'submitting'
-                        ? 'Your challenge is still waiting for your wallet.'
+                        ? panel.sessionActive
+                            ? 'Your challenge is still being signed.'
+                            : 'Your challenge is still waiting for your wallet.'
                         : inFlight
                           ? 'Your team battle is still running.'
-                          : 'Your team battle has finished.'}{' '}
-                    <button type="button" className={styles.linkButton} onClick={panel.showScene}>
+                          : 'Your team battle has finished.'}
+                    <NeonButton tone="amber" size="xs" onClick={panel.showScene}>
                         {panel.phase === 'submitting' ? 'Show it' : inFlight ? 'Watch it' : 'See the result'}
-                    </button>
+                    </NeonButton>
                 </p>
             )}
 
@@ -235,12 +256,17 @@ const TeamChallenge: React.FC = () => {
                                 Start Team Battle
                             </AuthActionButton>
                             <NeonButton tone="ghost" size="sm" onClick={panel.cancel} disabled={inFlight}>
-                                Cancel
+                                Clear
                             </NeonButton>
                         </div>
                         <p className={clsx(styles.startHint, blocked && styles.startHintBlocked)} role="status">
                             {hint}
                         </p>
+                        {tooFewPets && !inFlight && (
+                            <NeonButton tone="amber" size="sm" onClick={openSummon}>
+                                Summon a pet
+                            </NeonButton>
+                        )}
                     </div>
 
                     {/* The rival's sign: whose team and which levels it takes, never which pets. */}
@@ -251,7 +277,7 @@ const TeamChallenge: React.FC = () => {
                                 <span className={duel.signName}>
                                     {teamLabel(opponent)}
                                     <small>
-                                        Lv {opponent.minLevel}–{opponent.maxLevel}
+                                        {bandLabel(opponent)}
                                         {opponent.ready ? '' : ' · resting'}
                                     </small>
                                 </span>
@@ -264,7 +290,9 @@ const TeamChallenge: React.FC = () => {
                 </div>
 
                 {/* Your pets and the open teams, in the pets tray above the dock: the same place on
-                    every screen. */}
+                    every screen. Not while the battle's scene is open: the tray's slot stands above
+                    the page, so it would float over the scene's log and keys. */}
+                {!panel.sceneOpen && (
                 <PetTray label="Your pets and rival teams">
                     <TrayList
                         className={styles.trayPets}
@@ -304,31 +332,35 @@ const TeamChallenge: React.FC = () => {
                         className={styles.trayRival}
                         title="Pick a rival team"
                         actions={
-                            <>
-                                <button
-                                    type="button"
-                                    className={duel.rosterKey}
+                            <span className={duel.rosterKeys}>
+                                {/* Disabled with its reason when no ready team takes this squad,
+                                    rather than doing nothing when pressed. */}
+                                <NeonButton
+                                    tone="ghost"
+                                    size="xs"
                                     onClick={panel.chooseRandomOpponent}
-                                    disabled={inFlight || panel.opponents.length === 0}
-                                    title="Pick a random ready team your squad's level qualifies for"
+                                    disabled={inFlight || panel.randomBlocked !== null}
+                                    title={panel.randomBlocked ?? "Pick a random ready team your squad's level qualifies for"}
                                 >
                                     <Icon as={DiceIcon} glow="none" />
                                     Random
-                                </button>
-                                <button
-                                    type="button"
-                                    className={duel.rosterKey}
+                                </NeonButton>
+                                <RoundKey
+                                    icon="refresh"
+                                    size="sm"
+                                    className={clsx(duel.refreshKey, panel.opponentsFetching && duel.refreshBusy)}
                                     onClick={panel.refreshOpponents}
                                     disabled={!panel.signedIn || panel.opponentsFetching}
-                                >
-                                    {panel.opponentsFetching ? '…' : 'Refresh'}
-                                </button>
-                            </>
+                                    aria-busy={panel.opponentsFetching}
+                                    aria-label="Refresh the teams"
+                                />
+                            </span>
                         }
                     >
-                        {/* Every open team as a crest card to pick: whose it is and the levels it takes. */}
+                        {/* Every open team as a crest card to pick, in one sliding row like every list
+                            in the tray: whose it is and the levels it takes. */}
                         {panel.opponents.length > 0 ? (
-                            <div className={styles.teamCards} role="radiogroup" aria-label="Choose a team to challenge">
+                            <div ref={teamsRef} className={styles.teamCards} role="radiogroup" aria-label="Choose a team to challenge">
                                 {panel.opponents.map((o) => {
                                     const chosen = opponent?.planHash === o.planHash;
                                     return (
@@ -350,7 +382,7 @@ const TeamChallenge: React.FC = () => {
                                             </span>
                                             <span className={styles.teamCardName}>{teamLabel(o)}</span>
                                             <span className={styles.teamCardLevels}>
-                                                Lv {o.minLevel}–{o.maxLevel}
+                                                {bandLabel(o)}
                                                 {o.ready ? '' : ' · resting'}
                                             </span>
                                         </button>
@@ -362,6 +394,7 @@ const TeamChallenge: React.FC = () => {
                         )}
                     </TrayList>
                 </PetTray>
+                )}
             </div>
 
             {panel.sceneOpen && (

@@ -7,9 +7,12 @@ export type AcceptTabProps = {
     proposals: IncomingProposal[];
     isLoading: boolean;
     busy: boolean;
+    isConnected: boolean;
     /** Every pet on this chain, for resolving a proposal's counterpart to its art. */
     petById: Map<string, OpponentPet>;
     targetPetName: (id: string) => string;
+    /** Why accepting a proposal would fail now, or null when it can go ahead. */
+    acceptBlock: (proposal: IncomingProposal) => string | null;
     onAccept: (proposal: IncomingProposal) => void;
 };
 
@@ -18,8 +21,10 @@ const AcceptTab: React.FC<AcceptTabProps> = ({
     proposals,
     isLoading,
     busy,
+    isConnected,
     petById,
     targetPetName,
+    acceptBlock,
     onAccept,
 }) => (
     <div className={styles.tabPanel}>
@@ -40,6 +45,8 @@ const AcceptTab: React.FC<AcceptTabProps> = ({
                         petById={petById}
                         targetPetName={targetPetName}
                         busy={busy}
+                        isConnected={isConnected}
+                        blockReason={acceptBlock(p)}
                         onAccept={onAccept}
                     />
                 ))}

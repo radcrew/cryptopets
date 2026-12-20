@@ -7,7 +7,7 @@
     gap: 14px;
     padding: 12px 18px;
     background: linear-gradient(180deg, rgb(58 34 6 / 92%), rgb(32 18 4 / 94%));
-    border-bottom: 1px solid rgb(255 176 46 / 42%);
+    border: 1px solid rgb(255 176 46 / 42%);
     box-shadow: 0 6px 18px rgb(0 0 0 / 28%);
 
     @media (max-width: 640px) {

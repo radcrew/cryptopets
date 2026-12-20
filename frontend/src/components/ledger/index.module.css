@@ -64,6 +64,10 @@
     color: #fff1d0;
     font-size: 14px;
     text-align: center;
+
+    & p {
+        margin: 0 0 10px;
+    }
 }
 
 /* A page of stones, as many as the window holds (usePageFit reads the columns and rows off
@@ -221,16 +225,41 @@
     pointer-events: none;
 }
 
-.status,
-.more {
-    margin: 8px 0;
+/* What the grid says when it has no stones to stand (gathering them, none yet, or a failed read
+   with its key to try again), on a wooden board of its own: faint text straight on the painted
+   grass could not be read. */
+.status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    align-self: center;
+    box-sizing: border-box;
+    max-width: min(460px, 100%);
+    margin: auto;
+    padding: 14px 20px;
+    border-radius: 14px;
+    background: var(--cp-glass);
+    box-shadow: var(--cp-soft-rim), var(--cp-soft-drop);
+    color: #fff1d0;
+    font-size: 14px;
     text-align: center;
-    color: #a9aec2;
+
+    & p {
+        margin: 0;
+    }
 }
 
+/* How many stones the page shows, on a small plank under the grid. */
 .more {
+    align-self: center;
+    margin: 8px 0 0;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgb(58 31 10 / 82%);
     font-size: 12.5px;
-    color: #8b90a6;
+    color: #f3dcb0;
+    text-align: center;
 }
 
 /* While a stone is fetched and checked: a pill above the dock, wherever the grid is scrolled. */
@@ -258,14 +287,6 @@
     color: #ffd0d8;
 }
 
-.toast button {
-    border: 0;
-    border-radius: 999px;
-    padding: 4px 10px;
-    background: rgb(255 255 255 / 12%);
-    color: inherit;
-    cursor: var(--cp-cursor-pointer);
-}
 
 @media (prefers-reduced-motion: reduce) {
     .stone {

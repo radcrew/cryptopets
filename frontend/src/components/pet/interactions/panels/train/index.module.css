@@ -113,6 +113,15 @@
     color: #f3e2c0;
 }
 
+/* Why the chosen pet cannot train yet, and when it can, on a parchment slip under its XP. */
+.resting {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--cp-field-bg);
+    box-shadow: var(--cp-soft-rim);
+    color: var(--cp-field-text);
+}
+
 .xpGain {
     width: 100%;
     display: flex;

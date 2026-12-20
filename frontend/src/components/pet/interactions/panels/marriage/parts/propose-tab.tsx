@@ -11,21 +11,49 @@ import Icon, { HeartIcon, RingIcon } from '@components/ui/icon';
 import archArt from '@assets/sky/marriage/arch.webp';
 
 export type ProposeTabProps = {
+    /** The player's pets free to propose: single, not resting after a divorce, no proposal out. */
     chainPets: Pet[];
+    /** How many of the player's pets are left out of that list, for the line saying why. */
+    heldBack: number;
+    /** Every one of the player's pets, none of which the partner search may offer. */
+    ownPetIds: string[];
     chain: PetChain | null;
     busy: boolean;
     isProposing: boolean;
+    /** Whether the partner search can run: it asks the game server, which needs a session. */
+    canSearch: boolean;
     /** Every pet on this chain, for resolving a proposal's counterpart to its art. */
     petById: Map<string, OpponentPet>;
     /** Resolves true on success so the form can reset itself. */
     onPropose: (petIdA: string, petIdB: string) => Promise<boolean>;
+    /** The player started on a new proposal, so the line about the last one can go. */
+    onEdit: () => void;
 };
 
 /** Compose a new proposal at the altar. Proposals already sent are on the Proposals tab. */
-const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isProposing, petById, onPropose }) => {
+const ProposeTab: React.FC<ProposeTabProps> = ({
+    chainPets,
+    heldBack,
+    ownPetIds,
+    chain,
+    busy,
+    isProposing,
+    canSearch,
+    petById,
+    onPropose,
+    onEdit,
+}) => {
     const [myPet, setMyPet] = useState('');
     const petOptions = useMemo(() => chainPets.map((p) => ({ id: p.id, pet: p })), [chainPets]);
     const [partnerId, setPartnerId] = useState('');
+    const chooseMine = (id: string) => {
+        onEdit();
+        setMyPet(id);
+    };
+    const choosePartner = (id: string) => {
+        onEdit();
+        setPartnerId(id);
+    };
     const myPetObj = chainPets.find((p) => p.id === myPet) ?? null;
     // The partner may be anyone's pet: the chain roster is where its art comes from.
     const partnerPet = (partnerId && petById.get(partnerId)) || null;
@@ -74,14 +102,16 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                 <div className={altar.controls}>
                     <label className={altar.search} htmlFor="propose-partner-pet">
                         <span>Partner&apos;s pet</span>
+                        {/* Never one of the player's own pets: a marriage is between two players,
+                            and both chains refuse a same-owner proposal. */}
                         <PetSearchDropdown
                             id="propose-partner-pet"
                             chain={chain}
                             value={partnerId}
-                            onChange={setPartnerId}
-                            placeholder="Search by name or ID…"
-                            disabled={busy}
-                            excludeIds={myPet ? [myPet] : []}
+                            onChange={choosePartner}
+                            placeholder={canSearch ? 'Search by name or ID…' : 'Sign in to search for a partner'}
+                            disabled={busy || !canSearch}
+                            excludeIds={ownPetIds}
                         />
                     </label>
                     <AuthActionButton
@@ -99,6 +129,11 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                             </>
                         )}
                     </AuthActionButton>
+                    {heldBack > 0 && chainPets.length > 0 && (
+                        <p className={altar.heldBack}>
+                            Pets already married, resting after a divorce, or waiting on a proposal are not listed.
+                        </p>
+                    )}
                 </div>
             </div>
 
@@ -108,10 +143,14 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                 <PetPicker
                     pets={petOptions}
                     value={myPet}
-                    onChange={setMyPet}
+                    onChange={chooseMine}
                     disabled={busy}
                     label="Your pet"
-                    emptyHint="You have no pets on this chain yet."
+                    emptyHint={
+                        heldBack > 0
+                            ? 'Every pet of yours is married, resting after a divorce, or waiting on a proposal.'
+                            : 'You have no pets on this chain yet.'
+                    }
                     layout="strip"
                 />
                 </TrayList>

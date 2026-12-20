@@ -1,10 +1,11 @@
 import { useChainAdapter } from '../adapters/useChainAdapter';
 import { useActiveChain } from '../session/useActiveChain';
 import { useBattleProgress } from '../battle/useBattleProgress';
-import type { Pet } from '../../types/pet';
+import type { OwnPet } from '../../utils/pets/actions';
 
 export interface PetListResult {
-    pets: Pet[];
+    /** Each carries `chainLevel` beside the merged `level` once progression is merged in. */
+    pets: OwnPet[];
     isLoading: boolean;
     /** Whether the levels shown are final rather than the chain's frozen ones; see {@link useBattleProgress}. */
     progressSettled: boolean;

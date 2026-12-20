@@ -23,12 +23,7 @@ const AcceptConfirmDialog: React.FC<AcceptConfirmDialogProps> = ({
     onCancel,
     onConfirm,
 }) => (
-    <NeonModal
-        isOpen
-        onRequestClose={onCancel}
-        title="Accept Proposal?"
-        contentClassName="marriage-confirm-body"
-    >
+    <NeonModal isOpen onRequestClose={onCancel} title="Accept Proposal?">
         <p className={styles.confirmBody}>
             <strong>{pending.proposal.proposerPetName}</strong> (#{pending.proposal.proposerPetId})
             will marry your <strong>{targetPetName(pending.myPetId)}</strong> (#{pending.myPetId}).

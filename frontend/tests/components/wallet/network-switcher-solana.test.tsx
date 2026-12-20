@@ -1,16 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 
 const wallet = { connected: false };
-vi.mock('@solana/wallet-adapter-react', () => ({ useWallet: () => wallet }));
+// Connected through wallet-adapter or Dynamic alike, as the hook reports it.
+vi.mock('@chains/solana/useSolanaPublicKey', () => ({
+    useSolanaPublicKey: () => (wallet.connected ? { toString: () => 'So1ana' } : null),
+}));
 
 vi.mock('@constants/chains/solana', () => ({
-    SOLANA_NETWORKS: [
-        { name: 'Solana Local', isTestnet: false },
-        { name: 'Devnet', isTestnet: true },
-        { name: 'Mainnet', isTestnet: false },
-    ],
+    solanaNetworkNameFromCluster: () => 'Solana Devnet',
 }));
 
 import { SolanaNetworkSwitcher } from '@components/wallet/network-switcher';
@@ -29,32 +27,11 @@ describe('SolanaNetworkSwitcher', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
-    it('defaults the trigger to Solana Local when connected', () => {
+    // The connection's RPC is fixed at start-up, so a picker only ever changed its own label.
+    it('names the network the build runs on, and offers no picker', () => {
         wallet.connected = true;
         render(<SolanaNetworkSwitcher />);
-        expect(screen.getByText('Solana Local')).toBeInTheDocument();
-    });
-
-    it('opens the network list with the current network marked active', async () => {
-        wallet.connected = true;
-        render(<SolanaNetworkSwitcher />);
-
-        await userEvent.click(screen.getByRole('button', { name: /Solana Local/ }));
-
-        expect(screen.getByText('Select Solana Network')).toBeInTheDocument();
-        const active = screen.getByText('Solana Local', { selector: '.optionName' }).closest('button');
-        expect(active).toHaveClass('option', 'active');
-    });
-
-    it('switches the displayed network on selection', async () => {
-        wallet.connected = true;
-        render(<SolanaNetworkSwitcher />);
-        await userEvent.click(screen.getByRole('button', { name: /Solana Local/ }));
-
-        await userEvent.click(screen.getByText('Devnet', { selector: '.optionName' }));
-
-        // Modal closed; trigger now reflects the new network.
-        expect(screen.queryByText('Select Solana Network')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /Devnet/ })).toBeInTheDocument();
+        expect(screen.getByText('Solana Devnet')).toBeInTheDocument();
+        expect(screen.queryByRole('button')).toBeNull();
     });
 });

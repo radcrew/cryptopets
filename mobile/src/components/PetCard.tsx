@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import {
     getGeneration,
     getLifePercent,
-    getPetClass,
+    petKindName,
     getPetSkill,
     getRarityColor,
     getRarityName,
@@ -70,7 +70,7 @@ export default function PetCard({ pet, status, equipped, actions }: Props) {
                         {pet.name}
                     </Text>
                     <Text style={styles.petClass} numberOfLines={1}>
-                        {getPetClass(pet.dna)} · Gen {pet.generation ?? getGeneration(pet.dna)}
+                        {petKindName(pet)} · Gen {pet.generation ?? getGeneration(pet.dna)}
                     </Text>
                     <Text style={styles.meta}>
                         ID #{pet.id} · Level {pet.level}

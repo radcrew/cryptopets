@@ -9,11 +9,17 @@ type BreedTabBarProps = {
     onChange: (tab: BreedTab) => void;
 };
 
-/** My Pets / With Spouse switcher. */
+/**
+ * My Pets / With Spouse switcher. Its own rather than the shared TabSwitch, which has no room for
+ * an icon on its keys, but with the same tab semantics, so a screen reader hears two tabs and
+ * which is chosen.
+ */
 const BreedTabBar: React.FC<BreedTabBarProps> = ({ tab, onChange }) => (
-    <div className={styles.tabs}>
+    <div className={styles.tabs} role="tablist" aria-label="Breed with">
         <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'own'}
             className={clsx(styles.tab, tab === 'own' && styles.active)}
             onClick={() => onChange('own')}
         >
@@ -22,6 +28,8 @@ const BreedTabBar: React.FC<BreedTabBarProps> = ({ tab, onChange }) => (
         </button>
         <button
             type="button"
+            role="tab"
+            aria-selected={tab === 'spouse'}
             className={clsx(styles.tab, styles.spouseTab, tab === 'spouse' && styles.active)}
             onClick={() => onChange('spouse')}
         >

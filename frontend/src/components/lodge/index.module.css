@@ -628,3 +628,14 @@
         transition: none;
     }
 }
+
+/* A failed read of the pets, said on the card with its retry key, rather than a card of zeros. */
+.loadFailed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: #ffd0b8;
+}

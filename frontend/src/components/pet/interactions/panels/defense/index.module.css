@@ -18,6 +18,17 @@
     box-shadow: var(--cp-soft-rim), var(--cp-soft-drop);
 }
 
+/* Which battles this consent covers: duels, with the team battles' own defence named, so a
+   player setting up one does not think the other is done too. */
+.scope {
+    margin: -10px 0 0;
+    max-width: 52ch;
+    font-size: 12.5px;
+    line-height: 1.4;
+    text-align: center;
+    color: rgb(255 241 208 / 82%);
+}
+
 /* The gate's sign. Three tones rather than one: a stale grant is a problem to repair, no
    grant is a choice not yet made, and an open gate is reassurance. Drawing all three the
    same way would make the one that needs acting on look like the two that do not. */

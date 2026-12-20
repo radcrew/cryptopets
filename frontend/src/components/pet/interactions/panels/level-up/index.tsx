@@ -1,26 +1,23 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import TransactionStatus from '@components/common/transaction-status';
 import NeonButton from '@components/ui/neon-button';
 import PetPicker from '@components/ui/pet-picker';
 import PetTray, { TrayList } from '@components/layout/pet-tray';
 import {
+    chainLevelOf,
     getRarityColor,
-    getReadyPetsUnified,
     getXpNumbers,
     getXpPercent,
-    levelUpCost as levelUpFeeFor,
+    levelUpBlockReason,
+    levelUpPrice,
     useChainCapabilities,
     useFees,
     useLevelUpPet,
     usePetList,
-    type Pet,
 } from '@shared/core';
-import { useNotifyError } from '@hooks/useNotifyError';
+import { useErrorAlert } from '@hooks/useErrorAlert';
 import { usePetChoice } from '@hooks/usePetChoice';
-import { useTxErrorToast } from '@hooks/useTxErrorToast';
-import Icon, { CheckIcon } from '@components/ui/icon';
-import { Tones } from '@constants/tones';
 import SyncMetadataButton from './sync-metadata-button';
 import Potion from './potion';
 import FeeCoins from '@components/game/fee-coins';
@@ -29,25 +26,27 @@ import styles from './index.module.css';
 import PetArt from '@components/pet/pet-art';
 import Celebration from '@components/game/celebration';
 
-const LevelUpPanel: React.FC = () => {
-    const { levelUpFee, isConnected } = useChainCapabilities();
-    const { pets, refetch } = usePetList();
-    const notifyError = useNotifyError();
+/** A level-up as it was sent: which pet, and the level the chain held for it then. */
+type Sent = { petId: string; fromLevel: number };
 
-    const readyPets = useMemo(() => getReadyPetsUnified(pets), [pets]);
-    const [selectedPet, setSelectedPet] = usePetChoice(useMemo(() => readyPets.map(({ id }) => id), [readyPets]));
-    const [success, setSuccess] = useState<string | null>(null);
-    const [leveledUpPetId, setLeveledUpPetId] = useState<string | null>(null);
-    /** The pet to celebrate, read at success time: a level-up is always exactly one level. */
-    const [celebrated, setCelebrated] = useState<{ pet: Pet; level: number } | null>(null);
+const LevelUpPanel: React.FC = () => {
+    const { isConnected } = useChainCapabilities();
+    const { pets, refetch } = usePetList();
+    const fees = useFees();
+
+    // Every pet is listed, resting or not: a level-up has no cooldown, and a pet that cannot
+    // level up now says why on the stage rather than going missing from the roster.
+    const roster = useMemo(() => pets.map((pet) => ({ id: pet.id, pet })), [pets]);
+    const [selectedPet, setSelectedPet] = usePetChoice(useMemo(() => roster.map(({ id }) => id), [roster]));
+    /** Recorded when the transaction is sent, so a pet chosen while it confirms is not the one celebrated. */
+    const sent = useRef<Sent | null>(null);
+    /** The level-up being celebrated, until the card is closed. */
+    const [celebrated, setCelebrated] = useState<Sent | null>(null);
 
     // Settlement is lifecycle-driven (EVM: receipt confirmed; Solana: resolve).
     const handleLevelUpComplete = () => {
-        setLeveledUpPetId(selectedPet);
-        const pet = pets.find((p) => String(p.id) === selectedPet);
-        if (pet) setCelebrated({ pet, level: pet.level + 1 });
-        setSuccess('Pet leveled up successfully!');
-        setSelectedPet('');
+        if (sent.current) setCelebrated(sent.current);
+        sent.current = null;
         refetch();
     };
 
@@ -60,46 +59,40 @@ const LevelUpPanel: React.FC = () => {
     } = useLevelUpPet({
         onSuccess: handleLevelUpComplete,
     });
-    const fees = useFees();
-    const selectedPetObj = readyPets.find(({ id }) => id === selectedPet)?.pet ?? null;
-    const selectedLevel = selectedPetObj?.level;
+    useErrorAlert(hookError, 'level-up', 'The level-up did not go through. Please try again.');
+
+    const selectedPetObj = roster.find(({ id }) => id === selectedPet)?.pet ?? null;
     const selectedXp = selectedPetObj ? getXpNumbers(selectedPetObj) : null;
+    const chainLevel = selectedPetObj ? chainLevelOf(selectedPetObj) : null;
+    const blocked = selectedPetObj ? levelUpBlockReason(selectedPetObj) : null;
 
-    // The level-scaled fee, as the transaction will send it.
-    const levelUpCost = useMemo(() => {
-        if (selectedLevel == null || fees.levelUpFee == null) return null;
-        return fees.formatAmount(levelUpFeeFor(fees.levelUpFee, selectedLevel));
-    }, [fees, selectedLevel]);
-
-    useTxErrorToast(hookError);
+    // The fee the transaction will send: priced from the level the chain holds, and flat on
+    // Solana, whose program charges one fee at every level.
+    const price = useMemo(() => {
+        if (!selectedPetObj || chainLevel == null || fees.levelUpFee == null) return null;
+        return fees.formatAmount(levelUpPrice(selectedPetObj.chain, fees.levelUpFee, chainLevel));
+    }, [fees, selectedPetObj, chainLevel]);
 
     const handleLevelUp = async () => {
-        if (!isConnected) {
-            notifyError('Please connect your wallet first', undefined, 'level-up-validation');
-            return;
-        }
-        if (!selectedPet) {
-            notifyError('Please select a pet to level up', undefined, 'level-up-validation');
-            return;
-        }
+        // The key is disabled for each of these; this only stops a double tap racing a re-render.
+        if (!selectedPetObj || chainLevel == null || blocked) return;
 
         reset();
-        setSuccess(null);
+        sent.current = { petId: selectedPetObj.id, fromLevel: chainLevel };
 
         try {
-            await mutate({ petId: selectedPet });
+            await mutate({ petId: selectedPetObj.id });
         } catch (err) {
+            sent.current = null;
             console.error('[level-up]', err);
         }
     };
 
-    const buttonLabel = isPending
-        ? 'Leveling Up...'
-        : levelUpCost
-        ? `Level Up (${levelUpCost})`
-        : levelUpFee
-        ? `Level Up (from ${levelUpFee.amount} ${levelUpFee.symbol})`
-        : 'Level Up';
+    // The celebrated pet as the refreshed list has it. Its new level is shown once the chain
+    // reports it, never assumed: until then the card says it is being counted.
+    const celebratedPet = celebrated ? pets.find((p) => p.id === celebrated.petId) ?? null : null;
+    const reached =
+        celebrated && celebratedPet && chainLevelOf(celebratedPet) > celebrated.fromLevel ? chainLevelOf(celebratedPet) : null;
 
     return (
         <>
@@ -113,29 +106,41 @@ const LevelUpPanel: React.FC = () => {
                     tone="violet"
                     ground="lab"
                     emptyHint="Pick a pet from your roster below."
-                    pose={success ? 'victory' : 'idle'}
+                    pose={celebrated && celebrated.petId === selectedPet ? 'victory' : 'idle'}
                 >
                     <StageKicker>Level up</StageKicker>
-                    {selectedPetObj && selectedXp ? (
+                    {selectedPetObj && selectedXp && chainLevel != null ? (
                         <>
-                            {/* The jump on two wooden plaques with the elixir between them, as the
-                                Level Up mockup carves them. */}
-                            <div className={styles.transition}>
-                                <span className={clsx(styles.badge, styles.badgeCur)}>
-                                    <small>Lv</small> {selectedPetObj.level}
-                                </span>
-                                <Potion brewing={isPending} />
-                                <span className={clsx(styles.badge, styles.badgeNext)}>
-                                    <small>Lv</small> {selectedPetObj.level + 1}
-                                </span>
-                            </div>
-                            <StageBar
-                                label="XP"
-                                value={`${selectedXp.xpCurrent} / ${selectedXp.xpMax}`}
-                                percent={getXpPercent(selectedPetObj)}
-                            />
-                            <p className={styles.note}>Always exactly one level. The fee rises with level.</p>
-                            {levelUpCost && <FeeCoins amount={levelUpCost} spending={isPending} />}
+                            {blocked ? (
+                                <p className={clsx(styles.note, styles.blocked)} role="status">
+                                    {blocked}
+                                </p>
+                            ) : (
+                                <>
+                                    {/* The jump on two wooden plaques with the elixir between them, as
+                                        the Level Up mockup carves them: the level the chain holds,
+                                        which is the one the elixir raises. */}
+                                    <div className={styles.transition}>
+                                        <span className={clsx(styles.badge, styles.badgeCur)}>
+                                            <small>Lv</small> {chainLevel}
+                                        </span>
+                                        <Potion brewing={isPending} />
+                                        <span className={clsx(styles.badge, styles.badgeNext)}>
+                                            <small>Lv</small> {chainLevel + 1}
+                                        </span>
+                                    </div>
+                                    <StageBar
+                                        label="XP"
+                                        value={`${selectedXp.xpCurrent} / ${selectedXp.xpMax}`}
+                                        percent={getXpPercent(selectedPetObj)}
+                                    />
+                                    <p className={styles.note}>
+                                        Always exactly one level.
+                                        {selectedPetObj.chain === 'solana' ? ' The fee is the same at every level.' : ' The fee rises with level.'}
+                                    </p>
+                                    {price && <FeeCoins amount={price} spending={isPending} />}
+                                </>
+                            )}
                         </>
                     ) : (
                         <p className={styles.note}>Choose a pet from your roster to see its next level and the fee.</p>
@@ -144,45 +149,46 @@ const LevelUpPanel: React.FC = () => {
                         <NeonButton
                             tone="violet"
                             onClick={handleLevelUp}
-                            disabled={isPending || !selectedPet || !isConnected}
+                            disabled={isPending || !selectedPetObj || Boolean(blocked) || !isConnected}
                         >
-                            {buttonLabel}
+                            {isPending ? 'Leveling up…' : 'Level up'}
                         </NeonButton>
                     </div>
                 </PetStage>
 
-                {/* In the pets tray, above the dock: the same place on every screen. */}
+                {/* In the pets tray, above the dock: the same place on every screen. Held while a
+                    level-up confirms, so the pet it is for stays the one on the stage. */}
                 <PetTray label="Your roster">
                     <TrayList title="Your roster">
                         <PetPicker
-                            pets={readyPets}
+                            pets={roster}
                             value={selectedPet}
                             onChange={setSelectedPet}
+                            disabled={isPending}
                             label="Pet to level up"
-                            emptyHint="No pets are ready right now."
+                            emptyHint="You have no pets yet."
                             layout="strip"
                         />
                     </TrayList>
                 </PetTray>
             </div>
 
-            {success && (
-                <div className="success-message">
-                    <Icon as={CheckIcon} tone={Tones.Emerald} />
-                    {success}
-                    <SyncMetadataButton petId={leveledUpPetId ?? undefined} />
-                </div>
-            )}
-
-            {celebrated && (
+            {celebrated && celebratedPet && (
                 <Celebration
                     title="Level up!"
-                    sub={`${celebrated.pet.name} reached level ${celebrated.level}`}
-                    art={<PetArt pet={celebrated.pet} whole pose="victory" />}
-                    tone={getRarityColor(celebrated.pet.rarity)}
+                    sub={
+                        reached
+                            ? `${celebratedPet.name} reached level ${reached}`
+                            : `${celebratedPet.name} drank the elixir. Counting its new level…`
+                    }
+                    art={<PetArt pet={celebratedPet} whole pose="victory" />}
+                    tone={getRarityColor(celebratedPet.rarity)}
                     sound="levelUp"
                     onClose={() => setCelebrated(null)}
-                />
+                >
+                    {/* Solana only: the NFT's attributes keep the old level until synced. */}
+                    <SyncMetadataButton petId={celebrated.petId} />
+                </Celebration>
             )}
 
             <TransactionStatus lifecycle={lifecycle} />

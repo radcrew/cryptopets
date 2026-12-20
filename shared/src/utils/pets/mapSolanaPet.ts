@@ -66,7 +66,9 @@ export const mapSolanaPet = (row: SolanaPetAccountRow): Pet => {
         lossCount: toNumber(a.lossCount),
         readyAt: toNumber(a.readyTime),
         assetKey: toBase58Key(a.asset),
-        xp: toNumber(a.xp) || undefined,
+        // Zero is a real answer, a pet that has not trained or fought yet; only an account with
+        // no `xp` field at all leaves it unknown.
+        xp: a.xp != null ? toNumber(a.xp) : undefined,
         generation: toNumber(a.generation),
         speciesId: toNumber(a.speciesId) || undefined,
         breedCount: toNumber(a.breedCount),

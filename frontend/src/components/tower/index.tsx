@@ -11,6 +11,8 @@ import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 /** The floors drawn in the preview, top first: the next floor to climb is the bottom one. */
 const FLOORS = [6, 5, 4, 3, 2, 1];
+/** The summit's floor, drawn at the top of the column. */
+const SUMMIT = 50;
 
 /**
  * The Tower, a planned mode: fifty floors of house wardens to climb with one pet, a chest
@@ -55,10 +57,11 @@ const Tower: React.FC = () => {
                     <ol className={styles.column}>
                         <li className={styles.summit}>
                             <span className={styles.crystal} />
-                            <b className={styles.sign}>50 · The Summit</b>
+                            <b className={styles.sign}>{SUMMIT} · The Summit</b>
                             <small>Nobody has reached it yet</small>
                         </li>
-                        <li className={styles.gap}>44 floors above</li>
+                        {/* The floors between the highest one drawn and the summit: 7 to 49. */}
+                        <li className={styles.gap}>{SUMMIT - FLOORS[0] - 1} floors between</li>
                         {FLOORS.map((floor) => {
                             const next = floor === 1;
                             const chest = floor % 5 === 0;

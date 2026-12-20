@@ -321,9 +321,8 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                             </ul>
                             <RewardRow rewards={rewards} />
                             <div className={clsx(duel.sceneActions, duel.resultKeys)}>
-                                <button
-                                    type="button"
-                                    className={duel.resultReplay}
+                                <NeonButton
+                                    tone="ghost"
                                     onClick={() => {
                                         setIndex(0);
                                         setPlaying(true);
@@ -331,16 +330,17 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                 >
                                     <Icon as={ReplayIcon} glow="none" />
                                     Watch Again
-                                </button>
-                                <button type="button" className={duel.resultDone} onClick={onDone}>
+                                </NeonButton>
+                                <NeonButton tone="amber" onClick={onDone}>
                                     <Icon as={BattleIcon} glow="none" />
                                     {doneLabel}
-                                </button>
+                                </NeonButton>
                             </div>
                         </div>
                     </div>
 
-                    {/* The fight in numbers, then strike by strike, on the board down the side. */}
+                    {/* The fight in numbers, then strike by strike, on the board down the side. Each
+                        side's rows are headed with its name, so they are told apart in words. */}
                     <aside className={clsx(duel.sceneDialogueRail, styles.resultReport)} aria-label="Battle report">
                         <table className={clsx(styles.table, styles.sceneTable)}>
                             <thead>
@@ -351,32 +351,39 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                     <th className={styles.num}>XP</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                {playback.fighters.flat().map((f) => {
-                                    const isMvp = summary.mvp?.side === f.side && summary.mvp.slot === f.slot;
-                                    const xp = receipt.progression[f.side === 0 ? f.slot : 3 + f.slot]?.xpAwarded ?? 0;
-                                    return (
-                                        <tr key={`${f.side}-${f.slot}`} className={f.side !== mine ? styles.sceneRowRival : undefined}>
-                                            <td>
-                                                <span className={styles.miniArt} aria-hidden>
-                                                    <PetArt pet={teamPetArt(f.petId, f.dna, name(f.side, f.slot), f.skill)} />
-                                                </span>{' '}
-                                                {name(f.side, f.slot)}
-                                                {isMvp && (
-                                                    <>
-                                                        {' '}
-                                                        <Icon as={MedalIcon} glow="none" />
-                                                        MVP
-                                                    </>
-                                                )}
-                                            </td>
-                                            <td className={styles.num}>{summary.damage[f.side][f.slot] ?? 0}</td>
-                                            <td className={styles.num}>{summary.knockouts[f.side][f.slot] ?? 0}</td>
-                                            <td className={styles.num}>+{xp}</td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
+                            {([mine, mine === 0 ? 1 : 0] as const).map((side) => (
+                                <tbody key={side}>
+                                    <tr className={clsx(styles.sceneSide, side !== mine && styles.sceneSideRival)}>
+                                        <th colSpan={4} scope="rowgroup">
+                                            {side === mine ? ours : rivalLabel}
+                                        </th>
+                                    </tr>
+                                    {(playback.fighters[side] ?? []).map((f) => {
+                                        const isMvp = summary.mvp?.side === f.side && summary.mvp.slot === f.slot;
+                                        const xp = receipt.progression[f.side === 0 ? f.slot : 3 + f.slot]?.xpAwarded ?? 0;
+                                        return (
+                                            <tr key={`${f.side}-${f.slot}`} className={f.side !== mine ? styles.sceneRowRival : undefined}>
+                                                <td>
+                                                    <span className={styles.miniArt} aria-hidden>
+                                                        <PetArt pet={teamPetArt(f.petId, f.dna, name(f.side, f.slot), f.skill)} />
+                                                    </span>{' '}
+                                                    {name(f.side, f.slot)}
+                                                    {isMvp && (
+                                                        <>
+                                                            {' '}
+                                                            <Icon as={MedalIcon} glow="none" />
+                                                            MVP
+                                                        </>
+                                                    )}
+                                                </td>
+                                                <td className={styles.num}>{summary.damage[f.side][f.slot] ?? 0}</td>
+                                                <td className={styles.num}>{summary.knockouts[f.side][f.slot] ?? 0}</td>
+                                                <td className={styles.num}>+{xp}</td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            ))}
                         </table>
                         {battleLog}
                     </aside>
@@ -422,6 +429,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                     className={clsx(
                                         styles.scenePlate,
                                         side === 1 && styles.scenePlateRival,
+                                        !result && side === 1 && styles.scenePlateUnknown,
                                     )}
                                 >
                                     <span className={styles.scenePlateName}>
@@ -434,10 +442,12 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                               ? 'Full health'
                                               : 'Hidden'}
                                     </span>
+                                    {/* The rival's health is not known until the result reveals
+                                        it, so its gauge stays empty rather than full. */}
                                     <span className={styles.scenePlateTrack}>
                                         <span
                                             className={styles.scenePlateFill}
-                                            style={{ width: `${sideHp[side]!.pct}%` }}
+                                            style={{ width: `${!result && side === 1 ? 0 : sideHp[side]!.pct}%` }}
                                         />
                                     </span>
                                 </div>

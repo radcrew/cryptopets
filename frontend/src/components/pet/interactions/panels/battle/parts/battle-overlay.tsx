@@ -2,7 +2,6 @@ import React from 'react';
 import clsx from 'clsx';
 import {
     extract,
-    getLifePercent,
     getPetSkill,
     getRarityColor,
     getRarityName,
@@ -16,6 +15,7 @@ import {
 import BattleDialogue from '../battle-dialogue';
 import type { MechanicalLogLine } from '../types';
 import RoundKey from '@components/ui/round-key';
+import NeonButton from '@components/ui/neon-button';
 import styles from '../index.module.css';
 import PetArt from '@components/pet/pet-art';
 import LedgerStone, { type LedgerRecord } from '@components/game/ledger-stone';
@@ -31,6 +31,20 @@ import { SKILL_ICONS } from '@constants/skillIcons';
 import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
 import BattleArena, { type ArenaStrike } from './battle-arena';
 
+/**
+ * The fighting scene's one key, at the end of its title plank: put a running battle away
+ * (`back`), call off a face-off nothing has been signed for yet (`cancel`), close a fight that
+ * stopped (`close`), or skip a replay to its result (`skip`). Escape does the same.
+ */
+export type SceneExit = 'back' | 'cancel' | 'close' | 'skip';
+
+const EXIT_LABELS: Record<SceneExit, string> = {
+    back: 'Back',
+    cancel: 'Cancel',
+    close: 'Close',
+    skip: 'Skip to result',
+};
+
 export type BattleOverlayProps = {
     open: boolean;
     showResult: boolean;
@@ -42,27 +56,31 @@ export type BattleOverlayProps = {
     dialogueLoading: boolean;
     resultAttackerName: string;
     resultDefenderName: string;
-    onResultComplete: () => void;
-    resultDialogueDone: boolean;
+    /** Leave: close the result and go home. Works as soon as the result is known. */
     onDone: () => void;
+    /** Close the result and stay in the arena to pick the next fight. */
+    onNewFight?: () => void;
     // Pre-result phase
     preResultTitle: string;
     preResultStatus: string | null;
     tauntsLoading: boolean;
     tauntsTurns: DialogueTurn[];
+    /** The taunts failed or came back empty: the banter board says so rather than waiting. */
+    noBanter?: boolean;
     /** Fires once the pre-fight taunts finish typing (gates the wallet prompt). */
     onTauntsComplete: () => void;
-    /** Minimizes the overlay without touching the in-flight battle (wallet tx,
-     *  taunts, live-replay animation all keep running); the overlay auto-reopens
-     *  once the result is ready. Only shown before a result is available — the
-     *  result screen has its own "Leave" action instead. Escape does the same. */
+    /** What the fighting scene's key does (`exitKey`): by default it minimizes the overlay
+     *  without touching the in-flight battle, which reopens once the result is ready. Only
+     *  shown before a result is available — the result screen has its own keys. Escape does
+     *  the same. */
     onBack: () => void;
+    exitKey?: SceneExit;
     fighterName: string;
     opponentName: string;
-    // Live-replay animation — null falls
-    // back to the static getLifePercent bars below (Solana, or an EVM deployment
-    // with no GameConfig wired up). Presentation only; never the source of the
-    // result banner, which always comes from battleOutcome (on-chain).
+    // Live-replay animation — null shows both at full health, which is how every fight
+    // starts (Solana, or an EVM deployment with no GameConfig wired up, never moves past
+    // it). Presentation only; never the source of the result banner, which always comes
+    // from battleOutcome (on-chain).
     liveHp1Percent?: number | null;
     liveHp2Percent?: number | null;
     liveFlourish?: string | null;
@@ -250,7 +268,7 @@ export const FighterPlate: React.FC<{
  * across the phases: taunts → battling (pre-result) → result reactions + actions.
  *
  * A modal dialog while open: focus moves into it and stays there, the setup screen behind it
- * cannot be reached by Tab, and Escape does what Back does (or Leave, once Leave is offered).
+ * cannot be reached by Tab, and Escape does what the scene's key does (or Leave, on the result).
  * Only the status line is a live region; the whole scene used to be one, which announced every
  * change on it at once.
  */
@@ -266,14 +284,15 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     dialogueLoading,
     resultAttackerName,
     resultDefenderName,
-    onResultComplete,
-    resultDialogueDone,
     onDone,
+    onNewFight,
     onBack,
+    exitKey = 'back',
     preResultTitle,
     preResultStatus,
     tauntsLoading,
     tauntsTurns,
+    noBanter = false,
     onTauntsComplete,
     fighterName,
     opponentName,
@@ -289,13 +308,16 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     xpAwarded = null,
     drop = null,
 }) => {
-    const canLeave = battleOutcome !== null && resultDialogueDone;
+    // Leave works as soon as the result is known: the fighters' lines may still be typing,
+    // and leaving simply stops them.
+    const canLeave = battleOutcome !== null;
     const dialog = useBattleSceneFocus(showResult ? (canLeave ? onDone : undefined) : onBack, showResult);
 
     const isVictory = battleOutcome?.result === 'victory';
 
-    const fighterHp = liveHp1Percent ?? (fighter ? getLifePercent(fighter) : 100);
-    const enemyHp = liveHp2Percent ?? (opponent ? getLifePercent(opponent) : 100);
+    // Every fight starts at full health; the live figures move it from there.
+    const fighterHp = liveHp1Percent ?? 100;
+    const enemyHp = liveHp2Percent ?? 100;
     const fighterAvatar = fighter ? <PetArt pet={fighter} mirror /> : <Icon as={UnknownIcon} glow="none" noGap />;
     const enemyAvatar = opponent ? <PetArt pet={opponent} /> : <Icon as={UnknownIcon} glow="none" noGap />;
     const fighterAttrs = fighter ? extract(fighter.dna, fighter.rarity, fighter.level) : null;
@@ -309,7 +331,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                     <div className={styles.sceneMain}>
                         <div className={styles.sceneArenaPanel}>
                             {/* A plate in each top corner and the fight's title between them, its
-                                Back key at the plank's end, as its mockup sets them. */}
+                                key at the plank's end, as its mockup sets them. */}
                             <div className={styles.hud}>
                                 <FighterPlate side="isFighter" name={fighterName} hp={fighterHp} pet={fighter} attrs={fighterAttrs} />
                                 <div className={styles.duelTitle}>
@@ -317,7 +339,17 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                                         <Icon as={BattleIcon} glow="none" />
                                         {preResultTitle} <Icon as={BattleIcon} glow="none" noGap />
                                     </div>
-                                    <RoundKey icon="back" onClick={onBack} aria-label="Back" />
+                                    {exitKey === 'skip' ? (
+                                        <NeonButton tone="ghost" size="sm" onClick={onBack}>
+                                            {EXIT_LABELS.skip}
+                                        </NeonButton>
+                                    ) : (
+                                        <RoundKey
+                                            icon={exitKey === 'back' ? 'back' : 'close'}
+                                            onClick={onBack}
+                                            aria-label={EXIT_LABELS[exitKey]}
+                                        />
+                                    )}
                                 </div>
                                 <FighterPlate side="isEnemy" name={opponentName} hp={enemyHp} pet={opponent} attrs={enemyAttrs} />
                             </div>
@@ -355,7 +387,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                         attackerName={fighterName}
                         defenderName={opponentName}
                         onComplete={onTauntsComplete}
-                        waiting="Waiting for the first taunt…"
+                        waiting={noBanter ? 'No banter this time.' : 'Waiting for the first taunt…'}
                         title="Banter"
                     />
                 </div>
@@ -435,10 +467,10 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                                 <RewardRow rewards={rewards} />
                                 <div className={clsx(styles.sceneActions, styles.resultKeys)}>
                                     {canReplay ? (
-                                        <button type="button" className={styles.resultReplay} onClick={onWatchReplay}>
+                                        <NeonButton tone="ghost" onClick={onWatchReplay}>
                                             <Icon as={ReplayIcon} glow="none" />
                                             Watch Again
-                                        </button>
+                                        </NeonButton>
                                     ) : null}
                                     {ledger ? (
                                         <LedgerStone
@@ -447,15 +479,16 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                                             triggerClassName={styles.resultStone}
                                         />
                                     ) : null}
-                                    <button
-                                        type="button"
-                                        className={styles.resultDone}
-                                        onClick={onDone}
-                                        disabled={!canLeave}
-                                    >
+                                    {onNewFight ? (
+                                        <NeonButton tone="amber" onClick={onNewFight}>
+                                            <Icon as={BattleIcon} glow="none" />
+                                            New fight
+                                        </NeonButton>
+                                    ) : null}
+                                    <NeonButton tone="ghost" onClick={onDone}>
                                         <Icon as={HomeIcon} glow="none" />
                                         Leave
-                                    </button>
+                                    </NeonButton>
                                 </div>
                             </>
                         )}
@@ -468,7 +501,6 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                         isLoading={dialogueLoading}
                         attackerName={resultAttackerName}
                         defenderName={resultDefenderName}
-                        onComplete={onResultComplete}
                         waiting="The dust settles…"
                         title="Battle Dialogue"
                     />

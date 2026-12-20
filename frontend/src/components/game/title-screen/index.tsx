@@ -3,29 +3,13 @@ import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 
 import { useSound } from '@contexts/sound';
+import { useDialogFocus } from '@hooks/useDialogFocus';
+import { readEntered, rememberEntered } from './entered';
 import painting from '@assets/sky/title.webp';
 import styles from './index.module.css';
 
-/** Once a session: a title screen is a welcome, not a gate to pass on every visit home. */
-const STORAGE_KEY = 'cp.title.entered';
 /** How long the title takes to fade away after the tap. */
 const LEAVE_MS = 500;
-
-const readEntered = (): boolean => {
-    try {
-        return globalThis.sessionStorage?.getItem(STORAGE_KEY) === 'true';
-    } catch {
-        return false;
-    }
-};
-
-const rememberEntered = () => {
-    try {
-        globalThis.sessionStorage?.setItem(STORAGE_KEY, 'true');
-    } catch {
-        // Storage can be blocked. Then the title shows again next visit, which is harmless.
-    }
-};
 
 /**
  * The title screen: the game's name over a painting of the Sky Islands (made from the approved
@@ -48,6 +32,8 @@ const TitleScreen: React.FC = () => {
     };
     const enterRef = useRef(enter);
     enterRef.current = enter;
+    // Tab stays on the title while it shows: past its one key lay the islands it hides.
+    useDialogFocus(dialog, stage === 'shown');
 
     // Focus goes to the screen rather than its button, so no focus ring frames the logo on
     // load; Enter or Space on the screen enters, as on any title screen. Keys aimed at the

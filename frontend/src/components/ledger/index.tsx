@@ -13,11 +13,15 @@ import {
     type PetChain,
 } from '@shared/core';
 
+import { AuthActionButton } from '@components/common';
 import DashboardPanel from '@components/common/dashboard-panel';
+import GateScene from '@components/game/gate-scene';
 import { LedgerTablet, StandingStone } from '@components/game/ledger-stone';
 import WalletGate from '@components/common/wallet-gate';
 import PetArt from '@components/pet/pet-art';
+import NeonButton from '@components/ui/neon-button';
 import Pager from '@components/ui/pager';
+import RoundKey from '@components/ui/round-key';
 import { HOME_PATH } from '@constants/routes';
 import { usePageFit } from '@hooks/usePageFit';
 import LedgerReplay from './replay';
@@ -49,6 +53,10 @@ const watchWidth = (change: () => void) => {
 
 /** Whether the window has room to stand the chosen stone beside the grid. */
 const useWide = () => useSyncExternalStore(watchWidth, () => globalThis.matchMedia?.(WIDE).matches ?? false);
+
+/** The server refused the read for want of a session, which signing in answers. */
+const needsSignIn = (error: unknown) =>
+    (error as { response?: { status?: number } } | null)?.response?.status === 401;
 
 /**
  * Who fought on a stone. A duel names both pets: the player's own from their collection, the
@@ -133,15 +141,19 @@ const OpenStone: React.FC<{
     }
     if (reading.error) {
         return wide ? (
-            <p className={styles.waiting} role="alert">
-                Stone #{number} could not be fetched. Try again in a moment.
-            </p>
+            <div className={styles.waiting} role="alert">
+                <p>Stone #{number} could not be fetched.</p>
+                <NeonButton tone="ghost" size="sm" onClick={() => void reading.refetch()}>
+                    Try again
+                </NeonButton>
+            </div>
         ) : (
             <p className={clsx(styles.toast, styles.toastError)} role="alert">
                 Stone #{number} could not be fetched.
-                <button type="button" onClick={onClose}>
-                    Close
-                </button>
+                <NeonButton tone="ghost" size="xs" onClick={() => void reading.refetch()}>
+                    Try again
+                </NeonButton>
+                <RoundKey icon="close" size="sm" onClick={onClose} aria-label="Close" />
             </p>
         );
     }
@@ -174,10 +186,11 @@ const OpenStone: React.FC<{
  * The Ledger Stones: the player's recent battles, each a signed receipt they can check.
  *
  * The list comes from the public receipt corpus, the same export anyone can download, so it
- * needs a wallet but no sign-in. Opening a stone fetches its receipt again and runs the
- * browser's checks on it, for duels and team battles alike; the list's own summary is for
- * display only and is never what a rune reports. A stone that holds true offers its fight again
- * (`LedgerReplay`), played from the receipt it was checked from.
+ * needs a wallet but no sign-in; should the server refuse it for want of a session all the same,
+ * the page asks for one rather than calling it a failure. Opening a stone fetches its receipt
+ * again and runs the browser's checks on it, for duels and team battles alike; the list's own
+ * summary is for display only and is never what a rune reports. A stone that holds true offers
+ * its fight again (`LedgerReplay`), played from the receipt it was checked from.
  *
  * As the page's mockup lays it out, the stones stand in a grid on the island and, on a window
  * wide enough, the chosen one stands large beside them, the newest until another is tapped.
@@ -189,6 +202,10 @@ const LedgerStones: React.FC = () => {
     const stones = useLedgerStones(isConnected ? walletAddress : null, SHOWN);
     const wide = useWide();
     const [openId, setOpenId] = useState<string | null>(null);
+    // The open stone was tapped rather than chosen by the page for a wide window. Only a tapped
+    // one opens over the page on a narrow window: narrowing the window used to pop the stone the
+    // page had chosen open over everything.
+    const [tapped, setTapped] = useState(false);
     // Watching the open stone's fight again; the stone waits behind and returns afterwards.
     const [watching, setWatching] = useState(false);
     const back = () => navigate(HOME_PATH);
@@ -211,6 +228,14 @@ const LedgerStones: React.FC = () => {
     const names = new Map(pets.map((pet) => [pet.id, pet.name]));
     const list = stones.data ?? [];
     const open = list.find((stone) => stone.battleId === openId);
+    const openStone = (battleId: string) => {
+        setOpenId(battleId);
+        setTapped(true);
+    };
+    const closeStone = () => {
+        setOpenId(null);
+        setTapped(false);
+    };
 
     return (
         <DashboardPanel
@@ -222,10 +247,24 @@ const LedgerStones: React.FC = () => {
                 <div className={styles.stones}>
                     {stones.isLoading ? (
                         <p className={styles.status}>Gathering your stones…</p>
+                    ) : stones.error && needsSignIn(stones.error) ? (
+                        <GateScene
+                            kind="lock"
+                            title="Sign in"
+                            text="Sign in to read the stones of your battles."
+                            hint="Signing in proves this wallet is yours. It is a free signature, not a transaction."
+                        >
+                            <AuthActionButton tone="amber" signInLabel="Sign in" onClick={() => void stones.refetch()}>
+                                Read my stones
+                            </AuthActionButton>
+                        </GateScene>
                     ) : stones.error ? (
-                        <p className={styles.status} role="alert">
-                            Your stones could not be fetched. Try again in a moment.
-                        </p>
+                        <div className={styles.status} role="alert">
+                            <p>Your stones could not be fetched.</p>
+                            <NeonButton tone="amber" size="sm" onClick={() => void stones.refetch()}>
+                                Try again
+                            </NeonButton>
+                        </div>
                     ) : list.length === 0 ? (
                         <p className={styles.status}>No stones yet. Every battle you fight, won or lost, is carved here.</p>
                     ) : (
@@ -237,7 +276,7 @@ const LedgerStones: React.FC = () => {
                                             stone={stone}
                                             names={names}
                                             chosen={wide && stone.battleId === openId}
-                                            onOpen={() => setOpenId(stone.battleId)}
+                                            onOpen={() => openStone(stone.battleId)}
                                         />
                                     </li>
                                 ))}
@@ -258,19 +297,19 @@ const LedgerStones: React.FC = () => {
                             stone={open}
                             names={names}
                             wide
-                            onClose={() => setOpenId(null)}
+                            onClose={closeStone}
                             onWatch={() => setWatching(true)}
                         />
                     </div>
                 )}
             </div>
 
-            {!wide && open && !watching && (
+            {!wide && open && tapped && !watching && (
                 <OpenStone
                     stone={open}
                     names={names}
                     wide={false}
-                    onClose={() => setOpenId(null)}
+                    onClose={closeStone}
                     onWatch={() => setWatching(true)}
                 />
             )}

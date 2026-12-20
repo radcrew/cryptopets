@@ -18,6 +18,7 @@ import {
 } from '@shared/core';
 
 import PetTray, { TrayList } from '@components/layout/pet-tray';
+import { useParty } from '@contexts/party';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 
 import duel from '../battle/index.module.css';
@@ -67,25 +68,37 @@ const TeamPlan: React.FC = () => {
     const petsLoading = isLoading && pets.length === 0;
     const { plan, save, revoke, isPending, error } = useDefensePlan();
     useErrorAlert(error, 'defense-plan');
-    const [roster, setRoster] = useState<PlanRosterEntry[]>([]);
+    const { openSummon } = useParty();
+    const [roster, setRosterState] = useState<PlanRosterEntry[]>([]);
     const [selected, setSelected] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(null);
-    const [rules, setRules] = useState<PlanRules>(DEFAULT_PLAN_RULES);
+    const [rules, setRulesState] = useState<PlanRules>(DEFAULT_PLAN_RULES);
+    // Any edit makes the team on screen a different one from the team saved, so the line saying
+    // it is saved goes with the first change.
+    const setRoster: typeof setRosterState = (next) => {
+        setMessage(null);
+        setRosterState(next);
+    };
+    const setRules = (next: PlanRules) => {
+        setMessage(null);
+        setRulesState(next);
+    };
     // Which of the rules and the formation check a short window shows; a taller one shows both.
     const [sideView, setSideView] = useState<(typeof SIDE_VIEWS)[number]['id']>('rules');
     const rulesError = planRulesError(rules);
 
-    // Starts from the saved plan, so editing one is a change rather than a rebuild.
+    // Starts from the saved plan, so editing one is a change rather than a rebuild. Not an edit,
+    // so the saved line it follows stays.
     useEffect(() => {
         if (plan) {
-            setRoster(
+            setRosterState(
                 plan.roster.map(({ petId, col, row, tactic }) => ({ petId, col, row, tactic })),
             );
-            setRules(rulesFromPlan(plan));
+            setRulesState(rulesFromPlan(plan));
         }
     }, [plan]);
 
-    const name = (petId: string) => pets.find((p) => p.id === petId)?.name ?? `Pet ${petId}`;
+    const name = (petId: string) => pets.find((p) => p.id === petId)?.name ?? `Pet #${petId}`;
     const art = (petId: string): ArtPet =>
         pets.find((p) => p.id === petId) ?? teamPetArt(petId, 0n, name(petId));
     const rosterIds = roster.map((d) => d.petId);
@@ -161,6 +174,17 @@ const TeamPlan: React.FC = () => {
         setMessage(null);
         if (await revoke()) setMessage('Your team is withdrawn from challenges.');
     };
+
+    // Too few pets for a team at all, which no editing fixes.
+    const tooFewPets = !petsLoading && pets.length < SQUAD_SIZE;
+    // Why Save is greyed, said beside it: a rules mistake used to hide behind the Formation tab
+    // on a short window, leaving a dead key with no reason.
+    const missing = SQUAD_SIZE - roster.length;
+    const saveBlocked = tooFewPets
+        ? null
+        : missing > 0
+          ? `Pick ${missing} more pet${missing === 1 ? '' : 's'} for your team.`
+          : rulesError;
 
     return (
         <div className={clsx('interface', duel.battleSetup, styles.teamSetup, styles.planSetup)}>
@@ -240,7 +264,17 @@ const TeamPlan: React.FC = () => {
                             Withdraw
                         </NeonButton>
                     </div>
-                    {!petsLoading && pets.length < SQUAD_SIZE && <p className={styles.startHint}>A team needs three pets.</p>}
+                    {tooFewPets && (
+                        <>
+                            <p className={clsx(styles.startHint, styles.startHintBlocked)}>A team needs three pets.</p>
+                            <NeonButton tone="amber" size="sm" onClick={openSummon}>
+                                Summon a pet
+                            </NeonButton>
+                        </>
+                    )}
+                    {saveBlocked && !message && (
+                        <p className={clsx(styles.startHint, styles.startHintBlocked)}>{saveBlocked}</p>
+                    )}
                     {message && (
                         <p className={styles.startHint} role="status">
                             {message}

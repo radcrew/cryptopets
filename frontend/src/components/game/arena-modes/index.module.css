@@ -1,6 +1,7 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`. */
 /* The page's tabs and the mode switch, centred under the title as the arena's mockup sets them,
-   side by side so they cost one row of height. */
+   side by side so they cost one row of height. A fieldset, so a running battle can lock the row;
+   its own border, padding and minimum width are the browser's and go. */
 .row {
     display: flex;
     flex-wrap: wrap;
@@ -8,52 +9,71 @@
     justify-content: center;
     gap: 10px 18px;
     flex-shrink: 0;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
 }
 
+/* Locked while a battle is being started or fought: dimmed, so it reads as not now. */
+.row:disabled {
+    opacity: 0.55;
+}
+
+/* Two small planks standing apart, not the recessed slot the page's tabs sit in: the tabs switch
+   a view of this page, the planks go to the other mode's page, and side by side the two used to
+   look like one control twice. */
 .modes {
     display: flex;
-    gap: 4px;
+    align-items: center;
+    gap: 6px;
     flex-shrink: 0;
     margin-bottom: 6px;
-    padding: 4px;
-    border-radius: 12px;
-    /* The page tabs' wooden slot (TabSwitch), so the two switches on the arena's row read as a
-       pair. */
-    background: linear-gradient(180deg, rgb(58 31 10 / 88%), rgb(74 42 18 / 88%));
-    border: 1.5px solid rgb(226 182 92 / 70%);
-    box-shadow: inset 0 2px 6px rgb(0 0 0 / 40%), 0 3px 8px rgb(40 22 6 / 30%);
+    padding-top: 4px;
 }
 
 .mode {
-    padding: 8px 18px;
+    padding: 5px 12px 6px;
     border: 0;
-    border-radius: 8px;
-    background: none;
+    border-radius: 7px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow:
+        inset 0 0 0 1px rgb(255 214 150 / 35%),
+        inset 0 2px 0 rgb(255 255 255 / 16%),
+        0 0 0 1.5px #3a1d0a,
+        0 2px 0 1.5px #3a1d0a;
     color: #ffe7a8;
-    text-shadow: 0 1px 0 rgb(30 15 4 / 60%);
+    text-shadow: 0 1px 0 rgb(30 15 4 / 70%);
     font-family: var(--cp-display-font);
-    font-size: 13px;
+    font-size: 11px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     white-space: nowrap;
+    cursor: var(--cp-cursor-pointer);
+    transition: transform 0.18s var(--cp-ease-spring), filter 0.18s ease;
 
-    &:hover {
-        color: #fff1d0;
-        background: rgb(255 214 150 / 10%);
+    &:hover:not(:disabled) {
+        transform: translateY(-1px);
+        filter: brightness(1.1);
+    }
+
+    &:disabled {
+        cursor: var(--cp-cursor);
     }
 }
 
-/* A gold plank, as the arena's page tabs are. */
+/* The mode you are in: the plank pressed in, its letters in gold, so it reads as where you are
+   rather than as a key to press. */
 .here,
-.here:hover {
-    color: #3e1f05;
-    text-shadow: 0 1px 0 rgb(255 244 200 / 60%);
-    background: linear-gradient(180deg, #fbd98a, #f6b434 55%, #d29a2c);
+.here:hover:not(:disabled) {
+    transform: translateY(2px);
+    filter: none;
+    background: linear-gradient(180deg, #5e3616, #4a2a10);
     box-shadow:
-        inset 0 0 0 1.5px rgb(255 244 200 / 60%),
-        inset 0 2px 0 rgb(255 255 255 / 35%),
-        0 0 0 1.5px #6e3b0c,
-        0 2px 0 1.5px #6e3b0c;
+        inset 0 2px 4px rgb(0 0 0 / 45%),
+        inset 0 0 0 1.5px #f6b434,
+        0 0 0 1.5px #3a1d0a;
+    color: #ffd25a;
 }
 
 /* A phone: the mode switch shrinks with the page's tabs beside it, so they share a row. */
@@ -63,12 +83,14 @@
     }
 
     .modes {
+        gap: 4px;
         margin-bottom: 4px;
+        padding-top: 2px;
     }
 
     .mode {
-        padding: 6px 8px;
-        font-size: 0.62rem;
+        padding: 5px 7px;
+        font-size: 0.58rem;
     }
 }
 
@@ -79,7 +101,13 @@
     }
 
     .mode {
-        padding: 6px 6px;
-        font-size: 0.58rem;
+        padding: 5px 5px;
+        font-size: 0.54rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mode {
+        transition: none;
     }
 }

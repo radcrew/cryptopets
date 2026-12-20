@@ -27,9 +27,6 @@ vi.mock('@hooks/battle/useResultDialogue', () => ({
         dialogueLoading: false,
         attackerName: '',
         defenderName: '',
-        markResultDialogueDone: vi.fn(),
-        resultDialogueDone: false,
-        resetResultDialogue: vi.fn(),
     }),
 }));
 
@@ -53,6 +50,9 @@ const taunts = { generate: vi.fn(), reset: vi.fn(), isLoading: false, turns: [] 
 vi.mock('@shared/core', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     useChainCapabilities: () => ({ activeKind: 'evm', parseError: (e: Error) => ({ message: e.message }) }),
+    // The session and the battle session read contexts this test does not provide.
+    useAuth: () => ({ isAuthenticated: true }),
+    useBattleSession: () => ({ key: null }),
     usePetList: () => ({ pets, refetch: vi.fn(), isLoading: false }),
     getReadyPetsUnified: (p: { id: string }[]) => p.map((x) => ({ id: x.id, pet: x })),
     toDialoguePet: (p: { id: string; name: string }) => ({ petId: p.id, name: p.name }),

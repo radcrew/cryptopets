@@ -1,9 +1,7 @@
 import React from 'react';
 import { getRarityColor, getRarityName } from '@shared/core';
 import TransactionStatus from '@components/common/transaction-status';
-import { Tones } from '@constants/tones';
-import { AuthActionButton } from '@components/common';
-import Icon, { CheckIcon } from '@components/ui/icon';
+import NeonButton from '@components/ui/neon-button';
 import BreedTabBar from './parts/breed-tab-bar';
 import OwnPetsTab from './parts/own-pets-tab';
 import WithSpouseTab from './parts/with-spouse-tab';
@@ -24,7 +22,6 @@ const BreedPanel: React.FC = () => {
         breedDisabled,
         onBreed,
         isAwaitingFulfillment,
-        success,
         hatchling,
         onHatchlingSeen,
         hashHint,
@@ -32,10 +29,12 @@ const BreedPanel: React.FC = () => {
     } = useBreedPanel();
     const child = hatchling?.pet ?? null;
 
+    // Breeding is wholly on chain, so it asks for a connected wallet (which the controller
+    // checks) and never for a game-server session.
     const breedButton = (
-        <AuthActionButton tone="amber" onClick={onBreed} disabled={breedDisabled}>
+        <NeonButton tone="amber" onClick={onBreed} disabled={breedDisabled}>
             {breedButtonLabel}
-        </AuthActionButton>
+        </NeonButton>
     );
 
     return (
@@ -50,13 +49,6 @@ const BreedPanel: React.FC = () => {
             <StudFeeBalance />
 
             {isAwaitingFulfillment && <p className="pending-hint">{AWAITING_HINT}</p>}
-
-            {success && (
-                <div className="success-message">
-                    <Icon as={CheckIcon} tone={Tones.Emerald} />
-                    {success}
-                </div>
-            )}
 
             {hatchling && (
                 <Celebration

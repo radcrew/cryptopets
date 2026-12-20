@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import type { ReactNode } from 'react';
 import Modal from 'react-modal';
 
@@ -24,6 +24,10 @@ const NeonModal = ({
     className,
     contentClassName,
 }: NeonModalProps) => {
+    // The title names the dialog for a screen reader, which would otherwise announce only
+    // "dialog": the heading is pointed at rather than copied, since a title can hold an icon.
+    const titleId = useId();
+
     useEffect(() => {
         Modal.setAppElement('#root');
     }, []);
@@ -39,9 +43,12 @@ const NeonModal = ({
             overlayClassName="neon-modal"
             shouldCloseOnOverlayClick
             shouldCloseOnEsc
+            aria={{ labelledby: titleId }}
         >
             <div className="header">
-                <h3 className="title">{title}</h3>
+                <h3 className="title" id={titleId}>
+                    {title}
+                </h3>
                 <div className="controls">
                     {headerActions}
                     <RoundKey icon="close" onClick={onRequestClose} aria-label="Close modal" />

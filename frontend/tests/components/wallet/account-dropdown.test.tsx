@@ -26,6 +26,10 @@ vi.mock('wagmi', () => ({
 }));
 vi.mock('@solana/wallet-adapter-react', () => ({ useWallet: () => solana }));
 vi.mock('@dynamic-labs/sdk-react-core', () => ({ useDynamicContext: () => dynamic }));
+// The Solana key from either wallet-adapter or Dynamic: here, the adapter's.
+vi.mock('@chains/solana/useSolanaPublicKey', () => ({
+    useSolanaPublicKey: () => (solana.connected ? solana.publicKey : null),
+}));
 vi.mock('@shared/core', async () => {
     const { shortAddress } = await import('../../../../shared/src/utils/common/address');
     return { useAuth: () => auth, shortAddress };
@@ -77,14 +81,14 @@ describe('AccountDropdown (EVM connected)', () => {
 
         // Full address now visible inside the open menu.
         expect(screen.getByText('0x1234567890abcdef')).toBeInTheDocument();
-        expect(screen.getByText('Ethereum Balance')).toBeInTheDocument();
+        expect(screen.getByText(/ balance$/)).toBeInTheDocument();
     });
 
     it('offers the sign-in action when not authenticated', async () => {
         render(<AccountDropdown />);
         await userEvent.click(screen.getByRole('button', { name: /0x1234…cdef/ }));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Sign Message & Login' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
         expect(auth.signAndLogin).toHaveBeenCalledOnce();
     });
 
@@ -93,7 +97,7 @@ describe('AccountDropdown (EVM connected)', () => {
         render(<AccountDropdown />);
         await userEvent.click(screen.getByRole('button', { name: /0x1234…cdef/ }));
 
-        await userEvent.click(screen.getByRole('button', { name: 'Logout' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
         expect(auth.logout).toHaveBeenCalledOnce();
     });
 

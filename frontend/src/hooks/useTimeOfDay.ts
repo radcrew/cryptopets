@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 
-export type TimeOfDay = 'dawn' | 'dusk' | 'night';
+export type TimeOfDay = 'dawn' | 'day' | 'dusk' | 'night';
 
 /**
- * The island's light for an hour of the player's day (docs/plan-moonlit-isle.md). Dawn and dusk
- * are four hours each; every other hour is night, the middle of the day included, because the
- * moonlit night is the island itself rather than one part of its day.
+ * The islands' light for an hour of the player's day, on the same clock as their paintings
+ * (`skyLight`): night from eight in the evening to six in the morning, the day pictures between,
+ * their first two hours dawn and their last two dusk. The old moonlit island counted every hour
+ * outside dawn and dusk as night, midday included, which on the daylit islands left the pages bright
+ * at midnight and tinted the home screen's night painting as dusk.
  */
 export const timeOfDay = (hour: number): TimeOfDay => {
-    if (hour >= 5 && hour < 9) return 'dawn';
-    if (hour >= 17 && hour < 21) return 'dusk';
-    return 'night';
+    if (hour < 6 || hour >= 20) return 'night';
+    if (hour < 8) return 'dawn';
+    if (hour >= 18) return 'dusk';
+    return 'day';
 };
 
 export type SkyLight = 'day' | 'night';

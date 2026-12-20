@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
     explainItem,
     ITEM_CATEGORIES,
@@ -30,12 +31,12 @@ import Pager from '@components/ui/pager';
 import TabSwitch from '@components/ui/tab-switch';
 import ItemDetailModal from './item-detail-modal';
 import { HOME_PATH } from '@constants/routes';
-import { Tones } from '@constants/tones';
 import { usePageFit } from '@hooks/usePageFit';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 import { friendlyError } from '@components/ui/toast/friendly-error';
 import styles from './index.module.css';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
+import { useParty } from '@contexts/party';
 
 /**
  * The bag (roadmap §4).
@@ -144,7 +145,7 @@ const Inventory: React.FC = () => {
     const { activeKind: chain } = useChainCapabilities();
 
     const { entries, isLoading, error, refetch } = useInventory({ chain });
-    const { pending, claim, claimingId, claimError } = usePendingItems(chain);
+    const { pending, claim, claimingId, claimError, refetch: refetchPending } = usePendingItems(chain);
     /** The drop just claimed, opened like a chest. */
     const [loot, setLoot] = useState<PendingItem | null>(null);
     const { pets } = usePetList();
@@ -172,9 +173,12 @@ const Inventory: React.FC = () => {
      * the equipment half is showing, and as its own value it was never cleared — so a later
      * plain click on "Equipment" reopened on whichever pet the bag last sent here.
      */
-    const [tab, setTab] = useState<{ name: 'bag' } | { name: 'equipment'; petId: string | null }>({
-        name: 'bag',
-    });
+    // A pet sheet's Gear key hands its pet over, so the bag opens on that pet's equipment.
+    const handedOver = (useLocation().state as { petId?: string } | null)?.petId ?? null;
+    const [tab, setTab] = useState<{ name: 'bag' } | { name: 'equipment'; petId: string | null }>(() =>
+        handedOver ? { name: 'equipment', petId: handedOver } : { name: 'bag' },
+    );
+    const { openSummon } = useParty();
 
     /**
      * What the player's pets are wearing.
@@ -263,20 +267,15 @@ const Inventory: React.FC = () => {
      */
     const slotActionFor = (entry: InventoryEntry): React.ReactNode => {
         if (entry.item.category === 'consumable' && chain) {
+            // Opens the item's card rather than spending at once: a use is burned and cannot be
+            // undone, and the card's key names the pet it goes to.
             return (
                 <button
                     type="button"
                     className={styles.slotButton}
-                    disabled={isSpending || !selectedPet}
-                    aria-label={
-                        selectedPet
-                            ? `Use ${entry.item.name} on ${petName(pets, selectedPet)}`
-                            : `Use ${entry.item.name} — pick a pet first`
-                    }
-                    title={selectedPet ? `Use on ${petName(pets, selectedPet)}` : 'Pick a pet first'}
-                    onClick={() => {
-                        void spend({ chain, petId: selectedPet!, itemType: entry.item.itemType });
-                    }}
+                    aria-label={`Use ${entry.item.name} on a pet`}
+                    title="Use on a pet"
+                    onClick={() => setSelected(entry)}
                 >
                     <Icon as={MuscleIcon} size="0.95em" noGap />
                 </button>
@@ -305,6 +304,13 @@ const Inventory: React.FC = () => {
      */
     const actionFor = (entry: InventoryEntry): React.ReactNode => {
         if (entry.item.category === 'consumable' && chain) {
+            if (pets.length === 0) {
+                return (
+                    <NeonButton tone="amber" size="sm" onClick={openSummon}>
+                        Summon a pet to use it on
+                    </NeonButton>
+                );
+            }
             return (
                 <NeonButton
                     tone="amber"
@@ -350,22 +356,25 @@ const Inventory: React.FC = () => {
 
     return (
         <SessionGate
-            title="Inventory"
+            title="Bag"
             connectPrompt="Connect your wallet to see what you are carrying."
             signInPrompt="Sign in to load your items."
-            tone={Tones.Amber}
             back={back}
         >
             <DashboardPanel
-                title="Inventory"
-                description="Everything your wallet is carrying."
+                title="Bag"
+                description="Your items, the gear your pets wear, and drops waiting to be claimed."
                 back={back}
                 className={styles.page}
                 actions={
                     // The round key every screen uses, its arrow turning while a refresh runs.
+                    // It reads the drops again too, which share the screen with the bag.
                     <RoundKey
                         icon="refresh"
-                        onClick={refetch}
+                        onClick={() => {
+                            refetch();
+                            refetchPending();
+                        }}
                         disabled={isLoading}
                         aria-busy={isLoading}
                         aria-label={isLoading ? 'Refreshing items' : 'Refresh items'}
@@ -382,7 +391,7 @@ const Inventory: React.FC = () => {
                     // equipment tab from here clears the pet, while the per-item shortcuts
                     // below open it with one already chosen.
                     onChange={(next) => setTab(next === 'equipment' ? { name: 'equipment', petId: null } : { name: 'bag' })}
-                    label="Inventory"
+                    label="Bag"
                     tone="amber"
                 />
 
@@ -469,7 +478,7 @@ const Inventory: React.FC = () => {
                     <div className={styles.backpack}>
                     {isLoading ? (
                         <p className={styles.muted}>Loading your items…</p>
-                    ) : pouches.length === 0 ? (
+                    ) : failure && pouches.length === 0 ? null : pouches.length === 0 ? (
                         <p className={styles.muted}>
                             Nothing yet. Items drop from battles, so fight something.
                         </p>
@@ -498,6 +507,7 @@ const Inventory: React.FC = () => {
                                     onChange={setPouchId}
                                     label="Pouches"
                                     tone="amber"
+                                    className={styles.pouchTabs}
                                 />
                             ) : null}
 

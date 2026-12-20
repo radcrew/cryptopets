@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatExpiry, type IncomingProposal, type OpponentPet } from '@shared/core';
 import NeonButton from '@components/ui/neon-button';
+import Icon, { HeartIcon } from '@components/ui/icon';
 import ProposalPet from './proposal-pet';
 import styles from '../index.module.css';
 
@@ -9,6 +10,10 @@ type IncomingProposalRowProps = {
     petById: Map<string, OpponentPet>;
     targetPetName: (id: string) => string;
     busy: boolean;
+    /** Accepting is on chain alone, so it needs the wallet and nothing more. */
+    isConnected: boolean;
+    /** Why accepting would fail now (the pet has married since), or null when it can go ahead. */
+    blockReason: string | null;
     onAccept: (proposal: IncomingProposal) => void;
 };
 
@@ -18,6 +23,8 @@ const IncomingProposalRow: React.FC<IncomingProposalRowProps> = ({
     petById,
     targetPetName,
     busy,
+    isConnected,
+    blockReason,
     onAccept,
 }) => (
     <li className={styles.proposalCard}>
@@ -28,7 +35,9 @@ const IncomingProposalRow: React.FC<IncomingProposalRowProps> = ({
                 pet={petById.get(proposal.proposerPetId)}
                 name={proposal.proposerPetName}
             />
-            <span className={styles.proposalArrow}>â†’</span>
+            <span className={styles.proposalArrow} aria-label="wants to marry">
+                <Icon as={HeartIcon} glow="none" noGap />
+            </span>
             <ProposalPet
                 className={styles.proposalTarget}
                 id={proposal.targetPetId}
@@ -38,8 +47,15 @@ const IncomingProposalRow: React.FC<IncomingProposalRowProps> = ({
             />
         </div>
         <div className={styles.proposalMeta}>
-            <span className={styles.proposalExpiry}>Expires {formatExpiry(proposal.expiry)}</span>
-            <NeonButton tone="emerald" size="xs" disabled={busy} onClick={() => onAccept(proposal)}>
+            <span className={styles.proposalExpiry}>
+                {blockReason ?? `Expires ${formatExpiry(proposal.expiry)}`}
+            </span>
+            <NeonButton
+                tone="emerald"
+                size="xs"
+                disabled={busy || !isConnected || Boolean(blockReason)}
+                onClick={() => onAccept(proposal)}
+            >
                 Accept
             </NeonButton>
         </div>
@@ -47,4 +63,3 @@ const IncomingProposalRow: React.FC<IncomingProposalRowProps> = ({
 );
 
 export default IncomingProposalRow;
-

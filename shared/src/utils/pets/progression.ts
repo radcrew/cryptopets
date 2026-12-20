@@ -1,5 +1,5 @@
 import type { Pet } from '../../types/pet';
-import { PET_CLASSES } from '../ethereum/petCard';
+import { PET_ELEMENT_NAMES } from './kindName';
 import { getPetSkill } from './skills';
 
 /**
@@ -11,8 +11,8 @@ import { getPetSkill } from './skills';
  * achievement was earned; it is earned the moment the data says so.
  */
 
-/** The six kinds a pet's DNA picks from (`getPetClass`), in DNA order. */
-export const BESTIARY_KINDS = PET_CLASSES;
+/** The six kinds a pet's DNA picks from: its element (`getPetElement`), in DNA order. */
+export const BESTIARY_KINDS = PET_ELEMENT_NAMES;
 
 /** The eight skills a pet's species picks from (`getPetSkill`), in species order. */
 export const BESTIARY_SKILLS = Array.from({ length: 8 }, (_, i) => getPetSkill(i)!.name);

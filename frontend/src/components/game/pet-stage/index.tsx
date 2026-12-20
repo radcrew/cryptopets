@@ -1,6 +1,6 @@
 import React from 'react';
 import clsx from 'clsx';
-import { getPetClass, getRarityColor, type Pet } from '@shared/core';
+import { petKindName, getRarityColor, type Pet } from '@shared/core';
 
 import PetArt from '@components/pet/pet-art';
 import type { Pose } from '@components/game/pose-sheets';
@@ -51,7 +51,17 @@ const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, pai
                 data-pose={pose}
             >
                 {pet ? (
-                    <PetArt pet={pet} fill whole emojiClassName={styles.emoji} mirror={mirror} pose={pose} />
+                    // Keyed by the pet, so choosing another starts its picture afresh rather than
+                    // carrying over whether the last one loaded or failed.
+                    <PetArt
+                        key={`${pet.chain}-${pet.id}`}
+                        pet={pet}
+                        fill
+                        whole
+                        emojiClassName={styles.emoji}
+                        mirror={mirror}
+                        pose={pose}
+                    />
                 ) : (
                     <span className={styles.ghost}>?</span>
                 )}
@@ -59,9 +69,9 @@ const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, pai
             <span className={styles.pedestal} aria-hidden />
             {!plate ? null : pet ? (
                 <div className={styles.plate}>
-                    <b>{pet.name}</b>
+                    <b title={pet.name}>{pet.name}</b>
                     <small>
-                        Lv {pet.level} · {getPetClass(pet.dna)}
+                        Lv {pet.level} · {petKindName(pet)}
                     </small>
                 </div>
             ) : (

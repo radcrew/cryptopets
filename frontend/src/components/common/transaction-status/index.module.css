@@ -1,6 +1,7 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`. */
-/* A game card in the bottom-right corner, above the dock: clear of the wallet keys at the
-   top and of the notices that drop in under the HUD. */
+/* A game card in the bottom-right corner, above the dock and the pets tray (the shell's own
+   measures, so it clears the tray on a page that shows one): clear of the wallet keys at the top
+   and of the notices that drop in under the HUD. */
 .root {
     --tx-inset: 16px;
     --tx-slide-duration: 0.45s;
@@ -9,7 +10,7 @@
 
     position: fixed;
     z-index: var(--cp-z-modal);
-    inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 112px);
+    inset-block-end: calc(env(safe-area-inset-bottom, 0px) + var(--dock-space, 100px) + var(--tray-space, 0px) + 12px);
     inset-inline-end: var(--tx-inset);
     min-width: 300px;
     max-width: 400px;

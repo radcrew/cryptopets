@@ -4,7 +4,10 @@ import clsx from 'clsx';
 import {
     describeMechanicalLogEntry,
     extract,
+    useAuth,
     useLiveBattleAnimation,
+    usePetNames,
+    useSpousePet,
     useTeamBattleResult,
     useVerifiedBattleReceipt,
     type LedgerStoneSummary,
@@ -21,6 +24,7 @@ import BattleArena, { type ArenaStrike } from '@components/pet/interactions/pane
 import { FighterPlate, MechanicalLog } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
 import TeamBattleScene from '@components/pet/interactions/panels/team/team-battle-scene';
 import Icon, { BattleIcon, ReplayIcon, ScrollIcon } from '@components/ui/icon';
+import NeonButton from '@components/ui/neon-button';
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './index.module.css';
@@ -31,6 +35,9 @@ type ReplayProps = {
     names: ReadonlyMap<string, string>;
     onClose: () => void;
 };
+
+/** A pet's name when nothing better is known: the one fallback the Ledger uses everywhere. */
+const unnamed = (petId: string | undefined) => `Pet #${petId ?? ''}`;
 
 /** A duel's strike told from the other side: the log's pet 1 becomes pet 2 and the reverse. */
 const turnAround = (entry: StrikeLogEntry): StrikeLogEntry => ({
@@ -91,8 +98,12 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     const timing = useMemo(() => duelTiming(log), [log]);
     const animation = useLiveBattleAnimation(log, startMine, startTheirs, Boolean(log), timing);
 
-    const mineName = (mine && names.get(mine.petId)) ?? `Pet #${mine?.petId}`;
-    const theirName = `Pet #${theirs?.petId}`;
+    // The rival is named by the same lookup its stone used (cached per pet), so a pet keeps one
+    // name between the stone and its replay. The lookup is JWT-gated, so signed out it stays an id.
+    const { isAuthenticated } = useAuth();
+    const { name: rivalLookup } = useSpousePet(stone.chain, theirs?.petId ?? '', { skip: !isAuthenticated });
+    const mineName = (mine && names.get(mine.petId)) ?? unnamed(mine?.petId);
+    const theirName = rivalLookup ?? unnamed(theirs?.petId);
     const last = animation.strike ?? undefined;
     const count = animation.strikeCount;
     const strike = useMemo<ArenaStrike | null>(
@@ -182,14 +193,14 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
                                     <ResultStamp won={won} className={styles.replayStamp}>
                                         {won ? 'VICTORY!' : 'DEFEATED'}
                                     </ResultStamp>
-                                    <button type="button" className={duel.resultReplay} onClick={animation.replay}>
+                                    <NeonButton tone="ghost" onClick={animation.replay}>
                                         <Icon as={ReplayIcon} glow="none" />
                                         Watch Again
-                                    </button>
-                                    <button type="button" className={duel.resultDone} onClick={onClose}>
+                                    </NeonButton>
+                                    <NeonButton tone="amber" onClick={onClose}>
                                         <Icon as={BattleIcon} glow="none" />
                                         Back to the stones
-                                    </button>
+                                    </NeonButton>
                                 </>
                             )}
                         </div>
@@ -208,6 +219,10 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
  */
 const TeamReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     const team = useTeamBattleResult(stone.battleId, true);
+    // The other side's pets are named by the same lookup the team challenge uses; yours come from
+    // your collection. Every rival used to read as its id.
+    const theirIds = stone.theirs.map((pet) => pet.petId);
+    const theirNames = usePetNames(stone.chain, theirIds);
     if (team.isLoading) return <Waiting text="Replaying the fight from its stone…" onClose={onClose} />;
     if (notLoaded(team.error)) return <Waiting text={NOT_LOADED} onClose={onClose} />;
     if (!team.data) return <Waiting text="This fight cannot be replayed: its log did not match its stone." onClose={onClose} />;
@@ -215,7 +230,7 @@ const TeamReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     const attacked = playback.fighters[0].some((f) => f.petId === stone.mine[0]?.petId);
     const name = (side: 0 | 1, slot: number) => {
         const id = playback.fighters[side][slot]?.petId ?? '';
-        return names.get(id) ?? `Pet #${id}`;
+        return names.get(id) ?? theirNames.get(id) ?? unnamed(id);
     };
     return (
         <TeamBattleScene

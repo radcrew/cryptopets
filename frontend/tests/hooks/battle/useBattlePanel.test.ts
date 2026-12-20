@@ -22,7 +22,7 @@ vi.mock('@components/pet/interactions/panels/battle/battle-utils', () => ({
 
 const battleOutcome = { battleOutcome: null as null | object, applyResolvedOutcome: vi.fn(), resetOutcome: vi.fn() };
 
-const resultDialogue = { resultTurns: [], dialogueLoading: false, attackerName: '', defenderName: '', markResultDialogueDone: vi.fn(), resultDialogueDone: false, resetResultDialogue: vi.fn() };
+const resultDialogue = { resultTurns: [], dialogueLoading: false, attackerName: '', defenderName: '' };
 vi.mock('@hooks/battle/useResultDialogue', () => ({ useResultDialogue: () => resultDialogue }));
 
 /** A strike as the combat log really records it: the HP after it, plus the damage and flags the
@@ -36,7 +36,7 @@ const strike = (attacker: 1 | 2, hp1After: bigint, hp2After: bigint) => ({
     isMagic: false,
     elementMult: 100,
 });
-const battle = { mutate: vi.fn(), clearErrors: vi.fn(), isPending: false, isConfirming: false, error: null, hash: undefined as string | undefined, phase: null as string | null, state: null as string | null, failureReason: null as string | null, reconnecting: false, liveReplay: null as null | { result: { firstWins: boolean }; log: unknown[]; startHp1: bigint; startHp2: bigint }, lifecycle: { phase: 'idle' }, verifiedReceipt: null as null | { battleId: string; sequence: number; beacon: { round: number }; result: { rounds: number } }, checks: [] as { check: string; ok: boolean }[] };
+const battle = { mutate: vi.fn(), clearErrors: vi.fn(), reset: vi.fn(), isPending: false, isConfirming: false, error: null, hash: undefined as string | undefined, phase: null as string | null, state: null as string | null, failureReason: null as string | null, reconnecting: false, liveReplay: null as null | { result: { firstWins: boolean }; log: unknown[]; startHp1: bigint; startHp2: bigint }, lifecycle: { phase: 'idle' }, verifiedReceipt: null as null | { battleId: string; sequence: number; beacon: { round: number }; result: { rounds: number } }, checks: [] as { check: string; ok: boolean }[] };
 const taunts = { generate: vi.fn(), reset: vi.fn(), isLoading: false, turns: [] as unknown[] };
 const createRoom = vi.fn().mockResolvedValue(null);
 const refetchOpponents = vi.fn();
@@ -44,7 +44,12 @@ let capturedOnSuccess: ((r: unknown) => void) | undefined;
 /** Options the hook handed `useBattlePets` on the latest render. */
 let capturedBattleOptions: { roomId?: string | null; roomSocketUrl?: string } | undefined;
 
-const pets = [{ id: 'p1', name: 'Rex', level: 3, winCount: 1, lossCount: 0, chain: 'evm', readyAt: 0n }];
+const REX = { id: 'p1', name: 'Rex', level: 3, winCount: 1, lossCount: 0, chain: 'evm', readyAt: 0n };
+/** A pet still resting from its last fight; the ready filter below leaves it out. */
+const YASU = { id: 'p2', name: 'Yasu', level: 4, winCount: 0, lossCount: 0, chain: 'evm', readyAt: 0n, resting: true };
+let pets: { id: string; name: string; resting?: boolean }[] = [REX];
+/** What the win estimate was last asked about. */
+const winEstimate = vi.fn((..._args: unknown[]) => ({ winProbability: null, isLoading: false, samples: null }));
 const BLAZE = { id: 'opp1', name: 'Blaze', owner: '0xopp', level: 2 };
 /** Reassigned, not mutated, when a case refetches it: a refetch hands over a new list. */
 let opponents = [BLAZE];
@@ -73,7 +78,11 @@ vi.mock('@shared/core', async () => {
             const code = (e as { code?: string } | null)?.code;
             return code === 'no-authorization' || code === 'pet-not-covered' || code === 'revoked';
         },
-        getReadyPetsUnified: (p: { id: string }[]) => p.map((x) => ({ id: x.id, pet: x })),
+        getReadyPetsUnified: (p: { id: string; resting?: boolean }[]) =>
+            p.filter((x) => !x.resting).map((x) => ({ id: x.id, pet: x })),
+        usePetCooldowns: () => ({ anyCooldown: false, statusFor: () => ({ battleLabel: '12m 0s' }) }),
+        useAuth: () => ({ isAuthenticated: true }),
+        useBattleSession: () => ({ key: null }),
         describeBattleStage: (state: string | null) => `stage:${state}`,
         // Matchmaking is not what these cases are about: selection is driven by explicit ids,
         // so the ordering passes through and the random pick is inert.
@@ -93,8 +102,8 @@ vi.mock('@shared/core', async () => {
         useCreateBattleRoom: () => ({ createRoom, isLoading: false }),
         // Stable identity, matching react-query's own refetch — and so the consent-failure
         // effect below can be asserted on across renders.
-        useOpponents: () => ({ opponents, isLoading: false, isFetching: false, refetch: refetchOpponents }),
-        useWinEstimate: () => ({ winProbability: null, isLoading: false, samples: null }),
+        useOpponents: () => ({ opponents, isLoading: false, isFetching: false, error: null, refetch: refetchOpponents }),
+        useWinEstimate: (...args: unknown[]) => winEstimate(...args),
         usePendingItems: () => ({ pending, refetch: refetchPending }),
     };
 });
@@ -120,6 +129,7 @@ beforeEach(() => {
     mocks.locationState = null;
     mocks.params = {};
     opponents = [BLAZE];
+    pets = [REX];
     pending = [];
     capturedOnSuccess = undefined;
     capturedBattleOptions = undefined;
@@ -267,10 +277,53 @@ describe('useBattlePanel', () => {
         expect(taunts.generate).not.toHaveBeenCalled();
     });
 
-    it('onCancel navigates home and closes overlay', () => {
+    it('Clear empties the chosen fighter and rival and keeps the player in the arena', () => {
         const { result } = renderHook(() => useBattlePanel());
-        act(() => { result.current.overlay.onDone(); });
-        expect(mocks.navigate).toHaveBeenCalledWith('/dashboard');
+        act(() => { result.current.setup.onSelectFighter('p1'); });
+        act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
+        act(() => { result.current.setup.onClear(); });
+        expect(result.current.setup.selectedPet1).toBe('');
+        expect(result.current.setup.selectedOpponentKey).toBe('');
+        expect(mocks.navigate).not.toHaveBeenCalled();
+    });
+
+    it('New fight closes the result and stays in the arena, letting the finished battle go', () => {
+        const { result } = renderHook(() => useBattlePanel());
+        act(() => { result.current.setup.onSelectFighter('p1'); });
+        act(() => { result.current.overlay.onNewFight?.(); });
+        expect(result.current.overlay.open).toBe(false);
+        expect(result.current.setup.selectedPet1).toBe('');
+        expect(battle.reset).toHaveBeenCalled();
+        expect(mocks.navigate).toHaveBeenCalledWith('/battle', { replace: true });
+        expect(mocks.navigate).not.toHaveBeenCalledWith('/dashboard');
+    });
+
+    it('says on the fighter\'s sign when the pet handed over is resting, and will not start with it', () => {
+        pets = [REX, YASU];
+        mocks.locationState = { petId: 'p2' };
+        const { result } = renderHook(() => useBattlePanel());
+        act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
+
+        expect(result.current.setup.selectedFighter).toBeNull();
+        expect(result.current.setup.fighterNote).toBe('Yasu is resting, ready in 12m 0s');
+        expect(result.current.setup.battleDisabled).toBe(true);
+        // The resting pet stands in the roster, shown but not to be picked.
+        expect(result.current.setup.restingPets).toEqual([{ pet: YASU, label: '12m 0s' }]);
+        // Nothing is estimated for a pet that cannot fight.
+        expect(winEstimate).toHaveBeenLastCalledWith('evm', null, 'opp1');
+    });
+
+    it('will not start against a rival that left the list on a refetch', () => {
+        const { result, rerender } = renderHook(() => useBattlePanel());
+        act(() => { result.current.setup.onSelectFighter('p1'); });
+        act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
+        expect(result.current.setup.battleDisabled).toBe(false);
+        expect(winEstimate).toHaveBeenLastCalledWith('evm', 'p1', 'opp1');
+
+        opponents = [];
+        rerender();
+        expect(result.current.setup.opponent).toBeUndefined();
+        expect(result.current.setup.battleDisabled).toBe(true);
     });
 
     it('onDone resets state and navigates home', () => {
@@ -431,6 +484,9 @@ describe('useBattlePanel', () => {
             act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
             await act(async () => { result.current.setup.onBattle(); });
             expect(result.current.overlay.open).toBe(true);
+            // The taunts finish and the challenge is signed: Back now puts the scene away.
+            act(() => { result.current.overlay.onTauntsComplete(); });
+            expect(result.current.overlay.exitKey).toBe('back');
 
             act(() => { result.current.overlay.onBack(); });
             expect(result.current.overlay.open).toBe(false);
@@ -522,23 +578,71 @@ describe('useBattlePanel', () => {
         expect(battle.mutate).toHaveBeenCalledWith({ petId1: 'p1', petId2: 'opp1', defenderOwner: '0xopp' });
     });
 
-    it('starts the held battle at once when Back is pressed during the taunts', async () => {
-        // Back unmounts the typewriter, so the taunts never report finishing, and the start
-        // they were holding never happened, silently.
+    it('calls the fight off when Cancel is pressed during the taunts, keeping the chosen pets', async () => {
+        // Back here used to start the battle at once: the player asked to leave and signed for a
+        // fight instead.
         taunts.isLoading = true;
         const { result } = renderHook(() => useBattlePanel());
         await startFight(result);
-        expect(battle.mutate).not.toHaveBeenCalled();
+        expect(result.current.overlay.exitKey).toBe('cancel');
+        expect(result.current.inFlight).toBe(true);
 
         act(() => { result.current.overlay.onBack(); });
 
         expect(result.current.overlay.open).toBe(false);
-        expect(battle.mutate).toHaveBeenCalledTimes(1);
-        expect(battle.mutate).toHaveBeenCalledWith({ petId1: 'p1', petId2: 'opp1', defenderOwner: '0xopp' });
+        expect(battle.mutate).not.toHaveBeenCalled();
+        expect(taunts.reset).toHaveBeenCalled();
+        expect(result.current.setup.selectedPet1).toBe('p1');
+        expect(result.current.setup.selectedOpponentKey).toBe('0xopp:opp1');
+        expect(result.current.inFlight).toBe(false);
 
-        // And only once: the taunts finishing afterwards do not start it again.
+        // The taunts finishing afterwards start nothing either.
         act(() => { result.current.overlay.onTauntsComplete(); });
+        expect(battle.mutate).not.toHaveBeenCalled();
+    });
+
+    it('offers Back once the challenge is signed, and a way back to a battle put away', async () => {
+        const { result, rerender } = renderHook(() => useBattlePanel());
+        await startFight(result);
+        // The taunts finish, so the held start goes to be signed.
+        act(() => { result.current.overlay.onTauntsComplete(); });
+        Object.assign(battle, { isPending: true, phase: 'awaiting-vrf', state: 'committed' });
+        rerender();
+        expect(result.current.overlay.exitKey).toBe('back');
+        expect(result.current.setup.onWatchBattle).toBeNull();
+        // The tray would float over the scene, so the rosters wait behind it.
+        expect(result.current.setup.showRosters).toBe(false);
+
+        act(() => { result.current.overlay.onBack(); });
+        expect(result.current.overlay.open).toBe(false);
+        expect(result.current.setup.inFlight).toBe(true);
+        expect(result.current.setup.showRosters).toBe(true);
+
+        act(() => { result.current.setup.onWatchBattle?.(); });
+        expect(result.current.overlay.open).toBe(true);
+    });
+
+    it('says the banter is missing once the taunts come back empty', async () => {
+        const { result, rerender } = renderHook(() => useBattlePanel());
+        await startFight(result);
+        expect(result.current.overlay.noBanter).toBe(false);
+
+        // The taunts are asked for, then settle with nothing.
+        taunts.isLoading = true;
+        rerender();
+        taunts.isLoading = false;
+        rerender();
+        expect(result.current.overlay.noBanter).toBe(true);
+        // And the held start goes ahead without them.
         expect(battle.mutate).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for the wallet only when no battle session will sign', async () => {
+        const { result, rerender } = renderHook(() => useBattlePanel());
+        await startFight(result);
+        Object.assign(battle, { isPending: true, phase: 'requesting' });
+        rerender();
+        expect(result.current.overlay.preResultStatus).toBe('Confirm the challenge in your wallet…');
     });
 
     describe('a room minted for an attempt the player has left', () => {
@@ -554,7 +658,7 @@ describe('useBattlePanel', () => {
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
             act(() => { result.current.setup.onBattle(); });
-            act(() => { result.current.setup.onCancel(); });
+            act(() => { result.current.setup.onClear(); });
 
             await act(async () => { mint('room-late'); });
 
@@ -597,6 +701,58 @@ describe('useBattlePanel', () => {
         Object.assign(battle, { phase: 'error', state: 'expired' });
         rerender();
 
-        expect(result.current.overlay.preResultStatus).toBe('stage:expired');
+        expect(result.current.overlay.preResultStatus).toBe('The fight timed out before it could be settled. Try again.');
+        expect(result.current.overlay.preResultTitle).toBe('Fight stopped');
+        expect(result.current.overlay.exitKey).toBe('close');
+    });
+
+    it('says what a stopped battle means in plain words, and logs the server\'s reason only', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+            const { result, rerender } = renderHook(() => useBattlePanel());
+            await startFight(result);
+            Object.assign(battle, { hash: 'b_7', phase: 'error', state: 'expired', failureReason: 'orphaned in accepted for over 300s' });
+            rerender();
+
+            expect(result.current.overlay.preResultStatus).not.toContain('orphaned');
+            expect(errorSpy).toHaveBeenCalledWith(
+                expect.any(String),
+                expect.objectContaining({ reason: 'orphaned in accepted for over 300s' }),
+            );
+
+            // Close lets the stopped battle go and keeps the pets chosen.
+            act(() => { result.current.overlay.onBack(); });
+            expect(battle.reset).toHaveBeenCalled();
+            expect(result.current.overlay.open).toBe(false);
+            expect(result.current.setup.selectedPet1).toBe('p1');
+        } finally {
+            errorSpy.mockRestore();
+        }
+    });
+
+    it('titles a watched-again fight a replay and lets it skip to the result', () => {
+        vi.useFakeTimers();
+        try {
+            battle.liveReplay = { result: { firstWins: true }, log: [strike(1, 100n, 80n)], startHp1: 100n, startHp2: 100n };
+            const { result } = renderHook(() => useBattlePanel());
+            act(() => { result.current.setup.onSelectFighter('p1'); });
+            act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
+            act(() => { result.current.setup.onBattle(); });
+            act(() => { capturedOnSuccess?.({ firstWins: true }); });
+            act(() => { vi.advanceTimersByTime(700); });
+            act(() => { vi.advanceTimersByTime(tailOf(battle.liveReplay!.log)); });
+            expect(result.current.overlay.showResult).toBe(true);
+
+            act(() => { result.current.overlay.onWatchReplay(); });
+            expect(result.current.overlay.showResult).toBe(false);
+            expect(result.current.overlay.preResultTitle).toBe('Replay');
+            expect(result.current.overlay.exitKey).toBe('skip');
+
+            act(() => { result.current.overlay.onBack(); });
+            expect(result.current.overlay.showResult).toBe(true);
+            expect(result.current.overlay.open).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

@@ -22,6 +22,7 @@ jest.mock('@shared/core', () => ({
     // whole point of the card carrying stats is that the two clients agree.
     ...jest.requireActual('../../shared/src/utils/ethereum/petCard'),
     ...jest.requireActual('../../shared/src/utils/pets/skills'),
+    ...jest.requireActual('../../shared/src/utils/pets/kindName'),
     getRarityColor: (r: number) => (r === 2 ? '#C0C0C0' : '#8B4513'),
     // No image service in tests, so the badge falls back to its rarity-tinted initial.
     // That fallback is the interesting path anyway: it is what a deployment without
@@ -40,10 +41,10 @@ jest.mock('../src/components/PetArt', () => {
 
 import {
     getGeneration,
-    getPetClass,
     getPetProperties,
     getXpNumbers,
 } from '../../shared/src/utils/ethereum/petCard';
+import { petKindName } from '../../shared/src/utils/pets/kindName';
 import { getPetSkill } from '../../shared/src/utils/pets/skills';
 
 const mockGallery = jest.fn();
@@ -170,7 +171,7 @@ describe('GalleryScreen', () => {
         const rendered = textOf(await render());
 
         expect(rendered).toContain(getPetSkill(3)!.name);
-        expect(rendered).toContain(getPetClass(subject.dna));
+        expect(rendered).toContain(petKindName(subject));
         expect(rendered).toContain(`Gen ${subject.generation ?? getGeneration(subject.dna)}`);
     });
 

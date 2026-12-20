@@ -19,7 +19,7 @@ import SessionGate from '@components/common/session-gate';
 import Icon, { MarriageIcon } from '@components/ui/icon';
 import NeonButton from '@components/ui/neon-button';
 import { CHAT_WS_URL } from '../../config';
-import { HOME_PATH } from '@constants/routes';
+import { HOME_PATH, MARRIAGE_PATH } from '@constants/routes';
 import { Tones } from '@constants/tones';
 import styles from './index.module.css';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
@@ -492,24 +492,30 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
             <header className={styles.conversationHeader}>
                 <Faces thread={thread} className={styles.headerFaces} />
                 <span className={styles.headerText}>
-                    <span className={styles.conversationTitle}>{shortAddress(thread.counterpart)}</span>
-                    <span className={styles.conversationSub}>{marriageLine(thread)}</span>
+                    {/* Led by the married pets, as the thread list is: a shortened address
+                        identifies nobody. */}
+                    <span className={styles.conversationTitle}>{marriageLine(thread)}</span>
+                    <span className={styles.conversationSub}>{shortAddress(thread.counterpart)}</span>
                 </span>
                 {!isLive && (
                     <span className={styles.offline} title="Reconnecting; messages still send">
                         reconnecting
                     </span>
                 )}
-                {/* A round light at the header's end, as the mockup lights it. */}
-                <span
-                    className={counterpartOnline ? `${styles.dot} ${styles.isOnline}` : styles.dot}
-                    // The dot is the whole signal, so it carries the text rather than
-                    // relying on colour, which a screen reader cannot see and a
-                    // colour-blind player may not distinguish.
-                    role="img"
-                    aria-label={counterpartOnline ? 'Online' : 'Offline'}
-                    title={counterpartOnline ? 'Online now' : 'Offline'}
-                />
+                {/* A round light at the header's end, as the mockup lights it. Only while the
+                    channel is live: reconnecting, it cannot know, and "Offline" would say the
+                    other player left. */}
+                {isLive && (
+                    <span
+                        className={counterpartOnline ? `${styles.dot} ${styles.isOnline}` : styles.dot}
+                        // The dot is the whole signal, so it carries the text rather than
+                        // relying on colour, which a screen reader cannot see and a
+                        // colour-blind player may not distinguish.
+                        role="img"
+                        aria-label={counterpartOnline ? 'Online' : 'Offline'}
+                        title={counterpartOnline ? 'Online now' : 'Offline'}
+                    />
+                )}
             </header>
 
             {error ? (
@@ -652,7 +658,6 @@ const Chat: React.FC = () => {
             title={heading}
             connectPrompt="Connect your wallet to see your conversations"
             signInPrompt="Sign in to open your conversations"
-            tone="violet"
             back={goBack}
         >
             <DashboardPanel
@@ -670,10 +675,15 @@ const Chat: React.FC = () => {
                         <div className="loading-spinner" />
                     </div>
                 ) : threads.length === 0 ? (
-                    <p className={styles.empty}>
-                        No conversations yet. Marry one of your pets to another player&apos;s to open
-                        a thread with them.
-                    </p>
+                    <div className={styles.empty}>
+                        <p>
+                            No conversations yet. Marry one of your pets to another player&apos;s to open
+                            a thread with them.
+                        </p>
+                        <NeonButton tone="amber" size="sm" onClick={() => navigate(MARRIAGE_PATH)}>
+                            Go to Marriage
+                        </NeonButton>
+                    </div>
                 ) : (
                     <div className={styles.layout}>
                         <ThreadList

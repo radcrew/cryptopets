@@ -74,10 +74,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
         path: TEAM_BATTLE_PATH,
         requiresTeamBattles: true,
     },
-    { id: 'breed', label: 'Breeding Lab', iconSrc: breedIcon, tone: 'amber', path: BREED_PATH },
+    { id: 'breed', label: 'The Nest', iconSrc: breedIcon, tone: 'amber', path: BREED_PATH },
     { id: 'levelup', label: 'Level Up', iconSrc: levelupIcon, tone: 'violet', path: LEVELUP_PATH },
     { id: 'train', label: 'Training Ground', iconSrc: trainIcon, tone: 'cyan', path: TRAIN_PATH },
-    { id: 'items', label: 'Inventory', iconSrc: itemsIcon, tone: 'amber', path: INVENTORY_PATH },
+    { id: 'items', label: 'Bag', iconSrc: itemsIcon, tone: 'amber', path: INVENTORY_PATH },
     { id: 'marriage', label: 'Marriage', iconSrc: marriageIcon, tone: 'magenta', path: MARRIAGE_PATH },
     { id: 'rename', label: 'Rename Pet', iconSrc: renameIcon, tone: 'cyan', path: RENAME_PATH },
     {

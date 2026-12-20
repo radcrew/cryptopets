@@ -12,6 +12,7 @@ import { PartyProvider } from '@contexts/party';
 import { useSound } from '@contexts/sound';
 import { HOME_PATH } from '@constants/routes';
 import { transitionNameForPath } from '@constants/places';
+import { rememberEntered } from '@components/game/title-screen/entered';
 import styles from './index.module.css';
 
 type AppShellProps = {
@@ -32,6 +33,11 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const { pathname } = useLocation();
     const home = pathname === HOME_PATH;
     const scene = sceneFor(pathname);
+
+    // A page other than home means the player is already in the game (see title-screen/entered).
+    useEffect(() => {
+        if (!home) rememberEntered();
+    }, [home]);
 
     // The place's ambient sound follows the place on screen.
     const [traySlot, setTraySlot] = useState<HTMLDivElement | null>(null);
@@ -57,9 +63,13 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
                     data-page={pathname}
                     style={{ viewTransitionName: transitionNameForPath(pathname) }}
                 >
-                    <NetworkGate />
                     {children}
                 </main>
+                {/* Over the page, under the HUD: inside the stage it sat beneath the HUD wherever
+                    the page starts beside it (the Sky Islands, and any window from 1340 wide). */}
+                <div className={styles.gateBar}>
+                    <NetworkGate />
+                </div>
                 <div ref={setTraySlot} className={styles.traySlot} />
                 <Hud />
                 <Dock />

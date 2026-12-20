@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import {
     getGeneration,
     getLifePercent,
-    getPetClass,
+    petKindName,
     getPetSkill,
     getRarityColor,
     getRarityName,
@@ -46,7 +46,7 @@ export default function PetDetailStrip({ pet }: { pet: Pet }) {
             </View>
 
             <Text style={styles.lineage} numberOfLines={1}>
-                {getPetClass(pet.dna)} · Gen {pet.generation ?? getGeneration(pet.dna)}
+                {petKindName(pet)} · Gen {pet.generation ?? getGeneration(pet.dna)}
                 {skill ? ` · ${skill.name}` : ''}
             </Text>
 

@@ -382,9 +382,20 @@
     flex: 1 1 260px;
     flex-direction: column;
     gap: 6px;
+    /* About three rows, then it scrolls inside itself: a long list of drops pushed the whole
+       bag off a laptop's window, with the lower Claim keys cut off. */
+    max-height: 190px;
+    overflow-y: auto;
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+/* Five pouches outrun a phone's width: the row slides rather than spilling out of the bag. */
+.pouchTabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
 }
 
 .pendingRow {

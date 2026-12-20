@@ -58,9 +58,9 @@ the owner until shared; their source pictures are in the art workspace.
 |---|---|---|
 | Arena | Battle (duels and team battles) | The largest island, in the centre: battles are the core loop. |
 | Training ground | Training | Beside the Arena. |
-| Nest | Breeding Lab | Beside the Arena; a hatchery with eggs. |
+| Nest | The Nest (breeding) | Beside the Arena; a hatchery with eggs. |
 | Hall of Champions | Ranks | Second rank, with its trophy. |
-| Shop | Bag | Second rank. |
+| Market | Sky Market preview | Second rank. The painting shows a market stall, so it opens the Market rather than the Bag, which has its key on the dock. |
 | Ledger Stones | Ledger | A small rune-circle island. |
 | Tower | Tower preview | Locked: half hidden in cloud, chained or gated, until the mode launches. |
 
@@ -87,10 +87,13 @@ The mouse pointer is the game's own: a brass arrow, lit with a sparkle over anyt
 clicked (`scripts/sky-art/cursors.mjs`).
 
 **Time of day.** A day and a night painting (lanterns lit and a moon at night), switched by the
-player's clock; dawn and dusk stay tints over the day painting (`TimeTint`).
+player's clock at six in the morning and eight in the evening; dawn and dusk are tints over the
+day painting's first and last two hours (`TimeTint`). The pages, which have day paintings only,
+take a deep blue wash at night on the same clock, so going from the night islands into a page
+does not step back into noon.
 
 **Phones.** A second painting arranges the islands as a vertical sky path, the phone mockup
-cleaned of its interface, with its duplicate rune circle repainted as the Shop. It fits the
+cleaned of its interface, with its duplicate rune circle repainted as the market stall. It fits the
 screen whole; nothing scrolls or pans.
 
 ## Scene architecture

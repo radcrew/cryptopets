@@ -25,6 +25,7 @@ vi.mock('@components/pet/interactions/panels/equip', () => ({
     default: () => <div data-testid="equip-panel" />,
 }));
 
+vi.mock('@contexts/party', () => ({ useParty: () => ({ openSummon: vi.fn() }) }));
 vi.mock('@shared/core', () => ({
     useAuth: () => useAuth(),
     useChainCapabilities: () => useChainCapabilities(),

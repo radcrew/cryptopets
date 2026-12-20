@@ -38,6 +38,10 @@ describe('mergeBattleProgress', () => {
         expect(merged.lossCount).toBe(4);
     });
 
+    it('keeps the level the chain holds beside the battle level, since paid actions read it', () => {
+        expect(mergeBattleProgress(chainPet, progress).chainLevel).toBe(3);
+    });
+
     it('leaves chain-owned fields alone', () => {
         const merged = mergeBattleProgress(chainPet, progress);
 

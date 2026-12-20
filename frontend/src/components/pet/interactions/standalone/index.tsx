@@ -31,7 +31,7 @@ const InteractionStandalone: React.FC<InteractionStandaloneProps> = ({
 }) => {
     const navigate = useIsleNavigate();
     const { isConnected } = useChainCapabilities();
-    const { pets, isLoading } = usePetList();
+    const { pets, isLoading, error, refetch } = usePetList();
     const { openSummon } = useParty();
     const header = STANDALONE_INTERACTION_HEADERS[action];
     const goBack = () => navigate(HOME_PATH);
@@ -66,6 +66,25 @@ const InteractionStandalone: React.FC<InteractionStandaloneProps> = ({
                     <p>Loading your pets...</p>
                 </div>
             </DashboardPanel>
+        );
+    }
+
+    // A read that failed is not an empty party: saying "no pets yet" and offering to summon one
+    // would send a player who has pets to pay for another. Checked before the empty list for
+    // that reason.
+    if (!loading && pets.length === 0 && error) {
+        return (
+            <StateCard containerClassName={viewClass} title={title} back={goBack}>
+                <GateScene
+                    kind="egg"
+                    title="Your pets could not be found"
+                    text="The chain did not answer when your pets were asked for. This is usually brief."
+                >
+                    <NeonButton tone="amber" onClick={() => refetch()}>
+                        Try again
+                    </NeonButton>
+                </GateScene>
+            </StateCard>
         );
     }
 

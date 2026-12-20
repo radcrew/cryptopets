@@ -15,6 +15,7 @@ import type { Pet } from '@shared/core';
 // because what it shows has to be the number the web app shows.
 jest.mock('@shared/core', () => ({
     ...jest.requireActual('../../shared/src/utils/ethereum/petCard'),
+    ...jest.requireActual('../../shared/src/utils/pets/kindName'),
     ...jest.requireActual('../../shared/src/utils/pets/skills'),
     getRarityColor: () => '#C0C0C0',
     getRarityName: () => 'Uncommon',

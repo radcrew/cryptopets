@@ -5,8 +5,6 @@ export {
     getPetAvatar,
     getXpPercent,
     getXpNumbers,
-    getPetClass,
-    PET_CLASSES,
     getGeneration,
     getPetProperties,
     getPropertyEmoji,

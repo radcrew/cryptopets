@@ -11,12 +11,14 @@ import {
     type TeamOpponent,
     useAuth,
     useBackendBattle,
+    useBattleSession,
     usePetCooldowns,
     usePetList,
     useSubmitTeamChallenge,
     useTeamBattleResult,
     useTeamOpponents,
 } from '@shared/core';
+import { logBattleFailure } from '@components/pet/interactions/panels/battle/battle-words';
 
 /**
  * The team challenge flow (docs/plan-team-battles-3v3.md, Phase 5): pick a defender's plan,
@@ -57,6 +59,9 @@ export function useTeamBattlePanel() {
     const opponents = useTeamOpponents();
     const { pets, isLoading: petsLoading } = usePetList();
     const challenge = useSubmitTeamChallenge();
+    // An approved battle session signs the challenge without a wallet prompt, which changes what
+    // the scene asks of the player while it is signed.
+    const session = useBattleSession();
     // Ticks once a second while any pet rests, so readiness below never goes stale on screen.
     usePetCooldowns(pets);
 
@@ -70,6 +75,14 @@ export function useTeamBattlePanel() {
     const state = battle.data?.state;
     const signed = state !== undefined && SIGNED_STATES.has(state);
     const result = useTeamBattleResult(battleId, signed);
+    // Settled and signed, but its combat log failed this browser's check: the fight finished,
+    // and what would play is not provably the fight that was signed, so it is not shown.
+    const resultUnverified = signed && result.isError && !result.data;
+    const failureReason = battle.data?.failureReason ?? null;
+    // The raw reason is for whoever is debugging; the player reads `describeBattleFailure`.
+    useEffect(() => {
+        logBattleFailure(battleId, state ?? null, failureReason);
+    }, [battleId, state, failureReason]);
 
     const phase: TeamPhase = !opponent
         ? 'choose-opponent'
@@ -224,9 +237,21 @@ export function useTeamBattlePanel() {
         setMoving(null);
     }, [reset]);
 
+    // The teams Random picks from: ready, and taking a squad of this level. When there are none
+    // it says why rather than doing nothing when pressed.
+    const openTeams = opponents.data ?? [];
+    const fits = openTeams.filter((o) => o.ready && inBand(o));
+    const randomBlocked =
+        openTeams.length === 0
+            ? 'No teams are open right now.'
+            : !openTeams.some((o) => o.ready)
+              ? 'Every open team is resting.'
+              : fits.length === 0
+                ? `No ready team takes a squad of level ${squadLevel}.`
+                : null;
+
     /** A ready team the squad's level qualifies for, other than the current one where possible. */
     const chooseRandomOpponent = () => {
-        const fits = (opponents.data ?? []).filter((o) => o.ready && inBand(o));
         const others = fits.filter((o) => o.planHash !== opponent?.planHash);
         const pool = others.length > 0 ? others : fits;
         if (pool.length > 0) chooseOpponent(pool[Math.floor(Math.random() * pool.length)]!);
@@ -252,6 +277,7 @@ export function useTeamBattlePanel() {
         opponent,
         chooseOpponent,
         chooseRandomOpponent,
+        randomBlocked,
         pets,
         petsLoading: petsLoading && pets.length === 0,
         squad,
@@ -278,7 +304,9 @@ export function useTeamBattlePanel() {
         error: challenge.error ?? (result.error as Error | null) ?? null,
         battleId,
         battleState: state ?? null,
-        failureReason: battle.data?.failureReason ?? null,
+        failureReason,
+        resultUnverified,
+        sessionActive: Boolean(session.key),
         result: result.data ?? null,
     };
 }

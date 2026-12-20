@@ -19,6 +19,8 @@ export interface UsePlayerRankResult {
     /** Null while loading, and for a player with no pet that has fought. */
     rank: PlayerLeaderboardEntry | null;
     isLoading: boolean;
+    /** The read failed: not the same answer as unranked, which a null rank alone would say. */
+    isError: boolean;
 }
 
 /**
@@ -54,5 +56,5 @@ export const usePlayerRank = (chain: PetChain | null): UsePlayerRankResult => {
         },
     });
 
-    return { rank: query.data ?? null, isLoading: query.isLoading };
+    return { rank: query.data ?? null, isLoading: query.isLoading, isError: query.isError };
 };

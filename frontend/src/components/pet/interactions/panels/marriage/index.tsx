@@ -8,12 +8,12 @@ import AcceptTab from './parts/accept-tab';
 import ActiveMarriages from './parts/active-marriages';
 import SentProposals from './parts/sent-proposals';
 import AcceptConfirmDialog from './parts/accept-confirm-dialog';
+import DivorceConfirmDialog from './parts/divorce-confirm-dialog';
 import { useMarriagePanel } from '@hooks/marriage/useMarriagePanel';
 import styles from './index.module.css';
 
 const MarriagePanel: React.FC = () => {
     const {
-        isDisconnected,
         tab,
         onTabChange,
         proposalCount,
@@ -24,15 +24,15 @@ const MarriagePanel: React.FC = () => {
         pendingAccept,
         onCancelAccept,
         onConfirmAccept,
+        pendingDivorce,
+        onCancelDivorce,
+        onConfirmDivorce,
         busy,
         isAccepting,
+        isDivorcing,
         targetPetName,
         success,
     } = useMarriagePanel();
-
-    if (isDisconnected) {
-        return <p>Connect a wallet to use marriage.</p>;
-    }
 
     return (
         <>
@@ -62,6 +62,18 @@ const MarriagePanel: React.FC = () => {
                     isAccepting={isAccepting}
                     onCancel={onCancelAccept}
                     onConfirm={onConfirmAccept}
+                />
+            )}
+
+            {pendingDivorce && (
+                <DivorceConfirmDialog
+                    pending={pendingDivorce}
+                    petName={targetPetName}
+                    spouseName={activeMarriages.petById.get(pendingDivorce.spouseId)?.name}
+                    busy={busy}
+                    isDivorcing={isDivorcing}
+                    onCancel={onCancelDivorce}
+                    onConfirm={onConfirmDivorce}
                 />
             )}
 

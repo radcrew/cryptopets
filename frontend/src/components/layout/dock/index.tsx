@@ -11,7 +11,7 @@ import {
     LEADERBOARD_PATH,
     TEAM_BATTLE_PATH,
 } from '@constants/routes';
-import { NAV_ITEMS } from '@components/layout/nav-items';
+import { NAV_ITEMS, type NavItem } from '@components/layout/nav-items';
 import { useParty } from '@contexts/party';
 import bagIcon from '@assets/sky/dock/bag.webp';
 import battleIcon from '@assets/sky/dock/battle.webp';
@@ -22,6 +22,7 @@ import ranksIcon from '@assets/sky/dock/ranks.webp';
 import homeIcon from '@assets/sky/places/home.webp';
 import styles from './index.module.css';
 import RoundKey from '@components/ui/round-key';
+import { useDialogFocus } from '@hooks/useDialogFocus';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
 type DockKey = {
@@ -45,6 +46,89 @@ const KEYS: readonly DockKey[] = [
 ];
 
 const isOn = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
+
+/**
+ * The More sheet: every place as a tile. Focus moves to its first tile and stays inside it until
+ * it closes (useDialogFocus), then returns to the More key; any tile closes it, the tile of the
+ * page already open included, which otherwise left the sheet up over that page.
+ */
+const PlacesSheet: React.FC<{
+    places: readonly NavItem[];
+    pathname: string;
+    onGo: (path: string) => void;
+    onClose: () => void;
+}> = ({ places, pathname, onGo, onClose }) => {
+    const sheet = useRef<HTMLDivElement>(null);
+    useDialogFocus(sheet);
+    useEffect(() => {
+        sheet.current?.querySelector<HTMLButtonElement>(`.${styles.places} button:not(:disabled)`)?.focus();
+    }, []);
+    // The tile of the page already open only closes the sheet: navigating again would stack a
+    // second history entry for the same page.
+    const go = (path: string) => {
+        onClose();
+        if (pathname !== path) onGo(path);
+    };
+
+    return (
+        <div ref={sheet} className={styles.sheet} role="dialog" aria-label="All places">
+            {/* As the More sheet's mockup sets it: a wooden board over the scene, titled,
+                with a round key to close it and a big coloured tile for every place. */}
+            <h2 className={styles.sheetTitle}>All places</h2>
+            <RoundKey
+                icon="close"
+                className={styles.sheetClose}
+                onClick={onClose}
+                aria-label="Close the list of places"
+            />
+            <div className={styles.places}>
+                <button
+                    type="button"
+                    className={clsx(styles.place, styles.cyan, pathname === HOME_PATH && styles.here)}
+                    onClick={() => go(HOME_PATH)}
+                    aria-current={pathname === HOME_PATH ? 'page' : undefined}
+                >
+                    <span className={styles.placeIcon} aria-hidden>
+                        <img src={homeIcon} alt="" width={48} height={48} />
+                    </span>
+                    <span>Sky Islands</span>
+                </button>
+                {places.map((item) => {
+                    const here = item.path != null && isOn(pathname, item.path);
+                    return (
+                        <button
+                            key={item.id}
+                            type="button"
+                            className={clsx(styles.place, styles[item.tone], here && styles.here)}
+                            onClick={() => item.path && go(item.path)}
+                            disabled={item.deferred}
+                            aria-current={here ? 'page' : undefined}
+                            title={item.deferred ? `${item.label}: coming soon` : item.label}
+                        >
+                            <span className={styles.placeIcon} aria-hidden>
+                                <img src={item.iconSrc} alt="" width={48} height={48} />
+                            </span>
+                            <span>{item.label}</span>
+                            {(item.deferred || item.soon) && <span className={styles.soon}>Soon</span>}
+                        </button>
+                    );
+                })}
+            </div>
+            {/* Game Icons' licence (CC BY 3.0) asks for this credit wherever its icons are shown. */}
+            <p className={styles.credit}>
+                Icons by Lorc, Delapouite and others at{' '}
+                <a href="https://game-icons.net" target="_blank" rel="noreferrer">
+                    game-icons.net
+                </a>
+                , under{' '}
+                <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
+                    CC BY 3.0
+                </a>
+                .
+            </p>
+        </div>
+    );
+};
 
 /**
  * The game's dock: chunky keys along the bottom of every scene, with the battle key in the
@@ -81,62 +165,7 @@ const Dock: React.FC = () => {
     return (
         <nav className={styles.dock} aria-label="Primary" ref={root}>
             {sheetOpen && (
-                <div className={styles.sheet} role="dialog" aria-label="All places">
-                    {/* As the More sheet's mockup sets it: a wooden board over the scene, titled,
-                        with a round key to close it and a big coloured tile for every place. */}
-                    <h2 className={styles.sheetTitle}>All places</h2>
-                    <RoundKey
-                        icon="close"
-                        className={styles.sheetClose}
-                        onClick={() => setSheetOpen(false)}
-                        aria-label="Close the list of places"
-                    />
-                    <div className={styles.places}>
-                        <button
-                            type="button"
-                            className={clsx(styles.place, styles.cyan, pathname === HOME_PATH && styles.here)}
-                            onClick={() => navigate(HOME_PATH)}
-                            aria-current={pathname === HOME_PATH ? 'page' : undefined}
-                        >
-                            <span className={styles.placeIcon} aria-hidden>
-                                <img src={homeIcon} alt="" width={48} height={48} />
-                            </span>
-                            <span>Sky Islands</span>
-                        </button>
-                        {places.map((item) => {
-                            const here = item.path != null && isOn(pathname, item.path);
-                            return (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    className={clsx(styles.place, styles[item.tone], here && styles.here)}
-                                    onClick={() => item.path && navigate(item.path)}
-                                    disabled={item.deferred}
-                                    aria-current={here ? 'page' : undefined}
-                                    title={item.deferred ? `${item.label}: coming soon` : item.label}
-                                >
-                                    <span className={styles.placeIcon} aria-hidden>
-                                        <img src={item.iconSrc} alt="" width={48} height={48} />
-                                    </span>
-                                    <span>{item.label}</span>
-                                    {(item.deferred || item.soon) && <span className={styles.soon}>Soon</span>}
-                                </button>
-                            );
-                        })}
-                    </div>
-                    {/* Game Icons' licence (CC BY 3.0) asks for this credit wherever its icons are shown. */}
-                    <p className={styles.credit}>
-                        Icons by Lorc, Delapouite and others at{' '}
-                        <a href="https://game-icons.net" target="_blank" rel="noreferrer">
-                            game-icons.net
-                        </a>
-                        , under{' '}
-                        <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
-                            CC BY 3.0
-                        </a>
-                        .
-                    </p>
-                </div>
+                <PlacesSheet places={places} pathname={pathname} onGo={navigate} onClose={() => setSheetOpen(false)} />
             )}
 
             <div className={styles.keys}>
@@ -147,7 +176,11 @@ const Dock: React.FC = () => {
                             key={id}
                             type="button"
                             className={clsx(styles.key, styles[id], here && styles.here)}
-                            onClick={() => (path ? navigate(path) : openParty())}
+                            onClick={() => {
+                                setSheetOpen(false);
+                                if (!path) openParty();
+                                else if (pathname !== path) navigate(path);
+                            }}
                             aria-current={here ? 'page' : undefined}
                             aria-haspopup={path ? undefined : 'dialog'}
                         >

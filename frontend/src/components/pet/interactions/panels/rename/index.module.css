@@ -69,6 +69,23 @@
         color: rgb(255 241 208 / 55%);
         font-variant-numeric: tabular-nums;
     }
+
+    .isOver {
+        color: #ffb38a;
+    }
+}
+
+/* Why the chosen pet cannot be renamed yet, on a parchment slip where the plaque would be. */
+.blocked {
+    max-width: 36ch;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--cp-field-bg);
+    box-shadow: var(--cp-soft-rim);
+    color: var(--cp-field-text);
+    font-size: 13px;
+    line-height: 1.45;
 }
 
 /* Extra breathing room above the shared .action-controls, specific to this panel. */

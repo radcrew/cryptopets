@@ -102,3 +102,15 @@
         transform: translateY(0);
     }
 }
+
+/* Each finished line, for a screen reader only (BattleDialogue): the typed lines are not a live
+   region, since they change with every character. */
+.battle-dialogue-announcer {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

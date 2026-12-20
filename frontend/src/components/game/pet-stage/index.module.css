@@ -144,6 +144,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    /* Never wider than the spot, so a long name is cut short rather than spilling past it. */
+    max-width: 100%;
     margin-top: 10px;
     padding: 6px 18px;
     border-radius: 14px;
@@ -153,9 +155,13 @@
 }
 
 .plate b {
+    max-width: 100%;
+    overflow: hidden;
     font: 400 clamp(17px, 2.6vw, 22px) var(--cp-display-font);
     letter-spacing: 0.03em;
     color: #fff;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .plate small {

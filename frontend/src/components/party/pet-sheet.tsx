@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import {
     getGeneration,
     getLifePercent,
-    getPetClass,
+    petKindName,
     getPetProperties,
     getPetSkill,
     getRarityColor,
@@ -226,7 +226,7 @@ const SheetBody: React.FC<{
                 </button>
                 <h2 className={styles.name}>{pet.name}</h2>
                 <p className={styles.kind}>
-                    {getPetClass(pet.dna)} · Gen {pet.generation ?? getGeneration(pet.dna)}
+                    {petKindName(pet)} · Gen {pet.generation ?? getGeneration(pet.dna)}
                 </p>
                 {skill && (
                     <span className={styles.skill} title={skill.description}>

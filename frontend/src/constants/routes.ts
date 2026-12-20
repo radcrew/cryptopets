@@ -31,7 +31,7 @@ export const STANDALONE_INTERACTION_HEADERS: Record<
     InteractionAction,
     StandaloneInteractionHeader
 > = {
-    breed: { Icon: EggIcon, label: 'Breeding Lab' },
+    breed: { Icon: EggIcon, label: 'The Nest' },
     battle: { Icon: BattleIcon, label: 'Battle Arena' },
     levelup: { Icon: LevelUpIcon, label: 'Level Up', sub: 'Pay a small fee to level up your pet' },
     train: {

@@ -10,6 +10,8 @@ import {
     describeBattleStage,
     sortOpponentsByMatch,
     toDialoguePet,
+    useAuth,
+    useBattleSession,
     useChainCapabilities,
     useBattleOutcome,
     useBattlePets,
@@ -18,13 +20,13 @@ import {
     useLiveBattleAnimation,
     useOpponents,
     usePendingItems,
+    usePetCooldowns,
     usePetList,
     useWinEstimate,
     shortHash,
     type BattlePersonas,
     type OpponentPet,
     type Pet,
-    type TxLifecycle,
     type BattleResolvedResult,
     type SimOutcome,
 } from '@shared/core';
@@ -37,9 +39,11 @@ import {
     MISMATCH_NOTICE_MESSAGE,
     VALIDATION_MESSAGE,
 } from '@components/pet/interactions/panels/battle/battle-utils';
+import { describeBattleFailure, logBattleFailure, signingLine } from '@components/pet/interactions/panels/battle/battle-words';
 import { duelTiming } from '@components/pet/interactions/panels/battle/battle-timing';
-import type { BattleOverlayProps } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
+import type { BattleOverlayProps, SceneExit } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
 import type { BattleSetupProps } from '@components/pet/interactions/panels/battle/parts/battle-setup';
+import type { RestingPet } from '@components/pet/interactions/panels/battle/parts/fighter-roster';
 import type { MechanicalLogLine } from '@components/pet/interactions/panels/battle/types';
 import { strikeLabel } from '@components/game/strike-pop/label';
 
@@ -51,8 +55,9 @@ export interface UseBattlePanel {
     overlay: BattleOverlayProps;
     setup: BattleSetupProps;
     hashHint: string | null;
-    /** Battle tx lifecycle, rendered by the phase-driven <TransactionStatus/>. */
-    receipt: TxLifecycle;
+    /** A battle is being started or fought, so nothing that would drop it may be used: the
+     *  page's tabs and the arena's mode switch lock while this is true. */
+    inFlight: boolean;
 }
 
 /**
@@ -71,7 +76,7 @@ export interface UseBattlePanel {
  * (`BATTLE_COOLDOWN_SECONDS`, 900s by default) regardless of outcome, so the exact
  * pairing that just fought can never legally re-battle immediately after a result —
  * a same-opponent "Rematch" button would always be rejected. Players re-battle by
- * picking a fresh opponent from the setup screen instead.
+ * picking a fresh opponent from the setup screen instead ("New fight" on the result).
  */
 export const useBattlePanel = (): UseBattlePanel => {
     const navigate = useNavigate();
@@ -82,7 +87,14 @@ export const useBattlePanel = (): UseBattlePanel => {
     // three have to agree, and duplicating it in state is how they stop agreeing.
     const { roomId = null } = useParams<{ roomId?: string }>();
     const capabilities = useChainCapabilities();
+    const { isAuthenticated } = useAuth();
+    // An approved battle session signs the intent without a wallet prompt, which changes what
+    // the overlay should ask of the player while it is signed.
+    const session = useBattleSession();
     const { pets, isLoading: petsLoading, refetch } = usePetList();
+    // Ticks once a second while any pet rests, so a pet whose rest ends rejoins the fighters
+    // and the resting ones' countdowns stay live.
+    const cooldowns = usePetCooldowns(pets);
     // Pre-select the pet the player clicked "Battle" on from its gallery card
     // (navigate(BATTLE_PATH, { state: { petId } })) — falls back to unselected
     // for the generic nav entry, which carries no state. Only read once, on
@@ -106,6 +118,12 @@ export const useBattlePanel = (): UseBattlePanel => {
     // happen). Shows a brief honest notice instead of silently correcting or
     // showing the wrong winner.
     const [mismatchNotice, setMismatchNotice] = useState(false);
+    // Watching the finished fight again from the result ("Watch Again"), until it ends or is
+    // skipped: the scene is titled a replay and offers a skip rather than a way back.
+    const [replaying, setReplaying] = useState(false);
+    // The taunts failed or came back empty, so the banter board says there is none rather than
+    // waiting for a first taunt all fight.
+    const [noBanter, setNoBanter] = useState(false);
 
     // Personas captured at battle start. The backend pre-generates the result
     // dialogue when the taunts are requested (keyed by matchup), so nothing
@@ -113,7 +131,14 @@ export const useBattlePanel = (): UseBattlePanel => {
     const battlePersonasRef = useRef<BattlePersonas | null>(null);
     // Set when Start Battle is pressed: the wallet prompt is held until the
     // pre-fight taunts finish playing (so it doesn't pop while they're typing).
+    // The ref is what the effects and callbacks read; the state mirrors it for the screen,
+    // which offers Cancel rather than Back while nothing has been signed.
     const pendingBattleStartRef = useRef(false);
+    const [startHeld, setStartHeld] = useState(false);
+    const holdStart = useCallback((held: boolean) => {
+        pendingBattleStartRef.current = held;
+        setStartHeld(held);
+    }, []);
     // Which Start Battle press is current. Cancel, done and unmount move it on, so a room
     // minted for an attempt the player has since left cannot pull them back to
     // `/battle/<room>`, open the overlay or start taunts behind their back.
@@ -134,6 +159,8 @@ export const useBattlePanel = (): UseBattlePanel => {
     const {
         opponents,
         isLoading: opponentsLoading,
+        isFetching: opponentsFetching,
+        error: opponentsError,
         emptyReason: opponentsEmptyReason,
         refetch: refetchOpponents,
     } = useOpponents({ chain: activeChainKind });
@@ -209,6 +236,7 @@ export const useBattlePanel = (): UseBattlePanel => {
         const reveal = () => {
             setShowResult(true);
             setOverlayOpen(true);
+            setReplaying(false);
         };
         if (mismatchNotice) {
             const timer = setTimeout(() => {
@@ -228,16 +256,28 @@ export const useBattlePanel = (): UseBattlePanel => {
     // on-chain identifier (tx hash / requestId) exists yet at that point.
     const { createRoom, isLoading: roomLoading } = useCreateBattleRoom();
 
-    const readyPets = useMemo(() => getReadyPetsUnified(pets), [pets]);
-    const selectedFighter = useMemo(
-        () => readyPets.find(({ id }) => id === selectedPet1)?.pet ?? null,
-        [readyPets, selectedPet1],
-    );
+    // Recomputed on every render rather than memoized on the list: the list does not change
+    // when a rest ends, and the cooldown tick above re-renders while any pet rests, which is
+    // what brings a rested pet back among the fighters.
+    const readyPets = getReadyPetsUnified(pets);
+    const readyIds = new Set(readyPets.map(({ id }) => id));
+    const restingPets: RestingPet[] = pets
+        .filter((pet) => !readyIds.has(pet.id))
+        .map((pet) => ({ pet, label: cooldowns.statusFor(pet).battleLabel }));
+    const selectedFighter = readyPets.find(({ id }) => id === selectedPet1)?.pet ?? null;
     const opponent = useMemo(
         () => opponents.find((o) => opponentKey(o.owner, o.id) === selectedOpponent),
         [opponents, selectedOpponent],
     );
     const fighterLevel = selectedFighter?.level ?? null;
+
+    // The chosen pet is resting (handed over from its sheet, say): the fighter's sign says so
+    // and when it is ready, rather than asking for a fighter with no reason.
+    const chosenPet = selectedPet1 && !selectedFighter ? pets.find((pet) => pet.id === selectedPet1) : undefined;
+    const chosenReadyIn = chosenPet ? cooldowns.statusFor(chosenPet).battleLabel : '';
+    const fighterNote = chosenPet
+        ? `${chosenPet.name} is resting, ready in ${chosenReadyIn === 'Ready!' ? 'a moment' : chosenReadyIn}`
+        : null;
 
     // The two pets as they stood when the battle began. The live lists move under a running
     // battle: the rival leaves the opponent list once it is fighting or resting, and the fighter
@@ -253,9 +293,11 @@ export const useBattlePanel = (): UseBattlePanel => {
         [opponents, fighterLevel],
     );
 
-    const winEstimate = useWinEstimate(activeChainKind, selectedPet1 || null, opponent?.id ?? null);
+    // The pets actually on the floor: a resting pet or a rival gone from the list is not
+    // estimated against, since no fight with it can start.
+    const winEstimate = useWinEstimate(activeChainKind, selectedFighter?.id ?? null, opponent?.id ?? null);
 
-    // Settled-battle dialogue read + result-action gating.
+    // Settled-battle dialogue read.
     const dialogue = useResultDialogue({
         activeChainKind,
         settledBattleId,
@@ -275,10 +317,29 @@ export const useBattlePanel = (): UseBattlePanel => {
     const rejectionMessage = isBattleRejection(battle.error) ? battle.error.message : null;
     usePetErrorToast(battle.error, null, validationError ?? rejectionMessage, BATTLE_FAIL_MESSAGE);
 
+    // The battle ended in a failed state the server recorded (rejected, expired, forfeited, or
+    // a record that could not be checked or sealed). Distinct from `battle.error`, which is a
+    // refusal or a receipt that failed this browser's checks and closes the scene with an
+    // alert; this one keeps the scene up, says what happened, and offers Close.
+    const fightStopped = battle.phase === 'error' && !battle.error && !showResult;
+    // The raw reason is for whoever is debugging; the player reads `describeBattleFailure`.
+    useEffect(() => {
+        logBattleFailure(battle.hash, battle.state, battle.failureReason);
+    }, [battle.hash, battle.state, battle.failureReason]);
+    // A battle that stops while the scene is put away comes back to say so, as a result does.
+    useEffect(() => {
+        if (fightStopped) setOverlayOpen(true);
+    }, [fightStopped]);
+
+    // A battle is being started or fought: from Start Battle until its result is on screen,
+    // unless it stopped. Nothing that would drop it is offered meanwhile, and a scene put away
+    // can be brought back.
+    const inFlight =
+        !showResult &&
+        !fightStopped &&
+        (roomLoading || startHeld || battle.isPending || battle.isConfirming || hasResolvedEvent);
+
     const canRandomMatch = Boolean(selectedFighter) && opponents.length > 0 && !opponentsLoading;
-    // Chain-blind: a battle is seeded from a committed drand round on either chain, so
-    // there is no per-chain VRF provider to name here any more.
-    const pendingLabel = 'Starting Battle...';
     // The battle id, shown so a player can look their receipt up later. Falls back to the
     // retained id: `battle.hash` clears once the battle settles, the hint should not.
     const hashHint = shortHash(battle.hash ?? settledBattleId);
@@ -309,12 +370,13 @@ export const useBattlePanel = (): UseBattlePanel => {
     const handleBattle = () => {
         battle.clearErrors();
         taunts.reset();
-        pendingBattleStartRef.current = false;
+        holdStart(false);
+        setNoBanter(false);
         setShowResult(false);
         setHasResolvedEvent(false);
         setMismatchNotice(false);
+        setReplaying(false);
         outcome.resetOutcome();
-        dialogue.resetResultDialogue();
         setSettledBattleId(null);
 
         if (!selectedPet1 || !opponent || !selectedFighter || !activeChainKind) {
@@ -349,7 +411,7 @@ export const useBattlePanel = (): UseBattlePanel => {
                 defender: toDialoguePet(opponent),
             };
             battlePersonasRef.current = personas;
-            pendingBattleStartRef.current = true;
+            holdStart(true);
             taunts.generate({ chain: activeChainKind, ...personas });
         });
     };
@@ -357,61 +419,98 @@ export const useBattlePanel = (): UseBattlePanel => {
     // The taunts finished typing — now prompt the wallet for the held battle.
     const handleTauntsComplete = useCallback(() => {
         if (!pendingBattleStartRef.current) return;
-        pendingBattleStartRef.current = false;
+        holdStart(false);
         startBattle();
-    }, [startBattle]);
+    }, [holdStart, startBattle]);
 
     // Fallback: if the taunts errored / produced nothing, don't strand the battle —
     // start it once generation settles empty (onComplete never fires with no turns).
     useEffect(() => {
         if (!pendingBattleStartRef.current) return;
         if (!taunts.isLoading && taunts.turns.length === 0) {
-            pendingBattleStartRef.current = false;
+            holdStart(false);
+            setNoBanter(true);
             startBattle();
         }
-    }, [taunts.isLoading, taunts.turns.length, startBattle]);
+    }, [taunts.isLoading, taunts.turns.length, holdStart, startBattle]);
 
     // Minimizes the overlay ("back") without touching any in-flight battle
-    // state — the wallet tx, taunts, and live-replay animation all keep
+    // state — the signature, the live-replay animation and the poll all keep
     // running; the auto-reopen effect above brings the overlay back once
-    // the result is ready, so a minimized battle can't resolve unseen.
-    //
-    // A start still held for the taunts goes ahead now. The taunts stop typing once the
-    // overlay is down, so the held start would wait for a finish that never comes, and the
-    // battle the player asked for silently never began.
+    // the result is ready, so a minimized battle can't resolve unseen, and the
+    // setup offers "Watch it" to bring it back sooner. Only offered once the
+    // challenge is being signed: before that the key calls the attempt off instead.
     const handleBack = () => {
         setOverlayOpen(false);
-        if (pendingBattleStartRef.current) {
-            pendingBattleStartRef.current = false;
-            startBattle();
-        }
     };
 
-    const handleCancel = () => {
+    // Calls off an attempt that has not been signed yet: the face-off is still playing and
+    // nothing has gone to the server but the room. Pressing Back here used to start the battle
+    // at once. The chosen pets stay chosen, ready to try again or change.
+    const handleCancelAttempt = () => {
         attemptRef.current += 1;
-        setShowResult(false);
-        setHasResolvedEvent(false);
-        setMismatchNotice(false);
+        holdStart(false);
+        resetTaunts();
+        setNoBanter(false);
         setOverlayOpen(false);
-        pendingBattleStartRef.current = false;
-        taunts.reset();
+        setMatchup(null);
         setValidationError(null);
-        navigate(HOME_PATH);
+        navigate(BATTLE_PATH, { replace: true });
     };
 
-    const handleDone = () => {
+    // Closes a battle that stopped, keeping the chosen pets, so the player can try again or
+    // pick another rival. Its room goes from the address with it.
+    const handleCloseStopped = () => {
+        attemptRef.current += 1;
+        battle.reset();
+        resetTaunts();
+        setNoBanter(false);
+        setOverlayOpen(false);
+        setMatchup(null);
+        setSettledBattleId(null);
+        navigate(BATTLE_PATH, { replace: true });
+    };
+
+    // Clears the chosen fighter and rival. Disabled on screen while a battle is in flight; it
+    // still moves the attempt on, so a room being minted cannot open a fight after it.
+    const handleClear = () => {
+        attemptRef.current += 1;
+        setSelectedPet1('');
+        setSelectedOpponent('');
+        setMatchup(null);
+        setValidationError(null);
+    };
+
+    // What the result's ways out share: the fight is over and the next one starts from scratch.
+    const endFight = () => {
         attemptRef.current += 1;
         setShowResult(false);
         setHasResolvedEvent(false);
         setMismatchNotice(false);
+        setReplaying(false);
         setOverlayOpen(false);
         taunts.reset();
+        setNoBanter(false);
         setValidationError(null);
         outcome.resetOutcome();
         setSelectedPet1('');
         setSelectedOpponent('');
         setMatchup(null);
+    };
+
+    // Leave: the result is closed and the player goes home.
+    const handleDone = () => {
+        endFight();
         navigate(HOME_PATH);
+    };
+
+    // New fight: the result is closed and the player stays in the arena to pick again. The
+    // finished battle and its room are let go, so nothing of it follows the next one.
+    const handleNewFight = () => {
+        endFight();
+        battle.reset();
+        setSettledBattleId(null);
+        navigate(BATTLE_PATH, { replace: true });
     };
 
     const handleRefreshOpponents = () => {
@@ -422,11 +521,18 @@ export const useBattlePanel = (): UseBattlePanel => {
     // showResult/animation.done gate that reveals the result card in the first place:
     // flipping showResult back to false resumes the animation (active = !showResult),
     // and the effect above flips it back to true on its own once animation.done is true
-    // again — no separate "replaying" state needed.
+    // again.
     const handleWatchReplay = useCallback(() => {
         animation.replay();
+        setReplaying(true);
         setShowResult(false);
     }, [animation]);
+
+    // Straight back to the result from a replay.
+    const handleSkipReplay = () => {
+        setReplaying(false);
+        setShowResult(true);
+    };
 
     const handleSelectOpponent = useCallback((key: string) => {
         setSelectedOpponent(key);
@@ -461,7 +567,7 @@ export const useBattlePanel = (): UseBattlePanel => {
         // is up: a late failure must not yank away a card the player is reading.
         if (!showResult) {
             setOverlayOpen(false);
-            pendingBattleStartRef.current = false;
+            holdStart(false);
             resetTaunts();
         }
 
@@ -479,7 +585,7 @@ export const useBattlePanel = (): UseBattlePanel => {
             setSelectedOpponent('');
             void refetchOpponents();
         }
-    }, [battle.error, showResult, resetTaunts, refetchOpponents]);
+    }, [battle.error, showResult, holdStart, resetTaunts, refetchOpponents]);
 
     // Once the battle id exists, keep it as the stable id for the result read.
     // Result dialogue was already pre-generated at taunt time (matchup-keyed), so
@@ -493,7 +599,24 @@ export const useBattlePanel = (): UseBattlePanel => {
 
     // Pre-result phase (overlay stays open through taunts → battling).
     const isBattling = battle.isPending || battle.isConfirming;
-    const preResultTitle = isBattling ? 'The battle is underway…' : 'Face-off!';
+    const preResultTitle = replaying
+        ? 'Replay'
+        : fightStopped
+        ? 'Fight stopped'
+        : isBattling
+        ? 'The battle is underway…'
+        : 'Face-off!';
+    // The scene's one key, at the end of its title: skip a replay, close a stopped fight, call
+    // off a face-off nothing has been signed for yet, or put a running battle away.
+    const exitKey: SceneExit = replaying ? 'skip' : fightStopped ? 'close' : startHeld ? 'cancel' : 'back';
+    const handleExit =
+        exitKey === 'skip'
+            ? handleSkipReplay
+            : exitKey === 'close'
+            ? handleCloseStopped
+            : exitKey === 'cancel'
+            ? handleCancelAttempt
+            : handleBack;
     // A battle waits on its committed drand round, then on the signed receipt.
     // Label each phase so the wait doesn't keep showing "Awaiting your wallet".
     // The live-replay states take priority once the receipt is verified (see the
@@ -502,14 +625,13 @@ export const useBattlePanel = (): UseBattlePanel => {
     const preResultStatus = mismatchNotice
         ? MISMATCH_NOTICE_MESSAGE
         // A battle that ended badly said nothing at all: the overlay simply stopped
-        // changing. The server records why it stopped, so show that rather than leave
-        // the player watching a screen that will never move again.
-        : battle.failureReason
-        ? `${describeBattleStage(battle.state)} (${battle.failureReason})`
+        // changing. The server records why it stopped, so say what that means.
+        : fightStopped
+        ? describeBattleFailure(battle.state, battle.failureReason)
         // A failed poll or a receipt that would not verify used to leave the overlay
-        // spinning with the reason sitting unread in `error`.
+        // spinning with the reason sitting unread in `error`. The alert says why.
         : battle.error
-        ? `Could not follow this battle: ${battle.error.message}`
+        ? 'This battle could not be followed.'
         // A read of the battle that failed is retried by the next poll, so it is said as
         // that rather than as a battle that failed.
         : battle.reconnecting
@@ -518,35 +640,27 @@ export const useBattlePanel = (): UseBattlePanel => {
         ? 'Result in — playing out the fight…'
         : !hasResolvedEvent && animation.done && battle.liveReplay
         ? 'Finalizing…'
-        : battle.phase === 'awaiting-vrf' || battle.phase === 'resolving' || battle.phase === 'error'
+        : battle.phase === 'awaiting-vrf' || battle.phase === 'resolving'
         // The battle's own state rather than one word for six of them. A battle stalled
-        // waiting on the independent verifier looked identical to one about to finish,
-        // and one that ended without a recorded reason said nothing at all.
+        // waiting on the independent verifier looked identical to one about to finish.
         ? describeBattleStage(battle.state)
         : battle.isConfirming
-        ? 'Verifying the receipt…'
+        ? 'Checking the record…'
         : battle.isPending
-        ? 'Awaiting your wallet…'
+        ? signingLine(Boolean(session.key))
         : null;
 
     const battleButtonLabel = roomLoading
         ? 'Preparing…'
         : taunts.isLoading
         ? 'Facing off…'
-        : battle.isPending
-        ? pendingLabel
-        : battle.isConfirming
-        ? 'Confirming...'
+        : inFlight
+        ? 'Battle running…'
         : 'Start Battle';
-    const battleDisabled =
-        roomLoading ||
-        battle.isPending ||
-        battle.isConfirming ||
-        overlayOpen ||
-        !selectedPet1 ||
-        !selectedOpponent ||
-        showResult;
-    const randomMatchDisabled = !canRandomMatch || battle.isPending || showResult;
+    // Gated on the pets themselves, not the ids picked: a resting pet handed over from its
+    // sheet, or a rival that left the list on a refetch, leaves an id with nothing behind it.
+    const battleDisabled = inFlight || overlayOpen || showResult || !selectedFighter || !opponent;
+    const randomMatchDisabled = !canRandomMatch || inFlight || showResult;
 
     const fighterDisplayName = fighterInPlay?.name ?? 'Your pet';
     const opponentDisplayName = opponentInPlay?.name ?? 'Opponent';
@@ -625,19 +739,20 @@ export const useBattlePanel = (): UseBattlePanel => {
         dialogueLoading: dialogue.dialogueLoading,
         resultAttackerName: dialogue.attackerName,
         resultDefenderName: dialogue.defenderName,
-        onResultComplete: dialogue.markResultDialogueDone,
-        resultDialogueDone: dialogue.resultDialogueDone,
         onDone: handleDone,
-        onBack: handleBack,
+        onNewFight: handleNewFight,
+        onBack: handleExit,
+        exitKey,
         preResultTitle,
         preResultStatus,
         tauntsLoading: taunts.isLoading,
         tauntsTurns: taunts.turns,
+        noBanter,
         onTauntsComplete: handleTauntsComplete,
         fighterName: fighterDisplayName,
         opponentName: opponentDisplayName,
         // Live-replay animation: only populated once the signed receipt is
-        // verified; battle-overlay falls back to its static HP display until then.
+        // verified; battle-overlay starts both at full health until then.
         liveHp1Percent: battle.liveReplay ? animation.hp1Percent : null,
         liveHp2Percent: battle.liveReplay ? animation.hp2Percent : null,
         liveLog,
@@ -657,22 +772,33 @@ export const useBattlePanel = (): UseBattlePanel => {
     const setup: BattleSetupProps = {
         selectedFighter,
         opponent,
+        fighterNote,
         randomMatchDisabled,
         onRandomMatch: handleRandomMatch,
         readyPets,
+        restingPets,
         petsLoading: petsLoading && pets.length === 0,
         selectedPet1,
         onSelectFighter: setSelectedPet1,
         sortedOpponents,
         selectedOpponentKey: selectedOpponent,
         onSelectOpponent: handleSelectOpponent,
+        signedIn: isAuthenticated,
         opponentsLoading,
+        opponentsFetching,
+        opponentsFailed: Boolean(opponentsError),
         opponentsEmptyReason,
         onRefreshOpponents: handleRefreshOpponents,
         onBattle: handleBattle,
         battleDisabled,
         battleButtonLabel,
-        onCancel: handleCancel,
+        onClear: handleClear,
+        inFlight,
+        // The scene is put away while the battle runs on: the setup offers it back.
+        onWatchBattle: inFlight && !overlayOpen ? () => setOverlayOpen(true) : null,
+        // The fight's scene covers the screen, and the setup's pets tray would float over its
+        // foot (the tray's slot stands above the page), so the rosters wait behind it.
+        showRosters: !overlayOpen,
         winEstimate,
     };
 
@@ -680,6 +806,6 @@ export const useBattlePanel = (): UseBattlePanel => {
         overlay,
         setup,
         hashHint,
-        receipt: battle.lifecycle,
+        inFlight,
     };
 };

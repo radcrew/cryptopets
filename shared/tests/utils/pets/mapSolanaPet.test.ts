@@ -95,8 +95,13 @@ describe('mapSolanaPet', () => {
         expect(pet.trainReadyAt).toBe(1_700_002_000);
     });
 
-    it('omits xp, speciesId, breedReadyAt, trainReadyAt when zero/missing', () => {
-        const pet = mapSolanaPet(row({ xp: 0, speciesId: 0, breedReadyTime: 0, trainReadyTime: 0 }));
+    it('keeps an xp of 0 as 0, so a fresh pet does not read an XP it never earned', () => {
+        expect(mapSolanaPet(row({ xp: 0 })).xp).toBe(0);
+        expect(mapSolanaPet(row({ xp: bn(0) })).xp).toBe(0);
+    });
+
+    it('omits xp when the account has none, and speciesId, breedReadyAt, trainReadyAt when zero', () => {
+        const pet = mapSolanaPet(row({ speciesId: 0, breedReadyTime: 0, trainReadyTime: 0 }));
         expect(pet.xp).toBeUndefined();
         expect(pet.speciesId).toBeUndefined();
         expect(pet.breedReadyAt).toBeUndefined();

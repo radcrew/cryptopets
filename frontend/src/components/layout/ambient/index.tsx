@@ -3,9 +3,10 @@ import React, { useEffect, useRef } from 'react';
 import styles from './index.module.css';
 import { prefersStill, savingData } from '@components/game/can-draw';
 
-/** Tri-color neon particles rising through the shell background. */
-const PARTICLE_COLORS = ['#7dd6ff', '#b58cff', '#ff7bcb'] as const;
-const PARTICLE_COUNT = 65;
+/** Warm motes of sunlit dust and pollen, as the home painting's motes are: the cyan, violet and
+ *  pink sparks of the old night theme read as neon over the daylit island paintings. */
+const PARTICLE_COLORS = ['#fff4d6', '#ffe08a', '#ffd2a1'] as const;
+const PARTICLE_COUNT = 36;
 
 type Particle = {
     x: number;
@@ -32,9 +33,8 @@ const makeParticle = (width: number, height: number): Particle => ({
 });
 
 /**
- * Ambient background for the app shell: a particle canvas plus a faint grid
- * overlay (pure CSS). Purely decorative and
- * pointer-events:none, so it never intercepts interaction. Under reduced motion, or when the
+ * Ambient background for the app shell: warm motes drifting up over a page's painting. Purely
+ * decorative and pointer-events:none, so it never intercepts interaction. Under reduced motion, or when the
  * browser asks to save data, it draws a single still frame instead of looping.
  */
 const Ambient: React.FC = () => {

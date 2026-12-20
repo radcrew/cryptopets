@@ -14,6 +14,7 @@ import {
 import TokenBalance from '@components/wallet/token-balance';
 import NativeBalance from '@components/wallet/native-balance';
 import clsx from 'clsx';
+import { useSolanaPublicKey } from '@chains/solana/useSolanaPublicKey';
 import styles from './index.module.css';
 
 interface CopyableAddressProps {
@@ -56,6 +57,8 @@ const AccountDropdown: React.FC = () => {
         disconnect: solanaDisconnect,
     } = useWallet();
     const { setShowAuthFlow, handleLogOut, user, primaryWallet } = useDynamicContext();
+    // The Solana wallet from either source, Dynamic included, for its balance.
+    const solanaKey = useSolanaPublicKey();
     const [isOpen, setIsOpen] = useState(false);
     const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
 
@@ -97,10 +100,19 @@ const AccountDropdown: React.FC = () => {
             }
         };
 
+        // Escape closes it too, and hands focus back to the key that opened it.
+        const handleKey = (event: globalThis.KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            setIsOpen(false);
+            dropdownRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+        };
+
         if (isOpen) {
             document.addEventListener('mousedown', handleClickOutside);
+            document.addEventListener('keydown', handleKey);
             return () => {
                 document.removeEventListener('mousedown', handleClickOutside);
+                document.removeEventListener('keydown', handleKey);
             };
         }
     }, [isOpen]);
@@ -148,15 +160,18 @@ const AccountDropdown: React.FC = () => {
     return (
         <div className="account-dropdown">
             {isConnected && <EthereumNetworkSwitcher />}
-            {solanaConnected && <SolanaNetworkSwitcher />}
+            {/* Shows itself for a Solana wallet from wallet-adapter or from Dynamic. */}
+            <SolanaNetworkSwitcher />
             <div className={styles.dropdown} ref={dropdownRef}>
                 <NeonButton
                     className={styles.trigger}
                     onClick={() => setIsOpen(!isOpen)}
                     tone={Tones.Azure}
                     size="sm"
+                    aria-haspopup="true"
+                    aria-expanded={isOpen}
                 >
-                    {headerTriggerLabel} {isOpen ? '▲' : '▼'}
+                    {headerTriggerLabel} <span aria-hidden>{isOpen ? '▲' : '▼'}</span>
                 </NeonButton>
 
                 {isOpen && (
@@ -194,21 +209,23 @@ const AccountDropdown: React.FC = () => {
                         <div className={styles.menuBody}>
                             {isConnected && address && (
                                 <NeonCard as="div" className={styles.balance}>
-                                    <div className={styles.label}>Ethereum Balance</div>
+                                    {/* The network's own name: on Base Sepolia, "Ethereum" was not the
+                                        balance the player was looking at. */}
+                                    <div className={styles.label}>{chain?.name ?? 'Wallet'} balance</div>
                                     <NativeBalance type="ethereum" />
                                 </NeonCard>
                             )}
 
-                            {solanaConnected && solanaPublicKey && (
+                            {solanaKey && (
                                 <NeonCard as="div" className={styles.balance}>
-                                    <div className={styles.label}>Solana Balance</div>
+                                    <div className={styles.label}>Solana balance</div>
                                     <NativeBalance type="solana" />
                                 </NeonCard>
                             )}
 
                             {popularTokens.length > 0 && (
                                 <NeonCard as="div" className={styles.tokens}>
-                                    <div className={styles.label}>Token Balances</div>
+                                    <div className={styles.label}>Other tokens</div>
                                     <div className={styles.list}>
                                         {tokenBalances.map(({ token, balance }) => (
                                             <TokenBalance
@@ -220,7 +237,7 @@ const AccountDropdown: React.FC = () => {
                                             />
                                         ))}
                                         {allFetched && withBalanceCount === 0 && (
-                                            <div className={styles.empty}>No ERC-20 tokens</div>
+                                            <div className={styles.empty}>No other tokens</div>
                                         )}
                                     </div>
                                 </NeonCard>
@@ -237,12 +254,12 @@ const AccountDropdown: React.FC = () => {
                                         fullWidth
                                     >
                                         {isNonceLoading
-                                            ? 'Getting nonce...'
+                                            ? 'Preparing…'
                                             : isSigning
-                                            ? 'Please approve the signature in your wallet...'
+                                            ? 'Check your wallet…'
                                             : isVerifying
-                                            ? 'Verifying...'
-                                            : 'Sign Message & Login'}
+                                            ? 'Verifying…'
+                                            : 'Sign in'}
                                     </NeonButton>
                                 ) : (
                                     <NeonButton
@@ -252,7 +269,7 @@ const AccountDropdown: React.FC = () => {
                                         size="sm"
                                         fullWidth
                                     >
-                                        Logout
+                                        Sign out
                                     </NeonButton>
                                 )}
 
@@ -264,7 +281,7 @@ const AccountDropdown: React.FC = () => {
                                         size="sm"
                                         fullWidth
                                     >
-                                        Disconnect
+                                        {solanaConnected ? 'Disconnect EVM wallet' : 'Disconnect'}
                                     </NeonButton>
                                 )}
 
@@ -279,7 +296,7 @@ const AccountDropdown: React.FC = () => {
                                         size="sm"
                                         fullWidth
                                     >
-                                        Disconnect
+                                        {isConnected || user || primaryWallet ? 'Disconnect Solana wallet' : 'Disconnect'}
                                     </NeonButton>
                                 )}
                             </div>

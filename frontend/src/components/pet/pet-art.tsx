@@ -147,15 +147,29 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     const [attempt, setAttempt] = useState(0);
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-    // Cleared on unmount so a gallery that scrolls away does not leave timers
-    // behind, and React never sets state on an unmounted component.
-    useEffect(() => () => clearTimeout(timer.current), []);
-
     const sheet = useMemo(() => sheetOf({ dna: pet.dna, speciesId: pet.speciesId }), [pet.dna, pet.speciesId]);
     useEffect(() => {
         if (sheet && warmAhead) warm(sheet);
     }, [sheet, warmAhead]);
     const url = sheet ? sheet.poses[pose] : petImageUrl(pet);
+
+    // Which picture this is, apart from its pose: another pet swapped into the same place (a stage
+    // whose pet is changed) starts over, rather than carrying over that the last one failed, which
+    // left every later pet on its emoji, or that it loaded, which showed the new one half drawn.
+    // A change of pose keeps its state: a pose sheet's pictures ship with the game and are warmed.
+    const picture = `${pet.chain}:${pet.id}:${sheet ? sheet.poses.idle : (url ?? '')}`;
+    const [shownFor, setShownFor] = useState(picture);
+    if (shownFor !== picture) {
+        setShownFor(picture);
+        setFailed(false);
+        setLoaded(false);
+        setAttempt(0);
+    }
+
+    // Cleared when the picture changes and on unmount, so a retry meant for the last pet never
+    // fires for this one, a gallery that scrolls away does not leave timers behind, and React
+    // never sets state on an unmounted component.
+    useEffect(() => () => clearTimeout(timer.current), [picture]);
     const emoji = getPetAvatar(pet.dna);
     // A sheet's frame leaves room round the animal for its other poses, so a portrait zooms in on
     // it about its own middle. `scale` and `transform-origin` rather than `transform`, which stays

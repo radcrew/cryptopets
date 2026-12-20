@@ -65,8 +65,6 @@ const baseProps = (over: Partial<BattleOverlayProps> = {}): BattleOverlayProps =
     dialogueLoading: false,
     resultAttackerName: 'Hero',
     resultDefenderName: 'Villain',
-    onResultComplete: vi.fn(),
-    resultDialogueDone: true,
     onDone: vi.fn(),
     onBack: vi.fn(),
     preResultTitle: 'Battle Starting',
@@ -159,10 +157,47 @@ describe('BattleOverlay', () => {
         expect(rewards).toHaveTextContent('Ember Blade');
     });
 
-    it('gates the result actions until the dialogue is done', () => {
-        render(<BattleOverlay {...baseProps({ resultDialogueDone: false })} />);
+    it('lets Leave work at once, while the fighters are still talking', () => {
+        render(<BattleOverlay {...baseProps({ dialogueLoading: true })} />);
 
-        expect(screen.getByRole('button', { name: /Leave/ })).toBeDisabled();
+        expect(screen.getByRole('button', { name: /Leave/ })).toBeEnabled();
+    });
+
+    it('offers a new fight beside Leave, which keeps the player in the arena', async () => {
+        const onNewFight = vi.fn();
+        render(<BattleOverlay {...baseProps({ onNewFight })} />);
+
+        await userEvent.click(screen.getByRole('button', { name: /New fight/ }));
+        expect(onNewFight).toHaveBeenCalledOnce();
+    });
+
+    it("names the fighting scene's key for what it does", async () => {
+        const onBack = vi.fn();
+        const { rerender } = render(<BattleOverlay {...baseProps({ showResult: false, onBack, exitKey: 'cancel' })} />);
+        expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+
+        rerender(<BattleOverlay {...baseProps({ showResult: false, onBack, exitKey: 'close', preResultTitle: 'Fight stopped' })} />);
+        expect(screen.getByText(/Fight stopped/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+        expect(onBack).toHaveBeenCalledOnce();
+
+        rerender(<BattleOverlay {...baseProps({ showResult: false, onBack, exitKey: 'skip', preResultTitle: 'Replay' })} />);
+        await userEvent.click(screen.getByRole('button', { name: 'Skip to result' }));
+        expect(onBack).toHaveBeenCalledTimes(2);
+    });
+
+    it('says there is no banter once the taunts came back empty, rather than waiting all fight', () => {
+        const { rerender } = render(<BattleOverlay {...baseProps({ showResult: false })} />);
+        expect(screen.getByText('Waiting for the first taunt…')).toBeInTheDocument();
+
+        rerender(<BattleOverlay {...baseProps({ showResult: false, noBanter: true })} />);
+        expect(screen.getByText('No banter this time.')).toBeInTheDocument();
+    });
+
+    it('starts both plates at full health until the fight moves them', () => {
+        render(<BattleOverlay {...baseProps({ showResult: false, fighter })} />);
+        expect(screen.getAllByText('100% HP')).toHaveLength(2);
     });
 
     it('wires the done action callback', async () => {
@@ -312,16 +347,17 @@ describe('BattleOverlay', () => {
         expect(onBack).toHaveBeenCalledOnce();
     });
 
-    it('treats Escape on the result as Leave, once Leave is offered', async () => {
+    it('treats Escape on the result as Leave, once the result is known', async () => {
         const user = userEvent.setup();
         const onDone = vi.fn();
-        const { rerender } = render(<BattleOverlay {...baseProps({ onDone, resultDialogueDone: false })} />);
+        const { rerender } = render(<BattleOverlay {...baseProps({ onDone, battleOutcome: null })} />);
         expect(screen.getByRole('dialog', { name: 'Battle result' })).toHaveFocus();
 
         await user.keyboard('{Escape}');
         expect(onDone).not.toHaveBeenCalled();
 
-        rerender(<BattleOverlay {...baseProps({ onDone, resultDialogueDone: true })} />);
+        // Known, with the fighters' lines still on their way: Escape leaves at once.
+        rerender(<BattleOverlay {...baseProps({ onDone, dialogueLoading: true })} />);
         await user.keyboard('{Escape}');
         expect(onDone).toHaveBeenCalledOnce();
     });

@@ -255,8 +255,13 @@ const Pager: React.FC<{
 
             {lastPage > 0 && (
                 <nav className={styles.pageNav} aria-label="Leaderboard pages">
-                    <button type="button" onClick={() => onGo(page - 1)} disabled={page === 0}>
-                        ←
+                    <button
+                        type="button"
+                        onClick={() => onGo(page - 1)}
+                        disabled={page === 0}
+                        aria-label="Previous page"
+                    >
+                        <span aria-hidden>←</span>
                     </button>
                     {pageSlots(page, lastPage).map((slot, index) =>
                         slot === null ? (
@@ -280,8 +285,9 @@ const Pager: React.FC<{
                         type="button"
                         onClick={() => onGo(page + 1)}
                         disabled={page >= lastPage}
+                        aria-label="Next page"
                     >
-                        →
+                        <span aria-hidden>→</span>
                     </button>
                 </nav>
             )}
@@ -409,7 +415,6 @@ const Leaderboard: React.FC = () => {
             title={heading}
             connectPrompt="Connect your wallet to see the rankings"
             signInPrompt="Sign in to see the rankings"
-            tone="amber"
             back={goBack}
         >
             <DashboardPanel
@@ -452,7 +457,7 @@ const Leaderboard: React.FC = () => {
                                 <p className={styles.empty}>
                                     {search
                                         ? `Nothing on the board matches "${search}".`
-                                        : 'No battles on record yet. Win one and the board fills up.'}
+                                        : 'No battles on record yet. Fight once and the board fills up.'}
                                 </p>
                             ) : (
                                 <div className={styles.board}>

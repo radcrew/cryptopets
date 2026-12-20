@@ -71,6 +71,7 @@ jest.mock('@shared/core', () => ({
     // reaches these. Real rather than stubbed: they are pure and dependency-free, and what a
     // pet reads here has to be what it reads on the card and on the web app.
     ...jest.requireActual('../../shared/src/utils/ethereum/petCard'),
+    ...jest.requireActual('../../shared/src/utils/pets/kindName'),
     ...jest.requireActual('../../shared/src/utils/pets/skills'),
     ...jest.requireActual('../../shared/src/utils/pets/cosmetics'),
     SLOT: { weapon: 0, armor: 1, trinket: 2 },

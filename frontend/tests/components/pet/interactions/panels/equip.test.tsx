@@ -14,7 +14,7 @@ vi.mock('@shared/core', () => ({
     useInventory: (opts: unknown) => useInventory(opts),
     usePetEquipment: (opts: unknown) => usePetEquipment(opts),
     usePetList: () => usePetList(),
-    getPetClass: () => 'Ember',
+    petKindName: () => 'Ember',
     getRarityColor: () => '#FFD700',
     // The real slot indices: the panel draws one row per slot and the mapping to
     // weapon/armor/trinket is what ItemCore enforces.

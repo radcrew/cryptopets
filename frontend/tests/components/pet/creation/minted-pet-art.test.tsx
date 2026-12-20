@@ -90,4 +90,20 @@ describe('MintedPetArt', () => {
 
         expect(() => act(() => { vi.advanceTimersByTime(120_000); })).not.toThrow();
     });
+
+    it('does not claim to be painting when there is no art service to ask', () => {
+        vi.stubEnv('VITE_IMAGE_SERVICE_URL', '');
+        render(<MintedPetArt petId="42" chain="evm" fallback={<span>🐉</span>} />);
+
+        expect(screen.queryByText(/Painting your pet/i)).toBeNull();
+        expect(screen.queryByRole('img')).toBeNull();
+        expect(screen.getByText('🐉')).toBeInTheDocument();
+    });
+
+    it('addresses a Solana pet by its asset key once it is known', () => {
+        render(<MintedPetArt petId="7" chain="solana" assetKey="Asset111" />);
+
+        expect(screen.getByRole('img').getAttribute('src')).toContain('Asset111');
+    });
 });
+

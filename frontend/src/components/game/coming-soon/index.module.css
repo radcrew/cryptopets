@@ -53,3 +53,11 @@
     -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent);
     mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent);
 }
+
+/* Its keys are part of the picture, not working controls (the mock is inert), so they are drawn
+   greyed as a disabled key is: a gold Buy or Climb key at full colour invited a press that did
+   nothing. */
+.mock :is(button, select, input, [role='tab']) {
+    filter: grayscale(0.75) brightness(0.9);
+    opacity: 0.75;
+}

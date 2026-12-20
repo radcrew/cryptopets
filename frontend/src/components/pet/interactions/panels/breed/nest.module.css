@@ -296,6 +296,19 @@
     text-shadow: 0 1px 2px rgb(30 15 4 / 70%);
 }
 
+/* What the egg costs: the coins, and under them what the payment is made of. */
+.fee {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+/* A parent's countdown to its next breed, on its plaque under its name. */
+.plaqueText .resting {
+    color: #ffd27a;
+}
+
 @media (max-height: 820px) {
     .nest {
         gap: 6px;

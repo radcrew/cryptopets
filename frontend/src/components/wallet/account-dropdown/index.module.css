@@ -28,9 +28,12 @@
         align-items: center;
     }
 
+    /* The address keeps its own case: the key's capitals would print 0X86F8…, and a Solana
+       address in capitals is a different address. */
     .trigger:global(.neon-btn) {
         min-width: 140px;
         justify-content: center;
+        text-transform: none;
     }
 
     .menu {

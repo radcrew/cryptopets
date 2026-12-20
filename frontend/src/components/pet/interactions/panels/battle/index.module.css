@@ -383,8 +383,11 @@
         width: 64px;
     }
 
+    /* The pets stand beside their signs here, so the row is only as tall as a pet, and the
+       spine's medallion, plank and keys leave the gauge a sliver at best: an empty box over the
+       win chance. The plank says the same number, so the gauge is not drawn at all. */
     .vsRail {
-        min-height: 18px;
+        display: none;
     }
 
     .vsWinrate {
@@ -396,38 +399,75 @@
     }
 }
 
-/* Round pill keys beside the rival list's title, in the pets tray. */
-.rosterKey {
+/* The keys beside a rival list's title, in the pets tray: Random, then the round refresh key. */
+.rosterKeys {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 5px 12px;
-    /* Small grey stone keys, as on the arena mockup's Random and Refresh. */
-    border-radius: 8px;
-    border: 0;
-    background: linear-gradient(180deg, #a9a49c, #857f77 52%, #645e57);
-    box-shadow:
-        inset 0 0 0 1.5px rgb(235 230 220 / 40%),
-        inset 0 2px 0 rgb(255 255 255 / 22%),
-        0 0 0 1.5px #2e2a26,
-        0 2px 0 1.5px #2e2a26;
-    color: #fff8ea;
-    text-shadow: 0 1px 0 #2e2a26;
-    font-family: var(--cp-content-font);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0;
+    gap: 8px;
     text-transform: none;
-    transition: transform 0.2s var(--cp-ease-spring), filter 0.2s ease;
+    letter-spacing: 0;
+}
 
-    &:hover:not(:disabled) {
-        transform: translateY(var(--cp-lift));
-        filter: brightness(1.08);
+/* The round refresh key, greyed while it cannot be pressed (signed out, or already reading). */
+.refreshKey:disabled {
+    opacity: 0.55;
+    cursor: var(--cp-cursor);
+    transform: none;
+}
+
+/* While the list is read again, its arrow turns, so a refresh that changes nothing still shows
+   that it happened. */
+.refreshBusy svg {
+    animation: refresh-turn 0.9s linear infinite;
+}
+
+@keyframes refresh-turn {
+    to {
+        transform: rotate(360deg);
     }
+}
 
-    &:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
+/* A fighter still resting from its last fight: shown in the roster, greyed, with the time left
+   on its rest on a slate under its name. */
+.restingTile:disabled {
+    opacity: 0.62;
+    filter: grayscale(0.7);
+    cursor: var(--cp-cursor);
+}
+
+.restingLabel {
+    order: 3;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgb(40 22 6 / 82%);
+    box-shadow: inset 0 0 0 1px rgb(226 182 92 / 55%);
+    color: #ffe7a8;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* A battle put away while it runs, and the key back to it, on a wooden plank above the arena. */
+.runningNote {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 12px;
+    align-self: center;
+    margin: 0;
+    padding: 6px 8px 6px 16px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #8a5428, #6a3d1b);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 4px 10px rgb(30 15 4 / 35%);
+    color: #fff1d0;
+    font-size: 13px;
+    text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .refreshBusy svg {
+        animation: none;
     }
 }
 
@@ -1192,19 +1232,15 @@
     flex-wrap: wrap;
 }
 
-/* Chunky game keys with a depth edge, like the game's other buttons. `--key` is the face,
-   `--key-edge` the darker side it stands on. */
-.resultDone,
-.resultReplay,
+/* The Ledger Stone's key on the result, beside the NeonButtons that watch again, start a new
+   fight or leave: built as the shared NeonButton is (a plate in a dark outline, a light rim, a
+   gloss and a solid edge), in the result mockup's grey stone. `--key-*` are its faces. */
 .resultStone {
-    /* Built as the shared NeonButton is (a plate in a dark outline, a light rim, a gloss and
-       a solid edge), in the battle result mockup's materials: wooden planks to watch again or
-       leave, and grey stone for the Ledger Stone. */
-    --key-top: #c98a48;
-    --key-mid: #a8692f;
-    --key-bottom: #86481b;
-    --key-ink: #4a2608;
-    --key-rim: rgb(255 214 150 / 40%);
+    --key-top: #a9a49c;
+    --key-mid: #857f77;
+    --key-bottom: #645e57;
+    --key-ink: #2e2a26;
+    --key-rim: rgb(235 230 220 / 40%);
 
     appearance: none;
     border: 0;
@@ -1215,7 +1251,7 @@
     font-weight: 400;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #ffe9a8;
+    color: #fff8ea;
     text-shadow:
         1px 1px 0 var(--key-ink),
         -1px 1px 0 var(--key-ink),
@@ -1253,21 +1289,6 @@
             0 0 0 2px var(--key-ink),
             0 1px 0 2px var(--key-ink);
     }
-
-    &:disabled {
-        cursor: not-allowed;
-        filter: grayscale(0.85) brightness(0.7);
-    }
-}
-
-.resultStone {
-    --key-top: #a9a49c;
-    --key-mid: #857f77;
-    --key-bottom: #645e57;
-    --key-ink: #2e2a26;
-    --key-rim: rgb(235 230 220 / 40%);
-
-    color: #fff8ea;
 }
 
 /* Battle-only keyframes moved here from styles/animations.css (sole consumer). */
@@ -1387,7 +1408,15 @@
         }
     }
 
+    /* Two lines at most: a long reason (why no rival is open, say) wrapped down a sign half
+       the screen wide made that side tall enough to push the keys under the signs behind the
+       pets tray. The tray's own list says the reason in full. */
     .signHint {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
         font-size: 11.5px;
     }
 
@@ -1478,8 +1507,6 @@
     gap: 18px;
 }
 
-.resultKeys .resultDone,
-.resultKeys .resultReplay,
 .resultKeys .resultStone {
     min-width: 180px;
     padding: 13px 28px 14px;
@@ -1527,8 +1554,6 @@
         gap: 8px;
     }
 
-    .resultKeys .resultDone,
-    .resultKeys .resultReplay,
     .resultKeys .resultStone {
         min-width: 0;
         padding: 8px 12px 9px;
@@ -1549,8 +1574,6 @@
         --fw: clamp(100px, min(24vh, 20vw), 220px);
     }
 
-    .resultKeys .resultDone,
-    .resultKeys .resultReplay,
     .resultKeys .resultStone {
         min-width: 0;
         padding: 10px 20px 11px;

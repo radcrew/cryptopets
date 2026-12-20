@@ -23,7 +23,7 @@ const renderMarket = () =>
 describe('Market', () => {
     it('is a labelled preview whose listings cannot be bought', () => {
         renderMarket();
-        expect(screen.getByRole('region', { name: /^Coming soon: List your pets and items/ })).toHaveTextContent('Coming soon');
+        expect(screen.getByRole('region', { name: /^Coming soon: You will list your pets and items/ })).toHaveTextContent('Coming soon');
         // Inside an inert container: browsers make it unclickable and skip it for the keyboard and
         // screen readers. jsdom does not implement inert, so the attribute is what is checked.
         expect(screen.getAllByText('Buy')[0]!.closest('[inert]')).not.toBeNull();

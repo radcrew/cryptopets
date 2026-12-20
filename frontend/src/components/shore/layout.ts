@@ -59,7 +59,7 @@ export type Layout = {
 
 /** The islands as the approved mockup has them: the Arena in the middle with the Pulse far above it,
  *  the Training ground and the Hall of Champions to its left, the Ledger Stones and the Nest below
- *  it, the Shop to its right, and the Tower apart in the sky. */
+ *  it, the Market to its right, and the Tower apart in the sky. */
 export const WIDE: Layout = {
     name: 'wide',
     frame: { width: 1600, height: 900 },
@@ -77,7 +77,7 @@ export const WIDE: Layout = {
             island: { x: 199, y: 457, w: 352, h: 227 },
             sign: [164, 547],
         },
-        bag: {
+        market: {
             island: { x: 1412, y: 465, w: 348, h: 211 },
             sign: [1366, 600],
         },
@@ -127,14 +127,14 @@ export const WIDE: Layout = {
             stones: ['st2', 'st3', 'st4'],
             arena: ['ar1', 'ar2', 'ar3', 'ar4'],
             nest: ['ne1', 'ne2', 'ne3', 'ne4'],
-            bag: ['bg2', 'bg3', 'bg4'],
+            market: ['bg2', 'bg3', 'bg4'],
         },
     },
 };
 
 /** The same islands as a path up the sky, for a scene taller than it is wide: the Tower at the
  *  top with the Pulse far off in the sky beside it, the Hall of Champions and the Training ground
- *  below it, the Ledger Stones, the Arena in the middle, and the Shop and the Nest at the bottom.
+ *  below it, the Ledger Stones, the Arena in the middle, and the Market and the Nest at the bottom.
  *  Its `keep` starts at the crystal's tip, so the crystal stays clear of the HUD on a phone. */
 export const TALL: Layout = {
     name: 'tall',
@@ -157,7 +157,7 @@ export const TALL: Layout = {
             island: { x: 400, y: 940, w: 560, h: 300 },
             sign: [587, 1075],
         },
-        bag: {
+        market: {
             island: { x: 285, y: 1250, w: 320, h: 230 },
             sign: [290, 1385],
         },
@@ -204,7 +204,7 @@ export const TALL: Layout = {
             training: ['tn1', 'tn2', 'tn3'],
             stones: ['sn2', 'sn3', 'sn4'],
             arena: ['an1', 'an2', 'an3', 'an5', 'an6'],
-            bag: ['bg2', 'bg3', 'bg4', 'bg5'],
+            market: ['bg2', 'bg3', 'bg4', 'bg5'],
             nest: ['nt0', 'nt1', 'nt2', 'nt3'],
         },
     },

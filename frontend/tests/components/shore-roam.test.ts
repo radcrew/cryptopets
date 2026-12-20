@@ -60,7 +60,7 @@ describe('the paths pets walk on the Sky Islands', () => {
             vi.useFakeTimers();
             const scale = layout === WIDE ? 1 : 0.5;
             const feet = WALKER_NAMES.map((names) => footprintOf(names, 64, scale));
-            const starts = placeWalkers(walkway, startingPoints(layout.paths, ['arena', 'hall', 'stones', 'training', 'bag', 'nest']), feet);
+            const starts = placeWalkers(walkway, startingPoints(layout.paths, ['arena', 'hall', 'stones', 'training', 'market', 'nest']), feet);
             const crowd = new Crowd(walkway, false, seeded(11));
             const rooms = new Map<number, Box>();
             const last = new Map<number, Point>();

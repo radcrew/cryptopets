@@ -1,5 +1,5 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   Light, not paint: each phase is a translucent wash, so the night art underneath still reads. */
+   Light, not paint: each phase is a translucent wash, so the painting underneath still reads. */
 .tint {
     position: absolute;
     inset: 0;
@@ -34,7 +34,15 @@
         radial-gradient(ellipse 70% 30% at 50% 58%, rgb(255 196 130 / 24%), transparent 70%);
 }
 
+/* Night: the daylit page paintings under a deep blue wash, so walking from the islands' night
+   painting into a page does not step back into noon. */
 .night {
+    opacity: 1;
+    background: linear-gradient(180deg, rgb(8 14 48 / 50%) 0%, rgb(16 22 64 / 40%) 55%, rgb(10 12 40 / 48%) 100%);
+}
+
+/* A painting that already shows the night takes no wash over it. */
+.night.paintedNight {
     opacity: 0;
 }
 

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../contexts/ApiClientContext';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Pet, PetChain } from '../../types/pet';
+import type { OwnPet } from '../../utils/pets/actions';
 
 const BATTLE_PROGRESS_QUERY = `
     query BattleProgress($chain: String!, $petIds: [String!]!) {
@@ -32,12 +33,15 @@ interface GraphQLResponse {
  * Exported for the merge test: the rule is small but it is the whole reason a player's
  * level stops being wrong, so it is pinned rather than left implicit in a `useMemo`.
  */
-export const mergeBattleProgress = (pet: Pet, progress: ProgressDto | undefined): Pet => {
+export const mergeBattleProgress = (pet: Pet, progress: ProgressDto | undefined): OwnPet => {
     if (!progress) {
         return pet;
     }
     return {
         ...pet,
+        // The level the chain holds, kept beside the merged one: every paid action (level up,
+        // train, rename) is priced and checked by the chain against this, not the battle level.
+        chainLevel: pet.level,
         level: progress.level,
         xp: progress.xp,
         winCount: progress.winCount,
@@ -80,7 +84,7 @@ export function battleProgressQueryKey(baseURL: string, chain: PetChain | null, 
 }
 
 export interface BattleProgressResult {
-    pets: Pet[];
+    pets: OwnPet[];
     /**
      * True once the levels shown are final: progression has loaded, or there is nothing to
      * load. False while it is in flight, signed out, or failed, when the levels are the

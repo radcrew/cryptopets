@@ -137,6 +137,25 @@ describe('PetArt', () => {
         }
     });
 
+    it('starts over for another pet swapped into the same place, rather than keeping a failure', async () => {
+        vi.useFakeTimers();
+        try {
+            const PetArt = await loadPetArt();
+            const { rerender } = render(<PetArt pet={pet()} />);
+            fireEvent.error(screen.getByRole('img'));
+            act(() => { vi.advanceTimersByTime(30_000); });
+            fireEvent.error(screen.getByRole('img'));
+            expect(screen.queryByRole('img')).toBeNull();
+
+            rerender(<PetArt pet={pet({ id: '8', name: 'Bolt' })} />);
+
+            // The new pet's own picture, and loading rather than already shown.
+            expect(screen.getByRole('img', { name: 'Bolt' })).toHaveStyle({ opacity: '0' });
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('does not leave a timer behind when unmounted mid-retry', async () => {
         vi.useFakeTimers();
         try {

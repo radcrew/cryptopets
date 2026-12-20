@@ -27,7 +27,7 @@ const MAX_WALKERS = 8;
 
 /** The islands pets start on, one pet to each in turn in this order: the Arena's first, as battles
  *  are the heart of the game. The Tower is still closed. */
-const WALK_ON: readonly PlaceId[] = ['arena', 'hall', 'stones', 'training', 'bag', 'nest'];
+const WALK_ON: readonly PlaceId[] = ['arena', 'hall', 'stones', 'training', 'market', 'nest'];
 
 /** The world's width assumed before the scene is measured (and in tests). */
 const UNMEASURED_WIDTH = 1440;
@@ -82,7 +82,7 @@ const spaceFor = (el: HTMLElement, fullscreen: boolean) => {
  */
 const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) => {
     const { isConnected } = useChainCapabilities();
-    const { pets, isLoading, progressSettled } = usePetList();
+    const { pets, isLoading, progressSettled, error, refetch } = usePetList();
     const { openPet, openSummon } = useParty();
     const light = useSkyLight();
     const scene = useRef<HTMLElement>(null);
@@ -217,13 +217,24 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
                 </div>
             </div>
 
-            <TimeTint />
+            <TimeTint paintedNight={light === 'night'} />
 
             {candidates.map((pet) => (
                 <MarriageWitness key={pet.id} pet={pet} onRead={onRead} />
             ))}
 
-            {isConnected && !isLoading && pets.length === 0 && (
+            {/* A failed read is not an empty roster: telling a player with pets to summon their
+                first would invite a paid mint they do not need. */}
+            {isConnected && !isLoading && error && pets.length === 0 && (
+                <div className={clsx(styles.sign, noticeAt && styles.placed)} style={noticeAt} role="alert">
+                    <span>Your pets could not be found just now.</span>
+                    <NeonButton tone="ghost" size="sm" onClick={() => void refetch()}>
+                        Try again
+                    </NeonButton>
+                </div>
+            )}
+
+            {isConnected && !isLoading && !error && pets.length === 0 && (
                 <div className={clsx(styles.sign, noticeAt && styles.placed)} style={noticeAt}>
                     <span>The islands are empty. Summon your first pet!</span>
                     <NeonButton tone="amber" size="sm" onClick={openSummon}>

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import type { Pet } from '@shared/core';
+import React, { useState } from 'react';
+import { PET_NAME_MAX_CHARS, type Pet } from '@shared/core';
+import type { BreedFee } from '@hooks/breed/useBreedPanel';
 import PetPicker from '@components/ui/pet-picker';
 import PetTray, { TrayList } from '@components/layout/pet-tray';
 import TabSwitch from '@components/ui/tab-switch';
@@ -19,6 +20,14 @@ export type OwnPetsTabProps = {
     onPet2Change: (id: string) => void;
     onChildNameChange: (name: string) => void;
     areRelated: boolean;
+    /** Each pet still resting from its last breed, with its countdown. */
+    resting: Record<string, string>;
+    /** Why the egg cannot be laid now (a parent resting, a name too long), or null. */
+    blockReason: string | null;
+    /** What the wallet will be asked for, once every part of it has loaded. */
+    fee: BreedFee | null;
+    /** A breed is on its way: the parents and the name hold still until it lands. */
+    busy: boolean;
     /** Hide the pending-breed recovery notices while a breed is settling. */
     showPendingNotices: boolean;
     /** Breed action button, rendered in the nest between the two pets. */
@@ -41,20 +50,15 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
     onPet2Change,
     onChildNameChange,
     areRelated,
+    resting,
+    blockReason,
+    fee,
+    busy,
     showPendingNotices,
     breedAction,
 }) => {
     // Which parent's roster a phone shows; on a wider screen both show and this is moot.
     const [phoneRoster, setPhoneRoster] = useState<'first' | 'second'>('first');
-
-    // Show a matchup immediately: default to the first two pets when nothing is
-    // chosen (mirrors the mock, where two parents are always on the table).
-    useEffect(() => {
-        if (petCount >= 2 && allPets.length >= 2 && !pet1 && !pet2) {
-            onPet1Change(allPets[0].id);
-            onPet2Change(allPets[1].id);
-        }
-    }, [petCount, allPets, pet1, pet2, onPet1Change, onPet2Change]);
 
     if (petCount < 2) {
         return (
@@ -97,10 +101,11 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                     emptyHint="Choose the first parent below."
                     cycleName="first parent"
                     mirror
-                    onPrev={() => cycle(pet1, pet2, -1, onPet1Change)}
-                    onNext={() => cycle(pet1, pet2, 1, onPet1Change)}
+                    note={parentA ? resting[parentA.id] : undefined}
+                    onPrev={busy ? undefined : () => cycle(pet1, pet2, -1, onPet1Change)}
+                    onNext={busy ? undefined : () => cycle(pet1, pet2, 1, onPet1Change)}
                 />
-                <Nest petA={parentA} petB={parentB}>
+                <Nest petA={parentA} petB={parentB} fee={fee} spending={busy}>
                     <div className={nest.make}>
                         <label className={nest.nameField}>
                             <span>Name the egg</span>
@@ -110,19 +115,26 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                                 value={childName}
                                 onChange={(e) => onChildNameChange(e.target.value)}
                                 placeholder="Name the egg"
-                                maxLength={20}
+                                maxLength={PET_NAME_MAX_CHARS}
+                                disabled={busy}
                             />
                         </label>
                         {breedAction && <div className={nest.action}>{breedAction}</div>}
                     </div>
                     {areRelated && <p className={nest.warning}>These pets are relatives and cannot breed together.</p>}
+                    {blockReason && (
+                        <p className={nest.warning} role="status">
+                            {blockReason}
+                        </p>
+                    )}
                 </Nest>
                 <ParentSpot
                     pet={parentB}
                     emptyHint="Choose the second parent below."
                     cycleName="second parent"
-                    onPrev={() => cycle(pet2, pet1, -1, onPet2Change)}
-                    onNext={() => cycle(pet2, pet1, 1, onPet2Change)}
+                    note={parentB ? resting[parentB.id] : undefined}
+                    onPrev={busy ? undefined : () => cycle(pet2, pet1, -1, onPet2Change)}
+                    onNext={busy ? undefined : () => cycle(pet2, pet1, 1, onPet2Change)}
                 />
             </div>
             {/* The nest's rosters, in the pets tray above the dock: each parent picked from the pets
@@ -146,6 +158,7 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                         pets={allPets.filter(({ id }) => id !== pet2)}
                         value={pet1}
                         onChange={onPet1Change}
+                        disabled={busy}
                     />
                 </TrayList>
                 <TrayList title="Second parent" phoneHidden={phoneRoster !== 'second'}>
@@ -155,6 +168,7 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                         pets={allPets.filter(({ id }) => id !== pet1)}
                         value={pet2}
                         onChange={onPet2Change}
+                        disabled={busy}
                     />
                 </TrayList>
             </PetTray>

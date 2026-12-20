@@ -1,6 +1,8 @@
 import React from 'react';
 import { usePendingBreed, usePendingSolanaBreed } from '@shared/core';
-import { useTxErrorToast } from '@hooks/useTxErrorToast';
+import NeonButton from '@components/ui/neon-button';
+import { useErrorAlert } from '@hooks/useErrorAlert';
+import styles from './notices.module.css';
 
 type PendingBreedNoticeProps = {
     /** Parent to check for an unresolved breed; null/empty renders nothing. */
@@ -27,31 +29,35 @@ const PendingBreedNotice: React.FC<PendingBreedNoticeProps> = ({
 }) => {
     const pending = usePendingBreed(petId);
     const solanaPending = usePendingSolanaBreed(checkSolana);
-    useTxErrorToast(pending.settle.error ?? pending.cancel.error ?? solanaPending.cancel.error);
+    useErrorAlert(
+        pending.settle.error ?? pending.cancel.error ?? solanaPending.cancel.error,
+        'pending-breed',
+        'The unfinished breed could not be resolved. Please try again.',
+    );
 
     if (!pending.isPending && !solanaPending.isPending) return null;
+
+    // A rejected run is already in the hook's error, which raises the alert above; caught here
+    // only so it is not also an unhandled rejection.
+    const send = (run: () => Promise<void>) => () => void run().catch(() => undefined);
 
     const who = label ?? `#${petId}`;
 
     if (solanaPending.isPending && !pending.isPending) {
         const busy = solanaPending.cancel.isPending;
         return (
-            <div className="pending-battle-notice">
-                <p>
+            <div className={styles.board} role="status">
+                <p className={styles.text}>
                     You have an unresolved breed on Solana.
                     {solanaPending.canCancel
                         ? ' Randomness has expired — cancel to free the parents for a new breed.'
                         : ' Starting a new breed will resume it and mint the offspring automatically.'}
                 </p>
                 {solanaPending.canCancel && (
-                    <div className="pending-battle-actions">
-                        <button
-                            type="button"
-                            onClick={() => void solanaPending.cancel.run()}
-                            disabled={busy}
-                        >
+                    <div className={styles.keys}>
+                        <NeonButton tone="ghost" size="sm" onClick={send(solanaPending.cancel.run)} disabled={busy}>
                             {busy ? 'Cancelling…' : 'Cancel'}
-                        </button>
+                        </NeonButton>
                     </div>
                 )}
             </div>
@@ -60,18 +66,18 @@ const PendingBreedNotice: React.FC<PendingBreedNoticeProps> = ({
 
     const busy = pending.settle.isPending || pending.cancel.isPending;
     return (
-        <div className="pending-battle-notice">
-            <p>
+        <div className={styles.board} role="status">
+            <p className={styles.text}>
                 <strong>{who}</strong> has an unresolved breed. Settle it once the randomness is
                 ready (mints the offspring), or cancel it if it hasn&apos;t arrived yet.
             </p>
-            <div className="pending-battle-actions">
-                <button type="button" onClick={() => void pending.settle.run()} disabled={busy}>
-                    {pending.settle.isPending ? 'Settling…' : 'Settle'}
-                </button>
-                <button type="button" onClick={() => void pending.cancel.run()} disabled={busy}>
+            <div className={styles.keys}>
+                <NeonButton tone="ghost" size="sm" onClick={send(pending.cancel.run)} disabled={busy}>
                     {pending.cancel.isPending ? 'Cancelling…' : 'Cancel'}
-                </button>
+                </NeonButton>
+                <NeonButton tone="amber" size="sm" onClick={send(pending.settle.run)} disabled={busy}>
+                    {pending.settle.isPending ? 'Settling…' : 'Settle'}
+                </NeonButton>
             </div>
         </div>
     );

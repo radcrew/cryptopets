@@ -8,11 +8,10 @@ import {
     BESTIARY_SIZE,
     BESTIARY_SKILLS,
     getPetAvatar,
-    getPetClass,
+    petKindName,
     getRarityColor,
     shortAddress,
     trainerTotals,
-    useAuth,
     useChainCapabilities,
     useLedgerStones,
     usePetList,
@@ -24,7 +23,7 @@ import {
 } from '@shared/core';
 
 import DashboardPanel from '@components/common/dashboard-panel';
-import WalletGate from '@components/common/wallet-gate';
+import SessionGate from '@components/common/session-gate';
 import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
 import PetArt from '@components/pet/pet-art';
 import Icon, {
@@ -38,6 +37,7 @@ import Icon, {
     SpellbookIcon,
     TrophyIcon,
 } from '@components/ui/icon';
+import NeonButton from '@components/ui/neon-button';
 import Pager from '@components/ui/pager';
 import TabSwitch from '@components/ui/tab-switch';
 import { HOME_PATH } from '@constants/routes';
@@ -232,7 +232,7 @@ const BestiaryGrid: React.FC<{ rows: BestiaryEntry[][] }> = ({ rows }) => {
                     ? chosen.best
                         ? `${kindName(chosen)} with the ${skillName(chosen)} skill: your best is ${chosen.best.name}, level ${chosen.best.level}.`
                         : `${kindName(chosen)} with the ${skillName(chosen)} skill: not found yet. A pet's kind comes from its DNA and its skill from its species, so hatching new pets fills the book.`
-                    : 'Tap an entry. Older and Solana pets show no species, so they light up their kind only.'}
+                    : 'Tap an entry. Some older pets and Solana pets have no recorded skill, so they light up their element only.'}
             </p>
         </div>
     );
@@ -319,9 +319,8 @@ const Lodge: React.FC = () => {
     const navigate = useIsleNavigate();
     const back = () => navigate(HOME_PATH);
     const { isConnected, walletAddress, activeKind } = useChainCapabilities();
-    const { isAuthenticated } = useAuth();
-    const { pets, isLoading } = usePetList();
-    const { rank } = usePlayerRank(activeKind);
+    const { pets, isLoading, progressSettled, error: petsError, refetch: refetchPets } = usePetList();
+    const { rank, isError: rankFailed } = usePlayerRank(activeKind);
     const stones = useLedgerStones(isConnected ? walletAddress : null, LEDGER_READ);
     const [tab, setTab] = useState<Tab>('card');
 
@@ -352,15 +351,21 @@ const Lodge: React.FC = () => {
     const fresh = earned.filter((a) => !seen.has(a.id)).length;
 
 
-    if (!isConnected) {
-        return (
-            <WalletGate title={TITLE} back={back} text="Connect your wallet to open your trainer card." />
-        );
-    }
-
     const tabs = TABS.map((t) => (t.id === 'achievements' && fresh > 0 ? { ...t, label: `Achievements · ${fresh} new` } : t));
 
+    // The record (wins, losses, levels) is the backend's, read only when signed in: signed out, the
+    // card showed the chain's figures, frozen since battles left the chain, as if they were the
+    // player's. Until the record has arrived its figures wait rather than show those.
+    const figuresReady = !isLoading && progressSettled;
+    const figure = (value: number) => (figuresReady ? value : '…');
+
     return (
+        <SessionGate
+            title={TITLE}
+            back={back}
+            connectPrompt="Connect your wallet to open your trainer card."
+            signInPrompt="Sign in to open your trainer card and your record."
+        >
         <DashboardPanel title={TITLE} back={back}>
             {pets.map((pet) => (
                 <MarriageWitness key={pet.id} pet={pet} onRead={onMarriageRead} />
@@ -377,17 +382,25 @@ const Lodge: React.FC = () => {
                             <span className={styles.who}>
                                 <b>{walletAddress ? `Trainer ${shortAddress(walletAddress)}` : 'Trainer'}</b>
                                 <small>
-                                    {!isAuthenticated
-                                        ? 'Sign in to see your rank'
-                                        : rank
-                                          ? `Rank #${rank.rank} on the player board`
-                                          : 'Unranked · win a fight to join the board'}
+                                    {rank
+                                        ? `Rank #${rank.rank} on the player board`
+                                        : rankFailed
+                                          ? 'Rank unavailable just now'
+                                          : 'Unranked · fight once to join the board'}
                                 </small>
                             </span>
                         </header>
+                        {petsError && pets.length === 0 && (
+                            <p className={styles.loadFailed} role="alert">
+                                Your pets could not be found just now.{' '}
+                                <NeonButton tone="ghost" size="sm" onClick={() => void refetchPets()}>
+                                    Try again
+                                </NeonButton>
+                            </p>
+                        )}
                         <dl className={styles.stats}>
-                            <Stat icon={TrophyIcon} label="Wins" value={isLoading ? '…' : totals.wins} />
-                            <Stat icon={BattleIcon} label="Losses" value={isLoading ? '…' : totals.losses} />
+                            <Stat icon={TrophyIcon} label="Wins" value={figure(totals.wins)} />
+                            <Stat icon={BattleIcon} label="Losses" value={figure(totals.losses)} />
                             <Stat icon={PawIcon} label="Pets" value={isLoading ? '…' : pets.length} />
                             <Stat
                                 icon={ScrollIcon}
@@ -421,7 +434,7 @@ const Lodge: React.FC = () => {
                                     <small className={styles.championLabel}>Your champion</small>
                                     <b>{champion.name}</b>
                                     <small>
-                                        Lv {champion.level} · {getPetClass(champion.dna)}
+                                        Lv {champion.level} · {petKindName(champion)}
                                     </small>
                                 </span>
                             </div>
@@ -443,6 +456,7 @@ const Lodge: React.FC = () => {
                 <MedalBoard achievements={achievements} seen={seen} ledgerFailed={stones.isError} />
             )}
         </DashboardPanel>
+        </SessionGate>
     );
 };
 

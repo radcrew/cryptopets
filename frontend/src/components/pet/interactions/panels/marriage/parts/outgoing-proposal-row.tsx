@@ -1,7 +1,8 @@
 import React from 'react';
 import clsx from 'clsx';
 import { formatExpiry, useMarriageInfo, type OpponentPet, type Pet } from '@shared/core';
-import { AuthActionButton } from '@components/common';
+import NeonButton from '@components/ui/neon-button';
+import Icon, { HeartIcon } from '@components/ui/icon';
 import ProposalPet from './proposal-pet';
 import styles from '../index.module.css';
 
@@ -11,6 +12,8 @@ type OutgoingProposalRowProps = {
     petById: Map<string, OpponentPet>;
     onCancel: (petId: string) => void;
     busy: boolean;
+    /** Taking a proposal back is on chain alone, so it needs the wallet and nothing more. */
+    isConnected: boolean;
 };
 
 /** A single outgoing proposal row in the Propose tab. Renders nothing unless this
@@ -21,6 +24,7 @@ const OutgoingProposalRow: React.FC<OutgoingProposalRowProps> = ({
     petById,
     onCancel,
     busy,
+    isConnected,
 }) => {
     const info = useMarriageInfo(pet);
     const isOwn =
@@ -36,7 +40,9 @@ const OutgoingProposalRow: React.FC<OutgoingProposalRowProps> = ({
         <li className={clsx(styles.proposalCard, styles.outgoing)}>
             <div className={styles.proposalPets}>
                 <ProposalPet className={styles.proposalProposer} id={pet.id} pet={pet} />
-                <span className={styles.proposalArrow}>â†’</span>
+                <span className={styles.proposalArrow} aria-label="proposed to">
+                    <Icon as={HeartIcon} glow="none" noGap />
+                </span>
                 <ProposalPet
                     className={styles.proposalTarget}
                     id={targetId}
@@ -45,14 +51,9 @@ const OutgoingProposalRow: React.FC<OutgoingProposalRowProps> = ({
             </div>
             <div className={styles.proposalMeta}>
                 <span className={styles.proposalExpiry}>Expires {formatExpiry(expirySec)}</span>
-                <AuthActionButton
-                    tone="amber"
-                    size="xs"
-                    onClick={() => onCancel(pet.id)}
-                    disabled={busy}
-                >
+                <NeonButton tone="ghost" size="xs" onClick={() => onCancel(pet.id)} disabled={busy || !isConnected}>
                     Cancel
-                </AuthActionButton>
+                </NeonButton>
             </div>
         </li>
     );
