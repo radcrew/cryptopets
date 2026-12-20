@@ -4,6 +4,15 @@ import { fireEvent } from '@testing-library/dom';
 import type { Pet } from '@shared/core';
 import PetArt, { petSpecies } from '@components/pet/pet-art';
 
+// Most of these tests are about the art service, which draws a species without a pose sheet. Which
+// species have one grows batch by batch, so the sheets are switched off here unless a test asks
+// for them, rather than the sample pet having to be an animal nobody has drawn yet.
+const sheets = vi.hoisted(() => ({ on: false }));
+vi.mock('@components/game/pose-sheets', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@components/game/pose-sheets')>();
+    return { ...real, poseSheetFor: (...args: Parameters<typeof real.poseSheetFor>) => (sheets.on ? real.poseSheetFor(...args) : null) };
+});
+
 const SERVICE = 'https://art.example.com';
 
 const pet = (overrides: Partial<Pet> = {}): Pet => ({
@@ -176,6 +185,13 @@ describe('PetArt', () => {
     });
 
     describe('pose sheets', () => {
+        beforeEach(() => {
+            sheets.on = true;
+        });
+        afterEach(() => {
+            sheets.on = false;
+        });
+
         // DNA naming an animal, as the islands' gait test builds it: its body from speciesId, its
         // animal from DNA pairs 6, 3 and 2.
         const animal = (body: number, which: number) =>

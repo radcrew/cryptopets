@@ -29,7 +29,7 @@ import NeonButton from '@components/ui/neon-button';
 import Pager from '@components/ui/pager';
 import TabSwitch from '@components/ui/tab-switch';
 import ItemDetailModal from './item-detail-modal';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH } from '@constants/routes';
 import { Tones } from '@constants/tones';
 import { usePageFit } from '@hooks/usePageFit';
 import { useErrorAlert } from '@hooks/useErrorAlert';
@@ -56,6 +56,11 @@ function petName(pets: { id: unknown; name: string }[], petId: string): string {
     return pets.find((pet) => String(pet.id) === petId)?.name ?? `pet ${petId}`;
 }
 
+const INVENTORY_TABS = [
+    { id: 'bag', label: 'Bag' },
+    { id: 'equipment', label: 'Equipment' },
+] as const;
+
 /**
  * Display order: what you can act on first, what merely accumulates last.
  *
@@ -63,11 +68,6 @@ function petName(pets: { id: unknown; name: string }[], petId: string): string {
  * `ITEM_CATEGORIES` cannot pass backend validation, be stored, be returned by the API, and
  * then silently fail to render here because this list never heard about it.
  */
-const INVENTORY_TABS = [
-    { id: 'bag', label: 'Bag' },
-    { id: 'equipment', label: 'Equipment' },
-] as const;
-
 const CATEGORY_RANK: Record<string, number> = {
     consumable: 0,
     equipment: 1,
@@ -138,7 +138,7 @@ const ItemTile: React.FC<{
 
 const Inventory: React.FC = () => {
     const navigate = useIsleNavigate();
-    const back = () => navigate(DASHBOARD_HOME);
+    const back = () => navigate(HOME_PATH);
     // `activeKind` is the PetChain value (null when disconnected); `kind` is the adapter's
     // own discriminator and is not what these queries take.
     const { activeKind: chain } = useChainCapabilities();

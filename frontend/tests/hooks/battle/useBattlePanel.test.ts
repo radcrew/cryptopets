@@ -12,8 +12,7 @@ vi.mock('react-router-dom', () => ({
     useLocation: () => ({ state: mocks.locationState }),
     useParams: () => mocks.params,
 }));
-vi.mock('@constants/interactionRoutes', () => ({ DASHBOARD_HOME: '/dashboard', BATTLE_PATH: '/battle' }));
-vi.mock('@hooks/usePetError', () => ({ formatTxHashHint: vi.fn(() => null) }));
+vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard', BATTLE_PATH: '/battle' }));
 vi.mock('@hooks/usePetErrorToast', () => ({ usePetErrorToast: vi.fn() }));
 vi.mock('@components/pet/interactions/panels/battle/battle-utils', () => ({
     BATTLE_FAIL_MESSAGE: 'Battle failed',
@@ -58,8 +57,10 @@ vi.mock('@shared/core', async () => {
     // its timing. Imported from its own module rather than the barrel, which would pull in
     // wagmi and the rest of what this factory exists to replace.
     const animation = await import('../../../../shared/src/hooks/battle/useLiveBattleAnimation');
+    const { shortHash } = await import('../../../../shared/src/utils/common/address');
     return {
         ...animation,
+        shortHash,
         // `src/config.ts` calls both of these at import time, and the hook now imports it
         // for BATTLE_ROOM_WS_URL. Stubs, not behaviour under test.
         setStorageAdapter: vi.fn(),
@@ -127,23 +128,23 @@ beforeEach(() => {
 describe('useBattlePanel', () => {
     it('pre-selects the pet passed via navigation state (Battle button on a pet card)', () => {
         mocks.locationState = { petId: 'p1' };
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         expect(result.current.setup.selectedPet1).toBe('p1');
     });
 
     it('leaves no pet selected when navigation state carries no petId (generic nav entry)', () => {
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         expect(result.current.setup.selectedPet1).toBe('');
     });
 
     it('returns overlay and setup props', () => {
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         expect(result.current.overlay).toBeDefined();
         expect(result.current.setup).toBeDefined();
     });
 
     it('carves no Ledger Stone until a receipt has been checked', () => {
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         expect(result.current.overlay.ledger).toBeNull();
     });
 
@@ -153,7 +154,7 @@ describe('useBattlePanel', () => {
             verifiedReceipt: { battleId: 'b_9', sequence: 31, beacon: { round: 777 }, result: { rounds: 6 } },
             checks,
         });
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         expect(result.current.overlay.ledger).toEqual({ battleId: 'b_9', sequence: 31, round: 777, rounds: 6, checks });
     });
 
@@ -166,7 +167,7 @@ describe('useBattlePanel', () => {
         Object.assign(battle, {
             verifiedReceipt: { battleId: 'b_9', sequence: 31, beacon: { round: 777 }, result: { rounds: 6 }, progression: { attacker: { xpAwarded: 42 } } },
         });
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         expect(result.current.overlay.xpAwarded).toBe(42);
         // Only this battle's drop, not one an earlier fight paid.
         expect(result.current.overlay.drop).toBe(sword);
@@ -174,19 +175,19 @@ describe('useBattlePanel', () => {
     });
 
     it('setup.battleDisabled is true when no fighter or opponent is selected', () => {
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         expect(result.current.setup.battleDisabled).toBe(true);
     });
 
     it('onBattle sets validation error when fighter or opponent is missing', () => {
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         act(() => { result.current.setup.onBattle(); });
         // overlay stays closed and validation fires
         expect(result.current.overlay.open).toBe(false);
     });
 
     it('onBattle opens overlay and requests taunts when both are selected', async () => {
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         act(() => { result.current.setup.onSelectFighter('p1'); });
         act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
         await act(async () => { result.current.setup.onBattle(); });
@@ -195,7 +196,7 @@ describe('useBattlePanel', () => {
     });
 
     it('keeps the rival in the fight when the opponent list drops it after the battle starts', async () => {
-        const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result, rerender } = renderHook(() => useBattlePanel());
         act(() => { result.current.setup.onSelectFighter('p1'); });
         act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
         await act(async () => { result.current.setup.onBattle(); });
@@ -215,7 +216,7 @@ describe('useBattlePanel', () => {
 
     it('mints a battle room for the matchup and navigates to it once minted', async () => {
         createRoom.mockResolvedValueOnce('room-123');
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         act(() => { result.current.setup.onSelectFighter('p1'); });
         act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
         await act(async () => { result.current.setup.onBattle(); });
@@ -230,7 +231,7 @@ describe('useBattlePanel', () => {
         // mint means no room, and the URL has to say so.
         mocks.params = { roomId: 'room-from-a-previous-battle' };
         createRoom.mockResolvedValueOnce(null);
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         act(() => { result.current.setup.onSelectFighter('p1'); });
         act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
         await act(async () => { result.current.setup.onBattle(); });
@@ -244,20 +245,20 @@ describe('useBattlePanel', () => {
         // Without this the room is only ever cosmetic: `accept` never records it, so the
         // backend notifies nobody and this client falls back to polling.
         mocks.params = { roomId: 'room-123' };
-        renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        renderHook(() => useBattlePanel());
 
         expect(capturedBattleOptions?.roomId).toBe('room-123');
         expect(capturedBattleOptions?.roomSocketUrl).toMatch(/^wss?:\/\/.*\/ws\/battle-room$/);
     });
 
     it('passes a null room when the URL carries none', () => {
-        renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        renderHook(() => useBattlePanel());
         expect(capturedBattleOptions?.roomId).toBeNull();
     });
 
     it('holds off opening the overlay/generating taunts until room creation settles', () => {
         createRoom.mockReturnValueOnce(new Promise(() => {})); // never resolves
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         act(() => { result.current.setup.onSelectFighter('p1'); });
         act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
         act(() => { result.current.setup.onBattle(); });
@@ -267,27 +268,27 @@ describe('useBattlePanel', () => {
     });
 
     it('onCancel navigates home and closes overlay', () => {
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         act(() => { result.current.overlay.onDone(); });
         expect(mocks.navigate).toHaveBeenCalledWith('/dashboard');
     });
 
     it('onDone resets state and navigates home', () => {
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         act(() => { result.current.overlay.onDone(); });
         expect(mocks.navigate).toHaveBeenCalledWith('/dashboard');
         expect(result.current.overlay.open).toBe(false);
     });
 
     it('handleSuccess applies the verified receipt outcome and refetches', () => {
-        renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        renderHook(() => useBattlePanel());
         act(() => { capturedOnSuccess?.({ firstWins: true, attackerLeveledUp: true }); });
         // Both values come from the receipt; nothing is inferred from refreshed chain stats.
         expect(battleOutcome.applyResolvedOutcome).toHaveBeenCalledWith(true, true);
     });
 
     it('overlay.open closes when battle.error is set after battle starts', async () => {
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         // Start a battle to open overlay.
         act(() => { result.current.setup.onSelectFighter('p1'); });
         act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
@@ -296,7 +297,7 @@ describe('useBattlePanel', () => {
 
         // Error fires: effect should close overlay.
         battle.error = new Error('wallet rejected') as unknown as null;
-        const { result: result2 } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result: result2 } = renderHook(() => useBattlePanel());
         // Fresh render with error set — overlay starts closed since showResult=false and error present.
         expect(result2.current.overlay.open).toBe(false);
     });
@@ -309,7 +310,7 @@ describe('useBattlePanel', () => {
             isBattleRejection: true,
             code: 'no-authorization',
         });
-        const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result, rerender } = renderHook(() => useBattlePanel());
         act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
         expect(result.current.setup.selectedOpponentKey).toBe('0xopp:opp1');
 
@@ -329,7 +330,7 @@ describe('useBattlePanel', () => {
             code: 'revoked',
         });
         battle.error = rejection as unknown as null;
-        const { rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { rerender } = renderHook(() => useBattlePanel());
         await act(async () => { rerender(); });
         await act(async () => { rerender(); });
 
@@ -343,7 +344,7 @@ describe('useBattlePanel', () => {
             isBattleRejection: true,
             code: 'attacker-level-below-band',
         });
-        const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result, rerender } = renderHook(() => useBattlePanel());
         act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
 
         battle.error = rejection as unknown as null;
@@ -354,7 +355,7 @@ describe('useBattlePanel', () => {
     });
 
     it('hashHint is null when provider is not switchboard', () => {
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         expect(result.current.hashHint).toBeNull();
     });
 
@@ -363,7 +364,7 @@ describe('useBattlePanel', () => {
         try {
             const log = [strike(1, 100n, 80n), strike(2, 0n, 80n)];
             battle.liveReplay = { result: { firstWins: false }, log, startHp1: 100n, startHp2: 100n };
-            const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            const { result } = renderHook(() => useBattlePanel());
             // Open the overlay first — starts the battle so liveReplay's log gets picked up.
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
@@ -397,7 +398,7 @@ describe('useBattlePanel', () => {
         try {
             const log = [strike(1, 100n, 80n), strike(2, 90n, 80n)];
             battle.liveReplay = { result: { firstWins: true }, log, startHp1: 100n, startHp2: 100n };
-            const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            const { result } = renderHook(() => useBattlePanel());
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
             act(() => { result.current.setup.onBattle(); });
@@ -425,7 +426,7 @@ describe('useBattlePanel', () => {
                 startHp1: 100n,
                 startHp2: 100n,
             };
-            const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            const { result } = renderHook(() => useBattlePanel());
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
             await act(async () => { result.current.setup.onBattle(); });
@@ -460,7 +461,7 @@ describe('useBattlePanel', () => {
                 startHp1: 100n,
                 startHp2: 100n,
             };
-            const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            const { result, rerender } = renderHook(() => useBattlePanel());
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
             await act(async () => { result.current.setup.onBattle(); });
@@ -485,7 +486,7 @@ describe('useBattlePanel', () => {
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
             battle.liveReplay = { result: { firstWins: true }, log: [], startHp1: 100n, startHp2: 100n };
-            const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            const { result } = renderHook(() => useBattlePanel());
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
             act(() => { result.current.setup.onBattle(); });
@@ -512,7 +513,7 @@ describe('useBattlePanel', () => {
         // The setup screen stays live under the overlay. The held start used to read the live
         // selection, so the wallet signed for a different pet than the one shown fighting.
         taunts.isLoading = true;
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         await startFight(result);
 
         act(() => { result.current.setup.onSelectFighter('p2'); });
@@ -525,7 +526,7 @@ describe('useBattlePanel', () => {
         // Back unmounts the typewriter, so the taunts never report finishing, and the start
         // they were holding never happened, silently.
         taunts.isLoading = true;
-        const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result } = renderHook(() => useBattlePanel());
         await startFight(result);
         expect(battle.mutate).not.toHaveBeenCalled();
 
@@ -549,7 +550,7 @@ describe('useBattlePanel', () => {
 
         it('does not pull the player back once they have cancelled', async () => {
             const mint = deferredRoom();
-            const { result } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            const { result } = renderHook(() => useBattlePanel());
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
             act(() => { result.current.setup.onBattle(); });
@@ -564,7 +565,7 @@ describe('useBattlePanel', () => {
 
         it('does nothing once the panel has gone', async () => {
             const mint = deferredRoom();
-            const { result, unmount } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            const { result, unmount } = renderHook(() => useBattlePanel());
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
             act(() => { result.current.setup.onBattle(); });
@@ -580,7 +581,7 @@ describe('useBattlePanel', () => {
     it('keeps the overlay up through a failed read of the battle, saying it is retrying', async () => {
         // A poll error used to fail the battle: the overlay closed mid-fight and Start Battle
         // came back, and then the next poll carried on with the battle regardless.
-        const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result, rerender } = renderHook(() => useBattlePanel());
         await startFight(result);
         Object.assign(battle, { isPending: true, phase: 'awaiting-vrf', state: 'committed', reconnecting: true });
         rerender();
@@ -591,7 +592,7 @@ describe('useBattlePanel', () => {
     });
 
     it('says how a battle ended when it ended with no recorded reason', async () => {
-        const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+        const { result, rerender } = renderHook(() => useBattlePanel());
         await startFight(result);
         Object.assign(battle, { phase: 'error', state: 'expired' });
         rerender();

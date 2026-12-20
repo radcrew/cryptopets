@@ -210,12 +210,6 @@
     animation: turn 0.26s ease-out;
 }
 
-/* A legendary frame's ring turns (rarity.css). This module keeps its own `holo-turn` keyframes,
-   since a module renames the names it uses. */
-.frame[data-rarity='5'] {
-    animation: holo-turn 6s linear infinite;
-}
-
 /* Asleep: it breathes slowly where it lies, a little dimmer, its glow banked low. */
 .asleep .frame {
     filter: saturate(0.7) brightness(0.82) drop-shadow(0 6px 6px rgb(0 0 0 / 55%));
@@ -458,12 +452,6 @@
     }
     45% {
         transform: translateY(-6%) scale(0.97, 1.04);
-    }
-}
-
-@keyframes holo-turn {
-    to {
-        --holo-angle: 360deg;
     }
 }
 

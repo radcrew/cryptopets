@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { useChainCapabilities, usePetCooldowns, usePetList, usePulseRound, type Pet } from '@shared/core';
 
 import type { HubArt, HubView } from '@components/game/sky-hub/scene';
-import { canDraw } from '@components/game/can-draw';
+import { canDraw, prefersStill } from '@components/game/can-draw';
 import { useSkyHub } from '@components/game/sky-hub/useSkyHub';
 import TimeTint from '@components/game/time-tint';
 import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
@@ -32,7 +32,6 @@ const WALK_ON: readonly PlaceId[] = ['arena', 'hall', 'stones', 'training', 'bag
 /** The world's width assumed before the scene is measured (and in tests). */
 const UNMEASURED_WIDTH = 1440;
 
-const prefersStill = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
  * In development only, Spine rigs stand in for the walking pets' pictures, their legs swinging as

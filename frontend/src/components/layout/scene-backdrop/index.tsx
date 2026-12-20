@@ -12,7 +12,7 @@ import {
     TOWER_PATH,
     TRAIN_PATH,
     TRAINER_PATH,
-} from '@constants/interactionRoutes';
+} from '@constants/routes';
 import TimeTint from '@components/game/time-tint';
 import type { AmbientPlace } from '@contexts/sound/ambience';
 import arena from '@assets/sky/pages/arena.webp';

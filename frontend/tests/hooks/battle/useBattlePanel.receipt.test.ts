@@ -90,7 +90,7 @@ describe('useBattlePanel over the real useBattlePets', () => {
         // null and could never fire.
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
-            const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            const { result, rerender } = renderHook(() => useBattlePanel());
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent(opponentKey(BLAZE.owner, BLAZE.id)); });
             // No taunts arrive, so the held start goes ahead as soon as the room settles.

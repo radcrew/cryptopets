@@ -4,20 +4,15 @@ import BattleOverlay from './parts/battle-overlay';
 import BattleSetup from './parts/battle-setup';
 import { useBattlePanel } from '@hooks/battle/useBattlePanel';
 
-export type BattlePanelProps = {
-    /** `false` when embedded under the dashboard interactions hub. */
-    isStandaloneView?: boolean;
-};
-
-const BattlePanel: React.FC<BattlePanelProps> = ({ isStandaloneView = true }) => {
-    const { overlay, setup, hashHint, receipt } = useBattlePanel({ isStandaloneView });
+const BattlePanel: React.FC = () => {
+    const { overlay, setup, hashHint, receipt } = useBattlePanel();
 
     return (
         <>
             <BattleOverlay {...overlay} />
             <BattleSetup {...setup} />
 
-            {hashHint && <p className="pending-hint">Transaction: {hashHint}</p>}
+            {hashHint && <p className="pending-hint">Battle id: {hashHint}</p>}
 
             <TransactionStatus lifecycle={receipt} />
         </>

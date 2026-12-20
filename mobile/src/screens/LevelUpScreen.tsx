@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useChainCapabilities, useFees, useLevelUpPet } from '@shared/core';
+import { levelUpCost as levelUpFeeFor, useChainCapabilities, useFees, useLevelUpPet } from '@shared/core';
 
 import PetPicker from '../components/PetPicker';
 import { SyncMetadataButton } from '../components/SolanaExtras';
@@ -30,11 +30,10 @@ export default function LevelUpScreen() {
 
     const selectedLevel = picker.selectedPet?.level;
 
-    // Level-up fee is level-scaled: baseFee × (100 + (level-1)²) / 100.
+    // The level-scaled fee, as the transaction will send it.
     const levelUpCost = useMemo(() => {
         if (selectedLevel == null || fees.levelUpFee == null) return null;
-        const diff = BigInt(Math.max(selectedLevel - 1, 0));
-        return fees.formatAmount((fees.levelUpFee * (100n + diff * diff)) / 100n);
+        return fees.formatAmount(levelUpFeeFor(fees.levelUpFee, selectedLevel));
     }, [fees, selectedLevel]);
 
     const handleLevelUp = async () => {

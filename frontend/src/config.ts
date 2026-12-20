@@ -6,9 +6,8 @@ export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
  * Per-room notification channel for backend-authoritative battles
  * (`docs/battle-protocol.md` §J).
  *
- * Lives here rather than in `petsContractParams` because it is chain-neutral: backend
- * battles run on both EVM and Solana, while that module is the EVM contract config and
- * carries the separate, legacy `/ws/live-battle` endpoint for the on-chain settle flow.
+ * Lives here rather than in `chains/ethereum/pets-config` because it is chain-neutral: backend
+ * battles run on both EVM and Solana, while that module is the EVM contract config.
  *
  * A client that cannot reach this still converges on the same state by polling the read
  * APIs, so an unreachable socket costs latency, never correctness.

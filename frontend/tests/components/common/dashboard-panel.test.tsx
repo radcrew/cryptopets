@@ -22,20 +22,6 @@ describe('DashboardPanel', () => {
 
         const caption = container.querySelector('.intro .caption');
         expect(caption).toHaveTextContent('Connect your wallet');
-        expect(container.querySelector('.state-body')).toBeNull();
-    });
-
-    it('centers the description and hides the body when centerDescription is set', () => {
-        const { container } = render(
-            <DashboardPanel title="T" description="Empty" centerDescription>
-                <span>child content</span>
-            </DashboardPanel>,
-        );
-
-        expect(container.querySelector('.state-body .caption')).toHaveTextContent('Empty');
-        expect(container.querySelector('.intro .caption')).toBeNull();
-        expect(container.querySelector('.panel-body')).toBeNull();
-        expect(screen.queryByText('child content')).not.toBeInTheDocument();
     });
 
     it('renders children in the panel body and an actions slot', () => {

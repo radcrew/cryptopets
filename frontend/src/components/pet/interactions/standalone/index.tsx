@@ -1,20 +1,20 @@
 import React from 'react';
 import { useChainCapabilities, usePetList } from '@shared/core';
-import type { InteractionAction } from '@constants/interactionRoutes';
-import { DASHBOARD_HOME, STANDALONE_INTERACTION_HEADERS } from '@constants/interactionRoutes';
+import type { InteractionAction } from '@constants/routes';
+import { HOME_PATH, STANDALONE_INTERACTION_HEADERS } from '@constants/routes';
 import { Tones } from '@constants/tones';
 import Icon from '@components/ui/icon';
 import NeonButton from '@components/ui/neon-button';
 import GateScene from '@components/game/gate-scene';
 import { useParty } from '@contexts/party';
 import DashboardPanel from '@components/common/dashboard-panel';
-import StateCard from '@components/pet/interactions/state-card';
+import StateCard from '@components/common/state-card';
+import WalletGate from '@components/common/wallet-gate';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import '@components/pet/interactions/interactions.css';
 
 export type InteractionStandaloneProps = {
     action: InteractionAction;
-    minPets: number;
     /**
      * Draw the page while the pet list is still loading, instead of a full-page spinner. The
      * list is read from the chain through a public RPC and can take seconds, so a page whose
@@ -26,7 +26,6 @@ export type InteractionStandaloneProps = {
 
 const InteractionStandalone: React.FC<InteractionStandaloneProps> = ({
     action,
-    minPets,
     showWhileLoading = false,
     children,
 }) => {
@@ -35,7 +34,7 @@ const InteractionStandalone: React.FC<InteractionStandaloneProps> = ({
     const { pets, isLoading } = usePetList();
     const { openSummon } = useParty();
     const header = STANDALONE_INTERACTION_HEADERS[action];
-    const goBack = () => navigate(DASHBOARD_HOME);
+    const goBack = () => navigate(HOME_PATH);
 
     // Per-view class drives the background wash + accent color (see interactions.css).
     const viewClass = `interaction-standalone interaction-standalone--${action}`;
@@ -49,14 +48,7 @@ const InteractionStandalone: React.FC<InteractionStandaloneProps> = ({
 
     if (!isConnected) {
         return (
-            <StateCard containerClassName={viewClass} title={title} back={goBack}>
-                <GateScene
-                    kind="wallet"
-                    title="Connect your wallet"
-                    text="Connect your wallet to interact with your pets."
-                    hint="Use the Connect Wallet key at the top of the screen."
-                />
-            </StateCard>
+            <WalletGate containerClassName={viewClass} title={title} back={goBack} text="Connect your wallet to interact with your pets." />
         );
     }
 
@@ -82,22 +74,6 @@ const InteractionStandalone: React.FC<InteractionStandaloneProps> = ({
         return (
             <StateCard containerClassName={viewClass} title={title} back={goBack}>
                 <GateScene kind="egg" title="No pets yet" text="You don't have any pets yet. Summon one to begin.">
-                    <NeonButton tone="amber" onClick={openSummon}>
-                        Summon a pet
-                    </NeonButton>
-                </GateScene>
-            </StateCard>
-        );
-    }
-
-    if (!loading && minPets > 1 && pets.length < minPets) {
-        return (
-            <StateCard containerClassName={viewClass} title={title} sub={header.sub} back={goBack}>
-                <GateScene
-                    kind="egg"
-                    title="Two pets needed"
-                    text="You need at least two pets to breed or battle. Summon another, then come back."
-                >
                     <NeonButton tone="amber" onClick={openSummon}>
                         Summon a pet
                     </NeonButton>

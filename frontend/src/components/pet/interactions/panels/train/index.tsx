@@ -8,6 +8,7 @@ import {
     getReadyPetsUnified,
     getXpNumbers,
     getXpPercent,
+    trainCost as trainFeeFor,
     useChainCapabilities,
     useFees,
     useTrainPet,
@@ -17,7 +18,7 @@ import {
 import { useNotifyError } from '@hooks/useNotifyError';
 import { usePetChoice } from '@hooks/usePetChoice';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
-import Icon, { CheckIcon, MuscleIcon } from '@components/ui/icon';
+import Icon, { CheckIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import styles from './index.module.css';
 import PetArt from '@components/pet/pet-art';
@@ -27,11 +28,7 @@ import PetStage, { StageBar, StageKicker } from '@components/game/pet-stage';
 import Dummy from './dummy';
 import XpGain from './xp-gain';
 
-export type TrainPanelProps = {
-    isStandaloneView?: boolean;
-};
-
-const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
+const TrainPanel: React.FC = () => {
     const { isConnected } = useChainCapabilities();
     const { pets, refetch } = usePetList();
     const notifyError = useNotifyError();
@@ -63,11 +60,10 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
     const selectedLevel = selectedPetObj?.level;
     const selectedXp = selectedPetObj ? getXpNumbers(selectedPetObj) : null;
 
-    // Train fee is level-scaled: baseFee × (100 + 2·level) / 100.
+    // The level-scaled fee, as the transaction will send it.
     const trainCost = useMemo(() => {
         if (selectedLevel == null || fees.trainFee == null) return null;
-        const multiplier = BigInt(100 + 2 * selectedLevel);
-        return fees.formatAmount((fees.trainFee * multiplier) / 100n);
+        return fees.formatAmount(trainFeeFor(fees.trainFee, selectedLevel));
     }, [fees, selectedLevel]);
 
     useTxErrorToast(hookError);
@@ -97,15 +93,6 @@ const TrainPanel: React.FC<TrainPanelProps> = ({ isStandaloneView = true }) => {
     return (
         <>
             <div className="interface">
-                {!isStandaloneView && (
-                    <>
-                        <h4>
-                            <Icon as={MuscleIcon} glow="none" />
-                            Train Pet
-                        </h4>
-                        <p>Pay a level-scaled fee for an instant XP boost.</p>
-                    </>
-                )}
 
                 {/* The pet on its stage. Always drawn, with a "?" on the pedestal before a pet is
                     chosen, so choosing one moves nothing below it. */}

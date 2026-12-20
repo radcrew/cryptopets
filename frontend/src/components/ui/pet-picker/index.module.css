@@ -66,23 +66,6 @@
     box-shadow: 0 0 0 3px var(--rc), 0 0 22px var(--rc), 0 8px 14px rgb(0 0 0 / 45%);
 }
 
-/* The rarity ladder, matching getRarityColor in @shared/core. */
-.tile[data-rarity='2'] {
-    --rc: #c0c0c0;
-}
-
-.tile[data-rarity='3'] {
-    --rc: #ffd700;
-}
-
-.tile[data-rarity='4'] {
-    --rc: #ff69b4;
-}
-
-.tile[data-rarity='5'] {
-    --rc: #8a2be2;
-}
-
 /* Round portrait; PetArt draws at 1em inside it, so font-size is what sizes the art. */
 .art {
     position: relative;

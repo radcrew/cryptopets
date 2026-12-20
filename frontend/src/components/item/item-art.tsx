@@ -25,21 +25,17 @@ import styles from './item-art.module.css';
 /** The route shape lives in `@shared/core` so mobile can address items identically; only the
  *  environment read is web-specific. Read inside the function rather than at module scope so
  *  a test can stub the variable without re-importing the module. */
-const artUrl = (itemType: string): string | null =>
+export const itemImageUrl = (itemType: string): string | null =>
     buildItemArtUrl(itemType, import.meta.env.VITE_IMAGE_SERVICE_URL);
 
 const fallbackUrl = (itemType: string): string | null =>
     itemFallbackArtUrl(itemType, import.meta.env.VITE_IMAGE_SERVICE_URL);
 
 /**
- * Whether this component will render a tile for `itemType`.
- *
- * Module-private on purpose. It was briefly exported so the bag could decide whether a tile
- * existed before hanging a corner control on it; the tile now renders its corners as siblings
- * of the art unconditionally, so nothing outside needs to ask. An exported predicate with no
- * caller is worse than dead code — the next reader builds against a seam nobody validated.
+ * Whether this component will render a tile for `itemType`. The bag's loot reveal asks, so a drop
+ * with no picture shows its name alone rather than an empty frame.
  */
-export const hasItemArt = (itemType: string): boolean => artUrl(itemType) !== null;
+export const hasItemArt = (itemType: string): boolean => itemImageUrl(itemType) !== null;
 
 type ItemArtProps = {
     item: Pick<ItemDefinition, 'itemType' | 'name'>;
@@ -56,7 +52,7 @@ const ItemArt: React.FC<ItemArtProps> = ({ item, size = 'tile' }) => {
     // and it is the case `hasItemArt` reports.
     if (!hasItemArt(item.itemType)) return null;
 
-    const src = stage === 'painted' ? artUrl(item.itemType) : stage === 'drawn' ? fallbackUrl(item.itemType) : null;
+    const src = stage === 'painted' ? itemImageUrl(item.itemType) : stage === 'drawn' ? fallbackUrl(item.itemType) : null;
 
     return (
         <div className={size === 'feature' ? styles.frameFeature : styles.frame}>

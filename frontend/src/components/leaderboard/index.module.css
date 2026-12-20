@@ -518,7 +518,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    /* `#root` in App.css centres the whole app, so a left-aligned column has to say so.
+    /* `#root` in index.css centres the whole app, so a left-aligned column has to say so.
        The podium cards want the centring and keep it. */
     text-align: left;
     font: 400 1.02rem / 1.15 var(--cp-display-font);

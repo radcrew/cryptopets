@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import DashboardPanel from '@components/common/dashboard-panel';
 import ComingSoon from '@components/game/coming-soon';
 import NeonButton from '@components/ui/neon-button';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH } from '@constants/routes';
 import styles from './index.module.css';
 import Icon, { ChestIcon, LockIcon, ShieldIcon } from '@components/ui/icon';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
@@ -29,7 +29,7 @@ const Tower: React.FC = () => {
         <DashboardPanel
             title="The Tower"
             description="Fifty floors. One pet. How high can you climb?"
-            back={() => navigate(DASHBOARD_HOME)}
+            back={() => navigate(HOME_PATH)}
         >
             <ComingSoon
                 className={styles.soon}

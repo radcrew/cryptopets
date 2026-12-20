@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { canDraw, savingData } from '../can-draw';
+import { canDraw, prefersStill, savingData } from '../can-draw';
 import type { HubArt, HubView, SkyHub } from './scene';
 
-const prefersStill = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** Runs `then` once the browser is idle, so the page's own painting shows first. */
 const whenIdle = (then: () => void) => {

@@ -20,6 +20,7 @@ import {
     usePendingItems,
     usePetList,
     useWinEstimate,
+    shortHash,
     type BattlePersonas,
     type OpponentPet,
     type Pet,
@@ -28,8 +29,7 @@ import {
     type SimOutcome,
 } from '@shared/core';
 import { BATTLE_ROOM_WS_URL } from '../../config';
-import { BATTLE_PATH, DASHBOARD_HOME } from '@constants/interactionRoutes';
-import { formatTxHashHint } from '@hooks/usePetError';
+import { BATTLE_PATH, HOME_PATH } from '@constants/routes';
 import { usePetErrorToast } from '@hooks/usePetErrorToast';
 import { useResultDialogue } from './useResultDialogue';
 import {
@@ -42,10 +42,6 @@ import type { BattleOverlayProps } from '@components/pet/interactions/panels/bat
 import type { BattleSetupProps } from '@components/pet/interactions/panels/battle/parts/battle-setup';
 import type { MechanicalLogLine } from '@components/pet/interactions/panels/battle/types';
 import { strikeLabel } from '@components/game/strike-pop/label';
-
-interface UseBattlePanelArgs {
-    isStandaloneView: boolean;
-}
 
 /** How long the mismatch interstitial stays up before revealing the (corrected)
  *  result card — see MISMATCH_NOTICE_MESSAGE / the reconciliation rule below. */
@@ -77,7 +73,7 @@ export interface UseBattlePanel {
  * a same-opponent "Rematch" button would always be rejected. Players re-battle by
  * picking a fresh opponent from the setup screen instead.
  */
-export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBattlePanel => {
+export const useBattlePanel = (): UseBattlePanel => {
     const navigate = useNavigate();
     const location = useLocation();
     // The room this battle is being watched through (§J). The URL is the source of
@@ -99,16 +95,15 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     const [validationError, setValidationError] = useState<string | null>(null);
     // The battle overlay stays open continuously: taunts → battling → result.
     const [overlayOpen, setOverlayOpen] = useState(false);
-    // The battle's tx hash, retained in our own state. EVM clears battle.hash
-    // (resetWrite) on receipt completion, so we capture it during confirming to
-    // keep a stable battleId for the result dialogue after the battle settles.
+    // The battle's id, kept in our own state so the result dialogue still has it
+    // after the battle hook resets.
     const [settledBattleId, setSettledBattleId] = useState<string | null>(null);
-    // The authoritative BattleResolved (or Solana confirm) has arrived — result
-    // display still waits on the live animation finishing (see the gating effect
-    // below), unless a mismatch was found, in which case it waits on the notice.
+    // The signed receipt has been verified. Result display still waits on the live
+    // animation finishing (see the gating effect below), unless a mismatch was
+    // found, in which case it waits on the notice.
     const [hasResolvedEvent, setHasResolvedEvent] = useState(false);
-    // Client-side live-replay disagreed with the on-chain result (should be
-    // ~never). Shows a brief honest notice instead of silently correcting or
+    // The client's own replay disagreed with the signed receipt (should never
+    // happen). Shows a brief honest notice instead of silently correcting or
     // showing the wrong winner.
     const [mismatchNotice, setMismatchNotice] = useState(false);
 
@@ -283,11 +278,10 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     const canRandomMatch = Boolean(selectedFighter) && opponents.length > 0 && !opponentsLoading;
     // Chain-blind: a battle is seeded from a committed drand round on either chain, so
     // there is no per-chain VRF provider to name here any more.
-    const subtitle = 'Pick your fighter and an opponent';
     const pendingLabel = 'Starting Battle...';
     // The battle id, shown so a player can look their receipt up later. Falls back to the
     // retained id: `battle.hash` clears once the battle settles, the hint should not.
-    const hashHint = formatTxHashHint(battle.hash ?? settledBattleId ?? undefined);
+    const hashHint = shortHash(battle.hash ?? settledBattleId);
 
     // The fighter is the one frozen into the matchup, like the rival: the setup screen stays
     // live under the overlay, and reading the selection here signed for whichever pet was
@@ -402,7 +396,7 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         pendingBattleStartRef.current = false;
         taunts.reset();
         setValidationError(null);
-        navigate(DASHBOARD_HOME);
+        navigate(HOME_PATH);
     };
 
     const handleDone = () => {
@@ -417,7 +411,7 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         setSelectedPet1('');
         setSelectedOpponent('');
         setMatchup(null);
-        navigate(DASHBOARD_HOME);
+        navigate(HOME_PATH);
     };
 
     const handleRefreshOpponents = () => {
@@ -487,10 +481,9 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         }
     }, [battle.error, showResult, resetTaunts, refetchOpponents]);
 
-    // Once the tx hash exists, retain it as the stable battleId for the result
-    // read. EVM clears battle.hash on receipt completion, so capture it here.
+    // Once the battle id exists, keep it as the stable id for the result read.
     // Result dialogue was already pre-generated at taunt time (matchup-keyed), so
-    // there's nothing to trigger off the hash beyond keeping the id.
+    // there's nothing to trigger off the id beyond keeping it.
     useEffect(() => {
         const hash = battle.hash;
         if (!hash || !activeChainKind) return;
@@ -501,11 +494,11 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     // Pre-result phase (overlay stays open through taunts → battling).
     const isBattling = battle.isPending || battle.isConfirming;
     const preResultTitle = isBattling ? 'The battle is underway…' : 'Face-off!';
-    // EVM v2 battle is async: request → VRF → settle. Label each phase so the
-    // long VRF wait doesn't keep showing "Awaiting your wallet". The live-replay
-    // states take priority once entropy has revealed (see the gating effect
-    // above): the result card itself never appears until hasResolvedEvent AND
-    // (animation.done OR the mismatch notice has run its course).
+    // A battle waits on its committed drand round, then on the signed receipt.
+    // Label each phase so the wait doesn't keep showing "Awaiting your wallet".
+    // The live-replay states take priority once the receipt is verified (see the
+    // gating effect above): the result card itself never appears until
+    // hasResolvedEvent AND (animation.done OR the mismatch notice has run its course).
     const preResultStatus = mismatchNotice
         ? MISMATCH_NOTICE_MESSAGE
         // A battle that ended badly said nothing at all: the overlay simply stopped
@@ -643,10 +636,8 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
         onTauntsComplete: handleTauntsComplete,
         fighterName: fighterDisplayName,
         opponentName: opponentDisplayName,
-        // Live-replay animation: only
-        // populated once entropy has revealed and the sim inputs are known;
-        // battle-overlay falls back to its existing static HP display otherwise
-        // (Solana, or an EVM deployment with no GameConfig wired up).
+        // Live-replay animation: only populated once the signed receipt is
+        // verified; battle-overlay falls back to its static HP display until then.
         liveHp1Percent: battle.liveReplay ? animation.hp1Percent : null,
         liveHp2Percent: battle.liveReplay ? animation.hp2Percent : null,
         liveLog,
@@ -664,8 +655,6 @@ export const useBattlePanel = ({ isStandaloneView }: UseBattlePanelArgs): UseBat
     };
 
     const setup: BattleSetupProps = {
-        isStandaloneView,
-        subtitle,
         selectedFighter,
         opponent,
         randomMatchDisabled,

@@ -1,13 +1,6 @@
 import React from 'react';
-import { useChainCapabilities, useStudFees } from '@shared/core';
+import { formatLamports, useChainCapabilities, useStudFees } from '@shared/core';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
-
-const LAMPORTS_PER_SOL = 1_000_000_000n;
-
-const formatSol = (lamports: bigint): string => {
-    const sol = Number(lamports) / Number(LAMPORTS_PER_SOL);
-    return `${sol.toFixed(sol < 0.01 ? 6 : 4)} SOL`;
-};
 
 /**
  * Shows pending stud fee earnings for married Solana pets and a Withdraw button.
@@ -24,7 +17,7 @@ const StudFeeBalance: React.FC = () => {
     return (
         <div className="stud-fee-balance">
             <span className="stud-fee-label">
-                Stud fee earnings: <strong>{formatSol(amountLamports)}</strong>
+                Stud fee earnings: <strong>{formatLamports(amountLamports)} SOL</strong>
             </span>
             <button
                 type="button"

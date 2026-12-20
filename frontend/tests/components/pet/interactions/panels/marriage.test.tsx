@@ -14,7 +14,7 @@ vi.mock('@tanstack/react-query', () => ({
     useQuery: () => ({ data: undefined, isLoading: false, error: null }),
 }));
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
-vi.mock('@constants/interactionRoutes', () => ({ DASHBOARD_HOME: '/dashboard' }));
+vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard' }));
 vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => mocks.notifyError }));
 vi.mock('@components/ui/icon', () => ({
     default: () => null,

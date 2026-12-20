@@ -13,16 +13,12 @@ import archArt from '@assets/sky/marriage/arch.webp';
 export type ProposeTabProps = {
     chainPets: Pet[];
     chain: PetChain | null;
-    /** Read by the Proposals tab, which lists what this wallet has sent. */
-    walletAddress: string | null;
     busy: boolean;
     isProposing: boolean;
     /** Every pet on this chain, for resolving a proposal's counterpart to its art. */
     petById: Map<string, OpponentPet>;
     /** Resolves true on success so the form can reset itself. */
     onPropose: (petIdA: string, petIdB: string) => Promise<boolean>;
-    /** Takes back a sent proposal, on the Proposals tab. */
-    onCancelProposal: (petId: string) => void;
 };
 
 /** Compose a new proposal at the altar. Proposals already sent are on the Proposals tab. */

@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { useLocation } from 'react-router-dom';
 import { useBattleConfig } from '@shared/core';
 
-import { BATTLE_PATH, TEAM_BATTLE_PATH } from '@constants/interactionRoutes';
+import { BATTLE_PATH, TEAM_BATTLE_PATH } from '@constants/routes';
 import styles from './index.module.css';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 

@@ -1,5 +1,6 @@
-// Whether a Phaser scene may start here, for the scenes that load Phaser on demand: the battle
-// stage (battle-stage/useBattleStage.ts) and the Sky Islands hub (sky-hub/useSkyHub.ts).
+// Whether a scene may move or draw here: the reduced-motion preference, and whether a Phaser scene
+// may start, for the scenes that load Phaser on demand: the battle stage
+// (battle-stage/useBattleStage.ts) and the Sky Islands hub (sky-hub/useSkyHub.ts).
 
 let webgl: boolean | null = null;
 
@@ -26,3 +27,6 @@ export const canDraw = () => {
 /** Whether the browser asks pages to save data, where it says. */
 export const savingData = () =>
     Boolean((globalThis.navigator as (Navigator & { connection?: { saveData?: boolean } }) | undefined)?.connection?.saveData);
+
+/** Whether the viewer asked for reduced motion: then nothing moves and each blow lands at once. */
+export const prefersStill = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;

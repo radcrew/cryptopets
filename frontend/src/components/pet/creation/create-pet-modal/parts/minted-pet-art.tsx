@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { petArtUrl, type PetChain } from '@shared/core';
+import type { PetChain } from '@shared/core';
+import { petImageUrl } from '@components/pet/pet-art';
 import styles from '../index.module.css';
 
 /**
@@ -50,7 +51,7 @@ const MintedPetArt: React.FC<Props> = ({ petId, chain }) => {
         setGaveUp(false);
     }, [petId]);
 
-    const url = petId ? petArtUrl({ id: petId, chain }, import.meta.env.VITE_IMAGE_SERVICE_URL) : null;
+    const url = petId ? petImageUrl({ id: petId, chain }) : null;
 
     const onError = () => {
         const delay = RETRY_SCHEDULE_MS[attempt];

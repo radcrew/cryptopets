@@ -19,7 +19,7 @@ import SessionGate from '@components/common/session-gate';
 import Icon, { MarriageIcon } from '@components/ui/icon';
 import NeonButton from '@components/ui/neon-button';
 import { CHAT_WS_URL } from '../../config';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH } from '@constants/routes';
 import { Tones } from '@constants/tones';
 import styles from './index.module.css';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
@@ -62,6 +62,13 @@ function facesOf(thread: ChatThread): { mine: Pet | null; theirs: Pet | null } {
  * "Today" when today is what you mean — and an absolute date beyond that. The weekday is
  * included within the past week because that is how people refer to recent conversations.
  */
+/** Built once: a date method given options builds a new formatter on every call, and every
+ *  message reads up to three of them. */
+const WEEKDAY = new Intl.DateTimeFormat([], { weekday: 'long' });
+const DAY_MONTH = new Intl.DateTimeFormat([], { day: 'numeric', month: 'long' });
+const DAY_MONTH_YEAR = new Intl.DateTimeFormat([], { day: 'numeric', month: 'long', year: 'numeric' });
+const CLOCK = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
+
 function dayLabel(createdAt: string, now: Date): string | null {
     const at = new Date(createdAt);
     if (Number.isNaN(at.getTime())) return null;
@@ -71,13 +78,9 @@ function dayLabel(createdAt: string, now: Date): string | null {
     );
     if (days === 0) return 'Today';
     if (days === 1) return 'Yesterday';
-    if (days < 7) return at.toLocaleDateString([], { weekday: 'long' });
-    return at.toLocaleDateString([], {
-        day: 'numeric',
-        month: 'long',
-        // Only when it is not the year everyone is already in.
-        ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
-    });
+    if (days < 7) return WEEKDAY.format(at);
+    // The year only when it is not the year everyone is already in.
+    return (at.getFullYear() === now.getFullYear() ? DAY_MONTH : DAY_MONTH_YEAR).format(at);
 }
 
 /** Local midnight, so "same day" means the reader's day rather than UTC's. */
@@ -87,9 +90,7 @@ function startOfDay(at: Date): Date {
 
 function timeOf(createdAt: string): string {
     const at = new Date(createdAt);
-    return Number.isNaN(at.getTime())
-        ? ''
-        : at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(at.getTime()) ? '' : CLOCK.format(at);
 }
 
 /**
@@ -330,6 +331,80 @@ const ThreadList: React.FC<{
     </ul>
 );
 
+/**
+ * The message box and its Send key. It holds the draft itself, so each keystroke re-renders the
+ * box alone rather than the whole conversation above it.
+ */
+const Composer: React.FC<{ send: (text: string) => Promise<unknown>; isSending: boolean }> = ({ send, isSending }) => {
+    const [draft, setDraft] = useState('');
+    const boxRef = useRef<HTMLTextAreaElement>(null);
+
+    // Grows with the draft up to the max height the stylesheet sets, then scrolls.
+    //
+    // Reset to `auto` first: scrollHeight never shrinks below the height already set, so
+    // measuring without clearing it makes the box one-way. The border is added back
+    // because scrollHeight covers content and padding but not the border, and the box is
+    // border-box — without it the field is short by its own border and scrolls a line
+    // that fits.
+    useEffect(() => {
+        const box = boxRef.current;
+        if (!box) return;
+        box.style.height = 'auto';
+        const border = box.offsetHeight - box.clientHeight;
+        box.style.height = `${box.scrollHeight + border}px`;
+    }, [draft]);
+
+    /**
+     * Enter sends; Shift+Enter and Ctrl+Enter break the line.
+     *
+     * The messenger convention, and the reason the box is a textarea at all — a form's
+     * lone text input submits on Enter for free, but it can only ever hold one line.
+     *
+     * `isComposing` guards the Enter that closes an IME candidate window: for anyone
+     * typing Japanese, Korean or Chinese that keystroke picks a character and would
+     * otherwise fire the message off mid-word.
+     */
+    const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey) return;
+        if (event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        void submit(event);
+    };
+
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        const text = draft.trim();
+        if (!text || isSending) return;
+        try {
+            // Cleared only after the server accepts it: a send refused because the
+            // marriage ended must leave the text where the player can see it.
+            await send(text);
+            setDraft('');
+        } catch {
+            // Already surfaced through `sendError`. Caught rather than left to reject,
+            // which in an onSubmit handler becomes an unhandled rejection nobody sees.
+        }
+    };
+
+    return (
+        <form className={styles.composer} onSubmit={submit}>
+            <textarea
+                ref={boxRef}
+                rows={1}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={onKeyDown}
+                placeholder="Write a message"
+                maxLength={2000}
+                aria-label="Message"
+            />
+            <NeonButton type="submit" tone="amber" size="sm" disabled={!draft.trim() || isSending}>
+                {isSending ? 'Sending…' : 'Send'}
+            </NeonButton>
+        </form>
+    );
+};
+
 const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me }) => {
     const {
         messages,
@@ -366,24 +441,7 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
     // Height before an older page arrives, so the view can be pinned to what the reader
     // was looking at. A ref, not state: it is read during layout, never rendered.
     const heightBeforeLoad = useRef(0);
-    const [draft, setDraft] = useState('');
     const endRef = useRef<HTMLDivElement>(null);
-    const boxRef = useRef<HTMLTextAreaElement>(null);
-
-    // Grows with the draft up to the max height the stylesheet sets, then scrolls.
-    //
-    // Reset to `auto` first: scrollHeight never shrinks below the height already set, so
-    // measuring without clearing it makes the box one-way. The border is added back
-    // because scrollHeight covers content and padding but not the border, and the box is
-    // border-box — without it the field is short by its own border and scrolls a line
-    // that fits.
-    useEffect(() => {
-        const box = boxRef.current;
-        if (!box) return;
-        box.style.height = 'auto';
-        const border = box.offsetHeight - box.clientHeight;
-        box.style.height = `${box.scrollHeight + border}px`;
-    }, [draft]);
 
     /**
      * Fetches the page before the top when the reader gets near it.
@@ -428,38 +486,6 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
     useEffect(() => {
         if (newest && !sameAccount(newest.sender, me)) markRead(newest.id);
     }, [newest, me, markRead]);
-
-    /**
-     * Enter sends; Shift+Enter and Ctrl+Enter break the line.
-     *
-     * The messenger convention, and the reason the box is a textarea at all — a form's
-     * lone text input submits on Enter for free, but it can only ever hold one line.
-     *
-     * `isComposing` guards the Enter that closes an IME candidate window: for anyone
-     * typing Japanese, Korean or Chinese that keystroke picks a character and would
-     * otherwise fire the message off mid-word.
-     */
-    const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey) return;
-        if (event.nativeEvent.isComposing) return;
-        event.preventDefault();
-        void submit(event);
-    };
-
-    const submit = async (event: React.FormEvent) => {
-        event.preventDefault();
-        const text = draft.trim();
-        if (!text || isSending) return;
-        try {
-            // Cleared only after the server accepts it: a send refused because the
-            // marriage ended must leave the text where the player can see it.
-            await send(text);
-            setDraft('');
-        } catch {
-            // Already surfaced through `sendError`. Caught rather than left to reject,
-            // which in an onSubmit handler becomes an unhandled rejection nobody sees.
-        }
-    };
 
     return (
         <div className={styles.conversation}>
@@ -586,21 +612,7 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
                 </ol>
             )}
 
-            <form className={styles.composer} onSubmit={submit}>
-                <textarea
-                    ref={boxRef}
-                    rows={1}
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    onKeyDown={onKeyDown}
-                    placeholder="Write a message"
-                    maxLength={2000}
-                    aria-label="Message"
-                />
-                <NeonButton type="submit" tone="amber" size="sm" disabled={!draft.trim() || isSending}>
-                    {isSending ? 'Sending…' : 'Send'}
-                </NeonButton>
-            </form>
+            <Composer send={send} isSending={isSending} />
         </div>
     );
 };
@@ -627,7 +639,7 @@ const Chat: React.FC = () => {
         [threads, selectedId],
     );
 
-    const goBack = () => navigate(DASHBOARD_HOME);
+    const goBack = () => navigate(HOME_PATH);
     const heading = (
         <>
             <Icon as={MarriageIcon} tone={Tones.Violet} />

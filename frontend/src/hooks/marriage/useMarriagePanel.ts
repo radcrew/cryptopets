@@ -12,6 +12,7 @@ import {
 import { useNotifyError } from '@hooks/useNotifyError';
 import type { ProposeTabProps } from '@components/pet/interactions/panels/marriage/parts/propose-tab';
 import type { AcceptTabProps } from '@components/pet/interactions/panels/marriage/parts/accept-tab';
+import type { SentProposalsProps } from '@components/pet/interactions/panels/marriage/parts/sent-proposals';
 import type { ActiveMarriagesProps } from '@components/pet/interactions/panels/marriage/parts/active-marriages';
 import type { MarriageTab, PendingAccept } from '@components/pet/interactions/panels/marriage/types';
 
@@ -23,6 +24,7 @@ export interface UseMarriagePanel {
     proposalCount: number;
     proposeTab: ProposeTabProps;
     acceptTab: AcceptTabProps;
+    sentProposals: SentProposalsProps;
     activeMarriages: ActiveMarriagesProps;
     pendingAccept: PendingAccept | null;
     onCancelAccept: () => void;
@@ -128,12 +130,10 @@ export const useMarriagePanel = (): UseMarriagePanel => {
         proposeTab: {
             chainPets,
             chain: activeKind,
-            walletAddress,
             busy,
             isProposing: marriage.propose.isPending,
             petById,
             onPropose: handlePropose,
-            onCancelProposal: handleCancel,
         },
         acceptTab: {
             proposals: incomingProposals,
@@ -142,6 +142,13 @@ export const useMarriagePanel = (): UseMarriagePanel => {
             petById,
             targetPetName,
             onAccept: onOpenAccept,
+        },
+        sentProposals: {
+            chainPets,
+            walletAddress,
+            busy,
+            petById,
+            onCancel: handleCancel,
         },
         activeMarriages: {
             chainPets,

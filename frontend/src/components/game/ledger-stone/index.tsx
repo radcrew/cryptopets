@@ -9,6 +9,7 @@ import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './index.module.css';
 import Icon, { ScrollIcon } from '@components/ui/icon';
+import { prefersStill } from '../can-draw';
 
 /** One signed receipt, and the checks this browser ran on it. */
 export type LedgerRecord = {
@@ -25,7 +26,6 @@ export type LedgerRecord = {
 const RUNE_MS = 380;
 const GLYPHS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 
-const prefersStill = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** Every check the verifier can run, in a player's words. Any other is shown by its id. */
 const RUNES: Record<string, { title: string; says: (record: LedgerRecord) => string }> = {

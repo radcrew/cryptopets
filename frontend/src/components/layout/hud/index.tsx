@@ -14,7 +14,7 @@ import Icon, {
     TrophyIcon,
 } from '@components/ui/icon';
 import AccountDropdown from '@components/wallet/account-dropdown';
-import { DASHBOARD_HOME, TRAINER_PATH } from '@constants/interactionRoutes';
+import { HOME_PATH, TRAINER_PATH } from '@constants/routes';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import { useSound } from '@contexts/sound';
 import styles from './index.module.css';
@@ -156,7 +156,7 @@ const Hud: React.FC = () => {
 
     return (
         <header className={styles.hud}>
-            <Link to={DASHBOARD_HOME} className={styles.logo} aria-label="Crypto Pets home">
+            <Link to={HOME_PATH} className={styles.logo} aria-label="Crypto Pets home">
                 CRYPTO
                 <br />
                 PETS

@@ -7,7 +7,7 @@ import {
     TEAM_BATTLE_PATH,
     TOWER_PATH,
     TRAIN_PATH,
-} from './interactionRoutes';
+} from './routes';
 
 /**
  * The page each building on the Shore opens. A building and its page share a view transition

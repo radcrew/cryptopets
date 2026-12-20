@@ -14,12 +14,11 @@ import {
 } from '@shared/core';
 
 import DashboardPanel from '@components/common/dashboard-panel';
-import GateScene from '@components/game/gate-scene';
 import { LedgerTablet, StandingStone } from '@components/game/ledger-stone';
-import StateCard from '@components/pet/interactions/state-card';
+import WalletGate from '@components/common/wallet-gate';
 import PetArt from '@components/pet/pet-art';
 import Pager from '@components/ui/pager';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH } from '@constants/routes';
 import { usePageFit } from '@hooks/usePageFit';
 import LedgerReplay from './replay';
 import styles from './index.module.css';
@@ -192,7 +191,7 @@ const LedgerStones: React.FC = () => {
     const [openId, setOpenId] = useState<string | null>(null);
     // Watching the open stone's fight again; the stone waits behind and returns afterwards.
     const [watching, setWatching] = useState(false);
-    const back = () => navigate(DASHBOARD_HOME);
+    const back = () => navigate(HOME_PATH);
     // A page of stones at a time, as many as the window holds, rather than a scrolling wall.
     const grid = useRef<HTMLUListElement>(null);
     const paged = usePageFit(grid, stones.data ?? []);
@@ -205,14 +204,7 @@ const LedgerStones: React.FC = () => {
 
     if (!isConnected) {
         return (
-            <StateCard title={TITLE} back={back}>
-                <GateScene
-                    kind="wallet"
-                    title="Connect your wallet"
-                    text="Connect your wallet to read the stones of your battles."
-                    hint="Use the Connect Wallet key at the top of the screen."
-                />
-            </StateCard>
+            <WalletGate title={TITLE} back={back} text="Connect your wallet to read the stones of your battles." />
         );
     }
 

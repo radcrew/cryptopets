@@ -59,85 +59,8 @@
     --bay-wash: rgb(255 138 92 / 8%);
 }
 
-/* Each side's name carved on a stone plaque, an inlay of its colour along the foot and an
-   iron rivet at either end. */
-.combatantColLabel {
-    position: relative;
-    align-self: center;
-    padding: 5px 20px 4px;
-    border-radius: 6px;
-    border-bottom: 2px solid var(--bay);
-    background: linear-gradient(180deg, var(--isle-stone-hi), var(--isle-stone) 55%, var(--isle-stone-lo));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 0 0 1px rgb(0 0 0 / 40%), 0 3px 0 rgb(0 0 0 / 35%),
-        0 0 18px -6px var(--bay);
-    font: 400 11px var(--cp-display-font);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--isle-moon);
-    text-shadow: 0 1px 0 rgb(0 0 0 / 60%);
-
-    &::before,
-    &::after {
-        content: '';
-        position: absolute;
-        top: 50%;
-        width: 5px;
-        height: 5px;
-        margin-top: -2.5px;
-        border-radius: 50%;
-        background: radial-gradient(circle at 35% 30%, var(--isle-iron-edge), var(--isle-iron) 70%);
-        box-shadow: 0 1px 0 rgb(255 255 255 / 12%);
-    }
-
-    &::before {
-        left: 7px;
-    }
-
-    &::after {
-        right: 7px;
-    }
-}
-
 /* A rule running to the edge of the column, so the label sits on something rather
    than floating. Reads as a HUD channel header. */
-
-/* Selection controls, sitting directly on the bay they fill so the control and its
-   subject read as one unit rather than a form stacked above a picture. */
-.combatantSelect {
-    display: flex;
-    gap: 6px;
-    min-width: 0;
-
-    .combatantSelectField {
-        flex: 1;
-        min-width: 0;
-    }
-}
-
-.combatantSelectBtn {
-    flex-shrink: 0;
-    background: rgb(58 31 10 / 70%);
-    border: 1px solid var(--bay-soft);
-    border-radius: 7px;
-    padding: 8px 11px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--bay);
-    cursor: var(--cp-cursor-pointer);
-    opacity: 0.8;
-    transition: border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
-
-    &:hover:not(:disabled) {
-        opacity: 1;
-        border-color: var(--bay);
-        box-shadow: 0 0 12px var(--bay-wash);
-    }
-
-    &:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-    }
-}
 
 /* ── A combatant in the arena ───────────────────────────────────────────────
    As the mockup stands it: the side's plank sign on the wall above, the pet on its rune
@@ -295,66 +218,6 @@
     color: #fff3d6;
     text-align: right;
     font-variant-numeric: tabular-nums;
-}
-
-/* An empty bay drawn as an empty arena: floor grid, plinth and a passing sweep. The team
-   challenge draws its empty rival bay with these. */
-.combatantCardArena {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-}
-
-.combatantCardArenaGrid {
-    position: absolute;
-    inset: 38% -60% -12%;
-    background-image:
-        repeating-linear-gradient(90deg, var(--bay-soft) 0 1px, transparent 1px 64px),
-        repeating-linear-gradient(0deg, var(--bay-soft) 0 1px, transparent 1px 42px);
-    /* Laid flat and pushed back, so the lines converge instead of tiling. */
-    transform: perspective(340px) rotateX(64deg);
-    transform-origin: 50% 100%;
-    opacity: 0.5;
-    mask-image: linear-gradient(180deg, transparent, #000 45%, #000);
-}
-
-/* Where the fighter will stand. */
-.combatantCardArenaPlinth {
-    position: absolute;
-    left: 50%;
-    bottom: 34%;
-    width: 132px;
-    height: 26px;
-    translate: -50% 0;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at center, var(--bay-wash), transparent 72%);
-    border-block-end: 1px solid var(--bay-soft);
-    opacity: 0.9;
-}
-
-.combatantCardArenaSweep {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, transparent 0%, var(--bay-wash) 48%, transparent 60%);
-    animation: cp-bay-sweep 5.5s ease-in-out infinite;
-}
-
-@keyframes cp-bay-sweep {
-    0% {
-        transform: translateY(-62%);
-        opacity: 0;
-    }
-    45% {
-        opacity: 1;
-    }
-    70% {
-        transform: translateY(62%);
-        opacity: 0;
-    }
-    100% {
-        transform: translateY(62%);
-        opacity: 0;
-    }
 }
 
 .vs {
@@ -623,7 +486,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .combatantCardArenaSweep,
     .vsMark {
         animation: none !important;
     }
@@ -1432,7 +1294,6 @@
     }
 }
 
-
 /* Local copy of the shared float keyframe (other panels still use the global). */
 @keyframes cp-ko-stamp {
     from {
@@ -1463,38 +1324,6 @@
         animation: none !important;
     }
 }
-
-.pendingNotice {
-    margin: 10px 0;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: var(--cp-r-box);
-    box-shadow: inset 0 0 0 1px rgb(255 207 112 / 22%), 0 0 26px -10px rgb(255 207 112 / 45%);
-    background: rgb(40 28 5 / 45%);
-    color: var(--cp-amber, #ffcf70);
-    font-size: var(--cp-font-size-sm);
-
-    p {
-        margin: 0 0 8px;
-    }
-}
-
-.pendingActions {
-    display: flex;
-    gap: 8px;
-
-    button {
-        padding: 4px 12px;
-        border-radius: 6px;
-        cursor: var(--cp-cursor-pointer);
-
-        &:disabled {
-            opacity: 0.6;
-            cursor: var(--cp-cursor);
-        }
-    }
-}
-
 /* Last in the file on purpose: the max-width 760px rules above also apply on a phone, and this
    has to win over them. */
 /* A phone: the two fighters stand side by side with the VS and the odds between them, the
@@ -1523,19 +1352,6 @@
 
     .combatantCol {
         gap: 4px;
-    }
-
-    .combatantColLabel {
-        padding: 3px 8px;
-        font-size: 9px;
-        letter-spacing: 0.04em;
-        white-space: nowrap;
-    }
-
-    /* No room for the rivets beside the name at this size. */
-    .combatantColLabel::before,
-    .combatantColLabel::after {
-        display: none;
     }
 
     /* Each sign keeps its title and the pet's name; its stats, the rival's owner and the

@@ -126,8 +126,8 @@ const DialogueRail: React.FC<{
 
 /** Mechanical (round-by-round) battle log — hits, crits, and damage, shown as a
  *  persistent strip along the bottom of the scene by default (even before there's
- *  anything to show, e.g. no live-replay feature this deployment, or entropy
- *  hasn't revealed yet) — a waiting placeholder fills it until entries land. */
+ *  anything to show, while the signed receipt is still being verified) — a waiting
+ *  placeholder fills it until entries land. */
 export const MechanicalLog: React.FC<{ lines: MechanicalLogLine[] | null | undefined }> = ({ lines }) => {
     const entries = lines ?? [];
     return (

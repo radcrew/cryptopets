@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { getPetAvatar, petArtUrl as buildPetArtUrl, petVisualTraits, type Pet } from '@shared/core';
+import { getPetAvatar, petArtUrl, petVisualTraits, type Pet } from '@shared/core';
 
 import { poseSheetFor, type Pose, type PoseSheet } from '@components/game/pose-sheets';
 import styles from './pet-art.module.css';
@@ -41,10 +41,6 @@ import styles from './pet-art.module.css';
  */
 const RETRY_AFTER_MS = 30_000;
 
-/**
- * The route shape lives in `@shared/core` so the mobile app addresses pets the
- * same way; only the environment read is web-specific.
- */
 /** A pet's species and its pose sheet, or null when its species has none yet or its DNA cannot be
  *  read (a pet handed over with no DNA keeps its painting rather than breaking the picture). */
 const speciesSheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>) => {
@@ -60,22 +56,29 @@ const sheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>): PoseSheet | null => speci
 /** The name of a pet's species when it has a pose sheet (`fox`, `komodo-dragon`), or null. */
 export const petSpecies = (pet: Pick<Pet, 'dna' | 'speciesId'>): string | null => speciesSheetOf(pet)?.species ?? null;
 
-export const petArtUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey'>): string | null =>
+/**
+ * The route shape lives in `@shared/core` so the mobile app addresses pets the
+ * same way; only the environment read is web-specific.
+ */
+export const petImageUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey'>): string | null =>
     // Read here rather than at module scope. Vite substitutes import.meta.env at
     // build time either way, so this costs nothing, and it means a test can stub
     // the variable without re-importing the module: doing that per test forced
     // vi.resetModules() and a dynamic import, which under a full parallel run was
     // slow enough to hit the default timeout and fail at random.
-    buildPetArtUrl(pet, import.meta.env.VITE_IMAGE_SERVICE_URL);
+    petArtUrl(pet, import.meta.env.VITE_IMAGE_SERVICE_URL);
 
 /** The picture a pet is drawn from away from the page (the battle stage's token and the painting
  *  a rig falls back on): its species' idle pose when its species has a sheet, which ships with the
  *  game and is there at once, or else its painting, which the art service may still be making. */
 export const petPictureUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'speciesId'>): string | null =>
-    sheetOf(pet)?.poses.idle ?? petArtUrl(pet);
+    sheetOf(pet)?.poses.idle ?? petImageUrl(pet);
+
+/** What a pet's picture needs to know about it: who it is, and its DNA for its species. */
+export type ArtPet = Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'name' | 'speciesId'>;
 
 type PetArtProps = {
-    pet: Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'name' | 'speciesId'>;
+    pet: ArtPet;
     /**
      * The mood to show it in, when its species has a pose sheet: idle, unless the place it stands
      * says otherwise (asleep on the islands during its cooldown, cheering after a win). A pet
@@ -152,7 +155,7 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     useEffect(() => {
         if (sheet && warmAhead) warm(sheet);
     }, [sheet, warmAhead]);
-    const url = sheet ? sheet.poses[pose] : petArtUrl(pet);
+    const url = sheet ? sheet.poses[pose] : petImageUrl(pet);
     const emoji = getPetAvatar(pet.dna);
     // A sheet's frame leaves room round the animal for its other poses, so a portrait zooms in on
     // it about its own middle. `scale` and `transform-origin` rather than `transform`, which stays

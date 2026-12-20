@@ -3,7 +3,7 @@ import InteractionStandalone from '@components/pet/interactions/standalone';
 import TeamPanel from '@components/pet/interactions/panels/team';
 import NeonButton from '@components/ui/neon-button';
 import ArenaModes from '@components/game/arena-modes';
-import { BATTLE_PATH } from '@constants/interactionRoutes';
+import { BATTLE_PATH } from '@constants/routes';
 import { useBattleConfig } from '@shared/core';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import { usePrefetchBattleStage } from '@components/game/battle-stage/useBattleStage';
@@ -23,7 +23,7 @@ const TeamBattlePage: React.FC = () => {
     const { data: config, isLoading, isError, refetch } = useBattleConfig();
 
     return (
-        <InteractionStandalone action="teambattle" minPets={1} showWhileLoading>
+        <InteractionStandalone action="teambattle" showWhileLoading>
             {/* The panel draws the mode row itself, with its own tabs on it. */}
             {config?.team?.enabled ? <TeamPanel /> : <ArenaModes />}
             {config?.team?.enabled ? null : isLoading ? (

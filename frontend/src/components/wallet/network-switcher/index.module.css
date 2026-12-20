@@ -135,11 +135,6 @@
 
         &.testnet {
             opacity: 0.96;
-
-            & .optionStatus {
-                color: #ffd07b;
-                text-shadow: 0 0 8px rgb(255 181 67 / 32%);
-            }
         }
 
         @media (max-width: 480px) {
@@ -160,15 +155,6 @@
         font-size: 16px;
         line-height: 1.2;
     }
-
-    .optionStatus {
-        font-size: 14px;
-        color: rgb(255 241 208 / 70%);
-        font-weight: 400;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
     .optionCheck {
         color: #9effd4;
         font-weight: bold;

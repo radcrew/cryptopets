@@ -4,7 +4,7 @@ import MarriagePanel from '@components/pet/interactions/panels/marriage';
 
 /** Top-level `/marriage` page — marriage panel (standalone UI). */
 const MarriagePage: React.FC = () => (
-    <InteractionStandalone action="marriage" minPets={1}>
+    <InteractionStandalone action="marriage">
         <MarriagePanel />
     </InteractionStandalone>
 );

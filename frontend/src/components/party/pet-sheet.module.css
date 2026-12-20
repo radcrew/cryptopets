@@ -109,6 +109,17 @@
     background: radial-gradient(circle at 50% 38%, #b9defa, #5b97cc 72%) padding-box, var(--ring, var(--rc)) border-box;
 }
 
+/* A legendary pet's ring turns (styles/rarity.css). */
+.face[data-rarity='5'] {
+    animation: holo-turn 6s linear infinite;
+}
+
+@keyframes holo-turn {
+    to {
+        --holo-angle: 360deg;
+    }
+}
+
 .back {
     display: flex;
     flex-direction: column;
@@ -504,7 +515,8 @@
 
 @media (prefers-reduced-motion: reduce) {
     .veil,
-    .sheet {
+    .sheet,
+    .face {
         animation: none;
     }
 

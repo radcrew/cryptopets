@@ -1,5 +1,5 @@
 /* Pet-interactions specific tokens + content styles.
-   Shared surface / title-bar / heading / description / state-body styles live in
+   Shared surface / title-bar / heading styles live in
    `common/dashboard-panel/index.css`. */
 
 .dashboard-panel.pet-interactions {
@@ -55,14 +55,6 @@
         @media (max-height: 700px), (max-width: 560px), (max-height: 820px) and (max-width: 1199px) {
             display: none;
         }
-    }
-
-    .description {
-        margin: 4px 0 0;
-        font-size: clamp(0.625rem, 0.75rem, 0.875rem);
-        font-weight: 400;
-        color: var(--zi-text-muted);
-        text-align: center;
     }
 
     /* No box: a page's content stands on its scene, and its parts carry their own frames. */
@@ -170,13 +162,6 @@
         padding: 11px 12px;
         font-size: 0.8rem;
     }
-}
-
-.help-text {
-    font-style: italic;
-    color: #888;
-    font-size: 0.9em;
-    margin-top: 8px;
 }
 
 .name-input {

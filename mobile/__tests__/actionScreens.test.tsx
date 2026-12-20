@@ -68,6 +68,7 @@ jest.mock('@shared/core', () => ({
     ...jest.requireActual('../../shared/src/utils/ethereum/petCard'),
     ...jest.requireActual('../../shared/src/utils/pets/skills'),
     ...jest.requireActual('../../shared/src/utils/pets/cosmetics'),
+    ...jest.requireActual('../../shared/src/utils/ethereum/fees'),
     useSyncMetadata: () => ({ sync: jest.fn(), isPending: false, error: null }),
     getReadyPetsUnified: (pets: Pet[]) => pets.map((p) => ({ id: p.id, pet: p })),
     usePetList: () => ({ pets: mockState.pets, isLoading: false, error: null, refetch: jest.fn() }),

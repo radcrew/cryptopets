@@ -9,12 +9,14 @@
    A border-box gradient follows the element's rounded corners and survives
    `overflow: hidden`, which a pseudo-element ring would not.
 
-   Every rule has no specificity (`:where`), so a component's own rules win. That matters for
-   the legendary ring, which turns by animating its own element: a component that animates
-   its frame for something else (the Shore's bob) must list `holo-turn` in its own animation,
-   or one would silently replace the other. A CSS module renames the keyframe names it uses,
-   so such a module defines its own `holo-turn` (four lines animating `--holo-angle`, which
-   is registered here and so animates from anywhere).
+   Every rule has no specificity (`:where`), so a component's own rules win.
+
+   The legendary ring turns by animating `--holo-angle`, and only an element that draws `--ring`
+   animates it (the pet sheet's faces): set here on every `data-rarity='5'` element, it
+   restyled picker tiles and walking pets that never show the ring, on every frame. A CSS module
+   renames the keyframe names it uses, so a module that draws the ring defines its own
+   `holo-turn` (four lines animating `--holo-angle`, which is registered here and so animates
+   from anywhere).
    ============================================================================= */
 
 /* The holographic ring's angle, animatable because it is a registered property. */
@@ -50,18 +52,4 @@
         #b58cff,
         #ff7bcb
     );
-
-    animation: holo-turn 6s linear infinite;
-}
-
-@keyframes holo-turn {
-    to {
-        --holo-angle: 360deg;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    :where([data-rarity='5']) {
-        animation: none;
-    }
 }

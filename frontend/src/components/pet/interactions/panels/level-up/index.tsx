@@ -9,6 +9,7 @@ import {
     getReadyPetsUnified,
     getXpNumbers,
     getXpPercent,
+    levelUpCost as levelUpFeeFor,
     useChainCapabilities,
     useFees,
     useLevelUpPet,
@@ -28,11 +29,7 @@ import styles from './index.module.css';
 import PetArt from '@components/pet/pet-art';
 import Celebration from '@components/game/celebration';
 
-export type LevelUpPanelProps = {
-    isStandaloneView?: boolean;
-};
-
-const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) => {
+const LevelUpPanel: React.FC = () => {
     const { levelUpFee, isConnected } = useChainCapabilities();
     const { pets, refetch } = usePetList();
     const notifyError = useNotifyError();
@@ -68,12 +65,10 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
     const selectedLevel = selectedPetObj?.level;
     const selectedXp = selectedPetObj ? getXpNumbers(selectedPetObj) : null;
 
-    // Level-up fee is level-scaled: baseFee × (100 + (level-1)²) / 100.
+    // The level-scaled fee, as the transaction will send it.
     const levelUpCost = useMemo(() => {
         if (selectedLevel == null || fees.levelUpFee == null) return null;
-        const diff = BigInt(Math.max(selectedLevel - 1, 0));
-        const multiplier = 100n + diff * diff;
-        return fees.formatAmount((fees.levelUpFee * multiplier) / 100n);
+        return fees.formatAmount(levelUpFeeFor(fees.levelUpFee, selectedLevel));
     }, [fees, selectedLevel]);
 
     useTxErrorToast(hookError);
@@ -109,16 +104,6 @@ const LevelUpPanel: React.FC<LevelUpPanelProps> = ({ isStandaloneView = true }) 
     return (
         <>
             <div className="interface">
-                {!isStandaloneView && (
-                    <>
-                        <h4>⬆️ Level Up Pet</h4>
-                        <p>
-                            {levelUpFee
-                                ? `Pay from ${levelUpFee.amount} ${levelUpFee.symbol} to level up your pet — cost rises with level`
-                                : 'Pay a small SOL fee to level up your pet'}
-                        </p>
-                    </>
-                )}
 
                 {/* The pet on its stage. Always drawn, with a "?" on the pedestal before a pet is
                     chosen, so choosing one moves nothing below it. */}

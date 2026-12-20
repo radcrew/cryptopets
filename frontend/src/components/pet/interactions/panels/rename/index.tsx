@@ -11,7 +11,7 @@ import {
 import { useNotifyError } from '@hooks/useNotifyError';
 import { usePetChoice } from '@hooks/usePetChoice';
 import { useTxErrorToast } from '@hooks/useTxErrorToast';
-import Icon, { CheckIcon, QuillIcon } from '@components/ui/icon';
+import Icon, { CheckIcon } from '@components/ui/icon';
 import { Tones } from '@constants/tones';
 import PetStage, { StageKicker } from '@components/game/pet-stage';
 import styles from './index.module.css';
@@ -20,11 +20,7 @@ import PetTray, { TrayList } from '@components/layout/pet-tray';
 
 const MAX_NAME_LEN = 20;
 
-export type RenamePanelProps = {
-    isStandaloneView?: boolean;
-};
-
-const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) => {
+const RenamePanel: React.FC = () => {
     const { renameMinLevel, isConnected } = useChainCapabilities();
     const { pets, refetch } = usePetList();
     const notifyError = useNotifyError();
@@ -66,7 +62,7 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
     /**
      * Why the pet list is empty, said out loud.
      *
-     * The standalone page renders no subtitle, so the level floor (2 on EVM, 1 on
+     * The page shows no subtitle, so the level floor (2 on EVM, 1 on
      * Solana) was never stated anywhere: a player whose only pet is a level-1 starter
      * met an empty control and nothing explaining it. Each cause reads differently
      * because each has a different fix.
@@ -104,19 +100,6 @@ const RenamePanel: React.FC<RenamePanelProps> = ({ isStandaloneView = true }) =>
     return (
         <>
             <div className="interface">
-                {!isStandaloneView && (
-                    <>
-                        <h4>
-                            <Icon as={QuillIcon} tone={Tones.Cyan} />
-                            Change Pet Name
-                        </h4>
-                        <p>
-                            {renameMinLevel > 1
-                                ? `Change your pet's name (requires level ${renameMinLevel}+)`
-                                : "Change your pet's name"}
-                        </p>
-                    </>
-                )}
 
                 {/* The pet on its stage, and the plaque its new name is carved on. Always drawn,
                     with a "?" on the pedestal before a pet is chosen, so nothing moves. */}

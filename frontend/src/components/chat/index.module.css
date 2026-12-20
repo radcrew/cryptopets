@@ -294,7 +294,7 @@
     background: #fffaf0;
     box-shadow: inset 0 0 0 1.5px #d4b07a, 0 3px 6px rgb(90 60 20 / 20%);
     color: #3e2408;
-    /* `#root` in App.css centres the whole app, so anything that wants ordinary prose
+    /* `#root` in index.css centres the whole app, so anything that wants ordinary prose
        has to say so — see `.threadButton`, which already had to. A centred second line
        under a longer first one does not read as a message. The meta below is placed by
        `align-self`, which this does not touch. */

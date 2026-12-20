@@ -4,7 +4,7 @@ import RenamePanel from '@components/pet/interactions/panels/rename';
 
 /** Top-level `/rename` page — rename panel (standalone UI). */
 const RenamePage: React.FC = () => (
-    <InteractionStandalone action="changename" minPets={1}>
+    <InteractionStandalone action="changename">
         <RenamePanel />
     </InteractionStandalone>
 );

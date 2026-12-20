@@ -11,11 +11,11 @@ import {
 
 import DashboardPanel from '@components/common/dashboard-panel';
 import SessionGate from '@components/common/session-gate';
-import PetArt from '@components/pet/pet-art';
+import PetArt, { type ArtPet } from '@components/pet/pet-art';
 import Icon, { PersonIcon, TrophyIcon } from '@components/ui/icon';
 import TabSwitch from '@components/ui/tab-switch';
 import { friendlyError } from '@components/ui/toast/friendly-error';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH } from '@constants/routes';
 import { Tones } from '@constants/tones';
 import SeasonLeagues from './season-leagues';
 import styles from './index.module.css';
@@ -104,9 +104,6 @@ const MEDALS = ['gold', 'silver', 'bronze'] as const;
 
 /** How many places get a card rather than a row. */
 const PODIUM_PLACES = MEDALS.length;
-
-/** A ranked pet, as its picture takes it. */
-type ArtPet = React.ComponentProps<typeof PetArt>['pet'];
 
 /** What one row shows, whichever board produced it. */
 type Standing = {
@@ -342,7 +339,7 @@ const Leaderboard: React.FC = () => {
     });
 
     const active = board === 'pets' ? pets : players;
-    const goBack = () => navigate(DASHBOARD_HOME);
+    const goBack = () => navigate(HOME_PATH);
     const heading = (
         <>
             <Icon as={TrophyIcon} tone={Tones.Amber} />

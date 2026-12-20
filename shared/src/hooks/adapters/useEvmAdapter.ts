@@ -5,7 +5,7 @@ import { usePetsContract } from '../chains/ethereum/usePetsContract';
 import { useEvmFees } from '../chains/ethereum/useEvmFees';
 import { usePetsConfig } from '../../contexts/PetsConfigContext';
 import { mapEvmPet, type EvmRawPet } from '../../utils/pets/mapEvmPet';
-import { parseContractError } from '../../utils/ethereum';
+import { levelUpCost, parseContractError, trainCost } from '../../utils/ethereum';
 import { EVM_GAS_LIMITS } from '../chains/ethereum/gasLimits';
 import type { Pet } from '../../types/pet';
 import type { ChainAdapter, AdapterMutation, TxLifecycle, TxPhase, ChainCapabilities } from './types';
@@ -111,15 +111,12 @@ export const useEvmAdapter = ({ enabled }: { enabled: boolean }): ChainAdapter =
         isPending: isInFlight(createW, createR),
     };
 
-    // PetCore: levelUp pays a level-scaled fee, capped at maxLevel.
-    // fee = levelUpFee × (100 + (level-1)²) / 100 (matches the contract).
+    // PetCore: levelUp pays a level-scaled fee (levelUpCost), capped at maxLevel.
     const levelUpPet: AdapterMutation<{ petId: string }> = {
         async mutateAsync({ petId }) {
             if (!canWrite) throw new Error('EVM contract not configured');
             if (fees.levelUpFee == null) throw new Error('Level-up fee not loaded yet');
-            const level = evmPets.find((p) => p.id === petId)?.level ?? 1;
-            const diff = BigInt(Math.max(level - 1, 0));
-            const value = (fees.levelUpFee * (100n + diff * diff)) / 100n;
+            const value = levelUpCost(fees.levelUpFee, evmPets.find((p) => p.id === petId)?.level ?? 1);
             await levelUpW.writeContractAsync({
                 address: petCore, abi: petCoreAbi, functionName: 'levelUp',
                 args: [BigInt(petId)], value, gas: EVM_GAS_LIMITS.levelUp,
@@ -130,14 +127,12 @@ export const useEvmAdapter = ({ enabled }: { enabled: boolean }): ChainAdapter =
         isPending: isInFlight(levelUpW, levelUpR),
     };
 
-    // GameLogic: train pays a level-scaled fee for flat XP.
-    // scaledFee = trainFee × (100 + 2·level) / 100 (matches the contract).
+    // GameLogic: train pays a level-scaled fee (trainCost) for flat XP.
     const trainPet: AdapterMutation<{ petId: string }> = {
         async mutateAsync({ petId }) {
             if (!canWrite) throw new Error('EVM contract not configured');
             if (fees.trainFee == null) throw new Error('Train fee not loaded yet');
-            const level = evmPets.find((p) => p.id === petId)?.level ?? 1;
-            const value = (fees.trainFee * BigInt(100 + 2 * level)) / 100n;
+            const value = trainCost(fees.trainFee, evmPets.find((p) => p.id === petId)?.level ?? 1);
             await trainW.writeContractAsync({
                 address: gameLogic, abi: gameLogicAbi, functionName: 'train',
                 args: [BigInt(petId)], value, gas: EVM_GAS_LIMITS.train,

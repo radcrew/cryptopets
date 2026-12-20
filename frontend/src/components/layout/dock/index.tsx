@@ -6,11 +6,11 @@ import { useBattleConfig } from '@shared/core';
 import {
     BATTLE_PATH,
     BREED_PATH,
-    DASHBOARD_HOME,
+    HOME_PATH,
     INVENTORY_PATH,
     LEADERBOARD_PATH,
     TEAM_BATTLE_PATH,
-} from '@constants/interactionRoutes';
+} from '@constants/routes';
 import { NAV_ITEMS } from '@components/layout/nav-items';
 import { useParty } from '@contexts/party';
 import bagIcon from '@assets/sky/dock/bag.webp';
@@ -94,9 +94,9 @@ const Dock: React.FC = () => {
                     <div className={styles.places}>
                         <button
                             type="button"
-                            className={clsx(styles.place, styles.cyan, pathname === DASHBOARD_HOME && styles.here)}
-                            onClick={() => navigate(DASHBOARD_HOME)}
-                            aria-current={pathname === DASHBOARD_HOME ? 'page' : undefined}
+                            className={clsx(styles.place, styles.cyan, pathname === HOME_PATH && styles.here)}
+                            onClick={() => navigate(HOME_PATH)}
+                            aria-current={pathname === HOME_PATH ? 'page' : undefined}
                         >
                             <span className={styles.placeIcon} aria-hidden>
                                 <img src={homeIcon} alt="" width={48} height={48} />

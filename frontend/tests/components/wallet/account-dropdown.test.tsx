@@ -26,7 +26,10 @@ vi.mock('wagmi', () => ({
 }));
 vi.mock('@solana/wallet-adapter-react', () => ({ useWallet: () => solana }));
 vi.mock('@dynamic-labs/sdk-react-core', () => ({ useDynamicContext: () => dynamic }));
-vi.mock('@shared/core', () => ({ useAuth: () => auth }));
+vi.mock('@shared/core', async () => {
+    const { shortAddress } = await import('../../../../shared/src/utils/common/address');
+    return { useAuth: () => auth, shortAddress };
+});
 vi.mock('@constants/tokens', () => ({ getPopularTokens: () => [] }));
 // Heavy children stubbed so the dropdown is isolated from their wagmi/solana deps.
 vi.mock('@components/wallet/native-balance', () => ({ default: () => <div data-testid="native-balance" /> }));
@@ -67,7 +70,7 @@ describe('AccountDropdown (EVM connected)', () => {
     it('renders the shortened address as the trigger and toggles the menu', async () => {
         render(<AccountDropdown />);
 
-        const trigger = screen.getByRole('button', { name: /0x1234\.\.\.cdef/ });
+        const trigger = screen.getByRole('button', { name: /0x1234…cdef/ });
         expect(screen.queryByText('0x1234567890abcdef')).not.toBeInTheDocument();
 
         await userEvent.click(trigger);
@@ -79,7 +82,7 @@ describe('AccountDropdown (EVM connected)', () => {
 
     it('offers the sign-in action when not authenticated', async () => {
         render(<AccountDropdown />);
-        await userEvent.click(screen.getByRole('button', { name: /0x1234\.\.\.cdef/ }));
+        await userEvent.click(screen.getByRole('button', { name: /0x1234…cdef/ }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Sign Message & Login' }));
         expect(auth.signAndLogin).toHaveBeenCalledOnce();
@@ -88,7 +91,7 @@ describe('AccountDropdown (EVM connected)', () => {
     it('logs out when authenticated', async () => {
         auth.isAuthenticated = true;
         render(<AccountDropdown />);
-        await userEvent.click(screen.getByRole('button', { name: /0x1234\.\.\.cdef/ }));
+        await userEvent.click(screen.getByRole('button', { name: /0x1234…cdef/ }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Logout' }));
         expect(auth.logout).toHaveBeenCalledOnce();
@@ -96,7 +99,7 @@ describe('AccountDropdown (EVM connected)', () => {
 
     it('disconnects via the dynamic session', async () => {
         render(<AccountDropdown />);
-        await userEvent.click(screen.getByRole('button', { name: /0x1234\.\.\.cdef/ }));
+        await userEvent.click(screen.getByRole('button', { name: /0x1234…cdef/ }));
 
         await userEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
         expect(dynamic.handleLogOut).toHaveBeenCalledOnce();
@@ -104,7 +107,7 @@ describe('AccountDropdown (EVM connected)', () => {
 
     it('copies the address to the clipboard', async () => {
         const { container } = render(<AccountDropdown />);
-        await userEvent.click(screen.getByRole('button', { name: /0x1234\.\.\.cdef/ }));
+        await userEvent.click(screen.getByRole('button', { name: /0x1234…cdef/ }));
 
         const addressRow = container.querySelector('.address');
         await userEvent.click(addressRow as Element);

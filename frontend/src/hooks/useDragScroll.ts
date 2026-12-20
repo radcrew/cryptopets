@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
+import { prefersStill } from '@components/game/can-draw';
 
 /** How far the mouse moves, in pixels, before a press becomes a drag rather than a click. */
 const THRESHOLD = 6;
 /** How much of its speed a thrown list keeps each frame as it glides to a stop. */
 const FRICTION = 0.92;
 
-const prefersStill = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
  * Lets a mouse scroll `el` by holding and dragging, as a finger already does: the list follows

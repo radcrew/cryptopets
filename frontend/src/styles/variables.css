@@ -57,12 +57,6 @@
     --cp-amber: #ffcf70;
     --cp-emerald: #0fffae;
 
-    /* Rarity ladder (common → legendary) */
-    --cp-rarity-common: #9ca3af;
-    --cp-rarity-rare: #7dd6ff;
-    --cp-rarity-epic: #b58cff;
-    --cp-rarity-legendary: #ff7bcb;
-
     /* Panel surfaces used across shell + cards: the Sky Islands' warm wood. */
     --cp-surface: linear-gradient(160deg, #8a5428, #5d3618);
     --cp-surface-flat: rgb(93 54 24 / 92%);

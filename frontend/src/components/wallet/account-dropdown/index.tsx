@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAccount } from 'wagmi';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { useDynamicContext } from '@dynamic-labs/sdk-react-core';
-import { useAuth } from '@shared/core';
+import { shortAddress, useAuth } from '@shared/core';
 import { useAccountTokenBalances } from '@hooks/useAccountTokenBalances';
 import { Tones } from '@constants/tones';
 import { NeonButton, NeonCard } from '@components/ui';
@@ -120,18 +120,13 @@ const AccountDropdown: React.FC = () => {
         setIsOpen(false);
     };
 
-    const formatAddress = (addr: string | undefined) => {
-        if (!addr) return '';
-        return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
-    };
-
     const dynamicWalletAddress = primaryWallet?.address ?? undefined;
     const dynamicSession = Boolean(user || primaryWallet);
 
     const headerTriggerLabel =
-        (address && formatAddress(address)) ||
-        (solanaPublicKey && formatAddress(solanaPublicKey.toString())) ||
-        (dynamicWalletAddress && formatAddress(dynamicWalletAddress)) ||
+        (address && shortAddress(address)) ||
+        (solanaPublicKey && shortAddress(solanaPublicKey.toString())) ||
+        (dynamicWalletAddress && shortAddress(dynamicWalletAddress)) ||
         'Connected';
 
     const hasAnyWallet = isConnected || solanaConnected || dynamicSession;

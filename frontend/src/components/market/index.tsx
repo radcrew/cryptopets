@@ -7,7 +7,7 @@ import ComingSoon from '@components/game/coming-soon';
 import { poseSheetNamed } from '@components/game/pose-sheets';
 import ItemArt from '@components/item/item-art';
 import NeonButton from '@components/ui/neon-button';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH } from '@constants/routes';
 import styles from './index.module.css';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 
@@ -58,7 +58,7 @@ const Market: React.FC = () => {
         <DashboardPanel
             title="Sky Market"
             description="Trade pets and gear with other trainers."
-            back={() => navigate(DASHBOARD_HOME)}
+            back={() => navigate(HOME_PATH)}
         >
             <ComingSoon
                 className={styles.soon}

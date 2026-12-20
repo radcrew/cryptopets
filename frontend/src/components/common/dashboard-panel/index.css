@@ -200,21 +200,6 @@
         }
     }
 
-    .state-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        .caption {
-            margin: 0;
-            text-align: center;
-            font-size: var(--pc-font-xs);
-            color: var(--pc-text-muted);
-        }
-    }
-
     /* Clips, so each page decides what scrolls. The padding is room for a hovered card's
        lift, a chosen one's glow and the focus ring, which a flush edge would cut off. */
     .panel-body {

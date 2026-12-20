@@ -17,7 +17,7 @@ export const usePaintingEdges = (src: string): readonly string[] | null => {
     useEffect(() => {
         let live = true;
         const img = new Image();
-        img.onload = () => {
+        const sample = () => {
             const canvas = document.createElement('canvas');
             canvas.width = COLUMNS;
             canvas.height = ROWS;
@@ -37,6 +37,15 @@ export const usePaintingEdges = (src: string): readonly string[] | null => {
             setEdges(colours);
         };
         img.src = src;
+        // Decoded off the main thread before it is drawn: drawing a painting that has only
+        // loaded decodes all of it there at once, just as the Sky Islands first appear.
+        const ready =
+            typeof img.decode === 'function'
+                ? img.decode()
+                : new Promise<void>((resolve) => {
+                      img.onload = () => resolve();
+                  });
+        ready.then(sample, () => undefined);
         return () => {
             live = false;
             img.onload = null;

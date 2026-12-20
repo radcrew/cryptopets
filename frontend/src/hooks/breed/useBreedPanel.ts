@@ -7,10 +7,10 @@ import {
     useMarriageInfo,
     usePendingBreed,
     usePetList,
+    shortHash,
     type Pet,
     type TxLifecycle,
 } from '@shared/core';
-import { formatTxHashHint } from '@hooks/usePetError';
 import { usePetChoice } from '@hooks/usePetChoice';
 import { usePetErrorToast } from '@hooks/usePetErrorToast';
 import type { OwnPetsTabProps } from '@components/pet/interactions/panels/breed/parts/own-pets-tab';
@@ -148,7 +148,7 @@ export const useBreedPanel = (): UseBreedPanel => {
     usePetErrorToast(breed.error, null, null, BREED_FAIL_MESSAGE);
 
     const usesSwitchboardVrf = randomness.provider === 'switchboard';
-    const hashHint = usesSwitchboardVrf ? formatTxHashHint(breed.hash) : null;
+    const hashHint = usesSwitchboardVrf ? shortHash(breed.hash) : null;
 
     const pendingLabel = usesSwitchboardVrf ? 'Generating randomness…' : 'Submitting…';
     const breedButtonLabel = breed.isPending

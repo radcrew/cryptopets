@@ -31,7 +31,7 @@ const BattlePage: React.FC = () => {
     usePrefetchBattleStage();
 
     return (
-        <InteractionStandalone action="battle" minPets={1} showWhileLoading>
+        <InteractionStandalone action="battle" showWhileLoading>
             <ArenaModes>
                 <TabSwitch<TabId> options={TABS} value={tab} onChange={setTab} label="Battle arena" tone="amber" />
             </ArenaModes>

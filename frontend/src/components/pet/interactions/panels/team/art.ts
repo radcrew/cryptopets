@@ -1,6 +1,6 @@
-import type { Pet } from '@shared/core';
+import type { ArtPet } from '@components/pet/pet-art';
 
-export type ArtPet = Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'name' | 'speciesId'>;
+export type { ArtPet };
 
 /**
  * Art identity for a pet that is not in the player's own list: a rival's roster pet or a drawn

@@ -7,7 +7,7 @@ const navigate = vi.fn();
 // The pet a page was opened for, as a pet's sheet on the Shore hands it over.
 const location = { state: null as { petId?: string } | null };
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: () => location }));
-vi.mock('@constants/interactionRoutes', () => ({ DASHBOARD_HOME: '/dashboard' }));
+vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard' }));
 vi.mock('@hooks/usePetErrorToast', () => ({ usePetErrorToast: vi.fn() }));
 vi.mock('@components/common', () => ({
     AuthActionButton: ({
@@ -52,7 +52,8 @@ const petList = {
 };
 const capabilities = { randomness: { provider: 'vrf' }, kind: 'solana' };
 
-vi.mock('@shared/core', () => ({
+vi.mock('@shared/core', async () => ({
+    shortHash: (await import('../../../../../../shared/src/utils/common/address')).shortHash,
     // DNA-derived helpers stubbed so the parent/DNA cards render without real DNA.
     getPetAvatar: () => '🐉',
     // No art service in these tests: PetArt renders the emoji alone.

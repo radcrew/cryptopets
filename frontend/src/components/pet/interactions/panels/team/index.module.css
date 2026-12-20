@@ -623,23 +623,6 @@ button.tile:focus-visible {
     transition: color 0.18s ease, transform 0.25s var(--cp-ease-spring);
 }
 
-/* The rarity ladder, matching getRarityColor in @shared/core. */
-.petTile[data-rarity='2'] {
-    --rc: #c0c0c0;
-}
-
-.petTile[data-rarity='3'] {
-    --rc: #ffd700;
-}
-
-.petTile[data-rarity='4'] {
-    --rc: #ff69b4;
-}
-
-.petTile[data-rarity='5'] {
-    --rc: #8a2be2;
-}
-
 .petTile:hover:not(:disabled) {
     color: #fff6e4;
     transform: translateY(var(--cp-lift));

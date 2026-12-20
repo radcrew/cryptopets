@@ -5,11 +5,11 @@ import {
     LevelUpIcon,
     MarriageIcon,
     QuillIcon,
-    ShieldIcon,
     TrainIcon,
 } from '@components/ui/icon';
 
-/** Internal action id (`interactions/:action`; `rename` segment → changename). */
+/** A pet-action page's id, which names its header below and its `interaction-standalone--<id>`
+ *  class (the rename page's is `changename`). */
 export type InteractionAction =
     | 'breed'
     | 'battle'
@@ -17,8 +17,6 @@ export type InteractionAction =
     | 'train'
     | 'marriage'
     | 'changename'
-    | 'defense'
-    | 'equip'
     | 'teambattle';
 
 export type StandaloneInteractionHeader = {
@@ -28,7 +26,7 @@ export type StandaloneInteractionHeader = {
     sub?: string;
 };
 
-/** Standalone page titles for `/breed` … `/rename` (dashboard hub uses its own header). */
+/** The pet-action pages' titles, `/breed` … `/rename`. */
 export const STANDALONE_INTERACTION_HEADERS: Record<
     InteractionAction,
     StandaloneInteractionHeader
@@ -47,21 +45,11 @@ export const STANDALONE_INTERACTION_HEADERS: Record<
         sub: 'Marry two pets to breed across wallets. Propose, accept, or divorce any time.',
     },
     changename: { Icon: QuillIcon, label: 'Rename Pet', sub: "Change your pet's name" },
-    defense: {
-        Icon: ShieldIcon,
-        label: 'Allow Challenges',
-        sub: 'Let others battle your pets while you are away',
-    },
-    equip: {
-        Icon: ShieldIcon,
-        label: 'Equipment',
-        sub: 'Fit your pet with gear it carries into battle',
-    },
     teambattle: { Icon: BattleIcon, label: 'Team Battle' },
 };
 
-/** Home: the Shore, the scene every feature is a door from. */
-export const DASHBOARD_HOME = '/main';
+/** Home: the Sky Islands, the scene every feature is a door from. */
+export const HOME_PATH = '/main';
 
 /** A preview of the planned Tower mode. */
 export const TOWER_PATH = '/tower';

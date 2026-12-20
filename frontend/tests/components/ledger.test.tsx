@@ -87,7 +87,7 @@ vi.mock('@shared/core', async () => {
 // The Phaser stage needs WebGL, which the test browser does not have.
 vi.mock('@components/game/battle-stage/stage', () => ({ createBattleStage: async () => null }));
 // The art is not what these cases are about, and it reads an image service.
-vi.mock('@components/pet/pet-art', () => ({ default: () => <span>art</span>, petArtUrl: () => null, petPictureUrl: () => null }));
+vi.mock('@components/pet/pet-art', () => ({ default: () => <span>art</span>, petImageUrl: () => null, petPictureUrl: () => null }));
 
 import LedgerStones from '@components/ledger';
 import { duelTiming } from '@components/pet/interactions/panels/battle/battle-timing';

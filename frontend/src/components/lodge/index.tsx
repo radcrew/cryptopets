@@ -24,8 +24,7 @@ import {
 } from '@shared/core';
 
 import DashboardPanel from '@components/common/dashboard-panel';
-import GateScene from '@components/game/gate-scene';
-import StateCard from '@components/pet/interactions/state-card';
+import WalletGate from '@components/common/wallet-gate';
 import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
 import PetArt from '@components/pet/pet-art';
 import Icon, {
@@ -41,7 +40,7 @@ import Icon, {
 } from '@components/ui/icon';
 import Pager from '@components/ui/pager';
 import TabSwitch from '@components/ui/tab-switch';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH } from '@constants/routes';
 import { SKILL_ICONS } from '@constants/skillIcons';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import { usePageFit } from '@hooks/usePageFit';
@@ -318,7 +317,7 @@ const MedalBoard: React.FC<{ achievements: Achievement[]; seen: Set<string>; led
  */
 const Lodge: React.FC = () => {
     const navigate = useIsleNavigate();
-    const back = () => navigate(DASHBOARD_HOME);
+    const back = () => navigate(HOME_PATH);
     const { isConnected, walletAddress, activeKind } = useChainCapabilities();
     const { isAuthenticated } = useAuth();
     const { pets, isLoading } = usePetList();
@@ -355,14 +354,7 @@ const Lodge: React.FC = () => {
 
     if (!isConnected) {
         return (
-            <StateCard title={TITLE} back={back}>
-                <GateScene
-                    kind="wallet"
-                    title="Connect your wallet"
-                    text="Connect your wallet to open your trainer card."
-                    hint="Use the Connect Wallet key at the top of the screen."
-                />
-            </StateCard>
+            <WalletGate title={TITLE} back={back} text="Connect your wallet to open your trainer card." />
         );
     }
 

@@ -14,7 +14,7 @@ import {
     TEAM_BATTLE_PATH,
     TRAIN_PATH,
     TRAINER_PATH,
-} from '@constants/interactionRoutes';
+} from '@constants/routes';
 // Painted icons (scripts/sky-art/, `place-*` in assets.json): each place as it stands on the
 // islands, and the dock's own icons for the places the dock also has a key for.
 import battleIcon from '@assets/sky/places/arena.webp';
@@ -60,8 +60,8 @@ export type NavItem = {
 
 /**
  * Every page in the game, as tiles in the dock's More sheet, so a page the dock has no key
- * for is still one tap away. Icons are the Claude-Design-generated SVGs
- * (`src/assets/nav-icons/`). Every item is wired to a real route; see `deferred` above for
+ * for is still one tap away. Icons are painted pictures (`assets/sky/places/`, the `place-*`
+ * entries in `scripts/sky-art/assets.json`) and the dock's own nest, bag and trophy. Every item is wired to a real route; see `deferred` above for
  * the disabled state, which nothing currently uses.
  */
 export const NAV_ITEMS: readonly NavItem[] = [

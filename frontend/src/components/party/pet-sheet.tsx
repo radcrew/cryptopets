@@ -34,7 +34,7 @@ import {
     LEVELUP_PATH,
     RENAME_PATH,
     TRAIN_PATH,
-} from '@constants/interactionRoutes';
+} from '@constants/routes';
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './pet-sheet.module.css';

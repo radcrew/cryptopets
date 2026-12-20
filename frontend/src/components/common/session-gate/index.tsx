@@ -3,7 +3,8 @@ import { useAuth, useChainCapabilities } from '@shared/core';
 
 import AuthActionButton from '@components/common/auth-action-button';
 import GateScene from '@components/game/gate-scene';
-import StateCard from '@components/pet/interactions/state-card';
+import StateCard from '@components/common/state-card';
+import WalletGate from '@components/common/wallet-gate';
 import type { NeonButtonTone } from '@components/ui/neon-button';
 import styles from './index.module.css';
 
@@ -50,14 +51,7 @@ const SessionGate: React.FC<SessionGateProps> = ({
 
     if (!isConnected) {
         return (
-            <StateCard containerClassName={styles.fill} title={title} back={back}>
-                <GateScene
-                    kind="wallet"
-                    title="Connect your wallet"
-                    text={connectPrompt}
-                    hint="Use the Connect Wallet key at the top of the screen."
-                />
-            </StateCard>
+            <WalletGate containerClassName={styles.fill} title={title} back={back} text={connectPrompt} />
         );
     }
 

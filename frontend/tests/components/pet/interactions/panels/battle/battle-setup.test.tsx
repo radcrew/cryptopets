@@ -59,8 +59,6 @@ const opp = (id: string): OpponentPet =>
     ({ id, owner: '0xF00d', name: `Foe ${id}`, level: 5, dna: 2n, rarity: 1 }) as unknown as OpponentPet;
 
 const baseProps = (over: Partial<BattleSetupProps> = {}): BattleSetupProps => ({
-    isStandaloneView: true,
-    subtitle: 'Pick a fight',
     selectedFighter: null,
     opponent: undefined,
     randomMatchDisabled: false,
@@ -83,16 +81,6 @@ const baseProps = (over: Partial<BattleSetupProps> = {}): BattleSetupProps => ({
 });
 
 describe('BattleSetup (fighter-vs-rival showdown)', () => {
-    it('shows the heading + subtitle only in the embedded (non-standalone) view', () => {
-        const { rerender } = render(<BattleSetup {...baseProps()} />);
-        expect(screen.queryByText('Pick a fight')).not.toBeInTheDocument();
-        expect(screen.queryByText('Battle Pets')).not.toBeInTheDocument();
-
-        rerender(<BattleSetup {...baseProps({ isStandaloneView: false })} />);
-        expect(screen.getByText('Pick a fight')).toBeInTheDocument();
-        expect(screen.getByText('Battle Pets')).toBeInTheDocument();
-    });
-
     it('labels the fighter, rival and VS columns', () => {
         render(<BattleSetup {...baseProps()} />);
         expect(screen.getByText('Your Fighter')).toBeInTheDocument();

@@ -1,6 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
-import { getRarityColor, itemArtUrl as buildItemArtUrl, type EquippedItem } from '@shared/core';
+import { getRarityColor, type EquippedItem } from '@shared/core';
+import { itemImageUrl } from '@components/item/item-art';
 
 import styles from './equipped-badges.module.css';
 
@@ -73,7 +74,7 @@ const EquippedBadges: React.FC<EquippedBadgesProps> = ({
             aria-label={`Wearing ${ordered.map((entry) => entry.item.name).join(', ')}`}
         >
             {ordered.map((entry) => {
-                const src = buildItemArtUrl(entry.item.itemType, import.meta.env.VITE_IMAGE_SERVICE_URL);
+                const src = itemImageUrl(entry.item.itemType);
                 return (
                     <span
                         key={entry.slot}

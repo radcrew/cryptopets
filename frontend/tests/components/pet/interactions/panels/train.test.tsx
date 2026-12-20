@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 // The pet a page was opened for, as a pet's sheet on the Shore hands it over.
 const location = { state: null as { petId?: string } | null };
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate, useLocation: () => location }));
-vi.mock('@constants/interactionRoutes', () => ({ DASHBOARD_HOME: '/dashboard' }));
+vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard' }));
 vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => mocks.notifyError }));
 vi.mock('@hooks/useTxErrorToast', () => ({ useTxErrorToast: vi.fn() }));
 vi.mock('@components/ui/icon', () => ({
@@ -36,7 +36,8 @@ const petList = {
     refetch: vi.fn(),
 };
 
-vi.mock('@shared/core', () => ({
+vi.mock('@shared/core', async () => ({
+    ...(await import('../../../../../../shared/src/utils/ethereum/fees')),
     useChainCapabilities: () => ({ isConnected: true }),
     getPetAvatar: () => '🐉',
     // No art service in these tests: PetArt renders the emoji alone.

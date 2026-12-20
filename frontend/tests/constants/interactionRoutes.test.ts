@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-    DASHBOARD_HOME,
+    HOME_PATH,
     BREED_PATH,
     BATTLE_PATH,
-} from '@constants/interactionRoutes';
+} from '@constants/routes';
 
 describe('interaction route constants', () => {
-    it('DASHBOARD_HOME is /main', () => {
-        expect(DASHBOARD_HOME).toBe('/main');
+    it('HOME_PATH is /main', () => {
+        expect(HOME_PATH).toBe('/main');
     });
 
     it('BREED_PATH and BATTLE_PATH are correct', () => {

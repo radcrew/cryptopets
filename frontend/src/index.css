@@ -164,3 +164,14 @@ h1 {
     outline: 3px solid var(--cp-focus-ring);
     outline-offset: 3px;
 }
+
+/* The app fills the window and never scrolls it: each page fits, or scrolls inside itself. */
+#root {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+    height: 100vh;
+    overflow: hidden;
+}

@@ -16,8 +16,6 @@ export type DashboardPanelProps = {
     className?: string;
     /** Optional id for the heading element (for aria-labelledby). */
     headingId?: string;
-    /** Render the description vertically centered in the surface instead of under the title. */
-    centerDescription?: boolean;
 };
 
 /**
@@ -33,7 +31,6 @@ const DashboardPanel: React.FC<DashboardPanelProps> = ({
     children,
     className,
     headingId = 'dashboard-panel-heading',
-    centerDescription = false,
 }) => {
     const rootClass = `dashboard-panel${className ? ` ${className}` : ''}`;
 
@@ -48,20 +45,11 @@ const DashboardPanel: React.FC<DashboardPanelProps> = ({
                         <h2 id={headingId} className="heading">
                             {title}
                         </h2>
-                        {description && !centerDescription ? (
-                            <p className="caption">{description}</p>
-                        ) : null}
+                        {description ? <p className="caption">{description}</p> : null}
                     </div>
                     {actions != null ? <div className="actions">{actions}</div> : null}
                 </header>
-                {description && centerDescription ? (
-                    <div className="state-body">
-                        <p className="caption">{description}</p>
-                    </div>
-                ) : null}
-                {children != null && !centerDescription ? (
-                    <div className="panel-body">{children}</div>
-                ) : null}
+                {children != null ? <div className="panel-body">{children}</div> : null}
             </div>
         </section>
     );

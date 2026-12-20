@@ -10,7 +10,7 @@ import { PetTraySlot } from '@components/layout/pet-tray';
 import NetworkGate from '@components/wallet/network-gate';
 import { PartyProvider } from '@contexts/party';
 import { useSound } from '@contexts/sound';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH } from '@constants/routes';
 import { transitionNameForPath } from '@constants/places';
 import styles from './index.module.css';
 
@@ -30,7 +30,7 @@ type AppShellProps = {
  */
 const AppShell: React.FC<AppShellProps> = ({ children }) => {
     const { pathname } = useLocation();
-    const home = pathname === DASHBOARD_HOME;
+    const home = pathname === HOME_PATH;
     const scene = sceneFor(pathname);
 
     // The place's ambient sound follows the place on screen.
@@ -46,7 +46,9 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <PetTraySlot.Provider value={traySlot}>
             <div className={styles.shell}>
                 <SceneBackdrop scene={scene} dim={!home} />
-                <Ambient />
+                {/* Not on the Sky Islands: the painting covers it there, and Phaser draws the
+                    islands' own motes. */}
+                {!home && <Ambient />}
                 {/* `data-page` tells a move between places that the new page is showing, and the
                     transition name lets a page grow out of its building on the Shore
                     (useIsleNavigate). */}

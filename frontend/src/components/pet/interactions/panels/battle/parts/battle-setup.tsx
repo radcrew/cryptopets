@@ -18,7 +18,6 @@ import {
     usePetEquipmentForPets,
 } from '@shared/core';
 import TabSwitch from '@components/ui/tab-switch';
-import { Tones } from '@constants/tones';
 import { AuthActionButton } from '@components/common';
 import Icon, { BattleIcon, DiceIcon } from '@components/ui/icon';
 import styles from '../index.module.css';
@@ -30,8 +29,6 @@ import StatChips from '@components/game/stat-chips';
 import NeonButton from '@components/ui/neon-button';
 
 export type BattleSetupProps = {
-    isStandaloneView: boolean;
-    subtitle: string;
     selectedFighter: Pet | null;
     opponent?: OpponentPet;
     randomMatchDisabled: boolean;
@@ -133,8 +130,6 @@ const CombatantCard: React.FC<{
  * two rosters to pick from, as portraits rather than dropdowns, then the fight key.
  */
 const BattleSetup: React.FC<BattleSetupProps> = ({
-    isStandaloneView,
-    subtitle,
     selectedFighter,
     opponent,
     randomMatchDisabled,
@@ -208,15 +203,6 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
 
     return (
         <div className={clsx('interface', styles.battleSetup)}>
-            {!isStandaloneView && (
-                <>
-                    <h4>
-                        <Icon as={BattleIcon} tone={Tones.Magenta} />
-                        Battle Pets
-                    </h4>
-                    <p>{subtitle}</p>
-                </>
-            )}
 
             <div className={styles.showdown}>
                 {/* Your fighter */}

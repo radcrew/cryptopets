@@ -43,7 +43,9 @@
         0 calc(var(--btn-lift) + 6px) 12px rgb(30 15 4 / 35%);
     transition: transform 120ms var(--cp-ease-spring), box-shadow 120ms ease, filter 160ms ease;
 
-    /* A sheen that sweeps across every few seconds, so actions look alive at rest. */
+    /* A sheen that sweeps across every few seconds, so actions look alive at rest. It moves by
+       transform, which the compositor animates, rather than by `left`, which repainted every
+       button on every frame. */
     &::before {
         content: '';
         position: absolute;
@@ -217,12 +219,13 @@
     }
 }
 
+/* From -60% to 130% of the button: 190% of it, which is 475% of the 40%-wide sheen. */
 @keyframes cp-btn-sheen {
     0%,
     60% {
-        left: -60%;
+        transform: translateX(0) skewX(-20deg);
     }
     100% {
-        left: 130%;
+        transform: translateX(475%) skewX(-20deg);
     }
 }

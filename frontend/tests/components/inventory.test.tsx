@@ -46,8 +46,8 @@ vi.mock('@shared/core', () => ({
     // about grouping and labelling. The art has its own suite in components/item.
     itemArtUrl: (itemType: string) => itemArtUrl(itemType),
     itemFallbackArtUrl: () => null,
-    // Reached through <PetSelect>, which renders a <PetArt> per option. Null and an emoji
-    // keep the picker rendering without pulling the pet-art pipeline into these cases.
+    // Reached through the pet picker and the Equipment tab, which draw a <PetArt> per pet. Null
+    // and an emoji keep them rendering without pulling the pet-art pipeline into these cases.
     petArtUrl: () => null,
     getPetAvatar: () => '🐾',
     // The real shapes: the abbreviations on the chips and the wording behind the "?" are

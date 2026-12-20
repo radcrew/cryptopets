@@ -8,8 +8,8 @@ import type { Layout } from '../layout';
 import type { Crowd, Footprint, Walk } from '../roam';
 import { gaitOf, PACE, STRIDE, type Gait } from './gait';
 import styles from './shore-pet.module.css';
+import { prefersStill } from '@components/game/can-draw';
 
-const prefersStill = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** How long a pet takes to turn round, facing the viewer halfway, in milliseconds. */
 const TURN_MS = 260;

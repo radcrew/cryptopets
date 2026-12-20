@@ -6,7 +6,7 @@ const navigate = vi.fn();
 // The pet a page was opened for, as a pet's sheet on the Shore hands it over.
 const location = { state: null as { petId?: string } | null };
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: () => location }));
-vi.mock('@constants/interactionRoutes', () => ({ DASHBOARD_HOME: '/dashboard' }));
+vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard' }));
 
 const notifyError = vi.fn();
 vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => notifyError }));
@@ -87,7 +87,7 @@ describe('RenamePanel', () => {
         expect(screen.getByRole('radio', { name: /Beta/ })).toBeInTheDocument();
     });
 
-    // The standalone page shows no subtitle, so without this the control is simply
+    // The page shows no subtitle, so without this the control is simply
     // empty and disabled with nothing saying why.
     it('says why the pet list is empty, per cause', () => {
         capabilities.renameMinLevel = 9;

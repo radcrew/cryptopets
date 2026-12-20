@@ -1,8 +1,8 @@
 /* =============================================================================
    Keyframes — ported from the Crypto Pets redesign mock.
    Shared vocabulary referenced by multiple stylesheets. Component-specific
-   keyframes live inside their own module (see REFACTORING_PLAN.md); only
-   genuinely shared ones remain here.
+   keyframes live inside their own module; only genuinely shared ones
+   remain here.
    ============================================================================= */
 
 /* Loading spinner (styles/messages.css .loading-spinner) — the last globally
