@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { getRarityColor, useChainCapabilities, usePetCooldowns, usePetList } from '@shared/core';
 
 import PetArt from '@components/pet/pet-art';
+import Icon, { HourglassIcon } from '@components/ui/icon';
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './party-drawer.module.css';
@@ -66,7 +67,7 @@ const PartyDrawer: React.FC<{
                                 <PetArt pet={pet} fill emojiClassName={styles.emoji} />
                                 {resting && (
                                     <span className={styles.resting} aria-hidden title="Resting">
-                                        ⏳
+                                        <Icon as={HourglassIcon} glow="none" noGap />
                                     </span>
                                 )}
                             </span>

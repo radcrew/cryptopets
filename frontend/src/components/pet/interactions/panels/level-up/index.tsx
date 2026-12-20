@@ -15,6 +15,7 @@ import {
     useFees,
     useLevelUpPet,
     usePetList,
+    type Pet,
 } from '@shared/core';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 import { usePetChoice } from '@hooks/usePetChoice';
@@ -26,8 +27,8 @@ import styles from './index.module.css';
 import PetArt from '@components/pet/pet-art';
 import Celebration from '@components/game/celebration';
 
-/** A level-up as it was sent: which pet, and the level the chain held for it then. */
-type Sent = { petId: string; fromLevel: number };
+/** A level-up as it was sent: the pet as it stood, and the level the chain held for it then. */
+type Sent = { pet: Pet; fromLevel: number };
 
 const LevelUpPanel: React.FC = () => {
     const { isConnected } = useChainCapabilities();
@@ -78,7 +79,7 @@ const LevelUpPanel: React.FC = () => {
         if (!selectedPetObj || chainLevel == null || blocked) return;
 
         reset();
-        sent.current = { petId: selectedPetObj.id, fromLevel: chainLevel };
+        sent.current = { pet: selectedPetObj, fromLevel: chainLevel };
 
         try {
             await mutate({ petId: selectedPetObj.id });
@@ -88,9 +89,10 @@ const LevelUpPanel: React.FC = () => {
         }
     };
 
-    // The celebrated pet as the refreshed list has it. Its new level is shown once the chain
-    // reports it, never assumed: until then the card says it is being counted.
-    const celebratedPet = celebrated ? pets.find((p) => p.id === celebrated.petId) ?? null : null;
+    // The celebrated pet as the refreshed list has it (or as it was sent, while the list is
+    // between reads). Its new level is shown once the chain reports it, never assumed: until
+    // then the card says it is being counted.
+    const celebratedPet = celebrated ? (pets.find((p) => p.id === celebrated.pet.id) ?? celebrated.pet) : null;
     const reached =
         celebrated && celebratedPet && chainLevelOf(celebratedPet) > celebrated.fromLevel ? chainLevelOf(celebratedPet) : null;
 
@@ -106,7 +108,7 @@ const LevelUpPanel: React.FC = () => {
                     tone="violet"
                     ground="lab"
                     emptyHint="Pick a pet from your roster below."
-                    pose={celebrated && celebrated.petId === selectedPet ? 'victory' : 'idle'}
+                    pose={celebrated && celebrated.pet.id === selectedPet ? 'victory' : 'idle'}
                 >
                     <StageKicker>Level up</StageKicker>
                     {selectedPetObj && selectedXp && chainLevel != null ? (
@@ -187,7 +189,7 @@ const LevelUpPanel: React.FC = () => {
                     onClose={() => setCelebrated(null)}
                 >
                     {/* Solana only: the NFT's attributes keep the old level until synced. */}
-                    <SyncMetadataButton petId={celebrated.petId} />
+                    <SyncMetadataButton petId={celebrated.pet.id} />
                 </Celebration>
             )}
 

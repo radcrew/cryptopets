@@ -19,6 +19,12 @@ export { useStudFees, type UseStudFeesResult } from './marriage/useStudFees';
 // v2.1 marriage: write actions + per-pet marriage state (EVM + Solana).
 export { useMarriage, type MarriageAction } from './marriage/useMarriage';
 export { useMarriageInfo, type MarriageInfo } from './marriage/useMarriageInfo';
+export {
+    MARRIAGE_STATUSES_QUERY_PREFIX,
+    useMarriageStatuses,
+    type MarriageStatuses,
+    type PetMarriageStatus,
+} from './marriage/useMarriageStatuses';
 
 export { useActiveChain, type ActiveChain } from './session/useActiveChain';
 export { useChainCapabilities, type ChainContext } from './session/useChainCapabilities';

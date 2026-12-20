@@ -108,6 +108,13 @@
         line-height: 1.45;
     }
 
+    /* What is wrong with the address, under the field it is about. */
+    .problem {
+        margin: 8px 0 0;
+        color: #ffb38a;
+        font-size: 0.85rem;
+    }
+
     .recipient {
         margin-bottom: 20px;
         width: 100%;

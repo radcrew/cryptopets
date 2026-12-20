@@ -357,7 +357,7 @@ describe('TeamChallenge battle scene', () => {
         expect(reset).toHaveBeenCalledTimes(2);
     });
 
-    it('does not call a signed battle whose record failed the browser\'s check unfinished', () => {
+    it("does not call a signed battle whose record failed the browser's check unfinished", () => {
         panel = {
             ...basePanel(),
             phase: 'failed',

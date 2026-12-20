@@ -27,8 +27,7 @@ vi.mock('@shared/core', () => ({
     itemFallbackArtUrl: () => null,
 }));
 
-vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => vi.fn() }));
-vi.mock('@hooks/useTxErrorToast', () => ({ useTxErrorToast: vi.fn() }));
+vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: vi.fn() }));
 
 import EquipPanel from '@components/pet/interactions/panels/equip';
 
@@ -167,19 +166,60 @@ describe('when the chain cannot equip', () => {
 
 describe('while a transaction is in flight', () => {
     // The rows come from the indexed projection, so a confirmed transaction shows up once
-    // the indexer has seen it. Saying so beats a screen that looks broken for a few seconds.
-    it('names the indexing lag rather than hiding it', async () => {
+    // the indexer has seen it. Saying so beats a screen that looks broken for a few seconds,
+    // but only from the receipt: before it the wallet is still open and nothing is mined.
+    it('follows an equip from the wallet to the receipt to the indexed gear', async () => {
+        const refetchGear = vi.fn();
+        const refetchInventory = vi.fn();
+        useInventory.mockReturnValue({ entries: [{ item: BLADE, quantity: '1' }], isLoading: false, error: null, refetch: refetchInventory });
+        usePetEquipment.mockReturnValue({ equipped: [], bySlot: new Map(), isLoading: false, error: null, refetch: refetchGear });
+        equip.mockResolvedValue(undefined);
+
+        const { rerender } = render(<EquipPanel />);
+        await userEvent.click(screen.getByRole('radio', { name: /Rex/ }));
+        await userEvent.selectOptions(screen.getByLabelText('Weapon to equip'), '1');
+        await userEvent.click(within(screen.getByLabelText('Weapon to equip').closest('li')!).getByRole('button', { name: 'Equip' }));
+
+        // Handed to the wallet, not mined: the slot says so, and offers nothing to send twice.
+        expect(screen.getByText('Equipping Iron Fang…')).toBeInTheDocument();
+        expect(screen.queryByText(/Waiting for the change to be indexed/i)).toBeNull();
+        expect(screen.queryByLabelText('Weapon to equip')).toBeNull();
+
+        // The receipt lands: the gear is read again, and the lag is named.
         useEquipItem.mockReturnValue({
             canEquip: true,
             equip,
             unequip,
-            equipLifecycle: idle,
+            equipLifecycle: { phase: 'success', error: null, reset: vi.fn() },
             unequipLifecycle: idle,
-            isPending: true,
+            isPending: false,
         });
+        rerender(<EquipPanel />);
+        expect(screen.getByText(/Waiting for the change to be indexed/i)).toBeInTheDocument();
+        expect(refetchGear).toHaveBeenCalled();
+
+        // The indexer has written it: the item is worn, and the bag is read again.
+        usePetEquipment.mockReturnValue({
+            equipped: [{ slot: 0, item: BLADE }],
+            bySlot: new Map([[0, { slot: 0, item: BLADE }]]),
+            isLoading: false,
+            error: null,
+            refetch: refetchGear,
+        });
+        rerender(<EquipPanel />);
+        expect(screen.queryByText(/Waiting for the change to be indexed/i)).toBeNull();
+        expect(screen.getByRole('button', { name: 'Unequip' })).toBeInTheDocument();
+        expect(refetchInventory).toHaveBeenCalled();
+    });
+
+    it('lets the slot go back to choosing when the wallet request fails', async () => {
+        useInventory.mockReturnValue({ entries: [{ item: BLADE, quantity: '1' }], isLoading: false, error: null, refetch: vi.fn() });
+        equip.mockRejectedValue(new Error('User rejected the request.'));
 
         await renderWithPet();
+        await userEvent.selectOptions(screen.getByLabelText('Weapon to equip'), '1');
+        await userEvent.click(within(screen.getByLabelText('Weapon to equip').closest('li')!).getByRole('button', { name: 'Equip' }));
 
-        expect(screen.getByText(/Waiting for the change to be indexed/i)).toBeInTheDocument();
+        expect(screen.getByLabelText('Weapon to equip')).toBeInTheDocument();
     });
 });

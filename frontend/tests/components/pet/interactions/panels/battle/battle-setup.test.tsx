@@ -236,7 +236,7 @@ describe('BattleSetup (fighter-vs-rival showdown)', () => {
         expect(screen.getAllByText('100%')).toHaveLength(2);
     });
 
-    it('offers a battle put away back, and keeps the rosters out from under a fight\'s scene', async () => {
+    it("offers a battle put away back, and keeps the rosters out from under a fight's scene", async () => {
         const onWatchBattle = vi.fn();
         const { rerender } = render(<BattleSetup {...baseProps({ inFlight: true, onWatchBattle })} />);
         expect(screen.getByRole('status')).toHaveTextContent('Your battle is still running.');

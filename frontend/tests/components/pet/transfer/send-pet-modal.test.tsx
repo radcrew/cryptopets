@@ -2,9 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const notifyError = vi.fn();
-vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => notifyError }));
-vi.mock('@hooks/useTxErrorToast', () => ({ useTxErrorToast: vi.fn() }));
+vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: vi.fn() }));
 
 const isValid = vi.fn();
 const capabilities = {
@@ -14,7 +12,9 @@ const capabilities = {
     walletAddress: '0xself',
 };
 /** Defaults to "answered, no gear", which is the case every pre-existing test assumes. */
-const petEquipment = { equipped: [] as { slot: number; item: unknown }[], isSuccess: true };
+const petEquipment = { equipped: [] as { slot: number; item: unknown }[], isSuccess: true, isLoading: false };
+const auth = { isAuthenticated: true };
+const marriageInfo = { isMarried: false };
 const transferPet = {
     mutate: vi.fn().mockResolvedValue(undefined),
     isPending: false,
@@ -23,9 +23,11 @@ const transferPet = {
     lifecycle: { phase: 'idle' },
 };
 let capturedOnSuccess: (() => void) | undefined;
-const petList = { refetch: vi.fn() };
+const petList = { pets: [{ id: '7', name: 'Sparky' }], refetch: vi.fn() };
 
 vi.mock('@shared/core', () => ({
+    useAuth: () => auth,
+    useMarriageInfo: () => marriageInfo,
     useChainCapabilities: () => capabilities,
     usePetList: () => petList,
     usePetEquipment: () => petEquipment,
@@ -52,6 +54,9 @@ beforeEach(() => {
     transferPet.isPending = false;
     petEquipment.equipped = [];
     petEquipment.isSuccess = true;
+    petEquipment.isLoading = false;
+    auth.isAuthenticated = true;
+    marriageInfo.isMarried = false;
 });
 
 describe('SendPetModal', () => {
@@ -75,11 +80,7 @@ describe('SendPetModal', () => {
         await userEvent.type(screen.getByRole('textbox'), '   ');
         await userEvent.click(screen.getByRole('button', { name: 'Send Pet' }));
 
-        expect(notifyError).toHaveBeenCalledWith(
-            'Please enter a recipient address',
-            undefined,
-            'send-pet-validation',
-        );
+        expect(screen.getByRole('alert')).toHaveTextContent('Please enter a recipient address');
         expect(transferPet.mutate).not.toHaveBeenCalled();
     });
 
@@ -89,11 +90,7 @@ describe('SendPetModal', () => {
         await userEvent.type(screen.getByRole('textbox'), 'not-an-address');
         await userEvent.click(screen.getByRole('button', { name: 'Send Pet' }));
 
-        expect(notifyError).toHaveBeenCalledWith(
-            'Please enter a valid Ethereum address',
-            undefined,
-            'send-pet-validation',
-        );
+        expect(screen.getByRole('alert')).toHaveTextContent('Please enter a valid Ethereum address');
     });
 
     it('rejects sending a pet to yourself', async () => {
@@ -101,11 +98,7 @@ describe('SendPetModal', () => {
         await userEvent.type(screen.getByRole('textbox'), '0xSELF');
         await userEvent.click(screen.getByRole('button', { name: 'Send Pet' }));
 
-        expect(notifyError).toHaveBeenCalledWith(
-            'You cannot send a pet to yourself',
-            undefined,
-            'send-pet-validation',
-        );
+        expect(screen.getByRole('alert')).toHaveTextContent('You cannot send a pet to yourself');
     });
 
     it('transfers to a valid recipient', async () => {
@@ -125,6 +118,17 @@ describe('SendPetModal', () => {
 
         expect(petList.refetch).toHaveBeenCalled();
         expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    it('says before sending that a married pet leaves its marriage behind', () => {
+        marriageInfo.isMarried = true;
+        renderModal();
+        expect(screen.getByText('Sending ends its marriage')).toBeInTheDocument();
+    });
+
+    it('is named by its title', () => {
+        renderModal();
+        expect(screen.getByRole('dialog', { name: 'Send Pet' })).toBeInTheDocument();
     });
 
     it('closes via the cancel button', async () => {
@@ -186,5 +190,21 @@ describe('SendPetModal equipment warning', () => {
         await userEvent.type(screen.getByRole('textbox'), '0xrecipient');
         await userEvent.click(screen.getByRole('button', { name: 'Send Pet' }));
         expect(transferPet.mutate).toHaveBeenCalledWith({ to: '0xrecipient', petId: '7' });
+    });
+
+    it('says the gear is being checked while the read is on its way, not that it failed', () => {
+        petEquipment.isSuccess = false;
+        petEquipment.isLoading = true;
+        renderModal();
+        expect(screen.getByText('Checking gear…')).toBeInTheDocument();
+        expect(screen.queryByText(/Could not check/)).toBeNull();
+    });
+
+    it('asks a signed-out player to sign in to see the gear, rather than calling it a failure', () => {
+        auth.isAuthenticated = false;
+        petEquipment.isSuccess = false;
+        renderModal();
+        expect(screen.getByText(/Sign in to see whether this pet is wearing gear/)).toBeInTheDocument();
+        expect(screen.queryByText(/Could not check/)).toBeNull();
     });
 });

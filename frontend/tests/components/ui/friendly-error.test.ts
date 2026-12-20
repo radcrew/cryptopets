@@ -50,6 +50,11 @@ describe('friendlyError', () => {
         ).toBe('Pet is not ready to train.');
     });
 
+    it('does not show a Solana program error number to a player', () => {
+        const raw = new Error('Transaction simulation failed: Error processing Instruction 0: custom program error: 0x1770');
+        expect(friendlyError(raw, 'Try again.').message).toBe('Try again.');
+    });
+
     it('says when the wallet cannot pay', () => {
         expect(friendlyError(new Error('insufficient funds for gas * price + value')).title).toBe('Not enough funds');
     });

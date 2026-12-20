@@ -207,7 +207,7 @@ export function describeBattleStage(state: string | null): string {
         case 'seeded':
             return 'The Pulse has beaten. Running the fight…';
         case 'computed':
-            return 'Fight done. Waiting for the independent check to agree…';
+            return 'Fight done. Waiting for the independent verifier to agree…';
         case 'verified':
             return 'Both checks agree. Sealing the record…';
         case 'signed':

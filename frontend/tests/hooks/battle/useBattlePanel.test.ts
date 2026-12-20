@@ -298,7 +298,7 @@ describe('useBattlePanel', () => {
         expect(mocks.navigate).not.toHaveBeenCalledWith('/dashboard');
     });
 
-    it('says on the fighter\'s sign when the pet handed over is resting, and will not start with it', () => {
+    it("says on the fighter's sign when the pet handed over is resting, and will not start with it", () => {
         pets = [REX, YASU];
         mocks.locationState = { petId: 'p2' };
         const { result } = renderHook(() => useBattlePanel());
@@ -706,7 +706,7 @@ describe('useBattlePanel', () => {
         expect(result.current.overlay.exitKey).toBe('close');
     });
 
-    it('says what a stopped battle means in plain words, and logs the server\'s reason only', async () => {
+    it("says what a stopped battle means in plain words, and logs the server's reason only", async () => {
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
             const { result, rerender } = renderHook(() => useBattlePanel());

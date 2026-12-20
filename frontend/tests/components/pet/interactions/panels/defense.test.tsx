@@ -151,7 +151,7 @@ describe('DefensePanel, the guard post', () => {
         expect(authorizations.refresh).toHaveBeenCalled();
     });
 
-    it('says, beside the arena, that it covers duels and where a team battle's defence is set', () => {
+    it("says, beside the arena, that it covers duels and where a team battle's defence is set", () => {
         render(<DefensePanel isStandaloneView={false} />);
         expect(screen.getByText(/This covers duels/)).toHaveTextContent('Team 3v3');
     });

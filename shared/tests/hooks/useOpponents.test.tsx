@@ -10,7 +10,7 @@ const auth = { isAuthenticated: true };
 vi.mock('../../src/contexts/ApiClientContext', () => ({ useApiClient: () => apiClient }));
 vi.mock('../../src/contexts/AuthContext', () => ({ useAuth: () => auth }));
 
-import { useOpponents } from '../../src/hooks/battle/useOpponents';
+import { describeNoOpponents, useOpponents, type OpponentsEmptyReason } from '../../src/hooks/battle/useOpponents';
 
 const dto = {
     id: 'o1',
@@ -94,5 +94,37 @@ describe('useOpponents', () => {
         await result.current.refetch();
 
         expect(post).toHaveBeenCalledTimes(1);
+    });
+
+    it('says it is reading while a refetch runs, so a refresh key can show it', async () => {
+        const { result } = renderHook(() => useOpponents({ chain: 'evm' }), { wrapper });
+        await waitFor(() => expect(result.current.opponents).toHaveLength(1));
+        expect(result.current.isFetching).toBe(false);
+
+        // The refetch's answer is held, so the read is seen while it runs.
+        let answer: (value: unknown) => void = () => {};
+        post.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+        void result.current.refetch();
+        await waitFor(() => expect(result.current.isFetching).toBe(true));
+        // Still loaded: a refresh is not a first load.
+        expect(result.current.isLoading).toBe(false);
+
+        answer({ data: { data: { opponents: { opponents: [dto], total: 1, page: 0, pageSize: 20 } } } });
+        await waitFor(() => expect(result.current.isFetching).toBe(false));
+    });
+});
+
+describe('describeNoOpponents', () => {
+    const reasons: OpponentsEmptyReason[] = ['roster-empty', 'all-yours', 'all-on-cooldown', 'below-min-level', 'no-consent', 'consent-stale'];
+
+    it("speaks the player's words, not the server's, and offers no control the player lacks", () => {
+        for (const reason of reasons) {
+            const line = describeNoOpponents(reason);
+            expect(line).not.toMatch(/index|server-side|minimum level/i);
+        }
+    });
+
+    it("still says plainly that a roster nobody has filled is not the player's doing", () => {
+        expect(describeNoOpponents('roster-empty')).toContain('not anything you did');
     });
 });

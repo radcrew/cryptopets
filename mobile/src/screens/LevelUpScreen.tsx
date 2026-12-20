@@ -1,6 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { levelUpCost as levelUpFeeFor, useChainCapabilities, useFees, useLevelUpPet } from '@shared/core';
+import {
+    chainLevelOf,
+    levelUpBlockReason,
+    levelUpPrice,
+    useChainCapabilities,
+    useFees,
+    useLevelUpPet,
+} from '@shared/core';
 
 import PetPicker from '../components/PetPicker';
 import { SyncMetadataButton } from '../components/SolanaExtras';
@@ -28,13 +35,16 @@ export default function LevelUpScreen() {
 
     useTxErrorToast(error);
 
-    const selectedLevel = picker.selectedPet?.level;
+    const selected = picker.selectedPet;
+    // Why a level-up would not help this pet (at the cap, or above its chain level from battles).
+    const blocked = selected ? levelUpBlockReason(selected) : null;
 
-    // The level-scaled fee, as the transaction will send it.
+    // The fee, as the transaction will send it: priced from the level the chain holds, and flat
+    // on Solana, whose program charges one fee at every level.
     const levelUpCost = useMemo(() => {
-        if (selectedLevel == null || fees.levelUpFee == null) return null;
-        return fees.formatAmount(levelUpFeeFor(fees.levelUpFee, selectedLevel));
-    }, [fees, selectedLevel]);
+        if (!selected || fees.levelUpFee == null) return null;
+        return fees.formatAmount(levelUpPrice(selected.chain, fees.levelUpFee, chainLevelOf(selected)));
+    }, [fees, selected]);
 
     const handleLevelUp = async () => {
         if (!isConnected) {
@@ -59,13 +69,13 @@ export default function LevelUpScreen() {
     return (
         <ActionScreenLayout
             title="Level Up"
-            subtitle="Pay a level-scaled fee to level up your pet."
+            subtitle="Pay a fee to raise your pet one level."
             success={success}
             actionLabel={
-                isPending ? 'Leveling Up…' : levelUpCost ? `Level Up (${levelUpCost})` : 'Level Up'
+                isPending ? 'Leveling Up…' : levelUpCost && !blocked ? `Level Up (${levelUpCost})` : 'Level Up'
             }
             onAction={handleLevelUp}
-            actionDisabled={isPending || !picker.selectedId || !isConnected}
+            actionDisabled={isPending || !picker.selectedId || Boolean(blocked) || !isConnected}
         >
             <PetPicker
                 pets={picker.selectable}
@@ -81,6 +91,7 @@ export default function LevelUpScreen() {
                         {picker.selectedPet.name} · Level {picker.selectedPet.level}
                         {picker.selectedPet.xp != null ? ` · ${picker.selectedPet.xp} XP` : ''}
                     </Text>
+                    {blocked ? <Text style={styles.blockedText}>{blocked}</Text> : null}
                 </View>
             ) : null}
             <SyncMetadataButton petId={picker.selectedId || undefined} />
@@ -100,5 +111,11 @@ const styles = StyleSheet.create({
         color: neon.text,
         fontSize: 15,
         fontWeight: '600',
+    },
+    blockedText: {
+        marginTop: 8,
+        color: neon.textMuted,
+        fontSize: 13,
+        lineHeight: 18,
     },
 });

@@ -23,9 +23,14 @@ const REVERT_REASONS = [
     /Error Message:\s*([^\n]+?)\.?\s*$/im,
 ];
 
-/** Short enough to read, and not a stack trace, an address or a dump of data. */
+/**
+ * Short enough to read, and not a stack trace, an address, a dump of data, or a Solana program's
+ * error number ("custom program error: 0x1770"), which says nothing to a player.
+ */
 const readable = (text: string) =>
-    text.length > 0 && text.length <= 200 && !/\n\s+at\s|0x[0-9a-f]{40}|[{}[\]]/i.test(text);
+    text.length > 0 &&
+    text.length <= 200 &&
+    !/\n\s+at\s|0x[0-9a-f]{40}|[{}[\]]|custom program error|simulation failed/i.test(text);
 
 type ErrorLike = {
     message?: string;

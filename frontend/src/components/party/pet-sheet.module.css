@@ -285,10 +285,6 @@
     transition: width 0.6s var(--cp-ease-spring);
 }
 
-.hp {
-    background: linear-gradient(90deg, #12d49a, #74f7c8);
-}
-
 .xp {
     background: linear-gradient(90deg, #8a62ff, #ff7bcb);
 }
@@ -457,6 +453,18 @@
 .gearKey {
     --face: linear-gradient(180deg, #74f7c8, #0d9a72);
     --edge: #064a3a;
+}
+
+/* Training's teal, the Training Ground's own colour. */
+.train {
+    --face: linear-gradient(180deg, #8ff0dd, #2aa894);
+    --edge: #0c4a40;
+}
+
+/* Renaming's deep blue ink, set apart from the teal key beside it. */
+.rename {
+    --face: linear-gradient(180deg, #8eb6ff, #3a66d6);
+    --edge: #18306e;
 }
 
 .extras {

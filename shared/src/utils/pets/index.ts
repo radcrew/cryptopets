@@ -34,17 +34,6 @@ export {
 } from './actions';
 export { NoActiveChainError } from './errors';
 /**
- * A hook, re-exported here only because the hooks barrel (`src/hooks/index.ts`) was outside the
- * change that added it. It belongs beside `useMarriageInfo` there; move this line when next in.
- */
-export {
-    MARRIAGE_STATUSES_QUERY_PREFIX,
-    useMarriageStatuses,
-    type MarriageStatuses,
-    type PetMarriageStatus,
-} from '../../hooks/marriage/useMarriageStatuses';
-
-/**
  * Canonical wallet-address normalization, re-exported from the MIT protocol package so
  * clients compare accounts the same way the backend groups and hashes them.
  *
