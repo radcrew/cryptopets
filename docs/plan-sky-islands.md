@@ -285,7 +285,7 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    there is redrawn smoothly from the sky around it), and the distant crystal, which keeps its
    own contrast. A pet's pose is a different picture from its idle one, so it cannot be relit
    pixel for pixel; a species whose redrawn poses drifted from its coat (the lynx painted tan,
-   the husky violet, the wolf brown, the duck cream, the pig orange) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
+   the husky violet, the wolf brown, the duck cream, the pig orange, the raccoon brown, the panther purple) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
    the idle picture's over the animal's own pixels, its lightness left alone (`match.mjs`). It
    is only for a species that drifted: on one that had not, it dulled the poses.
 6. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
@@ -412,7 +412,9 @@ chosen to even out the archetypes rather than by count, since every animal is eq
 likely: the cat, the bear, the lion, the duck, the frog and the phoenix, three of them for the
 Phoenix archetype, which had only the dove. Then the hedgehog, the crocodile, the pig, the goat,
 the deer and the butterfly, so every archetype has at least five, and then the armadillo, the
-horse, the tiger, the bull, the parrot and the flamingo, so every one has six: 48 species.
+horse, the tiger, the bull, the parrot and the flamingo, so every one has six. On 2026-12-20 one
+more joined each archetype (the panda, the ankylosaurus, the squirrel, the raccoon, the bulldog,
+the eagle, the axolotl and the panther): 56 species, seven to every archetype.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
