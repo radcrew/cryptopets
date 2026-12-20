@@ -266,7 +266,8 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    snake's front view takes `pet-front-coiled`, its neck rising out of its coils. The style
    reference is a fox, and a seed can copy it, ears, tail and orange coat: the bear came out
    orange and the phoenix with four legs until their looks said what they are not ("a bear cub,
-   not a fox", "a bird, not a fox and not a four-legged animal").
+   not a fox", "a bird, not a fox and not a four-legged animal"). Seed 3 copied it for most
+   animals whatever the look said, so an idle pose's candidates are seeds 1, 2 and 4.
 3. **Screen.** A picture that needs transparency is painted on a flat screen colour that appears
    nowhere in it: blue for most pets, magenta for anything with grass, water or blue in it,
    green for blue or purple pets. The home paintings need none: they are whole scenes, edited
@@ -410,7 +411,8 @@ with the bat the first flyer and the snake the first legless one. Later that day
 chosen to even out the archetypes rather than by count, since every animal is equally
 likely: the cat, the bear, the lion, the duck, the frog and the phoenix, three of them for the
 Phoenix archetype, which had only the dove. Then the hedgehog, the crocodile, the pig, the goat,
-the deer and the butterfly, so every archetype has at least five: 42 species.
+the deer and the butterfly, so every archetype has at least five, and then the armadillo, the
+horse, the tiger, the bull, the parrot and the flamingo, so every one has six: 48 species.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
