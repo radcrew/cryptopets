@@ -367,6 +367,66 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         portrait: { x: 0.553, y: 0.495, zoom: 1.14 },
         legs: { hip: 0.68, split: 0.51, from: 0.31, to: 0.69 },
     }),
+    monkey: sheet([3, 2], 'monkey', {
+        cry: { eyes: [[0.3, 0.32], [0.46, 0.33]], halo: { x: 0.42, y: 0.12, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.52, y: 0.494, zoom: 1.07 },
+        legs: { hip: 0.76, split: 0.5, from: 0.37, to: 0.64 },
+    }),
+    ram: sheet([4, 2], 'ram', {
+        cry: { eyes: [[0.26, 0.42], [0.42, 0.42]], halo: { x: 0.36, y: 0.2, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.516, y: 0.508, zoom: 1.26 },
+        legs: { hip: 0.68, split: 0.6, from: 0.38, to: 0.79 },
+    }),
+    elephant: sheet([0, 3], 'elephant', {
+        cry: { eyes: [[0.29, 0.42], [0.44, 0.42]], halo: { x: 0.4, y: 0.26, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.498, y: 0.51, zoom: 1.24 },
+        legs: { hip: 0.72, split: 0.6, from: 0.35, to: 0.75 },
+    }),
+    snail: sheet([1, 5], 'snail', {
+        cry: { eyes: [[0.23, 0.4], [0.43, 0.4]], halo: { x: 0.33, y: 0.35, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.499, y: 0.51, zoom: 1.36 },
+        legs: null,
+    }),
+    antelope: sheet([2, 6], 'antelope', {
+        cry: { eyes: [[0.3, 0.43], [0.45, 0.43]], halo: { x: 0.38, y: 0.33, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.467, y: 0.481, zoom: 1 },
+        legs: { hip: 0.66, split: 0.57, from: 0.39, to: 0.75 },
+    }),
+    hummingbird: sheet([6, 5], 'hummingbird', {
+        cry: { eyes: [[0.3, 0.34], [0.47, 0.36]], halo: { x: 0.43, y: 0.17, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.511, y: 0.51, zoom: 1.11 },
+        legs: { hip: 0.77, split: 0.49, from: 0.37, to: 0.63 },
+    }),
+    boar: sheet([4, 3], 'boar', {
+        cry: { eyes: [[0.28, 0.43], [0.44, 0.43]], halo: { x: 0.38, y: 0.27, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.514, y: 0.505, zoom: 1.3 },
+        legs: { hip: 0.69, split: 0.55, from: 0.36, to: 0.75 },
+    }),
+    jaguar: sheet([7, 5], 'jaguar', {
+        cry: { eyes: [[0.27, 0.41], [0.43, 0.42]], halo: { x: 0.38, y: 0.22, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.54, y: 0.524, zoom: 1.2 },
+        legs: { hip: 0.66, split: 0.53, from: 0.3, to: 0.72 },
+    }),
+    heron: sheet([5, 5], 'heron', {
+        cry: { eyes: [[0.37, 0.36], [0.47, 0.35]], halo: { x: 0.44, y: 0.22, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.493, y: 0.503, zoom: 1.15 },
+        legs: { hip: 0.7, split: 0.53, from: 0.41, to: 0.68 },
+    }),
+    weasel: sheet([3, 5], 'weasel', {
+        cry: { eyes: [[0.27, 0.38], [0.42, 0.38]], halo: { x: 0.36, y: 0.24, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.555, y: 0.507, zoom: 1.24 },
+        legs: { hip: 0.65, split: 0.52, from: 0.34, to: 0.68 },
+    }),
+    hippo: sheet([0, 4], 'hippo', {
+        cry: { eyes: [[0.29, 0.36], [0.44, 0.37]], halo: { x: 0.38, y: 0.26, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.518, y: 0.52, zoom: 1.26 },
+        legs: { hip: 0.68, split: 0.57, from: 0.31, to: 0.8 },
+    }),
+    pangolin: sheet([1, 6], 'pangolin', {
+        cry: { eyes: [[0.26, 0.49], [0.37, 0.48]], halo: { x: 0.32, y: 0.36, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.562, y: 0.522, zoom: 1.28 },
+        legs: { hip: 0.7, split: 0.48, from: 0.25, to: 0.7 },
+    }),
 };
 
 /** A species' pose sheet by its name (`fox`, `komodo-dragon`), or null. */

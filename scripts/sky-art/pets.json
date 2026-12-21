@@ -874,23 +874,25 @@
         "elephant": {
             "screen": "blue",
             "look": "an elephant calf, not a fox: soft smooth grey skin, huge floppy rounded ears with pink insides, a long curling trunk, two small ivory tusks, a round chubby body, thick stumpy legs with pale round toenails and a little tufted tail",
+            "match": "idle",
             "poses": {
                 "idle": { "pose": "It stands on its four thick legs with its trunk curled up a little, in a calm, ready pose.", "seed": 1 },
-                "attack": { "pose": "charging forward to the left with its trunk raised high and its ears flared wide, a front foot lifted and its mouth open in a mighty trumpet", "seed": 1 },
-                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
-                "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 1 },
-                "victory": { "pose": "rearing up on its hind legs with its trunk raised high and its front feet kicking happily in the air, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 1 },
-                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting its trunk in a friendly wave", "seed": 1 },
-                "sleep": { "pose": "no longer standing but lying down on its belly with its legs tucked under it and its chin resting on the ground, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 1 },
-                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile, its trunk curled into a little heart", "seed": 1 },
-                "front": { "seed": 1 }
+                "attack": { "pose": "charging forward to the left with its trunk raised high and its ears flared wide, a front foot lifted and its mouth open in a mighty trumpet", "seed": 2 },
+                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 2 },
+                "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 2 },
+                "victory": { "pose": "rearing up on its hind legs with its trunk raised high and its front feet kicking happily in the air, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 2 },
+                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting its trunk in a friendly wave", "seed": 2 },
+                "sleep": { "pose": "no longer standing but lying down on its belly with its legs tucked under it and its chin resting on the ground, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 2 },
+                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile, its trunk curled into a little heart", "seed": 2 },
+                "front": { "seed": 2 }
             }
         },
         "hippo": {
             "screen": "green",
             "look": "a hippo calf, not a fox: smooth round purplish-grey skin with a soft pink belly and cheeks, a huge wide snout with big round nostrils, tiny round ears, small eyes high on its head, a barrel-shaped body, short stumpy legs and a tiny tail",
+            "match": "idle",
             "poses": {
-                "idle": { "pose": "It stands on its four stumpy legs in a calm, ready pose.", "seed": 1 },
+                "idle": { "pose": "It stands on its four stumpy legs in a calm, ready pose.", "seed": 2 },
                 "attack": { "pose": "lunging forward to the left with its huge mouth gaping wide open, showing two big blunt tusks, a front foot lifted", "seed": 1 },
                 "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
                 "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 1 },
@@ -996,29 +998,30 @@
             "look": "a snail, not a fox: a soft squishy cream-yellow body with a long flat foot, two long eye stalks with big round shiny eyes on top and two little feelers below them, and a big glossy spiral shell of swirling pink, peach and gold on its back",
             "poses": {
                 "idle": { "pose": "It glides along on its soft flat foot with its big spiral shell on its back and its eye stalks raised, in a calm, ready pose. It has no legs and no feet at all.", "seed": 1 },
-                "attack": { "pose": "lunging forward to the left with its head and eye stalks thrust out and its mouth open in a fierce battle cry, its shell behind it", "seed": 1 },
+                "attack": { "pose": "lunging forward to the left with its head and eye stalks thrust out and its mouth open in a fierce battle cry, its shell behind it", "seed": 2 },
                 "hurt": { "pose": "recoiling backward from a hit with its eye stalks flung back, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
                 "defeated": { "pose": "slumped low on the ground with its eye stalks drooping and its soft body sagging out of its shell, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 1 },
                 "victory": { "pose": "cheering, stretched up tall out of its shell with its eye stalks straight up, eyes closed in happy upturned arcs and a big open grin", "seed": 1 },
-                "happy": { "pose": "gliding in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, waving one of its little feelers hello", "seed": 1 },
-                "sleep": { "pose": "fast asleep, tucked almost all the way into its spiral shell with only its sleepy face peeking out, eyes peacefully closed and a tiny smile", "seed": 1 },
+                "happy": { "pose": "gliding in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, waving one of its little feelers hello", "seed": 2 },
+                "sleep": { "pose": "fast asleep, tucked almost all the way into its spiral shell with only its sleepy face peeking out, eyes peacefully closed and a tiny smile", "seed": 2 },
                 "love": { "pose": "with its eye stalks curled toward each other, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 1 },
-                "front": { "template": "pet-front-legless", "seed": 1 }
+                "front": { "template": "pet-front-legless", "seed": 2 }
             }
         },
         "pangolin": {
             "screen": "blue",
             "look": "a pangolin, not a fox and not an armadillo: a body covered in overlapping leaf-shaped scales of warm golden-brown, a small pointed pink-brown face with tiny eyes and a little snout, short legs with big curved claws and a long thick scaly tail",
+            "match": "idle",
             "poses": {
                 "idle": { "pose": "It stands on its four short legs in a calm, ready pose.", "seed": 1 },
-                "attack": { "pose": "charging forward to the left with its head lowered and its claws out, mouth open in a fierce squeak", "seed": 1 },
-                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
-                "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 1 },
-                "victory": { "pose": "standing up on its hind legs with both front feet raised high, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 1 },
-                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front foot in a friendly wave", "seed": 1 },
-                "sleep": { "pose": "rolled up into a tight round ball of scales with its tail wrapped round it, fast asleep with only its peaceful face peeking out, eyes closed and a tiny smile", "seed": 1 },
-                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 1 },
-                "front": { "seed": 1 }
+                "attack": { "pose": "charging forward to the left with its head lowered and its claws out, mouth open in a fierce squeak", "seed": 2 },
+                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 2 },
+                "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 2 },
+                "victory": { "pose": "standing up on its hind legs with both front feet raised high, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 2 },
+                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front foot in a friendly wave", "seed": 2 },
+                "sleep": { "pose": "rolled up into a tight round ball of scales with its tail wrapped round it, fast asleep with only its peaceful face peeking out, eyes closed and a tiny smile", "seed": 2 },
+                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 2 },
+                "front": { "seed": 2 }
             }
         },
         "beetle": {
@@ -1116,14 +1119,14 @@
             "look": "an antelope, not a fox and not a deer: a deep reddish-brown coat with thin white stripes down its sides, a white chevron between its eyes, a white chest patch, two long spiralled horns twisting up from its head, big round ears, long slender legs with small black hooves and a short tail",
             "poses": {
                 "idle": { "pose": "It stands on its four long legs in a calm, ready pose.", "seed": 1 },
-                "attack": { "pose": "charging forward to the left with its head lowered and its spiral horns forward, a front hoof lifted and its mouth open in a battle cry", "seed": 1 },
-                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
-                "defeated": { "pose": "no longer standing but sitting slumped on the ground with its long legs folded under it, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 1 },
-                "victory": { "pose": "leaping up joyfully with all four legs off the ground, eyes closed in happy upturned arcs and a big open grin", "seed": 1 },
-                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front foot in a friendly wave", "seed": 1 },
-                "sleep": { "pose": "no longer standing but lying down with its legs folded under it and its head resting on the ground, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 1 },
-                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 1 },
-                "front": { "seed": 1 }
+                "attack": { "pose": "charging forward to the left with its head lowered and its spiral horns forward, a front hoof lifted and its mouth open in a battle cry", "seed": 2 },
+                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 2 },
+                "defeated": { "pose": "no longer standing but sitting slumped on the ground with its long legs folded under it, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 2 },
+                "victory": { "pose": "leaping up joyfully with all four legs off the ground, eyes closed in happy upturned arcs and a big open grin", "seed": 2 },
+                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front foot in a friendly wave", "seed": 2 },
+                "sleep": { "pose": "no longer standing but lying down with its legs folded under it and its head resting on the ground, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 2 },
+                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 2 },
+                "front": { "seed": 2 }
             }
         },
         "greyhound": {
@@ -1221,29 +1224,29 @@
             "look": "a monkey, not a fox: soft caramel-brown fur, a big round peachy face with big round ears and big shiny eyes, a peachy belly, long arms and legs with little hands and feet and a long curling tail",
             "poses": {
                 "idle": { "pose": "It stands on its two feet with its long arms hanging at its sides and its tail curled up behind it, in a calm, ready pose.", "seed": 1 },
-                "attack": { "pose": "lunging forward to the left with one fist swinging and its mouth open in a fierce screech", "seed": 1 },
-                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
-                "defeated": { "pose": "no longer standing but sitting slumped on its bottom with its arms hanging down, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 1 },
-                "victory": { "pose": "jumping up with both arms raised high over its head, eyes closed in happy upturned arcs and a huge grin. It has exactly two arms and two legs", "seed": 1 },
-                "happy": { "pose": "sitting up on its bottom, waving one hand hello beside its face, with a big warm smile and bright sparkling eyes. It has exactly two arms and two legs", "seed": 1 },
-                "sleep": { "pose": "no longer standing but lying down curled on its side with its arms folded under its head, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 1 },
-                "love": { "pose": "sitting with both hands clasped at its chest, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 1 },
-                "front": { "seed": 1 }
+                "attack": { "pose": "lunging forward to the left with one fist swinging and its mouth open in a fierce screech", "seed": 2 },
+                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 2 },
+                "defeated": { "pose": "no longer standing but sitting slumped on its bottom with its arms hanging down, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 2 },
+                "victory": { "pose": "jumping up with both arms raised high over its head, eyes closed in happy upturned arcs and a huge grin. It has exactly two arms and two legs", "seed": 2 },
+                "happy": { "pose": "sitting up on its bottom, waving one hand hello beside its face, with a big warm smile and bright sparkling eyes. It has exactly two arms and two legs", "seed": 2 },
+                "sleep": { "pose": "no longer standing but lying down curled on its side with its arms folded under its head, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 2 },
+                "love": { "pose": "sitting with both hands clasped at its chest, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 2 },
+                "front": { "seed": 2 }
             }
         },
         "weasel": {
             "screen": "blue",
             "look": "a weasel, not a fox and not a ferret: a long slim body with warm chocolate-brown fur (brown, not orange) on its back and a crisp snow-white chin, throat and belly, a small round head with tiny round ears, short legs and a short brown tail",
             "poses": {
-                "idle": { "pose": "It stands on all four paws in a calm, ready pose.", "seed": 1 },
+                "idle": { "pose": "It stands on all four paws in a calm, ready pose.", "seed": 7 },
                 "attack": { "pose": "pouncing forward to the left with its claws out and its mouth open in a fierce snarl", "seed": 1 },
-                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
-                "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 1 },
-                "victory": { "pose": "standing up on its hind legs with both front paws raised high, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 1 },
-                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front paw in a friendly wave", "seed": 1 },
-                "sleep": { "pose": "no longer standing but curled up lying down on the ground with its tail wrapped around it, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 1 },
-                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 1 },
-                "front": { "seed": 1 }
+                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 2 },
+                "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 2 },
+                "victory": { "pose": "standing up on its hind legs with both front paws raised high, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 2 },
+                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front paw in a friendly wave", "seed": 2 },
+                "sleep": { "pose": "no longer standing but curled up lying down on the ground with its tail wrapped around it, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 2 },
+                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 2 },
+                "front": { "seed": 2 }
             }
         },
         "lemur": {
@@ -1342,28 +1345,29 @@
             "poses": {
                 "idle": { "pose": "It stands on all four hooves in a calm, ready pose.", "seed": 4 },
                 "attack": { "pose": "charging forward to the left with its head lowered to butt with its curled horns, a front hoof lifted and a fierce bleat", "seed": 1 },
-                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
+                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 2 },
                 "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 1 },
-                "victory": { "pose": "rearing up on its hind legs with its front hooves kicking happily in the air, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 1 },
+                "victory": { "pose": "rearing up on its hind legs with its front hooves kicking happily in the air, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 2 },
                 "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front hoof in a friendly wave", "seed": 1 },
                 "sleep": { "pose": "no longer standing but lying down on its belly with its legs tucked under it and its chin resting on the ground, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 1 },
-                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 1 },
-                "front": { "seed": 1 }
+                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 2 },
+                "front": { "seed": 2 }
             }
         },
         "boar": {
             "screen": "blue",
             "look": "a wild boar piglet, not a fox and not a pig: thick bristly dark-brown fur with a ridge of bristles along its back, a long snout with a big round nose, two small curved white tusks, small pointed ears, short legs with tiny hooves and a thin tufted tail",
+            "match": "idle",
             "poses": {
                 "idle": { "pose": "It stands on all four hooves in a calm, ready pose.", "seed": 1 },
-                "attack": { "pose": "charging forward to the left with its head lowered and its tusks out, a front hoof lifted and a fierce squeal", "seed": 1 },
-                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
-                "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 1 },
-                "victory": { "pose": "rearing up on its hind legs with its front hooves kicking happily in the air, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 1 },
-                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front hoof in a friendly wave", "seed": 1 },
-                "sleep": { "pose": "no longer standing but lying down on its belly with its legs tucked under it and its chin resting on the ground, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 1 },
-                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 1 },
-                "front": { "seed": 1 }
+                "attack": { "pose": "charging forward to the left with its head lowered and its tusks out, a front hoof lifted and a fierce squeal", "seed": 2 },
+                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 2 },
+                "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 2 },
+                "victory": { "pose": "rearing up on its hind legs with its front hooves kicking happily in the air, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 2 },
+                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front hoof in a friendly wave", "seed": 2 },
+                "sleep": { "pose": "no longer standing but lying down on its belly with its legs tucked under it and its chin resting on the ground, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 2 },
+                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 2 },
+                "front": { "seed": 2 }
             }
         },
         "badger": {
@@ -1475,15 +1479,15 @@
             "screen": "green",
             "look": "a grey heron, not a fox and not a four-legged animal: a round, fluffy chibi bird with a big round head and big round shiny friendly eyes, soft blue-grey feathers on its back and wings, a white face and neck with a black streaked stripe down the front, a black crest plume, a long yellow dagger-shaped beak and exactly two long yellow bird legs",
             "poses": {
-                "idle": { "pose": "It stands on its two long legs with its neck curved in a gentle S, in a calm, ready pose.", "seed": 1 },
+                "idle": { "pose": "It stands on its two long legs with its neck curved in a gentle S, in a calm, ready pose.", "seed": 7 },
                 "attack": { "pose": "lunging forward to the left with its long neck stretched out, its wings flung back and its beak open in a fierce cry", "seed": 1 },
-                "hurt": { "pose": "knocked backward from a hit with its wings flung up and its neck bent back, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
+                "hurt": { "pose": "knocked backward from a hit with its wings flung up and its neck bent back, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 2 },
                 "defeated": { "pose": "no longer standing but sitting slumped on the ground with its long legs folded under it and its neck drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open beak", "seed": 1 },
-                "victory": { "pose": "cheering with both wings spread wide and high and its neck stretched up tall, eyes closed in happy upturned arcs and a big open-beaked grin", "seed": 1 },
-                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one wing in a friendly wave", "seed": 1 },
-                "sleep": { "pose": "standing on one leg with the other tucked up, its head tucked into the feathers on its back, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 1 },
+                "victory": { "pose": "cheering with both wings spread wide and high and its neck stretched up tall, eyes closed in happy upturned arcs and a big open-beaked grin", "seed": 2, "maxBytes": 81920 },
+                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one wing in a friendly wave", "seed": 2 },
+                "sleep": { "pose": "standing on one leg with the other tucked up, its head tucked into the feathers on its back, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 2 },
                 "love": { "pose": "standing with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 1 },
-                "front": { "seed": 1 }
+                "front": { "seed": 2 }
             }
         },
         "falcon": {
@@ -1597,9 +1601,9 @@
             "poses": {
                 "idle": { "pose": "It stands on its two little feet with its wings folded, in a calm, ready pose.", "seed": 4 },
                 "attack": { "pose": "lunging forward to the left with its wings spread wide and its beak open in a fierce cry", "seed": 1 },
-                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
-                "defeated": { "pose": "no longer standing but sitting down low on its belly with its wings drooping and its head bowed, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open beak", "seed": 1 },
-                "victory": { "pose": "cheering with both wings raised high, eyes closed in happy upturned arcs and its beak open in a happy song", "seed": 1 },
+                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 2 },
+                "defeated": { "pose": "no longer standing but sitting down low on its belly with its wings drooping and its head bowed, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open beak", "seed": 2 },
+                "victory": { "pose": "cheering with both wings raised high, eyes closed in happy upturned arcs and its beak open in a happy song", "seed": 2 },
                 "happy": { "pose": "standing in its calm pose with a big warm smile and bright sparkling eyes, lifting one wing in a friendly wave", "seed": 1 },
                 "sleep": { "pose": "no longer standing but sitting down low on its belly, fast asleep with its head tucked into its fluffed-up feathers and its eyes peacefully closed", "seed": 1 },
                 "love": { "pose": "standing with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 1 },
@@ -1717,14 +1721,14 @@
             "look": "a jaguar cub, not a fox and not a leopard: a stocky muscular body with a big broad head, rich golden-orange fur covered in large black rosettes with small spots inside them, a cream chest and belly, small round ears, golden eyes and a thick spotted tail",
             "poses": {
                 "idle": { "pose": "It stands on all four paws in a calm, ready pose.", "seed": 1 },
-                "attack": { "pose": "pouncing forward to the left with its claws out and its mouth open in a fierce snarl", "seed": 1 },
-                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 1 },
-                "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 1 },
-                "victory": { "pose": "standing up on its hind legs with both front paws raised high, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 1 },
-                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front paw in a friendly wave", "seed": 1 },
-                "sleep": { "pose": "no longer standing but curled up lying down on the ground with its tail wrapped around it, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 1 },
-                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 1 },
-                "front": { "seed": 1 }
+                "attack": { "pose": "pouncing forward to the left with its claws out and its mouth open in a fierce snarl", "seed": 2 },
+                "hurt": { "pose": "recoiling backward from a hit, eyes squeezed shut in a wince, its body leaning away to the right", "seed": 2 },
+                "defeated": { "pose": "no longer standing but sitting slumped on its bottom, head drooping, eyes squeezed shut, crying with big shiny tears running down both cheeks and a wobbly, wailing open mouth", "seed": 2 },
+                "victory": { "pose": "standing up on its hind legs with both front paws raised high, eyes closed in happy upturned arcs and a big open grin. It has exactly four legs", "seed": 2 },
+                "happy": { "pose": "standing in its calm pose with a big warm smile, bright sparkling eyes and its head tilted a little, lifting one front paw in a friendly wave", "seed": 2 },
+                "sleep": { "pose": "no longer standing but curled up lying down on the ground with its tail wrapped around it, fast asleep with its eyes peacefully closed and a tiny smile", "seed": 2 },
+                "love": { "pose": "sitting with its head tilted, blushing with rosy pink cheeks, eyes closed in dreamy happy arcs and a shy loving smile", "seed": 2 },
+                "front": { "seed": 2 }
             }
         },
         "vulture": {
