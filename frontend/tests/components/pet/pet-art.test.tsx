@@ -2,7 +2,16 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import type { Pet } from '@shared/core';
-import PetArt from '@components/pet/pet-art';
+import PetArt, { petSpecies } from '@components/pet/pet-art';
+
+// Most of these tests are about the art service, which draws a species without a pose sheet. Which
+// species have one grows batch by batch, so the sheets are switched off here unless a test asks
+// for them, rather than the sample pet having to be an animal nobody has drawn yet.
+const sheets = vi.hoisted(() => ({ on: false }));
+vi.mock('@components/game/pose-sheets', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@components/game/pose-sheets')>();
+    return { ...real, poseSheetFor: (...args: Parameters<typeof real.poseSheetFor>) => (sheets.on ? real.poseSheetFor(...args) : null) };
+});
 
 const SERVICE = 'https://art.example.com';
 
@@ -128,6 +137,25 @@ describe('PetArt', () => {
         }
     });
 
+    it('starts over for another pet swapped into the same place, rather than keeping a failure', async () => {
+        vi.useFakeTimers();
+        try {
+            const PetArt = await loadPetArt();
+            const { rerender } = render(<PetArt pet={pet()} />);
+            fireEvent.error(screen.getByRole('img'));
+            act(() => { vi.advanceTimersByTime(30_000); });
+            fireEvent.error(screen.getByRole('img'));
+            expect(screen.queryByRole('img')).toBeNull();
+
+            rerender(<PetArt pet={pet({ id: '8', name: 'Bolt' })} />);
+
+            // The new pet's own picture, and loading rather than already shown.
+            expect(screen.getByRole('img', { name: 'Bolt' })).toHaveStyle({ opacity: '0' });
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('does not leave a timer behind when unmounted mid-retry', async () => {
         vi.useFakeTimers();
         try {
@@ -173,6 +201,33 @@ describe('PetArt', () => {
         const PetArt = await loadPetArt();
         render(<PetArt pet={pet()} fill mirror />);
         expect(screen.getByRole('img').style.transform).toBe('scaleX(-1)');
+    });
+
+    describe('pose sheets', () => {
+        beforeEach(() => {
+            sheets.on = true;
+        });
+        afterEach(() => {
+            sheets.on = false;
+        });
+
+        // DNA naming an animal, as the islands' gait test builds it: its body from speciesId, its
+        // animal from DNA pairs 6, 3 and 2.
+        const animal = (body: number, which: number) =>
+            pet({ dna: BigInt(body) * 100n ** 6n + BigInt((((which - body * 7) % 15) + 15) % 15) * 100n ** 2n, speciesId: body });
+
+        it('names the species of a pet that has a pose sheet, and no other', () => {
+            expect(petSpecies(animal(2, 0))).toBe('fox');
+            expect(petSpecies(animal(4, 13))).toBe('komodo-dragon');
+            expect(petSpecies(pet({ dna: 'not dna' as unknown as bigint }))).toBeNull();
+        });
+
+        it('draws a pet in the pose asked for as one picture, with its moods decoded ahead', () => {
+            const { container } = render(<PetArt pet={animal(2, 0)} fill pose="sleep" warm />);
+            const pictures = container.querySelectorAll('img');
+            expect(pictures).toHaveLength(1);
+            expect(pictures[0].getAttribute('src')).toContain('fox/sleep');
+        });
     });
 
     describe('fill', () => {

@@ -1,0 +1,137 @@
+/* CSS Module — class names are local; reference via `import styles from './islands.module.css'`.
+   Each island is a button over its island in the painting (islands.tsx): an oval, so the corners
+   of one island's box never take a click meant for the island beside it (rounded corners take no
+   pointer events). Its sign is a child, so it is placed and clicked with it. */
+.island {
+    position: absolute;
+    border: 0;
+    border-radius: 50%;
+    padding: 0;
+    background: none;
+    cursor: var(--cp-cursor-pointer);
+
+    &:hover {
+        border-color: transparent;
+        box-shadow: none;
+    }
+
+    &:focus-visible {
+        outline: none;
+    }
+}
+
+/* The glow under an island (islands.tsx): the painting under its oval brightens on hover and focus,
+   most at its heart, with a little of the place's colour. It lies under every button, over the
+   painting and the canvas, which its backdrop filter reads. */
+.glow {
+    position: absolute;
+    z-index: 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--tag) 14%, transparent), transparent);
+    backdrop-filter: brightness(1.2) saturate(1.06);
+    mask-image: radial-gradient(closest-side, #000 45%, transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+}
+
+.island:hover + .glow,
+.island:focus-visible + .glow {
+    opacity: 1;
+}
+
+/* Leaving for its page: the button shows its own piece of the painting, for the view
+   transition's snapshot to grow into the page. */
+.island[data-leaving] {
+    border-radius: 0;
+    background: var(--painting) var(--piece-at) / var(--piece-size) no-repeat;
+}
+
+/* A plank sign with real text on the island's front, in the islands' wood and brass, with a gem of
+   the place's colour. */
+.sign {
+    position: absolute;
+    left: var(--sign-x, 50%);
+    top: var(--sign-y, 60%);
+    z-index: 1;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.32em 0.8em 0.38em 0.6em;
+    border-radius: 0.45em;
+    background: linear-gradient(180deg, #96612f, #5d3618);
+    box-shadow:
+        inset 0 0 0 1.5px #e2b65c,
+        inset 0 2px 0 rgb(255 255 255 / 18%),
+        0 4px 10px rgb(20 40 70 / 40%);
+    color: #fff6dc;
+    font: 400 clamp(10px, 1.05cqw, 16px) / 1.1 var(--cp-display-font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-shadow: 0 1.5px 0 #3a1f0a;
+    white-space: nowrap;
+    transition:
+        box-shadow 0.25s ease,
+        translate 0.3s ease;
+}
+
+.sign::before {
+    content: '';
+    width: 0.62em;
+    height: 0.62em;
+    border-radius: 50%;
+    background: var(--tag);
+    box-shadow: 0 0 0.5em var(--tag), inset 0 -1px 0 rgb(0 0 0 / 25%);
+}
+
+.island:hover .sign,
+.island:focus-visible .sign {
+    translate: 0 -0.2em;
+    box-shadow:
+        inset 0 0 0 1.5px #ffe08a,
+        inset 0 2px 0 rgb(255 255 255 / 22%),
+        0 0 14px color-mix(in srgb, var(--tag) 70%, transparent),
+        0 4px 10px rgb(20 40 70 / 40%);
+}
+
+.island:focus-visible .sign {
+    outline: 3px solid var(--cp-focus-ring);
+    outline-offset: 3px;
+}
+
+/* Each place's colour: its gem, and the glow round it when lit. */
+.hall {
+    --tag: #ffc14d;
+}
+
+.tower {
+    --tag: #9fd8ff;
+}
+
+.nest {
+    --tag: #ffb45a;
+}
+
+.training {
+    --tag: #5fd3ff;
+}
+
+.stones {
+    --tag: #b58cff;
+}
+
+.market {
+    --tag: #4fe0a0;
+}
+
+.arena {
+    --tag: #ff5ab4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glow,
+    .sign {
+        transition: none;
+    }
+}

@@ -72,6 +72,25 @@ describe('BattleDialogue', () => {
         expect(lines).toEqual(['Yo', 'Hi']);
     });
 
+    it('announces each line once it is typed, not every character as it types', async () => {
+        const { container } = render(
+            <BattleDialogue
+                turns={[turn('attacker', 'Hi'), turn('defender', 'Yo')]}
+                isLoading={false}
+                attackerName="Hero"
+                defenderName="Villain"
+            />,
+        );
+
+        // The typed lines are not a live region: they change every few milliseconds.
+        expect(container.querySelector('.battle-dialogue')).not.toHaveAttribute('aria-live');
+        const announcer = container.querySelector('[aria-live="polite"]');
+        expect(announcer).toHaveTextContent('');
+
+        await waitFor(() => expect(announcer).toHaveTextContent('Hero: Hi'), { timeout: 3000 });
+        await waitFor(() => expect(announcer).toHaveTextContent('Villain: Yo'), { timeout: 3000 });
+    });
+
     it('does not fire onComplete while the stream is still loading', async () => {
         const onComplete = vi.fn();
         render(

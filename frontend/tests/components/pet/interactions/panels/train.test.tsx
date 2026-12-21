@@ -5,16 +5,15 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 
 const mocks = vi.hoisted(() => ({
-    notifyError: vi.fn(),
+    errorAlert: vi.fn(),
     navigate: vi.fn(),
 }));
 
 // The pet a page was opened for, as a pet's sheet on the Shore hands it over.
 const location = { state: null as { petId?: string } | null };
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate, useLocation: () => location }));
-vi.mock('@constants/interactionRoutes', () => ({ DASHBOARD_HOME: '/dashboard' }));
-vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => mocks.notifyError }));
-vi.mock('@hooks/useTxErrorToast', () => ({ useTxErrorToast: vi.fn() }));
+vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard' }));
+vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: mocks.errorAlert }));
 vi.mock('@components/ui/icon', () => ({
     default: () => null,
     CheckIcon: () => null,
@@ -31,21 +30,24 @@ const train = {
     lifecycle: { phase: 'idle' },
 };
 let capturedOnSuccess: (() => void) | undefined;
+type TestPet = { id: string; name: string; level: number; chainLevel?: number; readyAt?: number; trainReadyAt?: number };
 const petList = {
-    pets: [{ id: '1', name: 'Rex', level: 3 }],
+    pets: [{ id: '1', name: 'Rex', level: 3 }] as TestPet[],
     refetch: vi.fn(),
 };
 
-vi.mock('@shared/core', () => ({
+vi.mock('@shared/core', async () => ({
+    ...(await import('../../../../../../shared/src/utils/ethereum/fees')),
+    ...(await import('../../../../../../shared/src/utils/pets/actions')),
+    ...(await import('../../../../../../shared/src/hooks/pets/usePetCooldowns')),
     useChainCapabilities: () => ({ isConnected: true }),
     getPetAvatar: () => '🐉',
     // No art service in these tests: PetArt renders the emoji alone.
     petArtUrl: () => null,
-    getPetClass: () => 'Warrior',
+    petKindName: () => 'Warrior',
     getRarityColor: () => '#7dd6ff',
     getXpNumbers: () => ({ xpCurrent: 10, xpMax: 100 }),
     getXpPercent: () => 10,
-    getReadyPetsUnified: (pets: { id: string; level: number }[]) => pets.map((p) => ({ id: p.id, pet: p })),
     usePetList: () => petList,
     useFees: () => ({
         trainFee: 1000000000000000n,
@@ -64,7 +66,7 @@ import TrainPanel from '@components/pet/interactions/panels/train';
 beforeEach(() => {
     vi.clearAllMocks();
     Object.assign(train, { isPending: false, error: null });
-    petList.pets = [{ id: '1', name: 'Rex', level: 3 }];
+    petList.pets = [{ id: '1', name: 'Rex', level: 3, readyAt: 0 }];
     capturedOnSuccess = undefined;
     location.state = null;
 });
@@ -92,12 +94,30 @@ describe('TrainPanel', () => {
         expect(screen.getByRole('button', { name: /Train/ })).toBeEnabled();
     });
 
-    it('arrives with nothing chosen when the pet it was opened for cannot train', () => {
-        // Not among the ready pets, say on cooldown: choosing it would only fail.
+    it('arrives with nothing chosen when the pet it was opened for is not among the player pets', () => {
         location.state = { petId: '9' };
         render(<TrainPanel />);
         expect(screen.getByRole('radio', { name: /Rex/ })).not.toBeChecked();
         expect(screen.getByRole('button', { name: 'Train' })).toBeDisabled();
+    });
+
+    it('keeps a pet that is still resting from training, and says when it can train again', () => {
+        const now = Math.floor(Date.now() / 1000);
+        petList.pets = [{ id: '1', name: 'Rex', level: 3, readyAt: 0, trainReadyAt: now + 3 * 3600 + 10 * 60 + 30 }];
+        location.state = { petId: '1' };
+        render(<TrainPanel />);
+
+        expect(screen.getByRole('radio', { name: /Rex/ })).toBeChecked();
+        expect(screen.getByRole('status')).toHaveTextContent('Can train again in 3h 10m');
+        expect(screen.getByRole('button', { name: 'Train' })).toBeDisabled();
+    });
+
+    it('does not hold back a pet resting from a battle, which training does not wait for', async () => {
+        const now = Math.floor(Date.now() / 1000);
+        petList.pets = [{ id: '1', name: 'Rex', level: 3, readyAt: now + 3600 }];
+        render(<TrainPanel />);
+        await choosePet('Rex');
+        expect(screen.getByRole('button', { name: 'Train' })).toBeEnabled();
     });
 
     it('disables the Train button when no pet is selected', () => {
@@ -112,16 +132,19 @@ describe('TrainPanel', () => {
         expect(train.mutate).toHaveBeenCalledWith({ petId: '1' });
     });
 
-    it('shows success message after training', () => {
+    it('refreshes the pets once training settles, with no success line left behind', async () => {
         render(<TrainPanel />);
+        await choosePet('Rex');
+        await userEvent.click(screen.getByRole('button', { name: 'Train' }));
         act(() => { capturedOnSuccess?.(); });
-        expect(screen.getByText('Pet trained successfully!')).toBeInTheDocument();
+        expect(screen.queryByText('Pet trained successfully!')).toBeNull();
         expect(petList.refetch).toHaveBeenCalled();
     });
 
     it('celebrates the trained pet, and waits for the refreshed list before claiming any XP', async () => {
         render(<TrainPanel />);
         await choosePet('Rex');
+        await userEvent.click(screen.getByRole('button', { name: 'Train' }));
         act(() => { capturedOnSuccess?.(); });
 
         const card = screen.getByRole('dialog', { name: 'Trained!' });
@@ -129,15 +152,20 @@ describe('TrainPanel', () => {
         expect(card).toHaveTextContent('Counting the XP…');
     });
 
-    it('shows Training... label while pending', () => {
+    it('shows Training… while pending, and holds the roster', () => {
         train.isPending = true;
         render(<TrainPanel />);
-        expect(screen.getByRole('button', { name: 'Training...' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Training…' })).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: /Rex/ })).toBeDisabled();
     });
 
-    it('shows the train cost when a pet is selected and fee is available', async () => {
+    it('shows the cost once, in the coins, scaled by the level on chain', async () => {
+        petList.pets = [{ id: '1', name: 'Rex', level: 9, chainLevel: 3, readyAt: 0 }];
         render(<TrainPanel />);
         await choosePet('Rex');
         expect(screen.getByText(/Cost:/)).toBeInTheDocument();
+        // level 3: 10¹⁵ × (100 + 6) / 100
+        expect(screen.getByText('1060000000000000 ETH')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Train' })).toBeInTheDocument();
     });
 });

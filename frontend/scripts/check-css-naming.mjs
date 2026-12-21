@@ -49,7 +49,7 @@ if (violations.length > 0) {
     }
     console.error(
         '\nUse a CSS Module with a local camelCase class (`import s from \'./index.module.css\'`)' +
-            '\nor a flat global class instead of BEM `__`. See frontend/REFACTORING_PLAN.md.',
+            '\nor a flat global class instead of BEM `__`.',
     );
     process.exit(1);
 }

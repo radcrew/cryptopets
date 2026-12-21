@@ -1,0 +1,36 @@
+/* CSS Module — class names are local; reference via `import styles from './notices.module.css'`.
+   The breeding lab's notices under the nest: an unfinished breed to settle or cancel, and stud
+   fees waiting to be collected. Each is a wooden board with a brass rim, its words in cream and
+   its keys on the right, like the islands' other panels. */
+.board {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), var(--cp-soft-drop);
+}
+
+.text {
+    flex: 1 1 260px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #f6e7c8;
+
+    & strong {
+        color: var(--cp-gold);
+    }
+}
+
+.keys {
+    display: flex;
+    flex: none;
+    gap: 8px;
+}

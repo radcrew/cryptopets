@@ -5,15 +5,22 @@
     z-index: 0;
     overflow: hidden;
     pointer-events: none;
+    /* The Sky Islands' sky, shown only while a painting loads. */
+    background-color: #7fb6e8;
 }
 
+/* A place's painting, covering the screen from the bottom centre, where its island stands. */
+.painting {
+    position: absolute;
+    inset: 0;
+    background-position: center bottom;
+    background-size: cover;
+    background-repeat: no-repeat;
+}
+
+/* A light veil under a page's panels: the painting stays bright, a little softer at the edges. */
 .dim {
     position: absolute;
     inset: 0;
-    background: radial-gradient(ellipse at 50% 40%, rgb(3 4 14 / 20%), rgb(3 4 14 / 55%) 75%);
-}
-
-/* ---- The Shore at night: its painting's colour, shown only while the painting loads ---- */
-.shore {
-    background-color: #0b0f2a;
+    background: radial-gradient(ellipse at 50% 45%, rgb(20 30 60 / 0%), rgb(20 30 60 / 28%) 85%);
 }

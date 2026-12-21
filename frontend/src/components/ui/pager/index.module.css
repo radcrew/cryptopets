@@ -10,7 +10,7 @@
     margin: 6px auto 0;
     padding: 4px;
     border-radius: 999px;
-    background: rgb(8 10 28 / 82%);
+    background: rgb(58 31 10 / 82%);
     box-shadow: var(--cp-soft-rim), 0 6px 16px rgb(0 0 0 / 35%);
 }
 
@@ -19,6 +19,6 @@
     font: 400 12px var(--cp-display-font);
     letter-spacing: 0.06em;
     text-align: center;
-    color: #e2e4f4;
+    color: #fbecd0;
     font-variant-numeric: tabular-nums;
 }

@@ -6,7 +6,9 @@
     top: 0;
     left: 0;
     right: 0;
-    z-index: 20;
+    /* One above the dock, so the HUD's pop-ups (the quests scroll, the wallet menu, which is a
+       bottom sheet on a phone) stand over the dock's keys rather than under them. */
+    z-index: 21;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -21,15 +23,17 @@
 .logo {
     flex-shrink: 0;
     font-family: var(--cp-display-font);
-    font-size: 15px;
+    font-size: 16px;
     line-height: 0.95;
     letter-spacing: 0.03em;
     text-decoration: none;
-    background: linear-gradient(180deg, #ffffff, var(--isle-moon) 38%, #ffd9a0 70%, var(--isle-lantern));
+    /* The title's lettering: white in a deep blue outline, on a darker edge. */
+    background: linear-gradient(180deg, #fff, #f2f8ff 55%, #c4defa);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: drop-shadow(0 3px 0 #2a1a10) drop-shadow(0 0 12px rgb(255 180 90 / 40%));
+    filter: drop-shadow(1.5px 0 0 #1f3f8a) drop-shadow(-1.5px 0 0 #1f3f8a) drop-shadow(0 1.5px 0 #1f3f8a)
+        drop-shadow(0 -1.5px 0 #1f3f8a) drop-shadow(0 3px 0 #12285c);
     transition: transform 0.2s var(--cp-ease-spring);
 
     &:hover {
@@ -48,14 +52,14 @@
     min-width: 0;
     padding: 5px 16px 5px 5px;
     border-radius: 999px;
-    background: linear-gradient(180deg, rgb(77 55 39 / 94%), rgb(29 18 11 / 94%));
+    background: linear-gradient(180deg, rgb(150 97 47 / 94%), rgb(93 54 24 / 94%));
     box-shadow: inset 0 0 0 1.5px rgb(201 164 92 / 72%), inset 0 1px 0 rgb(255 233 196 / 14%), 0 0 20px -8px rgb(255 210 90 / 45%), 0 6px 20px rgb(0 0 0 / 40%);
     /* A key to the Lodge's trainer card: reset as a button, and lifted like every key on hover. */
     border: 0;
     color: inherit;
     font: inherit;
     text-align: left;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease;
 
     &:hover {
@@ -74,8 +78,8 @@
     font-family: var(--cp-display-font);
     font-size: 13px;
     color: var(--cp-gold);
-    background: radial-gradient(circle, var(--isle-wood-lo) 60%, transparent 62%),
-        conic-gradient(var(--cp-gold) 0 70%, #3a2a1c 70% 100%);
+    /* A whole brass ring: drawn 70% full it read as a progress meter that measured nothing. */
+    background: radial-gradient(circle, var(--isle-wood-lo) 60%, transparent 62%), var(--cp-gold);
 }
 
 .who {
@@ -104,30 +108,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-
-.streak {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, rgb(77 55 39 / 94%), rgb(29 18 11 / 94%));
-    box-shadow: inset 0 0 0 1.5px rgb(255 138 92 / 55%), inset 0 1px 0 rgb(255 233 196 / 14%),
-        0 0 20px -8px rgb(255 138 92 / 50%), 0 6px 20px rgb(0 0 0 / 35%);
-    font-family: var(--cp-title-font);
-    font-size: 13px;
-    font-weight: 600;
-    color: #ffd0b8;
-}
-
-.streak small {
-    font-family: var(--cp-content-font);
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--cp-text-muted-dark);
-}
-
 .spacer {
     flex: 1;
 }
@@ -142,15 +122,28 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: linear-gradient(180deg, rgb(77 55 39 / 94%), rgb(29 18 11 / 94%));
-    box-shadow: inset 0 0 0 1.5px rgb(201 164 92 / 72%), inset 0 1px 0 rgb(255 233 196 / 14%), 0 6px 16px rgb(0 0 0 / 40%);
+    /* The shared RoundKey's look: a wooden disc in a thick brass ring with a dark outline. */
+    background: radial-gradient(circle at 50% 30%, #b0723a, #6a3d1b 72%);
+    box-shadow:
+        inset 0 0 0 3px var(--isle-brass),
+        inset 0 0 0 4.5px rgb(60 30 8 / 55%),
+        inset 0 5px 4px rgb(255 255 255 / 16%),
+        0 0 0 1.5px #4a2608,
+        0 3px 0 1.5px #4a2608,
+        0 8px 14px rgb(30 15 4 / 40%);
     font-size: 18px;
-    color: var(--isle-parchment);
+    color: #fff1d0;
     transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease, opacity 0.2s ease;
 
     &:hover {
         transform: translateY(var(--cp-lift));
-        box-shadow: inset 0 0 0 1.5px var(--isle-brass-hi), 0 0 16px -4px rgb(255 180 90 / 60%), 0 8px 18px rgb(0 0 0 / 45%);
+        box-shadow:
+            inset 0 0 0 3px var(--isle-brass-hi),
+            inset 0 0 0 4.5px rgb(60 30 8 / 55%),
+            inset 0 5px 4px rgb(255 255 255 / 20%),
+            0 0 0 1.5px #4a2608,
+            0 5px 0 1.5px #4a2608,
+            0 10px 16px rgb(30 15 4 / 45%);
     }
 
     &:active {
@@ -173,7 +166,7 @@
     width: 260px;
     padding: 12px 14px 14px;
     border-radius: 18px;
-    background: linear-gradient(170deg, rgb(52 36 26 / 98%), rgb(29 18 11 / 98%) 70%);
+    background: linear-gradient(170deg, rgb(122 74 34 / 98%), rgb(93 54 24 / 98%) 70%);
     box-shadow: inset 0 0 0 1.5px rgb(201 164 92 / 72%), inset 0 1px 0 rgb(255 233 196 / 14%), 0 18px 40px rgb(0 0 0 / 55%);
     animation: drop 0.3s var(--cp-ease-spring);
 }
@@ -219,12 +212,6 @@
     color: var(--cp-text-light-dark);
     opacity: 0.4;
 }
-
-.week > .lit {
-    color: #ffd0b8;
-    opacity: 1;
-}
-
 .chest {
     width: 100%;
     margin-top: 12px;
@@ -292,23 +279,6 @@
     gap: 8px;
 }
 
-/* The chain and wallet keys as driftwood plates with brass rims, like the rest of the HUD. */
-.wallet :global(.neon-btn) {
-    --btn-top: var(--isle-wood-hi);
-    --btn-bottom: var(--isle-wood-lo);
-    --btn-depth: #0f0905;
-    --btn-text: var(--isle-parchment);
-    --btn-glow: rgb(255 180 90 / 14%);
-
-    border: 1.5px solid rgb(201 164 92 / 75%);
-}
-
-@media (max-width: 1100px) {
-    .streak small {
-        display: none;
-    }
-}
-
 /* Below this the name would be cut to "0x86f8......", and it repeats the wallet key beside
    it anyway, so the plate keeps just the rank ring, which must not be squeezed. */
 @media (max-width: 860px) {
@@ -336,8 +306,7 @@
         width: 100%;
     }
 
-    .who,
-    .streak {
+    .who {
         display: none;
     }
 

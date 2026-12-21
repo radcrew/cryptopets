@@ -1,0 +1,24 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`. */
+.crystal {
+    display: block;
+    pointer-events: none;
+}
+
+.crystal svg {
+    display: block;
+    width: 100%;
+    filter: drop-shadow(0 0 10px rgb(120 200 255 / 90%)) drop-shadow(0 0 24px rgb(80 150 255 / 60%));
+    animation: float 3.2s ease-in-out infinite;
+}
+
+@keyframes float {
+    50% {
+        transform: translateY(-14%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .crystal svg {
+        animation: none;
+    }
+}

@@ -65,8 +65,6 @@ const baseProps = (over: Partial<BattleOverlayProps> = {}): BattleOverlayProps =
     dialogueLoading: false,
     resultAttackerName: 'Hero',
     resultDefenderName: 'Villain',
-    onResultComplete: vi.fn(),
-    resultDialogueDone: true,
     onDone: vi.fn(),
     onBack: vi.fn(),
     preResultTitle: 'Battle Starting',
@@ -137,22 +135,69 @@ describe('BattleOverlay', () => {
         expect(screen.getByText('Lost to Rival (Lv.5)')).toBeInTheDocument();
     });
 
-    it('stands your fighter in front of the result: cheering after a win, slumped after a loss', () => {
+    it('stands both pets on the arena for the result: yours cheering after a win and crying after a loss, the rival the other way', () => {
+        const poses = (container: HTMLElement) => [...container.querySelectorAll('[data-pose]')].map((el) => el.getAttribute('data-pose'));
         const { container, rerender } = render(<BattleOverlay {...baseProps({ fighter })} />);
-        expect(container.querySelector('.resultPet')).toHaveClass('cheer');
+        expect(poses(container)).toEqual(['victory', 'defeated']);
 
         rerender(<BattleOverlay {...baseProps({ fighter, battleOutcome: { result: 'defeat', leveledUp: false } })} />);
-        expect(container.querySelector('.resultPet')).toHaveClass('slump');
+        expect(poses(container)).toEqual(['defeated', 'victory']);
 
         // Not before the result is known.
         rerender(<BattleOverlay {...baseProps({ fighter, battleOutcome: null })} />);
-        expect(container.querySelector('.resultPet')).toBeNull();
+        expect(poses(container)).toEqual([]);
     });
 
-    it('gates the result actions until the dialogue is done', () => {
-        render(<BattleOverlay {...baseProps({ resultDialogueDone: false })} />);
+    it('shows what the fight paid: the XP, a level up and the item it dropped', () => {
+        const drop = { itemType: '7', key: 'ember_blade', category: 'equipment', slot: 0, rarity: 3, effect: null, name: 'Ember Blade', description: '' };
+        render(<BattleOverlay {...baseProps({ battleOutcome: { result: 'victory', leveledUp: true }, xpAwarded: 42, drop: drop as never })} />);
+        const rewards = screen.getByRole('list', { name: 'Rewards' });
+        expect(rewards).toHaveTextContent('+42 XP');
+        expect(rewards).toHaveTextContent('Level up!');
+        expect(rewards).toHaveTextContent('Ember Blade');
+    });
 
-        expect(screen.getByRole('button', { name: /Leave/ })).toBeDisabled();
+    it('lets Leave work at once, while the fighters are still talking', () => {
+        render(<BattleOverlay {...baseProps({ dialogueLoading: true })} />);
+
+        expect(screen.getByRole('button', { name: /Leave/ })).toBeEnabled();
+    });
+
+    it('offers a new fight beside Leave, which keeps the player in the arena', async () => {
+        const onNewFight = vi.fn();
+        render(<BattleOverlay {...baseProps({ onNewFight })} />);
+
+        await userEvent.click(screen.getByRole('button', { name: /New fight/ }));
+        expect(onNewFight).toHaveBeenCalledOnce();
+    });
+
+    it("names the fighting scene's key for what it does", async () => {
+        const onBack = vi.fn();
+        const { rerender } = render(<BattleOverlay {...baseProps({ showResult: false, onBack, exitKey: 'cancel' })} />);
+        expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+
+        rerender(<BattleOverlay {...baseProps({ showResult: false, onBack, exitKey: 'close', preResultTitle: 'Fight stopped' })} />);
+        expect(screen.getByText(/Fight stopped/)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+        expect(onBack).toHaveBeenCalledOnce();
+
+        rerender(<BattleOverlay {...baseProps({ showResult: false, onBack, exitKey: 'skip', preResultTitle: 'Replay' })} />);
+        await userEvent.click(screen.getByRole('button', { name: 'Skip to result' }));
+        expect(onBack).toHaveBeenCalledTimes(2);
+    });
+
+    it('says there is no banter once the taunts came back empty, rather than waiting all fight', () => {
+        const { rerender } = render(<BattleOverlay {...baseProps({ showResult: false })} />);
+        expect(screen.getByText('Waiting for the first taunt…')).toBeInTheDocument();
+
+        rerender(<BattleOverlay {...baseProps({ showResult: false, noBanter: true })} />);
+        expect(screen.getByText('No banter this time.')).toBeInTheDocument();
+    });
+
+    it('starts both plates at full health until the fight moves them', () => {
+        render(<BattleOverlay {...baseProps({ showResult: false, fighter })} />);
+        expect(screen.getAllByText('100% HP')).toHaveLength(2);
     });
 
     it('wires the done action callback', async () => {
@@ -180,22 +225,27 @@ describe('BattleOverlay', () => {
     });
 
     it('puts the banter panel in a labeled rail, separate from the mechanical log', () => {
-        render(<BattleOverlay {...baseProps({ liveLog: [{ text: 'Round 1 — Hero strikes Villain for 10 dmg', isFighter: true }] })} />);
+        render(<BattleOverlay {...baseProps({ showResult: false, liveLog: [{ text: 'Round 1 — Hero strikes Villain for 10 dmg', isFighter: true }] })} />);
 
         expect(screen.getByLabelText('Pet banter')).toBeInTheDocument();
         expect(screen.getByText('Round 1 — Hero strikes Villain for 10 dmg')).toBeInTheDocument();
     });
 
-    it('shows the mechanical log by default with a waiting placeholder when liveLog is null (no live-replay feature)', () => {
-        render(<BattleOverlay {...baseProps({ liveLog: null })} />);
+    it('shows the mechanical log during the fight with a waiting placeholder when liveLog is null (no live-replay feature)', () => {
+        render(<BattleOverlay {...baseProps({ showResult: false, liveLog: null })} />);
         expect(screen.getByText('Battle Log')).toBeInTheDocument();
         expect(screen.getByText(/first blow hasn.t landed yet/)).toBeInTheDocument();
     });
 
     it('shows a waiting placeholder when liveLog is an empty array', () => {
-        render(<BattleOverlay {...baseProps({ liveLog: [] })} />);
+        render(<BattleOverlay {...baseProps({ showResult: false, liveLog: [] })} />);
         expect(screen.getByText('Battle Log')).toBeInTheDocument();
         expect(screen.getByText(/first blow hasn.t landed yet/)).toBeInTheDocument();
+    });
+
+    it('leaves the log off the result, which gives its room to the pets and what they won', () => {
+        render(<BattleOverlay {...baseProps({ liveLog: [{ text: 'Round 1 — Hero strikes Villain for 10 dmg', isFighter: true }] })} />);
+        expect(screen.queryByText('Battle Log')).toBeNull();
     });
 
     it('starts the Phaser stage as the arena opens with both pets, where WebGL exists', async () => {
@@ -297,16 +347,17 @@ describe('BattleOverlay', () => {
         expect(onBack).toHaveBeenCalledOnce();
     });
 
-    it('treats Escape on the result as Leave, once Leave is offered', async () => {
+    it('treats Escape on the result as Leave, once the result is known', async () => {
         const user = userEvent.setup();
         const onDone = vi.fn();
-        const { rerender } = render(<BattleOverlay {...baseProps({ onDone, resultDialogueDone: false })} />);
+        const { rerender } = render(<BattleOverlay {...baseProps({ onDone, battleOutcome: null })} />);
         expect(screen.getByRole('dialog', { name: 'Battle result' })).toHaveFocus();
 
         await user.keyboard('{Escape}');
         expect(onDone).not.toHaveBeenCalled();
 
-        rerender(<BattleOverlay {...baseProps({ onDone, resultDialogueDone: true })} />);
+        // Known, with the fighters' lines still on their way: Escape leaves at once.
+        rerender(<BattleOverlay {...baseProps({ onDone, dialogueLoading: true })} />);
         await user.keyboard('{Escape}');
         expect(onDone).toHaveBeenCalledOnce();
     });
@@ -327,7 +378,8 @@ describe('BattleOverlay', () => {
         try {
             const finish = { ...strike(), entry: { ...strike().entry, hp2After: 0n } };
             render(<BattleOverlay {...baseProps({ showResult: false, fighter, liveLog: [], liveStrike: finish })} />);
-            const rival = () => document.querySelector(`[data-art="${opponent.name}"]`)!.parentElement!;
+            // The arena's picture, not the plate's portrait of the same pet.
+            const rival = () => document.querySelector(`[class*="sceneAvatar"] > [data-art="${opponent.name}"]`)!.parentElement!;
             // The blow is on its way: the rival still stands.
             expect(rival()).not.toHaveClass('sceneAvatarOut');
             expect(screen.queryByText('K.O.', { selector: '[class*="sceneKo"]' })).toBeNull();

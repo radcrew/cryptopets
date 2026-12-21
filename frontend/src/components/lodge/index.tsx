@@ -8,11 +8,10 @@ import {
     BESTIARY_SIZE,
     BESTIARY_SKILLS,
     getPetAvatar,
-    getPetClass,
+    petKindName,
     getRarityColor,
     shortAddress,
     trainerTotals,
-    useAuth,
     useChainCapabilities,
     useLedgerStones,
     usePetList,
@@ -24,22 +23,24 @@ import {
 } from '@shared/core';
 
 import DashboardPanel from '@components/common/dashboard-panel';
-import GateScene from '@components/game/gate-scene';
-import StateCard from '@components/pet/interactions/state-card';
+import SessionGate from '@components/common/session-gate';
 import MarriageWitness, { useSpouses } from '@components/pet/marriage-witness';
 import PetArt from '@components/pet/pet-art';
 import Icon, {
     BattleIcon,
     EggIcon,
     LevelUpIcon,
+    MedalIcon,
+    PawIcon,
     RingIcon,
     ScrollIcon,
     SpellbookIcon,
     TrophyIcon,
 } from '@components/ui/icon';
+import NeonButton from '@components/ui/neon-button';
 import Pager from '@components/ui/pager';
 import TabSwitch from '@components/ui/tab-switch';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH } from '@constants/routes';
 import { SKILL_ICONS } from '@constants/skillIcons';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import { usePageFit } from '@hooks/usePageFit';
@@ -95,12 +96,82 @@ const championOf = (pets: readonly Pet[]): Pet | null =>
         return pet.rarity > best.rarity ? pet : best;
     }, null);
 
-const Stat: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
+/** One of the card's rows: its icon and name, and its value at the row's end. */
+const Stat: React.FC<{ icon: IconType; label: string; value: React.ReactNode }> = ({ icon, label, value }) => (
     <div className={styles.stat}>
-        <dt>{label}</dt>
+        <dt>
+            <Icon as={icon} glow="none" />
+            {label}
+        </dt>
         <dd>{value}</dd>
     </div>
 );
+
+/** How many of the bestiary's entries the glimpse beside the card shows. */
+const GLIMPSE_CELLS = 9;
+
+/**
+ * Beside the card, as the Lodge's mockup sets them: a glimpse of the bestiary, the entries found
+ * first, and of the medals, the earned ones first. Each is a key to its own tab.
+ */
+const Glimpses: React.FC<{
+    rows: BestiaryEntry[][];
+    owned: number;
+    achievements: Achievement[];
+    seen: Set<string>;
+    onOpen: (tab: Tab) => void;
+}> = ({ rows, owned, achievements, seen, onOpen }) => {
+    const entries = rows.flat();
+    const cells = [...entries.filter((e) => e.best), ...entries.filter((e) => !e.best)].slice(0, GLIMPSE_CELLS);
+    const medals = [...achievements.filter((a) => a.earned), ...achievements.filter((a) => !a.earned)].slice(0, 3);
+    const earned = achievements.filter((a) => a.earned).length;
+    return (
+        <div className={styles.glimpses}>
+            <button
+                type="button"
+                className={styles.glimpse}
+                onClick={() => onOpen('bestiary')}
+                aria-label={`Open the bestiary: ${owned} of ${BESTIARY_SIZE} found`}
+            >
+                <span className={styles.glimpseTitle} aria-hidden>
+                    Bestiary <small>{`${owned} / ${BESTIARY_SIZE}`}</small>
+                </span>
+                <span className={styles.glimpseGrid} aria-hidden>
+                    {cells.map((entry) => (
+                        <span
+                            key={`${entry.kind}-${entry.skill}`}
+                            className={clsx(styles.glimpseCell, entry.best && styles.owned)}
+                            style={
+                                entry.best
+                                    ? ({ '--rc': getRarityColor(entry.best.rarity) } as React.CSSProperties)
+                                    : undefined
+                            }
+                        >
+                            {entry.best ? (
+                                <PetArt pet={entry.best} fill />
+                            ) : (
+                                <span className={styles.silhouette}>{getPetAvatar(BigInt(entry.kind))}</span>
+                            )}
+                        </span>
+                    ))}
+                </span>
+            </button>
+            <button
+                type="button"
+                className={styles.badges}
+                onClick={() => onOpen('achievements')}
+                aria-label={`Open the achievements: ${earned} of ${achievements.length} earned`}
+            >
+                {medals.map((a) => (
+                    <span key={a.id} className={clsx(styles.badge, a.earned && styles.badgeEarned)} aria-hidden>
+                        <Icon as={MEDALS[a.id]} glow="none" noGap />
+                        {a.earned && !seen.has(a.id) && <span className={styles.badgeNew}>New</span>}
+                    </span>
+                ))}
+            </button>
+        </div>
+    );
+};
 
 /** The bestiary's grid, six kinds by eight skills, and a line about the chosen entry. */
 const BestiaryGrid: React.FC<{ rows: BestiaryEntry[][] }> = ({ rows }) => {
@@ -161,7 +232,7 @@ const BestiaryGrid: React.FC<{ rows: BestiaryEntry[][] }> = ({ rows }) => {
                     ? chosen.best
                         ? `${kindName(chosen)} with the ${skillName(chosen)} skill: your best is ${chosen.best.name}, level ${chosen.best.level}.`
                         : `${kindName(chosen)} with the ${skillName(chosen)} skill: not found yet. A pet's kind comes from its DNA and its skill from its species, so hatching new pets fills the book.`
-                    : 'Tap an entry. Older and Solana pets show no species, so they light up their kind only.'}
+                    : 'Tap an entry. Some older pets and Solana pets have no recorded skill, so they light up their element only.'}
             </p>
         </div>
     );
@@ -246,11 +317,10 @@ const MedalBoard: React.FC<{ achievements: Achievement[]; seen: Set<string>; led
  */
 const Lodge: React.FC = () => {
     const navigate = useIsleNavigate();
-    const back = () => navigate(DASHBOARD_HOME);
+    const back = () => navigate(HOME_PATH);
     const { isConnected, walletAddress, activeKind } = useChainCapabilities();
-    const { isAuthenticated } = useAuth();
-    const { pets, isLoading } = usePetList();
-    const { rank } = usePlayerRank(activeKind);
+    const { pets, isLoading, progressSettled, error: petsError, refetch: refetchPets } = usePetList();
+    const { rank, isError: rankFailed } = usePlayerRank(activeKind);
     const stones = useLedgerStones(isConnected ? walletAddress : null, LEDGER_READ);
     const [tab, setTab] = useState<Tab>('card');
 
@@ -281,22 +351,21 @@ const Lodge: React.FC = () => {
     const fresh = earned.filter((a) => !seen.has(a.id)).length;
 
 
-    if (!isConnected) {
-        return (
-            <StateCard title={TITLE} back={back}>
-                <GateScene
-                    kind="wallet"
-                    title="Connect your wallet"
-                    text="Connect your wallet to open your trainer card."
-                    hint="Use the Connect Wallet key at the top of the screen."
-                />
-            </StateCard>
-        );
-    }
-
     const tabs = TABS.map((t) => (t.id === 'achievements' && fresh > 0 ? { ...t, label: `Achievements · ${fresh} new` } : t));
 
+    // The record (wins, losses, levels) is the backend's, read only when signed in: signed out, the
+    // card showed the chain's figures, frozen since battles left the chain, as if they were the
+    // player's. Until the record has arrived its figures wait rather than show those.
+    const figuresReady = !isLoading && progressSettled;
+    const figure = (value: number) => (figuresReady ? value : '…');
+
     return (
+        <SessionGate
+            title={TITLE}
+            back={back}
+            connectPrompt="Connect your wallet to open your trainer card."
+            signInPrompt="Sign in to open your trainer card and your record."
+        >
         <DashboardPanel title={TITLE} back={back}>
             {pets.map((pet) => (
                 <MarriageWitness key={pet.id} pet={pet} onRead={onMarriageRead} />
@@ -304,59 +373,81 @@ const Lodge: React.FC = () => {
             <TabSwitch options={tabs} value={tab} onChange={setTab} label="Lodge" tone="amber" />
 
             {tab === 'card' && (
-                <section className={styles.card} aria-label="Your trainer card">
-                    <header className={styles.cardHead}>
-                        <span className={styles.rankSeal} aria-hidden>
-                            {rank ? `#${rank.rank}` : <Icon as={TrophyIcon} glow="none" noGap />}
-                        </span>
-                        <span className={styles.who}>
-                            <b>{walletAddress ? `Trainer ${shortAddress(walletAddress)}` : 'Trainer'}</b>
-                            <small>
-                                {!isAuthenticated
-                                    ? 'Sign in to see your rank'
-                                    : rank
-                                      ? `Rank #${rank.rank} on the player board`
-                                      : 'Unranked · win a fight to join the board'}
-                            </small>
-                        </span>
-                    </header>
-                    <dl className={styles.stats}>
-                        <Stat label="Wins" value={isLoading ? '…' : totals.wins} />
-                        <Stat label="Losses" value={isLoading ? '…' : totals.losses} />
-                        <Stat label="Pets" value={isLoading ? '…' : pets.length} />
-                        <Stat
-                            label="On the Ledger"
-                            value={
-                                stones.isError
-                                    ? '—'
-                                    : ledgerBattles === null
-                                      ? '…'
-                                      : ledgerBattles === LEDGER_READ
-                                        ? `${LEDGER_READ}+`
-                                        : ledgerBattles
-                            }
-                        />
-                        <Stat label="Bestiary" value={`${bestiary.owned} / ${BESTIARY_SIZE}`} />
-                        <Stat label="Achievements" value={`${earned.length} / ${achievements.length}`} />
-                    </dl>
-                    {champion && (
-                        <div className={styles.champion}>
-                            <span
-                                className={styles.championArt}
-                                style={{ '--rc': getRarityColor(champion.rarity) } as React.CSSProperties}
-                            >
-                                <PetArt pet={champion} fill />
+                <div className={styles.cardTab}>
+                    <section className={styles.card} aria-label="Your trainer card">
+                        <header className={styles.cardHead}>
+                            <span className={styles.rankSeal} aria-hidden>
+                                {rank ? `#${rank.rank}` : <Icon as={TrophyIcon} glow="none" noGap />}
                             </span>
-                            <span>
-                                <small>Your champion</small>
-                                <b>{champion.name}</b>
+                            <span className={styles.who}>
+                                <b>{walletAddress ? `Trainer ${shortAddress(walletAddress)}` : 'Trainer'}</b>
                                 <small>
-                                    Lv {champion.level} · {getPetClass(champion.dna)}
+                                    {rank
+                                        ? `Rank #${rank.rank} on the player board`
+                                        : rankFailed
+                                          ? 'Rank unavailable just now'
+                                          : 'Unranked · fight once to join the board'}
                                 </small>
                             </span>
-                        </div>
-                    )}
-                </section>
+                        </header>
+                        {petsError && pets.length === 0 && (
+                            <p className={styles.loadFailed} role="alert">
+                                Your pets could not be found just now.{' '}
+                                <NeonButton tone="ghost" size="sm" onClick={() => void refetchPets()}>
+                                    Try again
+                                </NeonButton>
+                            </p>
+                        )}
+                        <dl className={styles.stats}>
+                            <Stat icon={TrophyIcon} label="Wins" value={figure(totals.wins)} />
+                            <Stat icon={BattleIcon} label="Losses" value={figure(totals.losses)} />
+                            <Stat icon={PawIcon} label="Pets" value={isLoading ? '…' : pets.length} />
+                            <Stat
+                                icon={ScrollIcon}
+                                label="On the Ledger"
+                                value={
+                                    stones.isError
+                                        ? '—'
+                                        : ledgerBattles === null
+                                          ? '…'
+                                          : ledgerBattles === LEDGER_READ
+                                            ? `${LEDGER_READ}+`
+                                            : ledgerBattles
+                                }
+                            />
+                            <Stat icon={SpellbookIcon} label="Bestiary" value={`${bestiary.owned} / ${BESTIARY_SIZE}`} />
+                            <Stat
+                                icon={MedalIcon}
+                                label="Achievements"
+                                value={`${earned.length} / ${achievements.length}`}
+                            />
+                        </dl>
+                        {champion && (
+                            <div className={styles.champion}>
+                                <span
+                                    className={styles.championArt}
+                                    style={{ '--rc': getRarityColor(champion.rarity) } as React.CSSProperties}
+                                >
+                                    <PetArt pet={champion} fill />
+                                </span>
+                                <span>
+                                    <small className={styles.championLabel}>Your champion</small>
+                                    <b>{champion.name}</b>
+                                    <small>
+                                        Lv {champion.level} · {petKindName(champion)}
+                                    </small>
+                                </span>
+                            </div>
+                        )}
+                    </section>
+                    <Glimpses
+                        rows={bestiary.rows}
+                        owned={bestiary.owned}
+                        achievements={achievements}
+                        seen={seen}
+                        onOpen={setTab}
+                    />
+                </div>
             )}
 
             {tab === 'bestiary' && <BestiaryGrid rows={bestiary.rows} />}
@@ -365,6 +456,7 @@ const Lodge: React.FC = () => {
                 <MedalBoard achievements={achievements} seen={seen} ledgerFailed={stones.isError} />
             )}
         </DashboardPanel>
+        </SessionGate>
     );
 };
 

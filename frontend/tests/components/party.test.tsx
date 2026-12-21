@@ -22,8 +22,7 @@ const resting = { onCooldown: false, battleOnCooldown: false, breedOnCooldown: f
 vi.mock('@shared/core', () => ({
     SLOT_NAMES: { 0: 'weapon', 1: 'armor', 2: 'trinket' },
     getGeneration: () => 1,
-    getLifePercent: () => 80,
-    getPetClass: () => 'Nature Beast',
+    petKindName: () => 'Nature Beast',
     getPetProperties: () => ({ attack: 51, intelligence: 54, defense: 67, life: 96 }),
     getPetSkill: () => ({ name: 'Cunning', description: 'Strikes first' }),
     getRarityColor: () => '#ffd700',

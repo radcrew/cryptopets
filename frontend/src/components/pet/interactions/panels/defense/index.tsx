@@ -1,15 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import NeonButton from '@components/ui/neon-button';
 import PetArt from '@components/pet/pet-art';
 import {
     getRarityColor,
+    useAuth,
     useChainCapabilities,
     useDefenseAuthorization,
     useBattleSession,
     useDefenseAuthorizations,
     usePetList,
 } from '@shared/core';
+import { AuthActionButton } from '@components/common';
 import { useDragScroll } from '@hooks/useDragScroll';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 import { useNotifyError } from '@hooks/useNotifyError';
@@ -31,6 +33,12 @@ const listNames = (names: readonly string[]): string => {
     return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
 };
 
+/** A grant's terms as one comparable key: every pet, or the chosen pets' ids in order. */
+const termsOf = (allPets: boolean, petIds: readonly string[]) => (allPets ? '*' : [...petIds].sort().join(','));
+
+const dateOf = (unixSeconds: number) =>
+    new Date(unixSeconds * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
 /**
  * Standing defence consent (§D).
  *
@@ -38,16 +46,22 @@ const listNames = (names: readonly string[]): string => {
  * battle whose defender has no covering authorization. It is signed once rather than
  * per battle so opponents do not have to be online, and it is bound to the current
  * ruleset, so a balance patch invalidates it and asks again.
+ *
+ * It covers duels. A team battle's defenders are the defence team the player saves under
+ * Team 3v3, which is signed on its own.
  */
 const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) => {
     const { isConnected } = useChainCapabilities();
+    // Both the status read and the grant are for a signed-in wallet only: signed out, the
+    // status is never asked for, and a grant would be signed and then refused.
+    const { isAuthenticated } = useAuth();
     const { pets, isLoading: petsLoading } = usePetList();
     const notifyError = useNotifyError();
     const { grant, revoke, isPending, error } = useDefenseAuthorization();
     // What the panel could not say before: whether consent exists, and whether it still
     // applies. A rules change invalidates every grant by design, and being challenged is
     // passive, so without this a defender's pets go quiet and nothing here admits it.
-    const { status, refresh } = useDefenseAuthorizations();
+    const { status, refresh, error: statusError } = useDefenseAuthorizations();
     // Delegated battle signing (§D). Lives here because this is already the screen about
     // what the wallet has authorized, and the two grants are easier to tell apart side by
     // side than scattered across the app.
@@ -63,11 +77,41 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
     // that were signed: change which pets, and the scroll is a new, unsealed document.
     const [granting, setGranting] = useState(false);
     const [sealedFor, setSealedFor] = useState<string | null>(null);
-    const termsKey = allPets ? '*' : [...selected].sort().join(',');
-    const seal: SealState = granting ? 'sealing' : sealedFor === termsKey ? 'sealed' : 'open';
+    const termsKey = termsOf(allPets, selected);
 
-    const toggle = (id: string) =>
+    // What is granted now, as the server reads it back: every live grant together, the latest
+    // expiry among them. The controls start from it and the scroll shows sealed while they
+    // still say the same; they used to start on "All my pets", unsealed, whatever was granted.
+    const granted = status.kind === 'active' && status.authorizations.length > 0 ? status.authorizations : null;
+    const grantedAll = granted?.some((entry) => entry.allPets) ?? false;
+    const grantedIds = granted ? [...new Set(granted.flatMap((entry) => entry.petIds))] : [];
+    const grantedKey = granted ? termsOf(grantedAll, grantedIds) : null;
+    const grantedUntil = granted ? Math.max(...granted.map((entry) => entry.expiresAt)) : null;
+
+    // Once, when the grant is first read, unless the player has already started choosing.
+    const touched = useRef(false);
+    const seeded = useRef(false);
+    useEffect(() => {
+        if (seeded.current || touched.current || grantedKey === null) return;
+        seeded.current = true;
+        setAllPets(grantedKey === '*');
+        setSelected(grantedKey === '*' ? [] : grantedKey.split(',').filter(Boolean));
+    }, [grantedKey]);
+
+    const seal: SealState = granting
+        ? 'sealing'
+        : sealedFor === termsKey || grantedKey === termsKey
+          ? 'sealed'
+          : 'open';
+
+    const choose = (all: boolean) => {
+        touched.current = true;
+        setAllPets(all);
+    };
+    const toggle = (id: string) => {
+        touched.current = true;
         setSelected((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
+    };
 
     const handleGrant = async () => {
         if (!isConnected) {
@@ -102,6 +146,12 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
 
     const nothingChosen = !allPets && selected.length === 0;
     const chosenNames = pets.filter((pet) => selected.includes(pet.id)).map((pet) => pet.name);
+    const nameOf = (id: string) => pets.find((pet) => pet.id === id)?.name ?? `Pet #${id}`;
+    // Who the live grant covers and until when, on the gate's sign.
+    const coverage =
+        granted && grantedUntil !== null
+            ? `${grantedAll ? 'Every pet you own' : listNames(grantedIds.map(nameOf))} can be challenged under the current rules until ${dateOf(grantedUntil)}.`
+            : 'Your pets can be challenged under the current rules.';
 
     return (
         <>
@@ -113,32 +163,58 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                             Allow Challenges
                         </h4>
                         <p>Let other players battle your pets while you are away.</p>
+                        <p className={styles.scope}>
+                            This covers duels. Team battles use the defence team you save under Team 3v3, in
+                            Your team.
+                        </p>
                     </>
                 )}
 
                 {/* The gate's sign, above the controls because it changes what they mean.
                     Signing again when a grant went stale is a repair, not a duplicate, and a
-                    player who cannot see the difference reads the same key two ways. */}
-                {status.kind !== 'unknown' && (
-                    <div className={clsx(styles.gate, styles[status.kind])} role="status">
-                        <GateLever state={status.kind} />
+                    player who cannot see the difference reads the same key two ways. Signed out,
+                    or when the read failed, it says that instead of guessing. */}
+                {!isAuthenticated ? (
+                    <div className={clsx(styles.gate, styles.none)} role="status">
+                        <GateLever state="none" />
                         <span className={styles.gateText}>
-                            <b>
-                                {status.kind === 'active'
-                                    ? 'The gate is open'
-                                    : status.kind === 'stale'
-                                      ? 'The rules changed'
-                                      : 'The gate is closed'}
-                            </b>
-                            <small>
-                                {status.kind === 'active'
-                                    ? 'Your pets can be challenged under the current rules.'
-                                    : status.kind === 'stale'
-                                      ? 'The battle rules changed since you allowed challenges, so your consent no longer covers anything and your pets cannot be challenged. Allow challenges again to restore it.'
-                                      : 'You have not allowed challenges, so nobody can battle your pets.'}
-                            </small>
+                            <b>Sign in first</b>
+                            <small>Sign in to see whether your pets can be challenged.</small>
                         </span>
                     </div>
+                ) : statusError ? (
+                    <div className={clsx(styles.gate, styles.stale)} role="alert">
+                        <GateLever state="stale" />
+                        <span className={styles.gateText}>
+                            <b>The gate could not be read</b>
+                            <small>We could not check whether your pets can be challenged.</small>
+                        </span>
+                        <NeonButton tone="ghost" size="sm" onClick={refresh}>
+                            Try again
+                        </NeonButton>
+                    </div>
+                ) : (
+                    status.kind !== 'unknown' && (
+                        <div className={clsx(styles.gate, styles[status.kind])} role="status">
+                            <GateLever state={status.kind} />
+                            <span className={styles.gateText}>
+                                <b>
+                                    {status.kind === 'active'
+                                        ? 'The gate is open'
+                                        : status.kind === 'stale'
+                                          ? 'The rules changed'
+                                          : 'The gate is closed'}
+                                </b>
+                                <small>
+                                    {status.kind === 'active'
+                                        ? coverage
+                                        : status.kind === 'stale'
+                                          ? 'The battle rules changed since you allowed challenges, so your consent no longer covers anything and your pets cannot be challenged. Allow challenges again to restore it.'
+                                          : 'You have not allowed challenges, so nobody can battle your pets.'}
+                                </small>
+                            </span>
+                        </div>
+                    )
                 )}
 
                 {/* Who may be challenged: every pet, or the ones tapped below. */}
@@ -148,7 +224,7 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                         role="radio"
                         aria-checked={allPets}
                         className={clsx(styles.choiceKey, allPets && styles.choiceOn)}
-                        onClick={() => setAllPets(true)}
+                        onClick={() => choose(true)}
                     >
                         <b>All my pets</b>
                         <small>Including ones I get later</small>
@@ -158,7 +234,7 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                         role="radio"
                         aria-checked={!allPets}
                         className={clsx(styles.choiceKey, !allPets && styles.choiceOn)}
-                        onClick={() => setAllPets(false)}
+                        onClick={() => choose(false)}
                     >
                         <b>Chosen pets</b>
                         <small>Only the ones I tap below</small>
@@ -224,21 +300,26 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                             </>
                         )}
                     </p>
-                    <p>For 30 days, up to 50 battles a day. Withdraw any time. A rules change ends it.</p>
+                    <p>
+                        {seal === 'sealed' && grantedKey === termsKey && grantedUntil !== null
+                            ? `Signed until ${dateOf(grantedUntil)}, up to 50 battles a day. Withdraw any time. A rules change ends it.`
+                            : 'For 30 days, up to 50 battles a day. Withdraw any time. A rules change ends it.'}
+                    </p>
                 </SealedScroll>
 
                 <div className="action-controls">
-                    <NeonButton
+                    <AuthActionButton
                         tone="emerald"
+                        signInLabel="Sign in"
                         onClick={handleGrant}
                         disabled={isPending || nothingChosen || !isConnected}
                     >
                         {isPending ? 'Signing...' : 'Allow Challenges'}
-                    </NeonButton>
+                    </AuthActionButton>
                     {/* Only when there is consent to withdraw: an active grant, or a stale one
                         left behind by a rules change. With none, the key would sign for nothing. */}
                     <NeonButton
-                        tone="magenta"
+                        tone="ghost"
                         onClick={handleRevoke}
                         disabled={isPending || !isConnected || (status.kind !== 'active' && status.kind !== 'stale')}
                     >
@@ -262,9 +343,9 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                                 : 'Approve a battle session to stop confirming every fight in your wallet.'}
                         </span>
                         <NeonButton
-                            tone={session.key ? 'magenta' : 'cyan'}
+                            tone={session.key ? 'ghost' : 'cyan'}
                             size="sm"
-                            disabled={session.isPending || !isConnected}
+                            disabled={session.isPending || !isConnected || !isAuthenticated}
                             onClick={() => {
                                 setSuccess(null);
                                 if (session.key) {

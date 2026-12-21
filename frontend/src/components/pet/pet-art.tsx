@@ -1,10 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { getPetAvatar, petArtUrl as buildPetArtUrl, type Pet } from '@shared/core';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { getPetAvatar, petArtUrl, petVisualTraits, type Pet } from '@shared/core';
 
+import { poseSheetFor, type Pose, type PoseSheet } from '@components/game/pose-sheets';
 import styles from './pet-art.module.css';
 
 /**
- * A pet's generated art, falling back to its emoji avatar.
+ * A pet's picture: its species' pose sheet when its species has one (docs/plan-sky-islands.md,
+ * Preset pets), in the pose asked for, and otherwise its generated art, falling back to its
+ * emoji avatar.
  *
  * Progressive enhancement on purpose. The emoji is what shipped and what every
  * pet has; the image is an improvement layered on top when three things hold:
@@ -38,20 +41,50 @@ import styles from './pet-art.module.css';
  */
 const RETRY_AFTER_MS = 30_000;
 
+/** A pet's species and its pose sheet, or null when its species has none yet or its DNA cannot be
+ *  read (a pet handed over with no DNA keeps its painting rather than breaking the picture). */
+const speciesSheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>) => {
+    try {
+        return poseSheetFor(petVisualTraits({ dna: BigInt(pet.dna), rarity: 1, speciesId: pet.speciesId }));
+    } catch {
+        return null;
+    }
+};
+
+const sheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>): PoseSheet | null => speciesSheetOf(pet)?.sheet ?? null;
+
+/** The name of a pet's species when it has a pose sheet (`fox`, `komodo-dragon`), or null. */
+export const petSpecies = (pet: Pick<Pet, 'dna' | 'speciesId'>): string | null => speciesSheetOf(pet)?.species ?? null;
+
 /**
  * The route shape lives in `@shared/core` so the mobile app addresses pets the
  * same way; only the environment read is web-specific.
  */
-export const petArtUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey'>): string | null =>
+export const petImageUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey'>): string | null =>
     // Read here rather than at module scope. Vite substitutes import.meta.env at
     // build time either way, so this costs nothing, and it means a test can stub
     // the variable without re-importing the module: doing that per test forced
     // vi.resetModules() and a dynamic import, which under a full parallel run was
     // slow enough to hit the default timeout and fail at random.
-    buildPetArtUrl(pet, import.meta.env.VITE_IMAGE_SERVICE_URL);
+    petArtUrl(pet, import.meta.env.VITE_IMAGE_SERVICE_URL);
+
+/** The picture a pet is drawn from away from the page (the battle stage's token and the painting
+ *  a rig falls back on): its species' idle pose when its species has a sheet, which ships with the
+ *  game and is there at once, or else its painting, which the art service may still be making. */
+export const petPictureUrl = (pet: Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'speciesId'>): string | null =>
+    sheetOf(pet)?.poses.idle ?? petImageUrl(pet);
+
+/** What a pet's picture needs to know about it: who it is, and its DNA for its species. */
+export type ArtPet = Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'name' | 'speciesId'>;
 
 type PetArtProps = {
-    pet: Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'name'>;
+    pet: ArtPet;
+    /**
+     * The mood to show it in, when its species has a pose sheet: idle, unless the place it stands
+     * says otherwise (asleep on the islands during its cooldown, cheering after a win). A pet
+     * still drawn from its painting has only the one picture.
+     */
+    pose?: Pose;
     /**
      * Cover the nearest positioned ancestor instead of sizing to 1em.
      *
@@ -80,20 +113,70 @@ type PetArtProps = {
      * loaded. The emoji fallback stays as it is, as it does on the stage.
      */
     mirror?: boolean;
+    /**
+     * For a pet that goes about changing its mood (the islands'): its other moods are decoded
+     * ahead, so turning to face the viewer, dozing off or cheering never waits on a picture.
+     */
+    warm?: boolean;
+    /**
+     * Draws the whole frame rather than zooming in on the animal: for a pet standing in a scene,
+     * on a pedestal or the ground, where its feet must land where the frame puts them, rather
+     * than one filling a portrait's window.
+     */
+    whole?: boolean;
 };
 
-const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false }) => {
+/** The moods a pet about the islands changes to besides its idle one, decoded ahead so changing
+ *  to one is instant; each picture once. */
+const STOPS: readonly Pose[] = ['front', 'sleep', 'love', 'victory'];
+const warmed = new Set<string>();
+const warm = (sheet: PoseSheet) => {
+    for (const pose of STOPS) {
+        const url = sheet.poses[pose];
+        if (warmed.has(url)) continue;
+        warmed.add(url);
+        const img = new Image();
+        img.src = url;
+        void img.decode?.().catch(() => undefined);
+    }
+};
+
+const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle', warm: warmAhead = false, whole = false }) => {
     const [failed, setFailed] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-    // Cleared on unmount so a gallery that scrolls away does not leave timers
-    // behind, and React never sets state on an unmounted component.
-    useEffect(() => () => clearTimeout(timer.current), []);
+    const sheet = useMemo(() => sheetOf({ dna: pet.dna, speciesId: pet.speciesId }), [pet.dna, pet.speciesId]);
+    useEffect(() => {
+        if (sheet && warmAhead) warm(sheet);
+    }, [sheet, warmAhead]);
+    const url = sheet ? sheet.poses[pose] : petImageUrl(pet);
 
-    const url = petArtUrl(pet);
+    // Which picture this is, apart from its pose: another pet swapped into the same place (a stage
+    // whose pet is changed) starts over, rather than carrying over that the last one failed, which
+    // left every later pet on its emoji, or that it loaded, which showed the new one half drawn.
+    // A change of pose keeps its state: a pose sheet's pictures ship with the game and are warmed.
+    const picture = `${pet.chain}:${pet.id}:${sheet ? sheet.poses.idle : (url ?? '')}`;
+    const [shownFor, setShownFor] = useState(picture);
+    if (shownFor !== picture) {
+        setShownFor(picture);
+        setFailed(false);
+        setLoaded(false);
+        setAttempt(0);
+    }
+
+    // Cleared when the picture changes and on unmount, so a retry meant for the last pet never
+    // fires for this one, a gallery that scrolls away does not leave timers behind, and React
+    // never sets state on an unmounted component.
+    useEffect(() => () => clearTimeout(timer.current), [picture]);
     const emoji = getPetAvatar(pet.dna);
+    // A sheet's frame leaves room round the animal for its other poses, so a portrait zooms in on
+    // it about its own middle. `scale` and `transform-origin` rather than `transform`, which stays
+    // free for the mirror here and for a caller's own (the islands turn a pet with it).
+    const focus: React.CSSProperties = sheet && !whole
+        ? { scale: String(sheet.portrait.zoom), transformOrigin: `${sheet.portrait.x * 100}% ${sheet.portrait.y * 100}%` }
+        : {};
 
     const onError = () => {
         if (attempt > 0) {
@@ -108,6 +191,29 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     const emojiNode = emojiClassName ? <span className={emojiClassName}>{emoji}</span> : emoji;
 
     if (!url || failed) return <>{emojiNode}</>;
+
+    // The picture's box, with the mirror and the portrait's zoom.
+    const placed: React.CSSProperties = fill
+        ? {
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              // cover, not contain: the art is square and the frame is wider than it is tall, so
+              // contain would letterbox it down to the frame's height and end up barely larger
+              // than the emoji it replaced.
+              objectFit: 'cover',
+              transform: mirror ? 'scaleX(-1)' : undefined,
+              ...focus,
+          }
+        : {
+              gridArea: '1 / 1',
+              width: '1em',
+              height: '1em',
+              objectFit: 'contain',
+              transform: mirror ? 'scaleX(-1)' : undefined,
+              ...focus,
+          };
 
     // Deliberately not given `emojiClassName`: that class carries glyph decoration
     // (size, glow, float) meant for text, and a spinner wearing it reads as a bug.
@@ -142,30 +248,7 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
                 decoding="async"
                 onLoad={() => setLoaded(true)}
                 onError={onError}
-                style={
-                    fill
-                        ? {
-                              position: 'absolute',
-                              inset: 0,
-                              width: '100%',
-                              height: '100%',
-                              // cover, not contain: the art is square and the frame
-                              // is wider than it is tall, so contain would letterbox
-                              // it down to the frame's height and end up barely
-                              // larger than the emoji it replaced.
-                              objectFit: 'cover',
-                              opacity: loaded ? 1 : 0,
-                              transform: mirror ? 'scaleX(-1)' : undefined,
-                          }
-                        : {
-                              gridArea: '1 / 1',
-                              width: '1em',
-                              height: '1em',
-                              objectFit: 'contain',
-                              opacity: loaded ? 1 : 0,
-                              transform: mirror ? 'scaleX(-1)' : undefined,
-                          }
-                }
+                style={{ ...placed, opacity: loaded ? 1 : 0 }}
             />
         </span>
     );

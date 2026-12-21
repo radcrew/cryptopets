@@ -23,14 +23,6 @@
     justify-content: safe center;
 }
 
-/* The arena's main key, lit like a brazier. Cancel is the shared ghost key, already iron. */
-.battleSetup :global(.neon-btn.tone-magenta) {
-    --btn-top: #ffb27a;
-    --btn-bottom: #d2552f;
-    --btn-depth: #5c1f10;
-    --btn-glow: rgb(255 138 92 / 30%);
-}
-
 /* ── Battle setup: the arena floor before a fight ────────────────────────────
    Two combatants on pedestals facing each other across a VS and the win-chance spine,
    the rosters as trays beneath, then the fight key. An empty side keeps its pedestal,
@@ -67,442 +59,415 @@
     --bay-wash: rgb(255 138 92 / 8%);
 }
 
-/* Each side's name carved on a stone plaque, an inlay of its colour along the foot and an
-   iron rivet at either end. */
-.combatantColLabel {
+/* A rule running to the edge of the column, so the label sits on something rather
+   than floating. Reads as a HUD channel header. */
+
+/* ── A combatant in the arena ───────────────────────────────────────────────
+   As the mockup stands it: the side's plank sign on the wall above, the pet on its rune
+   pedestal (PetStage), and its health on a framed bar at the foot. */
+.combatant {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* Positioned so the gear badges pin to the stage's corner. The pet's frame leaves the height a
+   sign above and a health bar below need (PetStage reads `--stage-max`), so the arena fits
+   above the pets tray. */
+.combatantStage {
+    --stage-max: max(150px, var(--stage-room, 60vh) - 360px);
+    /* No plate under the pet here (its sign names it), so its stage is only as wide as it is. */
+    --spot-min: 0px;
+
     position: relative;
-    align-self: center;
-    padding: 5px 20px 4px;
-    border-radius: 6px;
-    border-bottom: 2px solid var(--bay);
-    background: linear-gradient(180deg, var(--isle-stone-hi), var(--isle-stone) 55%, var(--isle-stone-lo));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 0 0 1px rgb(0 0 0 / 40%), 0 3px 0 rgb(0 0 0 / 35%),
-        0 0 18px -6px var(--bay);
-    font: 400 11px var(--cp-display-font);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--isle-moon);
-    text-shadow: 0 1px 0 rgb(0 0 0 / 60%);
+    /* Down to the column's foot, so the two pedestals stand level whatever their signs hold. */
+    margin-top: auto;
+}
+
+/* The side's sign: a wooden plank in a brass rim with a rivet at each corner, its title in
+   carved capitals, the pet's name under it and its stats as a row of coloured chips. */
+.sign {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: min(300px, 100%);
+    padding: 7px 14px 9px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #a8693a, #8a5129 48%, #6e3d1c);
+    box-shadow:
+        inset 0 0 0 2px rgb(255 214 150 / 28%),
+        inset 0 2px 0 rgb(255 255 255 / 18%),
+        0 0 0 2px #4a2710,
+        0 4px 0 2px #3a1d0a,
+        0 10px 18px rgb(30 15 4 / 40%);
+    text-align: center;
 
     &::before,
     &::after {
         content: '';
         position: absolute;
-        top: 50%;
-        width: 5px;
-        height: 5px;
-        margin-top: -2.5px;
+        top: 7px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
-        background: radial-gradient(circle at 35% 30%, var(--isle-iron-edge), var(--isle-iron) 70%);
-        box-shadow: 0 1px 0 rgb(255 255 255 / 12%);
+        background: radial-gradient(circle at 35% 30%, #f6dc9a, #a8782c 70%);
+        box-shadow: 0 1px 0 rgb(0 0 0 / 45%);
     }
 
     &::before {
-        left: 7px;
+        left: 8px;
     }
 
     &::after {
-        right: 7px;
+        right: 8px;
     }
 }
 
-/* A rule running to the edge of the column, so the label sits on something rather
-   than floating. Reads as a HUD channel header. */
-
-/* Selection controls, sitting directly on the bay they fill so the control and its
-   subject read as one unit rather than a form stacked above a picture. */
-.combatantSelect {
-    display: flex;
-    gap: 6px;
-    min-width: 0;
-
-    .combatantSelectField {
-        flex: 1;
-        min-width: 0;
-    }
-}
-
-.combatantSelectBtn {
-    flex-shrink: 0;
-    background: rgb(5 13 30 / 70%);
-    border: 1px solid var(--bay-soft);
-    border-radius: 7px;
-    padding: 8px 11px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--bay);
-    cursor: pointer;
-    opacity: 0.8;
-    transition: border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
-
-    &:hover:not(:disabled) {
-        opacity: 1;
-        border-color: var(--bay);
-        box-shadow: 0 0 12px var(--bay-wash);
-    }
-
-    &:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-    }
-}
-
-/* ── A combatant on the floor ────────────────────────────────────────────────
-   The pet on its pedestal under a spotlight in its side's colour (PetStage), then its
-   rarity, owner, stats and health beneath, all centred under the figure. */
-.combatant {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-}
-
-/* Positioned so the gear badges pin to the stage's corner. */
-.combatantStage {
-    position: relative;
-}
-
-/* A wide screen has room beside each pet that a stacked card wasted, while its height is
-   what a laptop runs short of: the stats and HP stand beside the pet, facing the VS column,
-   instead of under it. */
-@media (min-width: 1200px) {
-    .combatant {
-        display: grid;
-        grid-template-columns: auto minmax(0, 200px);
-        grid-template-areas:
-            'stage label'
-            'stage rarity'
-            'stage owner'
-            'stage stats'
-            'stage hp';
-        align-content: center;
-        justify-content: center;
-        column-gap: 18px;
-        row-gap: 8px;
-    }
-
-    .combatantRival {
-        grid-template-columns: minmax(0, 200px) auto;
-        grid-template-areas:
-            'label stage'
-            'rarity stage'
-            'owner stage'
-            'stats stage'
-            'hp stage';
-    }
-
-    .combatantStage {
-        grid-area: stage;
-    }
-
-    .combatantColLabel {
-        grid-area: label;
-        justify-self: center;
-    }
-
-    .combatantRarity {
-        grid-area: rarity;
-        justify-self: center;
-    }
-
-    .combatantOwner {
-        grid-area: owner;
-        justify-self: center;
-    }
-
-    .combatantStats {
-        grid-area: stats;
-        justify-content: center;
-    }
-
-    .combatantHp {
-        grid-area: hp;
-        width: 100%;
-    }
-}
-
-.combatantRarity {
-    margin-top: -2px;
-    font: 400 11px var(--cp-display-font);
-    letter-spacing: 0.1em;
+.signTitle {
+    font: 400 clamp(14px, 1.5vw, 19px) var(--cp-display-font);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
 }
 
-.combatantOwner {
+.signName {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    column-gap: 8px;
+    max-width: 100%;
+    font: 400 15px var(--cp-display-font);
+    color: #fff;
+    text-shadow: 0 1px 0 #3a1d0a;
+
+    & small {
+        font: 600 12px var(--cp-content-font);
+        color: #f3dcb0;
+    }
+}
+
+.signHint {
+    font-size: 13px;
+    color: #f3dcb0;
+}
+
+.signOwner {
+    padding: 1px 10px;
     border-radius: 999px;
-    padding: 2px 10px;
-    background: rgb(8 10 28 / 72%);
-    font-size: 12px;
-    color: var(--cp-text-muted-dark);
+    background: rgb(40 20 6 / 55%);
+    font-size: 11.5px;
+    color: #f3dcb0;
     font-variant-numeric: tabular-nums;
 }
 
-.combatantStats {
-    display: flex;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+/* The stats as coloured chips (StatChips), a little apart from the name. */
+.signStats {
+    margin-top: 3px;
 }
 
-.combatantStats li {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 46px;
-    padding: 5px 8px;
-    border-radius: var(--cp-r-box);
-    background: linear-gradient(180deg, rgb(92 84 154 / 55%), rgb(34 29 66 / 82%));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 -2px 0 rgb(0 0 0 / 30%), 0 2px 0 rgb(0 0 0 / 30%),
-        0 0 18px -10px var(--bay);
-}
-
-.combatantStats small {
-    font-size: 9.5px;
-    letter-spacing: 0.1em;
-    color: var(--cp-text-muted-dark);
-}
-
-.combatantStats b {
-    font: 400 14px var(--cp-display-font);
-    color: #fff;
-}
-
-/* An empty stat: a short line where the number will go. */
-.statVoid {
-    display: block;
-    width: 18px;
-    height: 3px;
-    margin: 8px 0;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 20%);
-}
-
+/* Its health on a framed bar, as the mockup's: HP carved at the left, the green running to its
+   share, the number at the end, laid over the front of the pedestal's base. */
 .combatantHp {
-    width: min(240px, 100%);
-}
-
-.combatantHpHead {
+    position: relative;
+    z-index: 2;
     display: flex;
-    justify-content: space-between;
-    margin-bottom: 4px;
-    font-size: 12px;
-    color: #c9cbe0;
-}
+    align-items: center;
+    gap: 8px;
+    width: min(250px, 100%);
+    margin-top: -34px;
+    padding: 4px 10px 4px 12px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #5a3417, #3f220c);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 3px 6px rgb(30 15 4 / 40%);
 
-.combatantHpHead b {
-    font: 400 11px var(--cp-display-font);
-    color: #fff;
+    & > b {
+        font: 400 13px var(--cp-display-font);
+        color: #fff3d6;
+        text-shadow: 0 1px 0 #2a1708;
+    }
 }
 
 .combatantHpTrack {
-    display: block;
+    flex: 1;
     height: 12px;
     border-radius: 999px;
     overflow: hidden;
-    background: var(--isle-iron);
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 60%), 0 0 0 1px rgb(106 106 132 / 55%);
+    background: #241205;
+    box-shadow: inset 0 2px 3px rgb(0 0 0 / 70%);
 }
 
 .combatantHpFill {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, #12d49a, #74f7c8);
-    box-shadow: inset 0 3px 0 rgb(255 255 255 / 30%);
+    background: linear-gradient(90deg, #2fae3c, #6fdc58 80%, #57c7f0);
+    box-shadow: inset 0 3px 0 rgb(255 255 255 / 32%);
+    transition: width 0.4s ease;
 }
 
-.combatantHpFillRival {
-    background: linear-gradient(90deg, #d6409c, #ff9ad8);
-}
-
-/* An empty bay drawn as an empty arena: floor grid, plinth and a passing sweep. The team
-   challenge draws its empty rival bay with these. */
-.combatantCardArena {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-}
-
-.combatantCardArenaGrid {
-    position: absolute;
-    inset: 38% -60% -12%;
-    background-image:
-        repeating-linear-gradient(90deg, var(--bay-soft) 0 1px, transparent 1px 64px),
-        repeating-linear-gradient(0deg, var(--bay-soft) 0 1px, transparent 1px 42px);
-    /* Laid flat and pushed back, so the lines converge instead of tiling. */
-    transform: perspective(340px) rotateX(64deg);
-    transform-origin: 50% 100%;
-    opacity: 0.5;
-    mask-image: linear-gradient(180deg, transparent, #000 45%, #000);
-}
-
-/* Where the fighter will stand. */
-.combatantCardArenaPlinth {
-    position: absolute;
-    left: 50%;
-    bottom: 34%;
-    width: 132px;
-    height: 26px;
-    translate: -50% 0;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at center, var(--bay-wash), transparent 72%);
-    border-block-end: 1px solid var(--bay-soft);
-    opacity: 0.9;
-}
-
-.combatantCardArenaSweep {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, transparent 0%, var(--bay-wash) 48%, transparent 60%);
-    animation: cp-bay-sweep 5.5s ease-in-out infinite;
-}
-
-@keyframes cp-bay-sweep {
-    0% {
-        transform: translateY(-62%);
-        opacity: 0;
-    }
-    45% {
-        opacity: 1;
-    }
-    70% {
-        transform: translateY(62%);
-        opacity: 0;
-    }
-    100% {
-        transform: translateY(62%);
-        opacity: 0;
-    }
+.combatantHpValue {
+    min-width: 22px;
+    font: 700 12px var(--cp-content-font);
+    color: #fff3d6;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .vs {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     padding: 0 4px;
     flex-shrink: 0;
     /* Wide enough for the fight's keys, which stand in this column. */
-    width: clamp(176px, 15vw, 220px);
+    width: clamp(190px, 17vw, 250px);
 }
 
-/* VS on a burst, between the two spotlights. */
+/* The bronze VS medallion, painted from the arena's mockup; the letters stay in the page for a
+   screen reader, drawn by the painting. */
 .vsMark {
-    display: grid;
-    place-items: center;
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 36%, #3c3a54, var(--isle-iron) 72%);
-    box-shadow: 0 0 0 3px var(--isle-stone-hi), 0 0 0 6px var(--isle-iron), inset 0 2px 0 rgb(255 255 255 / 16%),
-        inset 0 -4px 8px rgb(0 0 0 / 55%), 0 8px 18px rgb(0 0 0 / 45%);
-    font: 400 22px var(--cp-display-font);
-    line-height: 1;
-    color: var(--isle-lantern);
-    text-shadow: 0 0 12px rgb(255 180 90 / 75%), 0 2px 0 #3a1d08;
-    animation: isle-vs-glow 2.6s ease-in-out infinite;
+    width: clamp(78px, 7.5vw, 112px);
+    aspect-ratio: 1;
+    background: url('../../../../../assets/sky/arena/vs.webp') center / contain no-repeat;
+    color: transparent;
+    font-size: 0;
+    filter: drop-shadow(0 6px 10px rgb(30 15 4 / 45%));
+    animation: vs-glow 2.6s ease-in-out infinite;
 }
 
+@keyframes vs-glow {
+    50% {
+        filter: drop-shadow(0 6px 10px rgb(30 15 4 / 45%)) drop-shadow(0 0 14px rgb(255 196 90 / 70%));
+    }
+}
+
+/* Your odds on a gauge in a brass frame, filling with gold from the foot, its notches drawn
+   across it. */
 .vsRail {
     position: relative;
     flex: 1;
-    width: 8px;
-    min-height: 20px;
-    border-radius: 5px;
+    width: 26px;
+    min-height: 40px;
+    max-height: 150px;
+    border-radius: 6px;
     overflow: hidden;
-    background: linear-gradient(90deg, #2c2a3e, var(--isle-iron));
-    border: 1px solid rgb(106 106 132 / 55%);
+    background: repeating-linear-gradient(180deg, transparent 0 13px, rgb(0 0 0 / 35%) 13px 15px), linear-gradient(90deg, #3a2210, #2a1708 50%, #3a2210);
+    box-shadow: inset 0 0 0 2px #d8a646, inset 0 0 0 4px #5a3417, 0 0 0 1.5px #2a1708, 0 4px 8px rgb(30 15 4 / 40%);
 }
 
 .vsRailFill {
     position: absolute;
-    inset-inline: 0;
-    bottom: 0;
-    background: linear-gradient(180deg, #9ff6ec, var(--isle-sea));
-    box-shadow: 0 0 14px rgb(63 214 200 / 55%);
+    inset-inline: 4px;
+    bottom: 4px;
+    max-height: calc(100% - 8px);
+    background: repeating-linear-gradient(180deg, transparent 0 13px, rgb(120 60 0 / 45%) 13px 15px), linear-gradient(90deg, #f5b52e, #ffe28a 50%, #f5b52e);
+    box-shadow: 0 0 12px rgb(255 196 90 / 55%);
     transition: height 0.4s ease;
 }
 
 .vsRailPin {
     position: absolute;
-    inset-inline: -4px;
+    inset-inline: 0;
     height: 2px;
-    background: #eef3ff;
-    box-shadow: 0 0 8px rgb(238 243 255 / 80%);
+    background: #fff7e0;
+    box-shadow: 0 0 8px rgb(255 240 200 / 85%);
     transition: bottom 0.4s ease;
 }
 
-/* No estimate yet: an even split drawn as neutral hatching, so the rail reads as
-   "not known" rather than as a real 50%. */
+/* No estimate yet: neutral hatching rather than a real even split. */
 .vsRailUnknown {
-    background: repeating-linear-gradient(
-        135deg,
-        rgb(138 130 207 / 18%) 0 5px,
-        transparent 5px 10px
-    );
+    background: repeating-linear-gradient(135deg, rgb(255 230 170 / 16%) 0 5px, transparent 5px 10px), #2a1708;
 }
 
+/* The win rate on a wooden plank, the crossed swords between the words and the number. */
 .vsWinrate {
-    text-align: center;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 16px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #5a3417, #3f220c);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 3px 6px rgb(30 15 4 / 40%);
+    color: #f6c453;
+    font-size: 16px;
 }
 
 .vsActions {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
+    align-items: center;
     gap: 8px;
     width: 100%;
     margin-top: 4px;
 }
 
+/* The fight's key, the biggest on the page, as the mockup's START BATTLE. */
+.startKey:global(.neon-btn) {
+    width: 100%;
+    min-height: 54px;
+    padding-inline: 18px;
+    font-size: clamp(17px, 1.5vw, 21px);
+}
+
 .vsWinrateLabel {
-    font-size: 8px;
-    font-weight: 700;
-    letter-spacing: 1.2px;
+    font: 400 14px var(--cp-display-font);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgb(195 210 255 / 42%);
-    margin-bottom: 3px;
+    color: #fff3d6;
+    text-shadow: 0 1px 0 #2a1708;
 }
 
 .vsWinrateVal {
-    font-family: var(--cp-title-font);
-    font-size: 20px;
-    font-weight: 900;
+    min-width: 40px;
+    font: 400 18px var(--cp-display-font);
     line-height: 1;
-    color: var(--isle-sea);
+    color: #fff3d6;
+    text-align: right;
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 14px rgb(63 214 200 / 55%);
+    text-shadow: 0 1px 0 #2a1708;
 }
 
-/* Round pill keys beside the rival list's title, in the pets tray. */
-.rosterKey {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    border: 1px solid rgb(106 106 132 / 70%);
-    background: linear-gradient(180deg, #36344c, var(--isle-iron));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%);
-    color: var(--isle-moon);
-    font-family: var(--cp-content-font);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: none;
-    transition: transform 0.2s var(--cp-ease-spring), border-color 0.2s ease;
-
-    &:hover:not(:disabled) {
-        transform: translateY(var(--cp-lift));
-        border-color: var(--isle-lantern);
-        box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 12px rgb(255 180 90 / 30%);
+/* A short, wide window (a laptop, a landscape tablet): the height the signs would take above the pets is what such
+   a window lacks, while it has width to spare, so each sign stands beside its pet, on the outer
+   side, the pets still facing each other across the VS, and the spine tightens. */
+@media (max-height: 820px) and (min-width: 900px) {
+    .combatant {
+        display: grid;
+        grid-template-columns: auto auto;
+        grid-template-areas:
+            'sign stage'
+            '. hp';
+        align-items: center;
+        justify-content: center;
+        column-gap: 10px;
+        row-gap: 0;
     }
 
-    &:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
+    .combatantRival {
+        grid-template-areas:
+            'stage sign'
+            'hp .';
+    }
+
+    .sign {
+        grid-area: sign;
+        width: clamp(180px, 18vw, 240px);
+    }
+
+    .combatantStage {
+        --stage-max: max(124px, var(--stage-room, 60vh) - 200px);
+
+        grid-area: stage;
+        margin-top: 0;
+    }
+
+    .combatantHp {
+        grid-area: hp;
+        justify-self: center;
+        width: min(220px, 100%);
+    }
+
+    .vs {
+        gap: 6px;
+    }
+
+    .vsMark {
+        width: 64px;
+    }
+
+    /* The pets stand beside their signs here, so the row is only as tall as a pet, and the
+       spine's medallion, plank and keys leave the gauge a sliver at best: an empty box over the
+       win chance. The plank says the same number, so the gauge is not drawn at all. */
+    .vsRail {
+        display: none;
+    }
+
+    .vsWinrate {
+        padding: 4px 12px;
+    }
+
+    .startKey:global(.neon-btn) {
+        min-height: 44px;
+    }
+}
+
+/* The keys beside a rival list's title, in the pets tray: Random, then the round refresh key. */
+.rosterKeys {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+/* The round refresh key, greyed while it cannot be pressed (signed out, or already reading). */
+.refreshKey:disabled {
+    opacity: 0.55;
+    cursor: var(--cp-cursor);
+    transform: none;
+}
+
+/* While the list is read again, its arrow turns, so a refresh that changes nothing still shows
+   that it happened. */
+.refreshBusy svg {
+    animation: refresh-turn 0.9s linear infinite;
+}
+
+@keyframes refresh-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* A fighter still resting from its last fight: shown in the roster, greyed, with the time left
+   on its rest on a slate under its name. */
+.restingTile:disabled {
+    opacity: 0.62;
+    filter: grayscale(0.7);
+    cursor: var(--cp-cursor);
+}
+
+.restingLabel {
+    order: 3;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgb(40 22 6 / 82%);
+    box-shadow: inset 0 0 0 1px rgb(226 182 92 / 55%);
+    color: #ffe7a8;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* A battle put away while it runs, and the key back to it, on a wooden plank above the arena. */
+.runningNote {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 12px;
+    align-self: center;
+    margin: 0;
+    padding: 6px 8px 6px 16px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #8a5428, #6a3d1b);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 4px 10px rgb(30 15 4 / 35%);
+    color: #fff1d0;
+    font-size: 13px;
+    text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .refreshBusy svg {
+        animation: none;
     }
 }
 
@@ -561,7 +526,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .combatantCardArenaSweep,
     .vsMark {
         animation: none !important;
     }
@@ -576,35 +540,37 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 50%, rgb(255 123 203 / 14%), transparent 60%), #020508;
+    background: linear-gradient(180deg, #7fb6e8, #cfe6f6);
     animation: cp-battle-enter 0.32s ease both;
 }
 
+/* The result: the sky warms toward gold at the horizon, behind the arena painting's edges. */
 .scene.isResult {
-    background: radial-gradient(circle at 50% 40%, rgb(125 214 255 / 10%), transparent 60%), #020508;
+    background: linear-gradient(180deg, #8fc0ec, #f3e3c0);
 }
 
 /* Minimizes the overlay (handleBack) — the battle keeps running in the
    background and the overlay auto-reopens once the result is ready. Only in
    the fighting scene; the result scene has its own "Leave" action instead. */
+/* A close key on a scene with no title plank to stand at the end of (a replay that is still
+   loading): under the game's own HUD, which covers the screen's top corners. */
 .sceneBack {
     position: absolute;
-    top: 18px;
+    top: calc(var(--hud-space, 78px) + 8px);
     left: 20px;
     z-index: 3;
 }
 
-/* Arena backdrop — scoped to just the actual battle panel (banner/HUD/arena in the
-   fighting phase, the result card in the result phase), not the mechanical log or
-   the dialogue rail, which keep their own solid panel backgrounds. Dark top/bottom
-   fade keeps the HUD/result text readable over the neon arena photo, cover-fit and
-   anchored to its glowing floor. */
+/* The arena on its island (the battle page's own painting) behind the actual battle panel
+   (banner, plates and arena in the fighting phase, the result card in the result phase), not
+   the battle log or the banter rail, which are boards of their own. A light veil at the top
+   keeps the plates apart from the sky, cover-fit and anchored to the arena's floor. */
 .sceneArenaPanel,
 .sceneResultContent {
     background:
-        linear-gradient(180deg, rgb(2 5 8 / 88%) 0%, rgb(2 5 8 / 40%) 32%, rgb(2 5 8 / 55%) 75%, rgb(2 5 8 / 94%) 100%),
-        url('../../../../../assets/images/background/battle.png') center bottom / cover no-repeat,
-        #020508;
+        linear-gradient(180deg, rgb(20 40 70 / 22%) 0%, transparent 30%),
+        url('../../../../../assets/sky/pages/arena.webp') center bottom / cover no-repeat,
+        #7fb6e8;
 }
 
 /* Two-column layout, edge to edge: arena/result (+ its mechanical log, same width)
@@ -657,7 +623,9 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    border-left: 1px solid rgb(101 131 255 / 14%);
+    background: linear-gradient(180deg, #8a5428, #5d3618);
+    border-left: 3px solid #c9a45c;
+    box-shadow: inset 2px 0 0 rgb(255 236 190 / 18%);
 }
 
 .sceneDialogueRail .log {
@@ -666,6 +634,8 @@
     max-height: none;
     margin: 0;
     border-radius: 0;
+    background: none;
+    box-shadow: none;
 }
 
 /* Narrow viewports: stack the banter rail below the arena/result instead of beside it —
@@ -679,7 +649,7 @@
         flex: 0 0 auto;
         max-height: 160px;
         border-left: none;
-        border-top: 1px solid rgb(101 131 255 / 14%);
+        border-top: 3px solid #c9a45c;
     }
 
     .sceneDialogueRail .log {
@@ -687,53 +657,86 @@
     }
 }
 
+/* What is happening, on a plank sign at the top, as every page's title is. */
 .sceneBanner {
     flex-shrink: 0;
+    width: fit-content;
+    max-width: calc(100% - 140px);
+    margin: 14px auto 2px;
+    padding: 7px 22px 8px;
+    border-radius: 10px;
     text-align: center;
-    padding: 18px 24px 10px;
-    font-family: var(--cp-title-font);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 3px;
+    font-family: var(--cp-display-font);
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgb(255 123 203 / 80%);
-    text-shadow: 0 0 20px rgb(255 123 203 / 60%);
+    color: #fff6dc;
+    text-shadow: 0 2px 0 #3a1f0a;
+    background: linear-gradient(180deg, #b07a42, #8a5428 55%, #6a3d1b);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 5px 0 rgb(58 31 10 / 45%);
 }
 
-/* HP bars */
-/* ── Fighter HUD plates (top bar) ────────────────────────────────────────────
-   Each side is one angular "ID plate" (corners cut opposite the VS badge, like a
-   sci-fi status card) instead of loose floating rows, so the HUD reads as a
-   structured versus panel rather than a pile of stacked text. */
+/* ── Fighter HUD plates ──────────────────────────────────────────────────────
+   As the fight's mockup sets them: a wooden plate in each top corner with a brass rim, the pet's
+   portrait in a sky window on its outer end, and its name, health and stats beside it. */
 .hud {
     flex-shrink: 0;
     display: flex;
-    align-items: stretch;
-    gap: 0;
-    padding: 14px 20px 10px;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    /* Under the game's own HUD, which floats over the top of the screen. */
+    padding: calc(var(--hud-space, 78px) - 14px) 20px 4px;
 }
 
 .plate {
+    flex: 0 1 420px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px 12px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 0 0 2px #3a1d0a, 0 5px 0 2px #3a1d0a,
+        0 10px 18px rgb(30 15 4 / 35%);
+}
+
+.plate.isEnemy {
+    flex-direction: row-reverse;
+}
+
+.plateBody {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 14px 22px;
-    background: linear-gradient(160deg, rgb(10 16 34 / 92%), rgb(6 10 24 / 96%));
-    border: 1px solid rgb(101 131 255 / 18%);
+    gap: 6px;
 }
 
-.plate.isFighter {
-    border-color: rgb(125 214 255 / 30%);
-    box-shadow: inset 0 0 24px rgb(125 214 255 / 6%), 0 0 18px rgb(125 214 255 / 8%);
-    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+/* The pet's face in a round sky window, ringed in its side's colour. */
+.platePortrait {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #d3ecff, #8cc4ef 70%);
+    box-shadow: inset 0 0 0 3px #7dd6ff, 0 0 0 2px #3a1d0a, 0 4px 8px rgb(30 15 4 / 40%);
+    font-size: 54px;
+    line-height: 1;
 }
 
-.plate.isEnemy {
-    border-color: rgb(255 123 203 / 30%);
-    box-shadow: inset 0 0 24px rgb(255 123 203 / 6%), 0 0 18px rgb(255 123 203 / 8%);
-    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+.plate.isEnemy .platePortrait {
+    box-shadow: inset 0 0 0 3px #ff7bcb, 0 0 0 2px #3a1d0a, 0 4px 8px rgb(30 15 4 / 40%);
+}
+
+.platePortrait img {
+    width: 100%;
+    height: 100%;
 }
 
 .plateHead {
@@ -757,10 +760,11 @@
 .plateName {
     flex: 1;
     min-width: 0;
-    font-family: var(--cp-title-font);
-    font-size: 19px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
+    font-family: var(--cp-display-font);
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-shadow: 0 2px 0 rgb(58 31 10 / 70%);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -773,6 +777,24 @@
 .plate.isEnemy .plateName {
     color: var(--cp-magenta);
     text-align: right;
+}
+
+/* A phone's plates are narrow: the name takes a line of its own under the gem and the level,
+   in smaller lettering, rather than shrinking to an initial beside them. */
+@media (max-width: 600px) {
+    .plate {
+        padding: 10px 12px;
+    }
+
+    .plateHead {
+        flex-wrap: wrap;
+    }
+
+    .plateName {
+        flex: 1 0 100%;
+        order: 1;
+        font-size: 15px;
+    }
 }
 
 .plateLevel {
@@ -802,7 +824,7 @@
 
 .plateHpVal {
     font-family: var(--cp-title-font);
-    font-size: 18px;
+    font-size: 15px;
     font-weight: 700;
     letter-spacing: 0.5px;
     color: var(--cp-emerald);
@@ -810,15 +832,15 @@
 }
 
 .plateGaugeTrack {
-    height: 14px;
+    height: 12px;
     background:
         repeating-linear-gradient(
             135deg,
             rgb(255 255 255 / 4%) 0 2px,
             transparent 2px 7px
         ),
-        rgb(5 10 24 / 85%);
-    border: 1px solid rgb(101 131 255 / 20%);
+        rgb(58 31 10 / 85%);
+    border: 1px solid rgb(226 182 92 / 50%);
     border-radius: 999px;
     overflow: hidden;
 }
@@ -877,14 +899,14 @@
     white-space: nowrap;
     padding: 3px 9px;
     border-radius: 999px;
-    background: rgb(255 255 255 / 5%);
-    border: 1px solid rgb(255 255 255 / 12%);
-    color: rgb(195 210 255 / 75%);
+    background: rgb(40 22 6 / 60%);
+    border: 1px solid rgb(226 182 92 / 35%);
+    color: rgb(255 241 208 / 85%);
 }
 
 .pillGhost {
     background: transparent;
-    color: rgb(195 210 255 / 50%);
+    color: rgb(255 241 208 / 50%);
 }
 
 .plateStats {
@@ -903,47 +925,7 @@
     font-weight: 700;
     letter-spacing: 0.2px;
     white-space: nowrap;
-    color: rgb(195 210 255 / 70%);
-}
-
-/* ── VS divider: a pulsing hex badge breaking a connecting energy line ──────── */
-.hudDivider {
-    flex: 0 0 72px;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.hudDivider::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: 1px;
-    transform: translateY(-50%);
-    background: linear-gradient(90deg, rgb(125 214 255 / 0%), rgb(185 160 255 / 60%), rgb(255 123 203 / 0%));
-}
-
-.hudVsBadge {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-    background: radial-gradient(circle, rgb(10 16 34 / 96%), rgb(4 6 16 / 98%));
-    border: 1px solid rgb(255 123 203 / 45%);
-    box-shadow: 0 0 16px rgb(255 123 203 / 30%), inset 0 0 10px rgb(125 214 255 / 12%);
-    font-family: var(--cp-title-font);
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 1px;
-    color: #f6f3ff;
-    animation: cp-vs-pulse 2.4s ease-in-out infinite;
+    color: rgb(255 241 208 / 70%);
 }
 
 /* Arena: the duel's pets stand here, drawn by the Phaser stage on the canvas over it
@@ -956,13 +938,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    gap: clamp(12px, 6vw, 120px);
     padding: 8px 20px;
 }
 
 .sceneFighter {
     position: relative;
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -1000,7 +982,7 @@
    badge on one row, so a flat 8rem would overflow on a narrow window. The vw
    term lets them shrink together instead. */
 .sceneAvatar {
-    font-size: clamp(4.5rem, 15vw, 8rem);
+    font-size: clamp(4.5rem, min(14vw, 22vh), 11rem);
     line-height: 1;
     animation: cp-float 3.6s ease-in-out infinite;
     transition: opacity 0.2s ease;
@@ -1069,11 +1051,16 @@
     filter: drop-shadow(0 0 26px rgb(255 123 203 / 75%));
 }
 
+/* The pet's name under it, on a wooden tag so it reads on the arena's sunlit floor. */
 .sceneLabel {
-    font-family: var(--cp-title-font);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1px;
+    padding: 2px 10px 3px;
+    border-radius: 999px;
+    background: rgb(74 42 18 / 85%);
+    box-shadow: inset 0 0 0 1px rgb(226 182 92 / 55%);
+    font-family: var(--cp-display-font);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.04em;
     max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
@@ -1088,30 +1075,40 @@
     color: var(--cp-magenta);
 }
 
-.sceneClash {
-    flex-shrink: 0;
-    width: 110px;
-    height: auto;
-    object-fit: contain;
-    animation: cp-vs-pulse 1.4s ease-in-out infinite;
+/* The Pulse's crystal, floating between the two pets as the fight's mockup paints it. */
+.duelCrystal {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    width: clamp(40px, 4.5vw, 70px);
+    margin-top: 2%;
 }
 
 .sceneStatus {
     flex-shrink: 0;
-    margin: 0 20px 16px;
+    width: fit-content;
+    max-width: calc(100% - 40px);
+    margin: 0 auto 16px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgb(74 42 18 / 85%);
     text-align: center;
     font-size: 12px;
-    color: rgb(125 214 255 / 70%);
+    color: #fff1d0;
 }
 
 /* Live combat-sim strike flourish */
 .sceneFlourish {
     flex-shrink: 0;
-    margin: 0 20px 8px;
+    width: fit-content;
+    max-width: calc(100% - 40px);
+    margin: 0 auto 8px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgb(74 42 18 / 85%);
     text-align: center;
     font-size: 13px;
     font-weight: 600;
-    color: rgb(255 214 125 / 85%);
+    color: #ffe08a;
 }
 
 /* Battle Log panel (the chatting) — title pinned at top, .logBody scrolls
@@ -1123,7 +1120,7 @@
     min-height: 0;
     margin: 0 20px 20px;
     padding: 12px 16px;
-    background: rgb(5 13 30 / 88%);
+    background: rgb(58 31 10 / 88%);
     border: 0;
     border-radius: var(--cp-r-box);
     box-shadow: var(--cp-soft-rim);
@@ -1152,7 +1149,7 @@
     font-weight: 700;
     letter-spacing: 1.6px;
     text-transform: uppercase;
-    color: rgb(125 214 255 / 45%);
+    color: var(--isle-brass-hi);
     margin-bottom: 8px;
 }
 
@@ -1160,7 +1157,7 @@
     margin: 0;
     font-size: 12px;
     font-style: italic;
-    color: rgb(195 210 255 / 35%);
+    color: rgb(255 241 208 / 35%);
 }
 
 /* Mechanical (round-by-round) log — hits/crits/damage, along the bottom of the scene.
@@ -1176,8 +1173,9 @@
     min-height: 0;
     margin: 0;
     height: 220px;
-    background: rgb(18 10 4 / 88%);
-    border: 1px solid rgb(255 214 125 / 16%);
+    background: linear-gradient(180deg, #7a4a22, #4a2810);
+    border: 0;
+    border-top: 3px solid #c9a45c;
     border-radius: 0;
 }
 
@@ -1188,7 +1186,7 @@
     font-weight: 700;
     letter-spacing: 1.6px;
     text-transform: uppercase;
-    color: rgb(255 214 125 / 50%);
+    color: var(--isle-brass-hi);
     padding: 10px 16px 0;
     margin-bottom: 6px;
 }
@@ -1204,7 +1202,7 @@
     padding: 2px 16px;
     font-size: 12px;
     line-height: 1.5;
-    color: rgb(195 210 255 / 60%);
+    color: rgb(255 241 208 / 85%);
 }
 
 .mechLogEntry:last-child {
@@ -1216,135 +1214,15 @@
     padding: 0 16px 10px;
     font-size: 12px;
     font-style: italic;
-    color: rgb(195 210 255 / 35%);
+    color: rgb(255 241 208 / 60%);
 }
 
 .mechLogEntry.isFighter {
-    color: rgb(125 214 255 / 80%);
+    color: #bfe9ff;
 }
 
 .mechLogEntry.isEnemy {
-    color: rgb(255 123 203 / 80%);
-}
-
-/* Result banner */
-.sceneResult {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    text-align: center;
-    animation: cp-victory-burst 0.6s ease both;
-}
-
-.sceneResult.isDefeat {
-    animation: cp-defeat-drop 0.5s ease both;
-}
-
-.sceneResult.isPending {
-    animation: cp-battle-enter 0.4s ease both;
-}
-
-.sceneArt {
-    position: relative;
-    margin-bottom: 6px;
-
-    svg {
-        width: 180px;
-        height: 120px;
-        filter: drop-shadow(0 0 14px rgb(0 255 157 / 30%));
-    }
-}
-
-/* Your fighter, standing in front of the result art: it jumps for joy after a win, and slumps,
-   greyed and tilted, after a loss. Positioned, as PetArt's `fill` frame. */
-.resultPet {
-    position: absolute;
-    left: 50%;
-    bottom: -14px;
-    width: 64px;
-    height: 64px;
-    margin-left: -32px;
-    overflow: hidden;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
-    box-shadow: 0 0 0 3px var(--rc), 0 0 18px var(--rc), 0 8px 14px rgb(0 0 0 / 50%);
-    font-size: 36px;
-}
-
-.cheer {
-    animation: result-cheer 0.9s var(--cp-ease-spring) 0.3s infinite;
-}
-
-.slump {
-    filter: grayscale(0.6) brightness(0.75);
-    transform: translateY(6px) rotate(-12deg);
-    animation: result-slump 0.8s ease-out both;
-}
-
-@keyframes result-cheer {
-    0%,
-    100% {
-        transform: translateY(0) scale(1, 1);
-    }
-
-    20% {
-        transform: translateY(2px) scale(1.08, 0.9);
-    }
-
-    50% {
-        transform: translateY(-22px) scale(0.95, 1.06);
-    }
-}
-
-@keyframes result-slump {
-    from {
-        transform: translateY(0) rotate(0deg);
-    }
-
-    to {
-        transform: translateY(6px) rotate(-12deg);
-    }
-}
-
-.sceneResult.isDefeat .sceneArt svg {
-    filter: drop-shadow(0 0 14px rgb(255 123 203 / 30%));
-}
-
-.sceneResult.isPending .sceneArt svg {
-    filter: drop-shadow(0 0 10px rgb(125 214 255 / 28%));
-    animation: battle-result-pending-spin 2s linear infinite;
-}
-
-.sceneResultTitle {
-    font-family: var(--cp-title-font);
-    font-size: 48px;
-    font-weight: 900;
-    line-height: 1.1;
-    color: var(--cp-emerald);
-    text-shadow: 0 0 40px rgb(15 255 174 / 55%);
-}
-
-.sceneResult.isDefeat .sceneResultTitle {
-    color: var(--cp-magenta);
-    text-shadow: 0 0 40px rgb(255 123 203 / 55%);
-}
-
-.sceneResult.isPending .sceneResultTitle {
-    font-size: 32px;
-    color: var(--cp-cyan);
-    text-shadow: 0 0 30px rgb(125 214 255 / 50%);
-}
-
-.sceneResultSub {
-    margin-top: 6px;
-    font-size: 14px;
-    color: rgb(195 210 255 / 55%);
-}
-
-.sceneResultVs {
-    font-size: 12px;
-    color: rgb(195 210 255 / 40%);
+    color: #ffc0de;
 }
 
 .sceneActions {
@@ -1354,66 +1232,62 @@
     flex-wrap: wrap;
 }
 
-/* Chunky game keys with a depth edge, like the game's other buttons. `--key` is the face,
-   `--key-edge` the darker side it stands on. */
-.resultDone,
-.resultReplay,
+/* The Ledger Stone's key on the result, beside the NeonButtons that watch again, start a new
+   fight or leave: built as the shared NeonButton is (a plate in a dark outline, a light rim, a
+   gloss and a solid edge), in the result mockup's grey stone. `--key-*` are its faces. */
 .resultStone {
-    --key: linear-gradient(180deg, #8fe3ff, #2a9fd6);
-    --key-edge: #0f4a6e;
+    --key-top: #a9a49c;
+    --key-mid: #857f77;
+    --key-bottom: #645e57;
+    --key-ink: #2e2a26;
+    --key-rim: rgb(235 230 220 / 40%);
 
     appearance: none;
     border: 0;
-    border-radius: 14px;
+    border-radius: 11px;
     padding: 12px 22px;
     font-family: var(--cp-display-font);
     font-size: 13px;
     font-weight: 400;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #fff;
-    text-shadow: 0 1px 0 rgb(0 0 0 / 35%);
-    background: var(--key);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 5px 0 var(--key-edge), 0 10px 18px rgb(0 0 0 / 35%);
-    cursor: pointer;
-    transition: transform 0.12s var(--cp-ease-spring), box-shadow 0.12s ease;
+    color: #fff8ea;
+    text-shadow:
+        1px 1px 0 var(--key-ink),
+        -1px 1px 0 var(--key-ink),
+        1px -1px 0 var(--key-ink),
+        -1px -1px 0 var(--key-ink),
+        0 2px 0 var(--key-ink);
+    background: linear-gradient(180deg, var(--key-top), var(--key-mid) 52%, var(--key-bottom));
+    box-shadow:
+        inset 0 0 0 2px var(--key-rim),
+        inset 0 3px 0 rgb(255 255 255 / 26%),
+        inset 0 -4px 0 rgb(0 0 0 / 14%),
+        0 0 0 2px var(--key-ink),
+        0 4px 0 2px var(--key-ink),
+        0 10px 12px rgb(30 15 4 / 35%);
+    cursor: var(--cp-cursor-pointer);
+    transition: transform 0.12s var(--cp-ease-spring), box-shadow 0.12s ease, filter 0.16s ease;
 
     &:hover:not(:disabled) {
         transform: translateY(-2px);
-        box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 7px 0 var(--key-edge), 0 14px 22px rgb(0 0 0 / 40%);
+        filter: brightness(1.07);
+        box-shadow:
+            inset 0 0 0 2px var(--key-rim),
+            inset 0 3px 0 rgb(255 255 255 / 26%),
+            inset 0 -4px 0 rgb(0 0 0 / 14%),
+            0 0 0 2px var(--key-ink),
+            0 6px 0 2px var(--key-ink),
+            0 14px 16px rgb(30 15 4 / 38%);
     }
 
     &:active:not(:disabled) {
-        transform: translateY(4px);
-        box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 1px 0 var(--key-edge);
-    }
-
-    &:disabled {
-        opacity: 0.55;
-        cursor: not-allowed;
-    }
-}
-
-.resultReplay {
-    --key: linear-gradient(180deg, #ffe08a, #ffad3b);
-    --key-edge: #8a4a12;
-
-    color: #2a1600;
-    text-shadow: none;
-}
-
-.resultStone {
-    --key: linear-gradient(180deg, #cfb3ff, #8a62ff);
-    --key-edge: #43278f;
-}
-
-/* battle-only keyframe, kept with its sole consumer. */
-@keyframes battle-result-pending-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
+        transform: translateY(3px);
+        box-shadow:
+            inset 0 0 0 2px var(--key-rim),
+            inset 0 3px 0 rgb(255 255 255 / 20%),
+            0 0 0 2px var(--key-ink),
+            0 1px 0 2px var(--key-ink);
     }
 }
 
@@ -1438,42 +1312,6 @@
     50% {
         transform: scale(1.08);
         filter: drop-shadow(0 0 30px rgb(255 180 90 / 70%));
-    }
-}
-
-@keyframes cp-vs-pulse {
-    0%,
-    100% {
-        transform: scale(1);
-        filter: drop-shadow(0 0 18px #ff7bcb);
-    }
-    50% {
-        transform: scale(1.14);
-        filter: drop-shadow(0 0 42px #ff7bcb);
-    }
-}
-@keyframes cp-victory-burst {
-    0% {
-        opacity: 0;
-        transform: scale(0.4) rotate(-8deg);
-    }
-    65% {
-        opacity: 1;
-        transform: scale(1.08) rotate(3deg);
-    }
-    100% {
-        opacity: 1;
-        transform: none;
-    }
-}
-@keyframes cp-defeat-drop {
-    from {
-        opacity: 0;
-        transform: scale(1.3) translateY(-30px);
-    }
-    to {
-        opacity: 1;
-        transform: none;
     }
 }
 
@@ -1503,72 +1341,10 @@
 
 @media (prefers-reduced-motion: reduce) {
     .scene,
-    .sceneAvatar,
-    .sceneClash,
-    .sceneResult,
-    .sceneResult.isPending .sceneArt svg,
-    .cheer,
-    .slump {
+    .sceneAvatar {
         animation: none !important;
     }
 }
-
-.pendingNotice {
-    margin: 10px 0;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: var(--cp-r-box);
-    box-shadow: inset 0 0 0 1px rgb(255 207 112 / 22%), 0 0 26px -10px rgb(255 207 112 / 45%);
-    background: rgb(40 28 5 / 45%);
-    color: var(--cp-amber, #ffcf70);
-    font-size: var(--cp-font-size-sm);
-
-    p {
-        margin: 0 0 8px;
-    }
-}
-
-.pendingActions {
-    display: flex;
-    gap: 8px;
-
-    button {
-        padding: 4px 12px;
-        border-radius: 6px;
-        cursor: pointer;
-
-        &:disabled {
-            opacity: 0.6;
-            cursor: default;
-        }
-    }
-}
-
-/* A short window narrower than the side-by-side layout (a landscape tablet, a small laptop):
-   the stats stand under each pet, so each chip reads on one line and the gaps close up. */
-@media (max-height: 820px) and (min-width: 601px) and (max-width: 1199px) {
-    .combatant {
-        gap: 6px;
-    }
-
-    .combatantStats li {
-        flex-direction: row;
-        align-items: baseline;
-        gap: 5px;
-        min-width: 0;
-        padding: 4px 8px;
-    }
-
-    .statVoid {
-        margin: 0;
-        align-self: center;
-    }
-
-    .combatantHpHead {
-        margin-bottom: 2px;
-    }
-}
-
 /* Last in the file on purpose: the max-width 760px rules above also apply on a phone, and this
    has to win over them. */
 /* A phone: the two fighters stand side by side with the VS and the odds between them, the
@@ -1599,24 +1375,49 @@
         gap: 4px;
     }
 
-    .combatantColLabel {
-        padding: 3px 8px;
-        font-size: 9px;
-        letter-spacing: 0.04em;
+    /* Each sign keeps its title and the pet's name; its stats, the rival's owner and the
+       health bars wait for the fight's own plates. */
+    .signStats,
+    .signOwner,
+    .combatantHp {
+        display: none;
+    }
+
+    .sign {
+        gap: 1px;
+        padding: 5px 8px 6px;
+
+        &::before,
+        &::after {
+            display: none;
+        }
+    }
+
+    .signTitle {
+        font-size: 11px;
         white-space: nowrap;
     }
 
-    /* No room for the rivets beside the name at this size. */
-    .combatantColLabel::before,
-    .combatantColLabel::after {
-        display: none;
+    .signName {
+        flex-direction: column;
+        align-items: center;
+        font-size: 13px;
+
+        & small {
+            font-size: 10.5px;
+        }
     }
 
-    .combatantStats,
-    .combatantHp,
-    .combatantRarity,
-    .combatantOwner {
-        display: none;
+    /* Two lines at most: a long reason (why no rival is open, say) wrapped down a sign half
+       the screen wide made that side tall enough to push the keys under the signs behind the
+       pets tray. The tray's own list says the reason in full. */
+    .signHint {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        font-size: 11.5px;
     }
 
     .vs {
@@ -1638,6 +1439,18 @@
     .vsWinrate {
         grid-area: rate;
         align-self: start;
+        gap: 4px;
+        padding: 3px 8px;
+        font-size: 12px;
+    }
+
+    .vsWinrateLabel {
+        display: none;
+    }
+
+    .vsWinrateVal {
+        min-width: 0;
+        font-size: 14px;
     }
 
     .vsActions {
@@ -1651,4 +1464,304 @@
         flex: 1 1 auto;
     }
 
+    .startKey:global(.neon-btn) {
+        width: auto;
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+}
+
+/* ── The result, as its mockup lays it out ───────────────────────────────────
+   The verdict on a plaque at the top of the arena, both pets standing on its rune pedestals
+   below it (yours cheering or crying, the rival the other way), what the fight paid on a row of
+   chips, and the keys under them, clear of the dock. Confetti falls behind it all on a win. */
+.resultStage {
+    position: relative;
+    justify-content: flex-start;
+    gap: clamp(6px, 1.4vh, 16px);
+    /* Under the HUD: between its two ends there is too little room for the plaque on a laptop. */
+    padding: calc(var(--hud-space, 78px) - 22px) 24px calc(var(--dock-space, 100px) + 6px);
+    overflow: hidden;
+}
+
+.resultPets {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: clamp(16px, 7vw, 140px);
+}
+
+.resultPets .resultSpot {
+    --fw: clamp(120px, min(30vh, 22vw), 300px);
+    --spot-min: 0px;
+}
+
+.resultKeys {
+    position: relative;
+    z-index: 2;
+    gap: 18px;
+}
+
+.resultKeys .resultStone {
+    min-width: 180px;
+    padding: 13px 28px 14px;
+    font-size: clamp(14px, 1.3vw, 18px);
+}
+
+.resultStone small {
+    font-size: 0.85em;
+    opacity: 0.85;
+}
+
+/* The fighters' talk stands below the HUD's wallet keys on a wide window. */
+@media (min-width: 761px) {
+    .sceneDialogueRail {
+        padding-top: calc(var(--hud-space, 78px) - 12px);
+    }
+}
+
+/* Below a desktop's width the side board narrows, so the arena keeps its room. */
+@media (min-width: 761px) and (max-width: 1199px) {
+    .sceneDialogueRail {
+        flex-basis: 290px;
+    }
+}
+
+/* A phone: under both of the HUD's rows, the two pets as wide as the screen allows, and the
+   fighters' talk on its board under the arena, its lines standing above the dock. */
+@media (max-width: 760px) {
+    .resultStage {
+        padding-top: calc(var(--hud-space, 112px) - 8px);
+        padding-bottom: 10px;
+        /* The safety net every page keeps: on a very short phone it scrolls rather than clipping. */
+        overflow-y: auto;
+    }
+
+    .resultPets {
+        flex: 0 0 auto;
+    }
+
+    .resultPets .resultSpot {
+        --fw: clamp(96px, 28vw, 150px);
+    }
+
+    .resultKeys {
+        gap: 8px;
+    }
+
+    .resultKeys .resultStone {
+        min-width: 0;
+        padding: 8px 12px 9px;
+        font-size: 12px;
+    }
+
+    .isResult .sceneDialogueRail {
+        box-sizing: border-box;
+        flex-basis: calc(104px + var(--dock-space, 96px));
+        max-height: none;
+        padding-bottom: var(--dock-space, 96px);
+    }
+}
+
+/* A short window: smaller pets, and the keys closer together. */
+@media (max-height: 760px) and (min-width: 761px) {
+    .resultPets .resultSpot {
+        --fw: clamp(100px, min(24vh, 20vw), 220px);
+    }
+
+    .resultKeys .resultStone {
+        min-width: 0;
+        padding: 10px 20px 11px;
+    }
+}
+
+/* ── The duel's boards, as its fight mockup paints them ──────────────────────
+   The fight's title on a larger plank, the fighters' talk on a parchment board pinned to the wall
+   beside the arena, and the battle log on a parchment strip along its foot, its lines standing
+   above the dock. */
+/* The fight's title between the two plates, its Back key at the plank's end. */
+.hud .duelTitle {
+    flex: 0 1 auto;
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.hud .duelBanner {
+    max-width: none;
+    margin: 0;
+    padding: 9px 26px 10px;
+    font-size: clamp(14px, 1.3vw, 20px);
+    white-space: nowrap;
+}
+
+/* A short window: plates without their row of pills, and a smaller portrait, so the arena keeps
+   the height its pets need. */
+@media (max-height: 760px) {
+    .plate .plateMeta {
+        display: none;
+    }
+
+    .platePortrait {
+        width: 54px;
+        height: 54px;
+        font-size: 44px;
+    }
+}
+
+/* Narrower than a desktop: the title on a row of its own over the two plates, which share the
+   width between them. */
+@media (max-width: 1199px) {
+    .hud {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+    }
+
+    .hud .duelTitle {
+        order: -1;
+        margin: 0 auto;
+        align-self: center;
+    }
+
+    .hud .plate {
+        order: 1;
+        flex: 1 1 0;
+    }
+
+    /* A line break after the banner, so the plates stand on the row under it. */
+    .hud::after {
+        content: '';
+        order: 0;
+        flex-basis: 100%;
+        height: 0;
+    }
+}
+
+/* A phone: the title may wrap, the plates keep only the name, the health and the portrait, the log
+   is a short strip, and the banter at the foot stands its lines above the dock. */
+@media (max-width: 760px) {
+    .plate .plateMeta,
+    .plate .plateStats {
+        display: none;
+    }
+
+    .sceneMechLog.parchmentLog {
+        height: 96px;
+        padding-bottom: 0;
+    }
+
+    .sceneDialogueRail.banterBoard {
+        box-sizing: border-box;
+        flex-basis: calc(110px + var(--dock-space, 96px));
+        max-height: none;
+        padding-bottom: var(--dock-space, 96px);
+    }
+
+    .banterBoard .log {
+        margin: 6px 10px;
+    }
+}
+
+@media (max-width: 600px) {
+    .hud .duelBanner {
+        white-space: normal;
+    }
+
+    .platePortrait {
+        width: 40px;
+        height: 40px;
+        font-size: 32px;
+    }
+}
+
+.banterBoard .log {
+    margin: 10px 12px 12px;
+    padding: 10px 12px 12px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f7e9c8, #ecd5a4);
+    box-shadow: inset 0 0 0 2px #c89b5c, inset 0 0 26px rgb(140 90 30 / 22%), 0 6px 14px rgb(30 15 4 / 40%);
+}
+
+/* Its name on a wooden plank across its top. */
+.banterBoard .logTitle {
+    margin: -2px -4px 8px;
+    padding: 6px 12px 7px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 1.5px #e2b65c, 0 3px 0 #3a1d0a;
+    font: 400 18px var(--cp-display-font);
+    letter-spacing: 0.06em;
+    text-align: center;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+}
+
+.banterBoard .logBody {
+    padding-top: 4px;
+}
+
+.banterBoard .logWaiting {
+    color: #8a6a44;
+}
+
+/* Each line a slip of paper, your pet's on the left and the rival's on the right. */
+.banterBoard :global(.battle-dialogue .line) {
+    border: 0;
+    background: #fffaf0;
+    box-shadow: 0 0 0 1.5px #d4b07a, 0 2px 4px rgb(90 60 20 / 25%);
+}
+
+.banterBoard :global(.battle-dialogue .line .text) {
+    color: #4a3016;
+}
+
+.banterBoard :global(.battle-dialogue .line.is-attacker .speaker) {
+    color: #17807e;
+}
+
+.banterBoard :global(.battle-dialogue .line.is-defender .speaker) {
+    color: #c2387a;
+}
+
+.banterBoard :global(.battle-dialogue .thinking) {
+    color: #7a5a34;
+}
+
+/* The log: a parchment strip under a wooden rim, its lines dark ink, your pet's in teal and the
+   rival's in rose. */
+.parchmentLog {
+    box-sizing: border-box;
+    height: calc(124px + var(--dock-space, 100px));
+    padding-bottom: var(--dock-space, 100px);
+    background: linear-gradient(180deg, #f3e1b8, #e6cd98);
+    border-top: 4px solid #7a4a22;
+    box-shadow: inset 0 3px 0 #c89b5c, inset 0 0 30px rgb(140 90 30 / 22%);
+}
+
+.parchmentLog .mechLogTitle {
+    font: 400 17px var(--cp-display-font);
+    letter-spacing: 0.06em;
+    color: #6a3d1b;
+    text-shadow: none;
+}
+
+.parchmentLog .mechLogEntry,
+.parchmentLog .mechLogWaiting {
+    font-size: 13px;
+    color: #4a3016;
+}
+
+.parchmentLog .mechLogEntry.isFighter {
+    color: #17807e;
+}
+
+.parchmentLog .mechLogEntry.isEnemy {
+    color: #b3326e;
 }

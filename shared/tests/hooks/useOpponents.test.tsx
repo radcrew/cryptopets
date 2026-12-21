@@ -10,7 +10,7 @@ const auth = { isAuthenticated: true };
 vi.mock('../../src/contexts/ApiClientContext', () => ({ useApiClient: () => apiClient }));
 vi.mock('../../src/contexts/AuthContext', () => ({ useAuth: () => auth }));
 
-import { useOpponents } from '../../src/hooks/battle/useOpponents';
+import { describeNoOpponents, useOpponents, type OpponentsEmptyReason } from '../../src/hooks/battle/useOpponents';
 
 const dto = {
     id: 'o1',
@@ -23,6 +23,7 @@ const dto = {
     winCount: 1,
     lossCount: 0,
     readyAt: 0,
+    speciesId: 0,
 };
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
@@ -62,6 +63,21 @@ describe('useOpponents', () => {
         expect(result.current.total).toBe(1);
     });
 
+    // The rival's fight plate shows its skill from its species id, read as its own chain reads it:
+    // on EVM a 0 is a species, on Solana it is the roster's default and means none.
+    it('keeps an EVM species id of 0, and leaves out a Solana one', async () => {
+        const solana = (speciesId: number) => ({ ...dto, id: `s${speciesId}`, chain: 'solana', speciesId });
+        post.mockResolvedValue({
+            data: { data: { opponents: { opponents: [dto, solana(0), solana(5)], total: 3, page: 0, pageSize: 20 } } },
+        });
+        const { result } = renderHook(() => useOpponents({ chain: 'evm' }), { wrapper });
+
+        await waitFor(() => expect(result.current.opponents).toHaveLength(3));
+
+        expect(post.mock.calls[0]![1].query).toContain('speciesId');
+        expect(result.current.opponents.map((o) => o.speciesId)).toEqual([0, undefined, 5]);
+    });
+
     it('surfaces graphql errors', async () => {
         post.mockResolvedValue({ data: { errors: [{ message: 'bad query' }] } });
         const { result } = renderHook(() => useOpponents({ chain: 'evm' }), { wrapper });
@@ -78,5 +94,37 @@ describe('useOpponents', () => {
         await result.current.refetch();
 
         expect(post).toHaveBeenCalledTimes(1);
+    });
+
+    it('says it is reading while a refetch runs, so a refresh key can show it', async () => {
+        const { result } = renderHook(() => useOpponents({ chain: 'evm' }), { wrapper });
+        await waitFor(() => expect(result.current.opponents).toHaveLength(1));
+        expect(result.current.isFetching).toBe(false);
+
+        // The refetch's answer is held, so the read is seen while it runs.
+        let answer: (value: unknown) => void = () => {};
+        post.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+        void result.current.refetch();
+        await waitFor(() => expect(result.current.isFetching).toBe(true));
+        // Still loaded: a refresh is not a first load.
+        expect(result.current.isLoading).toBe(false);
+
+        answer({ data: { data: { opponents: { opponents: [dto], total: 1, page: 0, pageSize: 20 } } } });
+        await waitFor(() => expect(result.current.isFetching).toBe(false));
+    });
+});
+
+describe('describeNoOpponents', () => {
+    const reasons: OpponentsEmptyReason[] = ['roster-empty', 'all-yours', 'all-on-cooldown', 'below-min-level', 'no-consent', 'consent-stale'];
+
+    it("speaks the player's words, not the server's, and offers no control the player lacks", () => {
+        for (const reason of reasons) {
+            const line = describeNoOpponents(reason);
+            expect(line).not.toMatch(/index|server-side|minimum level/i);
+        }
+    });
+
+    it("still says plainly that a roster nobody has filled is not the player's doing", () => {
+        expect(describeNoOpponents('roster-empty')).toContain('not anything you did');
     });
 });

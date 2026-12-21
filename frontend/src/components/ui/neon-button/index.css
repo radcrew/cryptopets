@@ -1,36 +1,51 @@
-/* A chunky game key: glossy on top, a solid "depth" edge underneath, and it physically
-   presses down when clicked. Base palette = azure (default tone; no .tone-azure rule needed).
-   A tone only redefines the colour variables; a size only redefines the metric ones.
-   The tones are the Moonlit Isle's (docs/plan-moonlit-isle.md): moonlit sea blue, sea,
-   rose, arcane, lantern and moss, softer than neon, with a quiet sheen. */
+/* A chunky game key in the Sky Islands' style (docs/plan-sky-islands.md): a candy-coloured
+   plate with a dark outline, a lighter rim just inside it and a gloss along its top, standing
+   on a solid edge of its outline colour, and it presses down when clicked. Its lettering is
+   cream, outlined in the same dark colour, as on the approved mockups' Start Battle and Breed
+   Pets. Base palette = azure (default tone; no .tone-azure rule needed). A tone only redefines
+   the colour variables; a size only redefines the metric ones. */
 .neon-btn {
-    --btn-top: #a9dcf2;
-    --btn-bottom: #3a72b0;
-    --btn-depth: #173660;
-    --btn-text: #ffffff;
-    --btn-text-shadow: rgb(0 0 0 / 35%);
-    --btn-glow: rgb(90 150 220 / 24%);
-    --btn-lift: 5px;
-    --btn-radius: 14px;
+    --btn-top: #6aaaf0;
+    --btn-mid: #3478cc;
+    --btn-bottom: #1f56a0;
+    --btn-ink: #0f2c5a;
+    --btn-rim: rgb(205 228 255 / 55%);
+    --btn-text: #fffaf0;
+    --btn-lift: 4px;
+    --btn-radius: 11px;
+    --btn-outline: 2px;
 
     position: relative;
     isolation: isolate;
     overflow: hidden;
     border: 0;
     border-radius: var(--btn-radius);
-    background: linear-gradient(180deg, var(--btn-top), var(--btn-bottom));
+    background: linear-gradient(180deg, var(--btn-top), var(--btn-mid) 52%, var(--btn-bottom));
     color: var(--btn-text);
     font-family: var(--cp-display-font);
     font-weight: 400;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    text-shadow: 0 1px 0 var(--btn-text-shadow);
-    cursor: pointer;
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 38%), inset 0 -4px 0 rgb(0 0 0 / 16%),
-        0 var(--btn-lift) 0 var(--btn-depth), 0 10px 18px var(--btn-glow);
+    /* Lettering outlined in the key's dark colour, with a drop under it. */
+    text-shadow:
+        1px 1px 0 var(--btn-ink),
+        -1px 1px 0 var(--btn-ink),
+        1px -1px 0 var(--btn-ink),
+        -1px -1px 0 var(--btn-ink),
+        0 2px 0 var(--btn-ink);
+    cursor: var(--cp-cursor-pointer);
+    box-shadow:
+        inset 0 0 0 2px var(--btn-rim),
+        inset 0 3px 0 rgb(255 255 255 / 30%),
+        inset 0 -4px 0 rgb(0 0 0 / 14%),
+        0 0 0 var(--btn-outline) var(--btn-ink),
+        0 var(--btn-lift) 0 var(--btn-outline) var(--btn-ink),
+        0 calc(var(--btn-lift) + 6px) 12px rgb(30 15 4 / 35%);
     transition: transform 120ms var(--cp-ease-spring), box-shadow 120ms ease, filter 160ms ease;
 
-    /* A sheen that sweeps across every few seconds, so actions look alive at rest. */
+    /* A sheen that sweeps across every few seconds, so actions look alive at rest. It moves by
+       transform, which the compositor animates, rather than by `left`, which repainted every
+       button on every frame. */
     &::before {
         content: '';
         position: absolute;
@@ -39,7 +54,7 @@
         left: -60%;
         width: 40%;
         pointer-events: none;
-        background: linear-gradient(100deg, transparent, rgb(255 255 255 / 24%), transparent);
+        background: linear-gradient(100deg, transparent, rgb(255 255 255 / 22%), transparent);
         transform: skewX(-20deg);
         animation: cp-btn-sheen 3.6s ease-in-out infinite;
     }
@@ -52,14 +67,24 @@
     &:hover {
         transform: translateY(-2px);
         filter: brightness(1.07);
-        box-shadow: inset 0 2px 0 rgb(255 255 255 / 38%), inset 0 -4px 0 rgb(0 0 0 / 16%),
-            0 calc(var(--btn-lift) + 2px) 0 var(--btn-depth), 0 14px 24px var(--btn-glow);
+        box-shadow:
+            inset 0 0 0 2px var(--btn-rim),
+            inset 0 3px 0 rgb(255 255 255 / 30%),
+            inset 0 -4px 0 rgb(0 0 0 / 14%),
+            0 0 0 var(--btn-outline) var(--btn-ink),
+            0 calc(var(--btn-lift) + 2px) 0 var(--btn-outline) var(--btn-ink),
+            0 calc(var(--btn-lift) + 10px) 16px rgb(30 15 4 / 38%);
     }
 
     &:active {
         transform: translateY(calc(var(--btn-lift) - 1px));
-        box-shadow: inset 0 2px 0 rgb(255 255 255 / 30%), inset 0 -2px 0 rgb(0 0 0 / 16%),
-            0 1px 0 var(--btn-depth), 0 4px 8px var(--btn-glow);
+        box-shadow:
+            inset 0 0 0 2px var(--btn-rim),
+            inset 0 3px 0 rgb(255 255 255 / 22%),
+            inset 0 -2px 0 rgb(0 0 0 / 14%),
+            0 0 0 var(--btn-outline) var(--btn-ink),
+            0 1px 0 var(--btn-outline) var(--btn-ink),
+            0 4px 8px rgb(30 15 4 / 30%);
     }
 
     &:focus:not(:focus-visible) {
@@ -85,28 +110,31 @@
     }
 
     &.size-md {
-        padding: 12px 20px;
+        padding: 12px 22px;
         font-size: 0.86rem;
     }
 
     &.size-sm {
-        --btn-lift: 4px;
-        --btn-radius: 12px;
+        --btn-lift: 3px;
+        --btn-radius: 9px;
         padding: 8px 14px;
         font-size: 0.74rem;
     }
 
-    /* Compact inline action (e.g. marriage row Divorce/Cancel): body font, no sheen,
-       because a row of these shimmering would compete with the row's own content. */
+    /* Compact inline action (e.g. marriage row Divorce/Cancel): body font, no sheen, and a
+       plain drop under the lettering rather than an outline, which would clog letters this
+       small. A row of these shimmering would compete with the row's own content. */
     &.size-xs {
-        --btn-lift: 3px;
-        --btn-radius: 9px;
+        --btn-lift: 2px;
+        --btn-radius: 7px;
+        --btn-outline: 1.5px;
         padding: 4px 10px;
         font-family: var(--cp-content-font);
         font-size: 0.78rem;
-        font-weight: 600;
+        font-weight: 700;
         letter-spacing: 0.02em;
         text-transform: none;
+        text-shadow: 0 1px 0 var(--btn-ink);
 
         &::before {
             display: none;
@@ -117,52 +145,59 @@
         width: 100%;
     }
 
-    &.tone-emerald {
-        --btn-top: #9af0c8;
-        --btn-bottom: #1f9a72;
-        --btn-depth: #0b4a37;
-        --btn-glow: rgb(60 210 150 / 22%);
-    }
-
-    /* The one light tone: dark text, because white on gold washes out. */
+    /* The tones, from the approved mockups: gold for a page's main action (Start Battle, Breed
+       Pets), green for Allow Challenges and Read the Stone, purple for Level Up, blue (the
+       default) for Train and Climb, teal, rose for Send Proposal, and plain wood for the quiet
+       key beside an action. */
     &.tone-amber {
-        --btn-top: #ffe3a6;
-        --btn-bottom: #f0a43c;
-        --btn-depth: #7a4410;
-        --btn-text: #2a1600;
-        --btn-text-shadow: rgb(255 255 255 / 35%);
-        --btn-glow: rgb(255 179 71 / 28%);
+        --btn-top: #ffe07a;
+        --btn-mid: #f6b434;
+        --btn-bottom: #e08a16;
+        --btn-ink: #6e3b0c;
+        --btn-rim: rgb(255 244 190 / 70%);
     }
 
-    &.tone-cyan {
-        --btn-top: #aef3ea;
-        --btn-bottom: #23a596;
-        --btn-depth: #0d4a44;
-        --btn-glow: rgb(63 214 200 / 22%);
+    &.tone-emerald {
+        --btn-top: #9ed468;
+        --btn-mid: #62a83c;
+        --btn-bottom: #3f7d26;
+        --btn-ink: #23451a;
+        --btn-rim: rgb(220 255 185 / 50%);
     }
 
     &.tone-violet {
-        --btn-top: #cdbcff;
-        --btn-bottom: #6d4fc4;
-        --btn-depth: #2f1d66;
-        --btn-glow: rgb(140 110 230 / 26%);
+        --btn-top: #cf8bf8;
+        --btn-mid: #a052e4;
+        --btn-bottom: #7531c0;
+        --btn-ink: #3a136c;
+        --btn-rim: rgb(240 215 255 / 50%);
+    }
+
+    &.tone-cyan {
+        --btn-top: #7ee0cf;
+        --btn-mid: #35a998;
+        --btn-bottom: #1e7c6f;
+        --btn-ink: #0c3c35;
+        --btn-rim: rgb(205 255 245 / 50%);
     }
 
     &.tone-magenta {
-        --btn-top: #ffb0cf;
-        --btn-bottom: #c94a86;
-        --btn-depth: #5a1838;
-        --btn-glow: rgb(230 100 160 / 26%);
+        --btn-top: #ff98bb;
+        --btn-mid: #f15c8f;
+        --btn-bottom: #cf3a6d;
+        --btn-ink: #661031;
+        --btn-rim: rgb(255 215 230 / 55%);
     }
 
-    /* The quiet key beside a main action (Cancel, Not now): slate, and no sheen, so the
-       eye goes to the action it stands next to. */
+    /* The quiet key beside a main action (Cancel, Withdraw, Watch again): a plain wooden plank
+       with gold lettering, and no sheen, so the eye goes to the action it stands next to. */
     &.tone-ghost {
-        --btn-top: #3c3a54;
-        --btn-bottom: #1f1d2c;
-        --btn-depth: #0c0b12;
-        --btn-text: var(--isle-moon);
-        --btn-glow: rgb(0 0 0 / 30%);
+        --btn-top: #c98a48;
+        --btn-mid: #a8692f;
+        --btn-bottom: #86481b;
+        --btn-ink: #4a2608;
+        --btn-rim: rgb(255 214 150 / 40%);
+        --btn-text: #ffe9a8;
 
         &::before {
             display: none;
@@ -184,12 +219,13 @@
     }
 }
 
+/* From -60% to 130% of the button: 190% of it, which is 475% of the 40%-wide sheen. */
 @keyframes cp-btn-sheen {
     0%,
     60% {
-        left: -60%;
+        transform: translateX(0) skewX(-20deg);
     }
     100% {
-        left: 130%;
+        transform: translateX(475%) skewX(-20deg);
     }
 }

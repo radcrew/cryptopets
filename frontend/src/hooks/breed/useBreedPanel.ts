@@ -1,35 +1,44 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+    petNameProblem,
     useBreedPets,
     useBreedRelationCheck,
     useChainCapabilities,
     useFees,
-    useMarriageInfo,
+    useMarriageStatuses,
     usePendingBreed,
+    usePetCooldowns,
     usePetList,
+    shortHash,
     type Pet,
     type TxLifecycle,
 } from '@shared/core';
-import { formatTxHashHint } from '@hooks/usePetError';
 import { usePetChoice } from '@hooks/usePetChoice';
-import { usePetErrorToast } from '@hooks/usePetErrorToast';
+import { useErrorAlert } from '@hooks/useErrorAlert';
 import type { OwnPetsTabProps } from '@components/pet/interactions/panels/breed/parts/own-pets-tab';
 import type { WithSpouseTabProps } from '@components/pet/interactions/panels/breed/parts/with-spouse-tab';
 import type { BreedTab } from '@components/pet/interactions/panels/breed/types';
 
 const BREED_FAIL_MESSAGE = 'Failed to breed pets. Please try again.';
 
+/** What a breed costs, as the wallet will be asked for it, and what it is made of. */
+export type BreedFee = {
+    /** The whole payment, formatted with its symbol. */
+    total: string;
+    /** The parts beyond the breed fee itself, in words, or null when there are none. */
+    parts: string | null;
+};
+
 export interface UseBreedPanel {
     tab: BreedTab;
     onTabChange: (tab: BreedTab) => void;
     ownPetsTab: Omit<OwnPetsTabProps, 'breedAction'>;
-    withSpouseTab: WithSpouseTabProps;
+    withSpouseTab: Omit<WithSpouseTabProps, 'breedAction'>;
     breedButtonLabel: string;
     breedDisabled: boolean;
     onBreed: () => void;
     /** Shows the "hang tight" hint while an async (VRF) breed hasn't minted yet. */
     isAwaitingFulfillment: boolean;
-    success: string | null;
     /**
      * The pet that just hatched, for the egg-cracking celebration. `pet` is null until the
      * refreshed list contains it: found by name among pets that did not exist before the breed.
@@ -45,14 +54,20 @@ export interface UseBreedPanel {
  * owns all state/handlers, the component is a pure view over this hook.
  */
 export const useBreedPanel = (): UseBreedPanel => {
-    const { randomness, activeKind } = useChainCapabilities();
+    const { randomness, activeKind, isConnected } = useChainCapabilities();
     const { pets, refetch } = usePetList();
     const fees = useFees();
+    const { statusFor } = usePetCooldowns(pets);
+    const marriages = useMarriageStatuses(pets);
 
     const [tab, setTab] = useState<BreedTab>('own');
-    const [success, setSuccess] = useState<string | null>(null);
     const [hatch, setHatch] = useState<{ name: string; knownIds: string[] } | null>(null);
     const autoSwitched = useRef(false);
+    // Each tab fills itself in once, when the page opens. Never again after a breed: the two
+    // pets it would pick are the two that just bred, now resting, and putting them straight
+    // back on the pedestals offered a breed bound to fail.
+    const ownPicked = useRef(false);
+    const spousePicked = useRef(false);
 
     // ── My Pets tab state ──────────────────────────────────────────────────────
     const [ownPet2, setOwnPet2] = useState('');
@@ -66,6 +81,22 @@ export const useBreedPanel = (): UseBreedPanel => {
     // The first parent can arrive chosen, from a pet's sheet on the Shore.
     const [ownPet1, setOwnPet1] = usePetChoice(useMemo(() => allPets.map(({ id }) => id), [allPets]));
 
+    // Read on every render rather than memoised: `usePetCooldowns` re-renders each second while
+    // a pet rests, and that is what keeps these countdowns moving.
+    /** Why this pet cannot breed yet, with when it can, or null when it can now. */
+    const restingReason = (petId: string): string | null => {
+        const pet = pets.find((p) => p.id === petId);
+        if (!pet) return null;
+        const status = statusFor(pet);
+        return status.breedOnCooldown ? `${pet.name} can breed again in ${status.breedLabel}.` : null;
+    };
+    /** Each resting pet's countdown, for the plaque under it on its pedestal. */
+    const breedRest: Record<string, string> = {};
+    for (const pet of pets) {
+        const status = statusFor(pet);
+        if (status.breedOnCooldown) breedRest[pet.id] = `Breeds again in ${status.breedLabel}`;
+    }
+
     // Auto-switch to "With Spouse" tab when user has fewer than 2 own pets —
     // they can't use the "My Pets" tab anyway, and they likely have a married pet.
     useEffect(() => {
@@ -75,31 +106,33 @@ export const useBreedPanel = (): UseBreedPanel => {
         }
     }, [pets.length]);
 
-    // Auto-select in the "With Spouse" tab:
-    // 1. Prefer the first pet that already carries spouseId (Solana on-chain field).
-    // 2. Fall back to the only pet when there is just one (EVM — marriage detected
-    //    lazily via useMarriageInfo after selection).
+    // A matchup on the table at once, as the mockup has two parents always standing: the first
+    // two pets free to breed, when nothing was handed over.
     useEffect(() => {
-        if (tab === 'spouse' && !spousePetId) {
-            const marriedPet = pets.find((p) => p.spouseId != null && p.spouseId !== 0);
-            if (marriedPet) {
-                setSpousePetId(marriedPet.id);
-            } else if (pets.length === 1) {
-                setSpousePetId(pets[0].id);
-            }
+        if (ownPicked.current || pets.length < 2) return;
+        ownPicked.current = true;
+        if (ownPet1 || ownPet2) return;
+        const ready = pets.filter((pet) => !statusFor(pet).breedOnCooldown);
+        if (ready.length >= 2) {
+            setOwnPet1(ready[0].id);
+            setOwnPet2(ready[1].id);
         }
-    }, [tab, pets, spousePetId]);
+    }, [pets, ownPet1, ownPet2, setOwnPet1, statusFor]);
 
-    // Selected pet for "With Spouse" tab — use the proven useMarriageInfo hook
-    // (same as the marriage panel) to detect if the selected pet is married.
-    const selectedSpousePet = allPets.find(({ id }) => id === spousePetId)?.pet;
-    const marriageInfo = useMarriageInfo(selectedSpousePet);
-    const spouseId = marriageInfo.isMarried ? marriageInfo.spouseId?.toString() : undefined;
+    // The pets the spouse tab can breed: those married, by the marriage reads for the whole list.
+    const marriedPets = useMemo(
+        () => allPets.filter(({ id }) => Boolean(marriages.byPet.get(id)?.spouseId)),
+        [allPets, marriages.byPet],
+    );
 
-    const studFeeLabel = useMemo(() => {
-        if (fees.studFee == null) return null;
-        return fees.formatAmount(fees.studFee);
-    }, [fees]);
+    // The spouse tab opens on the first married pet, once.
+    useEffect(() => {
+        if (tab !== 'spouse' || spousePicked.current || spousePetId || marriages.isLoading) return;
+        spousePicked.current = true;
+        if (marriedPets.length > 0) setSpousePetId(marriedPets[0].id);
+    }, [tab, spousePetId, marriedPets, marriages.isLoading]);
+
+    const spouseId = (spousePetId && marriages.byPet.get(spousePetId)?.spouseId) || undefined;
 
     // Relative/lineage check — EVM-only, inert (never related) on other chains.
     const relPetA = tab === 'own' ? ownPet1 : spousePetId;
@@ -121,7 +154,6 @@ export const useBreedPanel = (): UseBreedPanel => {
 
     const handleSuccess = useCallback(
         ({ name }: { name: string }) => {
-            setSuccess(`"${name}" created!`);
             setHatch({ name, knownIds: pets.map((p) => p.id) });
             setOwnPet1('');
             setOwnPet2('');
@@ -145,10 +177,29 @@ export const useBreedPanel = (): UseBreedPanel => {
 
     const breed = useBreedPets({ onSuccess: handleSuccess });
 
-    usePetErrorToast(breed.error, null, null, BREED_FAIL_MESSAGE);
+    useErrorAlert(breed.error, 'breed', BREED_FAIL_MESSAGE);
+
+    // What the wallet will be asked for: the breed fee, Pyth Entropy's fee on EVM (sent in the
+    // same transaction), and the stud fee when breeding with a spouse. Null until every part
+    // has loaded, rather than a total that is short.
+    const fee = useMemo<BreedFee | null>(() => {
+        const isEvm = activeKind === 'evm';
+        const withSpouse = tab === 'spouse';
+        if (fees.breedFee == null || (isEvm && fees.entropyFee == null) || (withSpouse && fees.studFee == null)) return null;
+        const entropy = isEvm ? (fees.entropyFee ?? 0n) : 0n;
+        const stud = withSpouse ? (fees.studFee ?? 0n) : 0n;
+        const parts = [
+            entropy > 0n ? `${fees.formatAmount(entropy)} for the randomness` : null,
+            stud > 0n ? `a ${fees.formatAmount(stud)} stud fee, held for the partner's owner to collect` : null,
+        ].filter(Boolean);
+        return {
+            total: fees.formatAmount(fees.breedFee + entropy + stud),
+            parts: parts.length ? `Includes ${parts.join(' and ')}.` : null,
+        };
+    }, [activeKind, tab, fees]);
 
     const usesSwitchboardVrf = randomness.provider === 'switchboard';
-    const hashHint = usesSwitchboardVrf ? formatTxHashHint(breed.hash) : null;
+    const hashHint = usesSwitchboardVrf ? shortHash(breed.hash) : null;
 
     const pendingLabel = usesSwitchboardVrf ? 'Generating randomness…' : 'Submitting…';
     const breedButtonLabel = breed.isPending
@@ -159,14 +210,19 @@ export const useBreedPanel = (): UseBreedPanel => {
         ? 'Breed Pets'
         : 'Breed with Spouse';
 
+    const ownRest = (ownPet1 && restingReason(ownPet1)) || (ownPet2 && restingReason(ownPet2)) || null;
+    const spouseRest = (spousePetId && restingReason(spousePetId)) || null;
+    const ownNameProblem = ownChildName.trim() ? petNameProblem(ownChildName) : null;
+    const spouseNameProblem = spouseChildName.trim() ? petNameProblem(spouseChildName) : null;
+
     const canSubmit =
-        tab === 'own'
-            ? Boolean(ownPet1 && ownPet2 && ownChildName.trim() && !areRelated)
-            : Boolean(spousePetId && spouseId && spouseChildName.trim() && !areRelated);
+        isConnected &&
+        (tab === 'own'
+            ? Boolean(ownPet1 && ownPet2 && ownChildName.trim() && !ownNameProblem && !ownRest && !areRelated)
+            : Boolean(spousePetId && spouseId && spouseChildName.trim() && !spouseNameProblem && !spouseRest && !areRelated));
 
     const onBreed = () => {
         breed.clearErrors();
-        setSuccess(null);
         if (!canSubmit) return;
 
         if (tab === 'own') {
@@ -185,7 +241,8 @@ export const useBreedPanel = (): UseBreedPanel => {
         }
     };
 
-    const breedDisabled = breed.isPending || breed.isAwaitingFulfillment || hasPendingBreed || !canSubmit;
+    const busy = breed.isPending || breed.isAwaitingFulfillment;
+    const breedDisabled = busy || hasPendingBreed || !canSubmit;
     const showPendingNotices = !breed.isAwaitingFulfillment;
 
     return {
@@ -201,19 +258,27 @@ export const useBreedPanel = (): UseBreedPanel => {
             onPet2Change: setOwnPet2,
             onChildNameChange: setOwnChildName,
             areRelated,
+            resting: breedRest,
+            blockReason: ownRest ?? ownNameProblem,
+            fee,
+            busy,
             showPendingNotices,
         },
         withSpouseTab: {
-            allPets,
+            marriedPets,
             chain: activeKind,
             spousePetId,
             onSpousePetChange: setSpousePetId,
             childName: spouseChildName,
             onChildNameChange: setSpouseChildName,
-            marriageLoading: marriageInfo.isLoading,
-            isMarried: marriageInfo.isMarried,
+            marriageLoading: marriages.isLoading,
+            marriageError: marriages.error != null && marriedPets.length === 0,
+            onRetryMarriages: marriages.refetch,
             spouseId,
-            studFeeLabel,
+            resting: breedRest,
+            blockReason: spouseRest ?? spouseNameProblem,
+            fee,
+            busy,
             areRelated,
             showPendingNotices,
         },
@@ -221,7 +286,6 @@ export const useBreedPanel = (): UseBreedPanel => {
         breedDisabled,
         onBreed,
         isAwaitingFulfillment: breed.isAwaitingFulfillment,
-        success,
         hatchling,
         onHatchlingSeen,
         hashHint,

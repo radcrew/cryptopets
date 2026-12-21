@@ -23,22 +23,21 @@
         align-items: center;
         justify-content: space-between;
         padding: 8px 12px;
-        border: 1px solid rgb(125 214 255 / 32%);
-        border-radius: 12px;
-        background: rgb(5 13 30 / 92%);
-        color: var(--cp-cyan);
+        border: 0;
+        border-radius: var(--cp-select-radius);
+        background: var(--cp-select-bg);
+        color: var(--cp-select-text);
         font-size: 14px;
         font-weight: 600;
-        cursor: pointer;
+        cursor: var(--cp-cursor-pointer);
         transition: all 0.2s ease;
-        box-shadow: inset 0 0 12px rgb(125 214 255 / 12%), 0 0 10px rgb(125 214 255 / 18%);
+        box-shadow: var(--cp-select-ring);
         min-width: 120px;
         letter-spacing: 0.4px;
 
         &:hover:not(:disabled) {
-            border-color: rgb(125 214 255 / 60%);
             transform: translateY(-1px);
-            box-shadow: inset 0 0 16px rgb(125 214 255 / 18%), 0 0 16px rgb(125 214 255 / 28%);
+            box-shadow: var(--cp-select-ring-hover);
         }
 
         &:hover .arrow {
@@ -47,8 +46,7 @@
 
         &:focus {
             outline: none;
-            border-color: var(--cp-cyan);
-            box-shadow: 0 0 0 2px var(--cp-cyan), 0 0 12px rgb(125 214 255 / 32%);
+            box-shadow: var(--cp-select-ring-focus);
         }
 
         &:disabled {
@@ -76,7 +74,7 @@
 
     .arrow {
         font-size: 10px;
-        color: var(--cp-cyan);
+        color: #ffe08a;
         transition: transform 0.2s ease;
     }
 
@@ -137,11 +135,6 @@
 
         &.testnet {
             opacity: 0.96;
-
-            & .optionStatus {
-                color: #ffd07b;
-                text-shadow: 0 0 8px rgb(255 181 67 / 32%);
-            }
         }
 
         @media (max-width: 480px) {
@@ -162,15 +155,6 @@
         font-size: 16px;
         line-height: 1.2;
     }
-
-    .optionStatus {
-        font-size: 14px;
-        color: rgb(195 210 255 / 70%);
-        font-weight: 400;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
     .optionCheck {
         color: #9effd4;
         font-weight: bold;

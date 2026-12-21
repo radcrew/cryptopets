@@ -1,33 +1,38 @@
 /* CSS Module — class names are local; reference via `import styles from './shore-pet.module.css'`.
-   A walker is the point on the sand a pet, or a married pair, stands on. It moves by
-   transitioning left/top, with the duration set inline per stroll; its pets hang off it. */
+   A walker is the point on the paths a pet, or a married pair, stands on. It moves by
+   transitioning left/top, one short step of the paths at a time, with the duration set inline;
+   its pets hang off it. */
 .walker {
-    --pet-size: clamp(52px, 6.4cqw, 84px);
+    /* The scene may size its pets to its own world (the Sky Islands do); otherwise to the scene. */
+    --pet-size: var(--walker-size, clamp(52px, 6.4cqw, 84px));
 
     position: absolute;
-    z-index: 3;
     width: 0;
     height: 0;
+    pointer-events: auto;
     transition-property: left, top;
-    transition-timing-function: ease-in-out;
+    /* A walk is many short steps, one after another, at an even pace. */
+    transition-timing-function: linear;
 }
 
+/* A pet stands on its point: the point is its feet, on a path painted on an island, and its body
+   rises from there. */
 .pet {
     position: absolute;
     left: 0;
     top: 0;
     width: var(--pet-size);
     aspect-ratio: 1;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -100%);
 }
 
 /* A pair stands either side of the point, a hand's width apart. */
 .pairLeft {
-    transform: translate(calc(-100% - 5px), -50%);
+    transform: translate(calc(-100% - 5px), -100%);
 }
 
 .pairRight {
-    transform: translate(5px, -50%);
+    transform: translate(5px, -100%);
 }
 
 /* The heart between a pair, high in the gap where the two round frames curve apart, so it
@@ -37,7 +42,7 @@
     left: 0;
     top: 0;
     z-index: 1;
-    transform: translate(-50%, calc(-50% - var(--pet-size) * 0.42));
+    transform: translate(-50%, calc(-50% - var(--pet-size) * 0.92));
     font-size: 20px;
     line-height: 0;
     color: var(--isle-rose);
@@ -65,7 +70,7 @@
 
 /* Levelled up since the player last saw it: a lantern-gold halo behind the frame, and the new
    level above it, until it is tapped. The halo is its own element so the frame's animations
-   (bob, hop, the legendary ring's turn) are left alone. */
+   (its step and the legendary ring's turn) are left alone. */
 .halo {
     position: absolute;
     inset: -7px;
@@ -98,7 +103,7 @@
     padding: 0;
     border: 0;
     background: none;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 
     &:hover {
         border-color: transparent;
@@ -112,9 +117,9 @@
     }
 }
 
-/* The pet itself, standing on the sand: its cut-out painting with no frame round it, lit at the
-   edges in its rarity's colour. PetArt with `fill` covers its nearest positioned ancestor, which
-   is this element, so the bob animation lives here and the image moves with it. */
+/* The pet itself, standing on the ground: its picture with no frame round it, lit at the edges in
+   its rarity's colour. Its movement is the `gait` inside it, so a legendary frame's turning ring
+   here and a step there never fight over one animation. */
 .frame {
     position: absolute;
     inset: 0;
@@ -122,44 +127,96 @@
     place-items: center;
     font-size: clamp(26px, 3.2cqw, 40px);
     filter: drop-shadow(0 0 5px color-mix(in srgb, var(--rc) 55%, transparent)) drop-shadow(0 6px 6px rgb(0 0 0 / 55%));
-    animation: bob 1.9s ease-in-out infinite;
     transition: filter 0.2s ease;
+}
+
+/* How it moves. At rest it breathes, each pet at its own tempo and out of step with the others
+   (`--idle-s` and `--idle-delay`, set from its id); on the move it takes its gait's step, swaying
+   about its feet. PetArt with `fill` covers this element, its nearest positioned ancestor, so the
+   picture moves with it. */
+.gait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    transform-origin: 50% 100%;
+    animation: idle var(--idle-s, 2.2s) ease-in-out var(--idle-delay, 0s) infinite;
 }
 
 .token:hover .frame {
     filter: drop-shadow(0 0 10px var(--rc)) drop-shadow(0 6px 6px rgb(0 0 0 / 55%));
 }
 
-.frame img {
-    transition: transform 0.4s ease;
-}
-
-.facingLeft .frame img {
+/* Every picture faces left; a pet walking or looking right is turned round. The change happens
+   while it faces the viewer mid-turn (`.turning`), so it is never seen flipping over. */
+.facingRight .frame img {
     transform: scaleX(-1);
 }
 
-.walking .frame {
-    animation: hop 0.75s ease-in-out infinite;
+/* Each gait's step while it walks, one to a stride (`--stride`, set from the gait); a small
+   animal's and a crab's quick bobs come twice a stride. */
+.walking .trot .gait {
+    animation: trot var(--stride) ease-in-out infinite;
 }
 
-/* A legendary frame's ring turns too, so its animation joins the frame's own (rarity.css).
-   This module keeps its own `holo-turn` keyframes, since a module renames the names it uses. */
-.frame[data-rarity='5'] {
-    animation: bob 1.9s ease-in-out infinite, holo-turn 6s linear infinite;
+.walking .lumber .gait {
+    animation: lumber var(--stride) ease-in-out infinite;
 }
 
-.walking .frame[data-rarity='5'] {
-    animation: hop 0.75s ease-in-out infinite, holo-turn 6s linear infinite;
+.walking .scurry .gait {
+    animation: scurry calc(var(--stride) / 2) ease-in-out infinite;
+}
+
+.walking .waddle .gait {
+    animation: waddle var(--stride) ease-in-out infinite;
+}
+
+.walking .strut .gait {
+    animation: strut var(--stride) ease-in-out infinite;
+}
+
+.walking .crawl .gait {
+    animation: crawl var(--stride) ease-in-out infinite;
+}
+
+.walking .scuttle .gait {
+    animation: scuttle calc(var(--stride) / 2) ease-in-out infinite;
+}
+
+.walking .hop .gait {
+    animation: hop var(--stride) ease-in-out infinite;
+}
+
+.walking .flutter .gait {
+    animation: flutter var(--stride) ease-in-out infinite;
+}
+
+.walking .slither .gait {
+    animation: slither var(--stride) ease-in-out infinite;
+}
+
+.walking .flop .gait {
+    animation: flop var(--stride) ease-in-out infinite;
+}
+
+/* Drawn by a Spine rig instead (development only, `shore/rigs.ts`): its picture is hidden while the
+   rig stands in its place, and everything round it (its name, its glow pool, its ring) stays. */
+.pet[data-rig] .gait {
+    opacity: 0;
+}
+
+/* Turning round: a little hop as it faces the viewer, over whatever step it was taking. */
+.walker .pet.turning .gait {
+    animation: turn 0.26s ease-out;
 }
 
 /* Asleep: it breathes slowly where it lies, a little dimmer, its glow banked low. */
 .asleep .frame {
     filter: saturate(0.7) brightness(0.82) drop-shadow(0 6px 6px rgb(0 0 0 / 55%));
-    animation: breathe 3.6s ease-in-out infinite;
 }
 
-.asleep .frame[data-rarity='5'] {
-    animation: breathe 3.6s ease-in-out infinite, holo-turn 6s linear infinite;
+.asleep .gait {
+    animation: breathe 3.6s ease-in-out infinite;
 }
 
 /* Its "z"s drift up from it, one after another. */
@@ -231,19 +288,170 @@
     color: #c9d2ff;
 }
 
-@keyframes bob {
+/* Turning round: up on its toes and a touch narrower as it faces out, then down again. */
+@keyframes turn {
+    0%,
+    100% {
+        transform: none;
+    }
+    45% {
+        transform: translateY(-5%) scale(0.97, 1.03);
+    }
+}
+
+/* At rest: a slow breath, rising a little and filling out. */
+@keyframes idle {
+    0%,
+    100% {
+        transform: none;
+    }
+    50% {
+        transform: translateY(-1.5%) scale(1.015, 0.99);
+    }
+}
+
+/* A light trot: two quick bobs to a stride, rocking a little. */
+@keyframes trot {
+    0%,
+    50%,
+    100% {
+        transform: translateY(0) rotate(0);
+    }
+    25% {
+        transform: translateY(-6%) rotate(-2deg);
+    }
+    75% {
+        transform: translateY(-6%) rotate(2deg);
+    }
+}
+
+/* A heavy beast: slow, rolling steps that sink into the ground between. */
+@keyframes lumber {
+    0%,
+    100% {
+        transform: translateY(0) scale(1.02, 0.97) rotate(0);
+    }
+    25% {
+        transform: translateY(-3%) scale(1) rotate(-2.5deg);
+    }
+    50% {
+        transform: translateY(0) scale(1.02, 0.97) rotate(0);
+    }
+    75% {
+        transform: translateY(-3%) scale(1) rotate(2.5deg);
+    }
+}
+
+/* A small animal: quick, tiny bobs. */
+@keyframes scurry {
     0%,
     100% {
         transform: translateY(0);
     }
     50% {
-        transform: translateY(-6px);
+        transform: translateY(-5%);
     }
 }
 
-@keyframes holo-turn {
-    to {
-        --holo-angle: 360deg;
+/* A bird: rocking from foot to foot. */
+@keyframes waddle {
+    0%,
+    100% {
+        transform: rotate(-7deg);
+    }
+    25%,
+    75% {
+        transform: translateY(-3%) rotate(0);
+    }
+    50% {
+        transform: rotate(7deg);
+    }
+}
+
+/* A long-legged bird or a raptor: high, springy steps, its head nodding. */
+@keyframes strut {
+    0%,
+    50%,
+    100% {
+        transform: translateY(0) rotate(0);
+    }
+    25% {
+        transform: translateY(-7%) rotate(-3deg);
+    }
+    75% {
+        transform: translateY(-7%) rotate(3deg);
+    }
+}
+
+/* A lizard: low, side to side, its body swinging with each step. */
+@keyframes crawl {
+    0%,
+    100% {
+        transform: translateX(-1.5%) rotate(-2deg) scale(1, 1);
+    }
+    50% {
+        transform: translateX(1.5%) rotate(2deg) scale(1.02, 0.97);
+    }
+}
+
+/* A crab or a bug: quick little side steps. */
+@keyframes scuttle {
+    0%,
+    100% {
+        transform: translateX(-2%);
+    }
+    50% {
+        transform: translate(2%, -2%);
+    }
+}
+
+/* A hop: crouch, spring up, land. */
+@keyframes hop {
+    0%,
+    100% {
+        transform: translateY(0) scale(1.06, 0.92);
+    }
+    15% {
+        transform: translateY(-4%) scale(0.95, 1.06);
+    }
+    50% {
+        transform: translateY(-22%) scale(1);
+    }
+    85% {
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Something with wings: aloft, bobbing on each beat. */
+@keyframes flutter {
+    0%,
+    100% {
+        transform: translateY(-6%);
+    }
+    50% {
+        transform: translateY(-12%);
+    }
+}
+
+/* A snake or a snail: a slow side to side wave. */
+@keyframes slither {
+    0%,
+    100% {
+        transform: skewX(-6deg);
+    }
+    50% {
+        transform: skewX(6deg);
+    }
+}
+
+/* A walrus: a galumph, heaving itself forward and flopping down. */
+@keyframes flop {
+    0%,
+    100% {
+        transform: translateY(0) scale(1.05, 0.93);
+    }
+    45% {
+        transform: translateY(-6%) scale(0.97, 1.04);
     }
 }
 
@@ -309,23 +517,12 @@
     }
 }
 
-@keyframes hop {
-    0%,
-    100% {
-        transform: translateY(0) rotate(-3deg);
-    }
-    50% {
-        transform: translateY(-5px) rotate(3deg);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .frame,
     .frame[data-rarity],
-    .walking .frame,
-    .walking .frame[data-rarity],
-    .asleep .frame,
-    .asleep .frame[data-rarity],
+    .gait,
+    .walking .gait,
+    .asleep .gait,
     .zzz i,
     .heart,
     .halo,

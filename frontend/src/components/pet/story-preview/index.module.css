@@ -9,7 +9,7 @@
     place-items: center;
     overflow-y: auto;
     padding: 16px;
-    background: radial-gradient(circle at 50% 30%, rgb(255 210 90 / 12%), transparent 55%), rgb(3 4 14 / 78%);
+    background: radial-gradient(circle at 50% 30%, rgb(255 210 90 / 12%), transparent 55%), rgb(40 22 6 / 78%);
     backdrop-filter: blur(3px);
     animation: fade 0.3s ease;
 }
@@ -32,7 +32,7 @@
     width: min(760px, 100%);
     padding: 20px 20px 22px;
     border-radius: 22px;
-    background: linear-gradient(160deg, #2c1e40, #170f27 70%);
+    background: linear-gradient(160deg, #9a6233, #5d3618 70%);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--rc) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 0 40px -10px var(--rc), inset 0 0 60px rgb(0 0 0 / 45%),
         0 30px 70px rgb(0 0 0 / 60%);
     animation: rise 0.45s var(--cp-ease-spring);
@@ -53,7 +53,7 @@
     height: 58px;
     overflow: hidden;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
     box-shadow: 0 0 0 3px var(--rc), 0 0 16px -2px var(--rc);
     font-size: 34px;
 }
@@ -184,11 +184,16 @@
 
 .choice {
     border: 0;
-    border-radius: 12px;
+    border-radius: 10px;
     padding: 8px 14px;
-    background: linear-gradient(180deg, #5a3e8a, #3a2660);
-    box-shadow: 0 3px 0 #1f1438;
-    color: #f3e6c6;
+    background: linear-gradient(180deg, #c98a48, #a8692f 52%, #86481b);
+    box-shadow:
+        inset 0 0 0 2px rgb(255 214 150 / 40%),
+        inset 0 3px 0 rgb(255 255 255 / 22%),
+        0 0 0 2px #4a2608,
+        0 3px 0 2px #4a2608;
+    color: #ffe9a8;
+    text-shadow: 0 1px 0 #4a2608;
     font: 700 12.5px var(--cp-lore-font);
 }
 

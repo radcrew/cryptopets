@@ -2,16 +2,18 @@
 
 The Moonlit Isle (`docs/plan-moonlit-isle.md`) made the app one world, at night. This plan
 gives it its next look: a bright, playful cluster of floating islands, one feature to an
-island, joined by rope bridges, with pets that share the world's style and seasons that
-reskin it through the year. It replaces the painted village on the Shore and, in time, the
-painted places behind the other pages. Every feature, chain flow and receipt check keeps
-working.
+island, joined by rope bridges, with preset pets that share the world's style and come alive on
+the Phaser stage, and seasons that reskin it through the year. It replaces the painted village
+on the Shore and, in time, the painted places behind the other pages. Every feature, chain flow
+and receipt check keeps working.
 
 ## Decisions
 
 Made on 2026-12-12, from 30 painted home-screen mockups
-(https://claude.ai/artifact/VrCA9MCt9Ncnu5x5u1K22N, private to the owner until shared; the
-source pictures are in the art workspace as `mockups/mockup-NN.png`).
+(https://claude.ai/artifact/VrCA9MCt9Ncnu5x5u1K22N), a mockup of every page
+(https://claude.ai/artifact/1vTtPjGrATUcPkqvX6ZaEo) and a motion test of a duel on the game's
+own battle stage (https://claude.ai/artifact/C8U58iBiPQsFPAfDeC7o4n). The three are private to
+the owner until shared; their source pictures are in the art workspace.
 
 - **Direction: #2 Sky Islands.** Chosen because every place is its own object, which reads at
   a glance, gives every place an obvious thing to tap, and lets a place be its own picture
@@ -23,72 +25,109 @@ source pictures are in the art workspace as `mockups/mockup-NN.png`).
 - **Tone: funny and gamified rather than realistic.** Chunky shapes, bright colour, cute pets,
   a game interface with weight. Original art: the styles are in the spirit of other creature
   collectors, never copies of a specific game's characters, art or layout.
-- **Pets: pre-defined groups.** Every pet is drawn from a set of designed species and parts,
-  chosen by its DNA, instead of being painted one by one by an image model (see Pet groups).
+- **Pets: preset species with pose sheets.** Every pet is one of a catalogue of designed
+  species. A species has a small pose sheet of transparent pictures (idle, attack, hurt,
+  defeated, victory), shared by every pet of that species and dressed by the pet's DNA with
+  colour, pattern, accessories and rarity effects (see Preset pets). Nothing is painted per pet
+  at mint. This replaces both the per-pet paintings of art version 7 and this plan's first
+  version, which animated every species with Spine on nine skeletons: the motion test showed
+  that living paintings with a few poses look alive enough, without a Spine licence or a person
+  rigging in its editor. Spine stays a possible later upgrade.
+- **Art: drafted by an image model, now.** FLUX.3 Image Klein in ComfyUI drafts every picture
+  in the Sky Islands style, and every picture is reviewed before it ships. An artist may clean or
+  redraw pictures later (see Ownership).
+- **Transparency: painted on a colour screen and keyed out.** FLUX cannot paint transparency.
+  Its image decoder outputs three colour channels, and asked for a transparent background it
+  paints a fake checkerboard into the picture (tested on 2026-12-12). So every picture that needs
+  a transparent ground is painted on a flat colour screen that appears nowhere in it, and the
+  screen is keyed out (see Making the art).
+- **Home screen: the approved mockup's own painting.** The home screen is one painting of all
+  the islands, the hub mockup cleaned of its interface, with real-text signs, buttons and the
+  player's pets laid over it and its crystal and the foot of its waterfalls brought to life in
+  code (decided on 2026-12-12). The first build cut every island out as its own picture and laid them
+  out in code. Seen in the browser, the pieces read as stickers: each kept a faint rim of the
+  keying screen, the painted waterfalls stood still, and the islands no longer shared one light.
+  The mockup looked better because it was one painting, so it is used as one.
+- **Not real-time 3D, for now** (see Why not real-time 3D yet).
 
 ## The hub
 
-**Islands.** One place to an island, each a separate picture on a transparent ground:
+**Islands.** One place to an island, all in one painting:
 
 | Island | Page | Notes |
 |---|---|---|
 | Arena | Battle (duels and team battles) | The largest island, in the centre: battles are the core loop. |
 | Training ground | Training | Beside the Arena. |
-| Nest | Breeding Lab | Beside the Arena; a hatchery with eggs. |
+| Nest | The Nest (breeding) | Beside the Arena; a hatchery with eggs. |
 | Hall of Champions | Ranks | Second rank, with its trophy. |
-| Shop | Bag | Second rank. |
+| Market | Sky Market preview | Second rank. The painting shows a market stall, so it opens the Market rather than the Bag, which has its key on the dock. |
 | Ledger Stones | Ledger | A small rune-circle island. |
 | Tower | Tower preview | Locked: half hidden in cloud, chained or gated, until the mode launches. |
 
 The mockup put the egg basket in the centre; the Arena takes that place.
 
-**The Pulse.** A beacon crystal above the Arena island that pulses on every drand round,
-since every battle is seeded from one beat. It keeps the accessible name the moon has today
+**The Pulse.** A beacon crystal far off in the sky above the Arena island, small with distance
+so it reads as apart from the islands rather than sitting on the Arena, that pulses on every drand
+round, since every battle is seeded from one beat. It keeps the accessible name the moon has today
 (`The Pulse, drand round N`) and the faint round number beside it.
 
-**Life.** Waterfalls off the island edges, clouds drifting at two depths, birds, an airship
-crossing now and then (later the carrier of events and deliveries), and pets wandering their
-islands and crossing the bridges.
+**Life.** Steam rising where the painted waterfalls land, motes of light by day and stars at
+night, the Pulse glowing and flaring on the beat, and pets walking paths along their islands'
+grass and over the painted bridges, never off the ground, each at its animal's gait. The
+waterfalls themselves stay as painted, and the painting never moves: water drawn flowing over
+the falls, clouds drawn drifting in front and a sway leaning toward the pointer were all tried and
+taken out. Later: birds, and pets crossing the bridges.
 
 **Interface.** The HUD keeps the logo, the coin counter and the wallet key. The dock keeps its
 six keys (Pets, Nest, Battle, Bag, Ranks, More) at about half the mockup's height; the
 mockup's dock took a fifth of the screen and showed Battle twice. Island signs are real text
 on plank or banner sprites, never words painted into a picture. A badge over an island shows
 real state: a pet whose cooldown has ended, an egg ready to settle, a season reward waiting.
+The mouse pointer is the game's own: a brass arrow, lit with a sparkle over anything that can be
+clicked (`scripts/sky-art/cursors.mjs`).
 
-**Time of day.** Day and night versions of the sky and the islands (lanterns lit at night),
-replacing the colour tint over one painting (`TimeTint`); dawn and dusk can stay tints over
-the day version.
+**Time of day.** A day and a night painting (lanterns lit and a moon at night), switched by the
+player's clock at six in the morning and eight in the evening; dawn and dusk are tints over the
+day painting's first and last two hours (`TimeTint`). The pages, which have day paintings only,
+take a deep blue wash at night on the same clock, so going from the night islands into a page
+does not step back into noon.
 
-**Phones.** The islands rearrange rather than crop: a vertical sky path the player scrolls up
-inside the scene, as the Shore's village pans sideways today. The page itself still never
-scrolls.
+**Phones.** A second painting arranges the islands as a vertical sky path, the phone mockup
+cleaned of its interface, with its duplicate rune circle repainted as the market stall. It fits the
+screen whole; nothing scrolls or pans.
 
 ## Scene architecture
 
-The Shore today is one painting with buttons measured onto it (`components/shore/village.ts`).
-Sky Islands is a layout of separate pieces instead, and the layout is fixed while the art can
-change:
-
-- **Layout.** Island slots (one per place), bridges between them, cloud layers, and where each
-  decoration and each walking path goes, per screen shape (wide, tablet, phone). Defined once
-  in code.
-- **Theme.** For each slot, the picture to put in it; the sky; the bridges; the colours and the
-  interface kit's look; the weather effect (snow, petals, bubbles); the ambient sound. A theme
-  is a manifest plus its assets, so a season is new art in the same slots, never a new layout.
-- **Islands are components.** Each is a button holding its picture, its sign, its badge and its
-  idle motion (a slow bob, a waterfall). Hover and focus lift and brighten the island. The
-  island keeps its place's view transition name (`constants/places`), so pages still grow out
-  of it.
-- **DOM first.** The hub stays HTML and CSS with Motion, so buttons, focus, screen readers and
-  view transitions keep working. Moving it to the Phaser canvas the battles use (for a camera
-  that flies between islands) is a later option, not part of this plan.
+- **Two paintings, two layouts.** A wide painting and a tall one (`frontend/src/assets/sky/hub/`,
+  each by day and by night), and for each a layout measured off it (`components/shore/layout.ts`):
+  every place's island, the middle of its sign, the paths its pets walk, every painted waterfall,
+  the Pulse crystal, and the part that must stay on screen (`keep`). A painting made again (a
+  season, a repaint) keeps its layout, or the layout is measured again.
+- **Fitting.** The scene takes the painting that suits its shape, scaled to cover it where it can
+  but never so large that the islands leave the room between the HUD and the dock, or the Pulse's
+  crystal leaves the screen; the crystal may pass under the HUD, whose middle is open. Where the
+  window is a very different shape, the painting stops short of an edge, its edges fade, and the
+  ground round it carries on the colours of its own edges.
+- **Theme.** The paintings (`components/shore/theme.ts`). A season is new paintings in the same
+  layouts.
+- **Islands are buttons over the painting.** Each is an oval over its island (its rounded corners
+  take no clicks, so neighbours do not steal them) with a plank sign of real text. Hover and focus
+  brighten the painting under it with a backdrop filter. It keeps its place's view transition
+  name (`constants/places`), and as it leaves it shows its own piece of the painting, so the page
+  still grows out of the island.
+- **Phaser brings the painting to life** (`game/sky-hub/scene.ts`), on a transparent canvas between
+  the painting and the buttons, loaded once the painting is on screen and the browser is idle:
+  steam where every painted waterfall lands, the Pulse's glow and sparks, motes or stars.
+  Where WebGL is missing, under reduced motion or when the browser asks to save data, the painting
+  stays still and the Pulse flares in CSS.
+- **Walking behind buildings** would need each building painted apart from its island. Until then,
+  pets walk paths in front of their buildings.
 
 ## Seasons
 
 | Skin | When | The islands become |
 |---|---|---|
-| #2 Sky Islands | Default | Sunny grass islands, waterfalls, an airship |
+| #2 Sky Islands | Default | Sunny grass islands, waterfalls, a distant Pulse crystal |
 | #19 Blossom Shrine | Spring | Blossom trees and lanterns, a shrine gate on the Arena |
 | #12 Coral Reef City | Summer | Coral-covered islands over a turquoise sea, bubbles |
 | #30 Moonlit Isle Toon | Autumn | Moonlit islands with lanterns and a big friendly moon |
@@ -98,45 +137,193 @@ change:
 
 The game already has competitive seasons (the season board and `SeasonRewardDistributor`), so a
 competitive season can bring its own skin. Which skin shows is decided by a schedule; where that
-schedule lives (a frontend calendar or a backend setting) is an open question.
+schedule lives (a frontend calendar or a backend setting) is an open question. Seasonal pet
+costumes (scarves, hats, flower crowns) are accessories placed at the same anchors as the
+signature features, so a season dresses the pets as well as the islands.
 
-## Pet groups
+## Preset pets
 
 **Today.** Each pet is painted individually by an image model from traits its DNA gives
 (`petVisualTraits` in `@shared/core`): 8 body archetypes with 15 animals each (120 animals),
 6 elements, 5 patterns, 4 eye shapes, 5 markings, 8 personas, 16 signature features, a rarity
 aura, a build and a spark. Every pet is unique, but the painted style cannot match a cartoon
-world, the pictures cannot be animated well, a new pet waits for its painting, and the free
-image allowance paints about 30 pets a day.
+world, a single painting can only bend as a whole on the stage (`rigs/painted.ts`), a new pet
+waits for its painting, and the free image allowance paints about 30 pets a day. A matching set
+of poses cannot be painted per pet either: the model changes the pet a little each time, and at
+mint time nobody would check the result.
 
-**Proposal.** Design each animal once, and build every pet from layered parts chosen by the
-same traits, drawn by the game with no image model at play time:
+**Instead.** Every animal is designed once, as a species with a pose sheet, and every pet is
+that species dressed by its DNA. Nothing is painted per pet, and a pet still looks unlike any
+other, because its traits combine on top of the shared poses.
 
-| Trait | Becomes |
+### Pose sheets
+
+Each species has a few transparent pictures, all of the same animal at the same scale, facing
+left (the stage mirrors your own pet), with its feet on the same line:
+
+| Pose | When it shows |
 |---|---|
-| Body and animal (120) | The base design, in the Sky Islands chibi style, with anchor points (head, eyes, back, tail) |
-| Element (6) | A palette swap: Fire, Water, Electric, Nature, Shadow, Cosmic |
-| Pattern (5), marking (5) | Overlay layers clipped to the body |
-| Eyes (4) | Eye sprites at the eye anchor |
-| Persona (8) | Expression, and later pose |
-| Feature (16) | An accessory sprite at its anchor: horns, wings, a lantern tail and so on |
-| Rarity (5) | Aura, sparkle and frame effects |
-| Build, spark | Body scale and the intensity of eyes and aura |
+| Idle | On the islands and in the arena, bent and breathed by the living painting |
+| Attack | For a moment as it strikes |
+| Hurt | For a moment as it is struck, so its face reacts mid-fight |
+| Defeated | Sitting and crying after a loss, with dizzy stars and falling tears drawn in code |
+| Victory | Cheering and bouncing after a win, and on its pedestal after a level or a training |
+| Happy | Smiling and waving on its card |
+| Sleep | Curled up on the islands while its battle cooldown runs |
+| Love | Blushing beside its spouse on the islands, at the altar and in the marriage lists |
 
-**Constraints.**
+`PetArt` draws a sheet everywhere a pet is pictured, not only on the stage: a portrait zooms in on
+the animal (measured off the idle pose), since the frame leaves room round it for the other poses.
+The stage loads only the five fight poses.
 
-- The DNA and the derivation of traits do not change: `petVisualTraits` and
-  `contracts/test-vectors/pet-visual-traits.json` stay as they are, so every existing pet keeps
-  its identity (a fiery, spotted fox with a lantern tail stays one). Only the drawing changes.
-- One skeleton per body archetype makes animation practical, and fits the pet rig plan
-  (`docs/plan-pet-rigs.md`): the composed pet becomes a new `RigKit` for the battle stage.
-- Seasonal costumes (scarves, hats, flower crowns) are more layers at the same anchors.
-- The cost is mostly art: 120 base designs plus the part sets. The base designs can be painted
-  as one consistent batch with the art workflow, then cleaned up by hand.
+With every pose come two things made from it:
 
-**Starter groups.** Separately, new players could pick a starter trio from a few pre-made groups,
-which also gives team battles (3v3) a first squad. This is a design choice for onboarding, and
-depends on how starters are minted on each chain.
+- **A colour mask:** a greyscale picture marking the fur or skin that takes the pet's element
+  colour, made by selecting the species' main colour and checked by eye.
+- **Anchors:** named points (head, eyes, neck, back, tail, feet) where accessories sit and where
+  the stars and tears start, measured per pose. The motion test placed the crying dragon's stars
+  and tears this way.
+
+### Body shapes
+
+The eight archetypes mix very different bodies (Bloodlust has a wolf, a bat, a snake, a spider
+and a shark), so poses are framed by body shape, not archetype. Nine shapes cover all 120
+animals. A shape fixes a pose template: how the animal is framed, where its feet stand, which
+anchors it has and how each pose is described to the image model.
+
+| Shape | Animals | Count |
+|---|---|---|
+| Four-legged | Bear, Ox, Rhino, Elephant, Hippo, Bison, Yak, Buffalo, Moose, Camel, Panda, Mammoth, Polar Bear, Armadillo, Pangolin, Hedgehog, Porcupine, Fox, Horse, Deer, Cheetah, Squirrel, Antelope, Greyhound, Zebra, Gazelle, Otter, Ferret, Chipmunk, Cat, Tiger, Raccoon, Lynx, Weasel, Leopard, Mouse, Meerkat, Mongoose, Red Panda, Jackal, Bull, Pig, Ram, Boar, Goat, Lion, Badger, Wolverine, Tasmanian Devil, Hyena, Bulldog, Warthog, Donkey, Wolf, Panther, Husky, Coyote, Jaguar, Dingo, Puma, Stoat | 61 |
+| Bird | Owl, Eagle, Crane, Raven, Parrot, Heron, Falcon, Swan, Stork, Pelican, Hawk, Toucan, Penguin, Peacock, Ibis, Phoenix, Rooster, Duck, Hummingbird, Chicken, Goose, Robin, Canary, Flamingo, Dove, Sparrow, Vulture, Crow, Velociraptor | 29 |
+| Low crawler | Turtle, Tortoise, Crocodile, Alligator, Ankylosaurus, Iguana, Chameleon, Gecko, Komodo Dragon, Axolotl | 10 |
+| Many-legged | Crab, Lobster, Hermit Crab, Beetle, Spider | 5 |
+| Ape | Gorilla, Monkey, Lemur, Baboon | 4 |
+| Hopper | Rabbit, Hare, Kangaroo, Frog | 4 |
+| Flyer | Bat, Butterfly, Dragonfly | 3 |
+| Legless | Snake, Snail | 2 |
+| Finned | Walrus, Shark | 2 |
+
+### How the DNA dresses a species
+
+| Trait | How it shows |
+|---|---|
+| Body and animal | The species: its pose sheet |
+| Element (6) | The masked body recoloured to the element's palette, a light and a dark colour that keep the painted shading |
+| Pattern (5) | A pattern texture laid inside the colour mask |
+| Eyes (4) | Kept as drawn in the pilot; whether eye overlays at the eye anchors read well is tested there |
+| Marking (5) | An overlay at the head anchor |
+| Persona (8) | The tempo of its idle sway and of its moods |
+| Feature (16) | An accessory picture at its anchor: horns, wings, a lantern tail and so on |
+| Rarity (5) | Code: rim light, glow and motes by tier; Legendary may add an ornament |
+| Build, spark | Width scale; the glow's strength |
+
+The DNA and the derivation of traits do not change: `petVisualTraits` and
+`contracts/test-vectors/pet-visual-traits.json` stay as they are, so every existing pet keeps
+its identity (a fiery, spotted fox with a lantern tail stays one).
+
+### On the stage
+
+A new `RigKit` dresses each pet from its species' pose sheet, building on the living painting
+(`rigs/painted.ts`):
+
+- **Idle** is the living painting as today: the picture hung on a bending strip that sways,
+  breathes, leans into a blow and recoils.
+- **Attack and hurt** swap in for the wind-up and the impact, then back.
+- **The ending** replaces the stage's knockout (a glitch, a grey drain, a slump and a rising
+  ghost). The loser drops onto its bottom in its defeated pose, with stars circling its head,
+  tears springing from its eyes and a sob now and then. The winner wears its victory pose and
+  bounces until the screen closes: a crouch before each leap, a stretch in the air, a squash on
+  landing, a shrinking shadow, sparkles and dust on each landing, and the camera easing in.
+- **Edges stay soft.** A picture that arrives already cut out keeps its own transparency. Today
+  the stage drops every pixel under half opaque and draws the pet three times for its neon rim,
+  which hardens every pet's edge; the motion test confirmed both.
+
+A pet whose species has no pose sheet yet stays its painting, so species can ship a few at a
+time.
+
+### Where pets appear
+
+- **The battle stage** (above).
+- **The islands:** DOM pictures (see Scene architecture).
+- **Still pictures** for the tray, the pet sheet, cards, the mobile app and the NFT: the
+  species' idle pose with the pet's colour, pattern, accessories and rarity. The art service
+  (`services/image-generator`) becomes a compositor of these rather than a painter: the same
+  pet always gives the same picture, cheaply, with no image model per pet. It is a new art
+  version at a new address, never the old one. Whether existing pets' NFT pictures move to
+  their species' preset is an open question.
+
+### Making the art
+
+Pictures are made with `scripts/sky-art/`, kept in the repo so any picture can be remade.
+`assets.json` lists the paintings, pages and icons one by one. `pets.json` lists the preset pets
+by species: the shared build settings and pet templates once, then each species' screen, look and
+poses, each pose with its own text and seed and anything of its own (a larger budget, another
+screen); the script builds every pet picture's entry from it, `pet-<species>-<pose>`.
+
+1. **Draft.** The ComfyUI driver paints from a prompt, or edits a reference picture, at a fixed
+   size and seed.
+2. **Species first.** A species' idle pose is painted from its shape's template, and the best of
+   several seeds is chosen. Its other poses are painted from that picture as the reference, so
+   the animal stays itself. A pose whose shared template does not fit the body names a template
+   of its own: the front view asks for front legs side by side, which gave the snake feet, so the
+   snake's front view takes `pet-front-coiled`, its neck rising out of its coils. The style
+   reference is a fox, and a seed can copy it, ears, tail and orange coat: the bear came out
+   orange and the phoenix with four legs until their looks said what they are not ("a bear cub,
+   not a fox", "a bird, not a fox and not a four-legged animal"). Seed 3 copied it for most
+   animals whatever the look said, so an idle pose's candidates are seeds 1, 2 and 4.
+3. **Screen.** A picture that needs transparency is painted on a flat screen colour that appears
+   nowhere in it: blue for most pets, magenta for anything with grass, water or blue in it,
+   green for blue or purple pets. The home paintings need none: they are whole scenes, edited
+   from the approved mockups.
+4. **Key.** The keyer fits the screen's gentle falloff, takes each pixel's transparency from how
+   strongly it shows the screen colour, keeps everything the screen cannot reach from the
+   picture's edge solid, takes the screen's colour back out of the edge pixels, and keeps only
+   the subject. The motion test's pets came out this way with soft fur and no fringe.
+5. **Regrade.** Each edit of an edit drifts the colours a little. The phone's day painting, three
+   edits deep, ended with blue bands down its sides, a white haze across its middle, a cyan
+   floor and over-saturated islands, while the first edit's colours were still right. An asset
+   can name an earlier step in `regrade`, and its painting takes that step's colours while
+   keeping its own detail (`regrade.mjs`). Boxes mark what the two paint differently: the
+   rune stones, and the sky where a crystal, an airship and a rabbit were painted out (sky
+   there is redrawn smoothly from the sky around it), and the distant crystal, which keeps its
+   own contrast. A pet's pose is a different picture from its idle one, so it cannot be relit
+   pixel for pixel; a species whose redrawn poses drifted from its coat (the lynx painted tan,
+   the husky violet, the wolf brown, the duck cream, the pig orange, the raccoon brown, the panther purple) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
+   the idle picture's over the animal's own pixels, its lightness left alone (`match.mjs`). It
+   is only for a species that drifted: on one that had not, it dulled the poses.
+6. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
+   the budget.
+7. **Masks and anchors** for pets, per pose.
+8. **Review.** Every picture is checked at game size and close up, on light, dark and grass
+   grounds, before it ships. A picture that fails is painted again.
+
+### Ownership
+
+Purely AI-drafted pictures may have weak or no copyright protection in many places, which
+matters for NFTs and the game's look. An artist's cleanup or redraw strengthens it. Decide
+before the NFT picture moves to presets.
+
+### Starter groups
+
+Separately, new players could pick a starter trio from a few predefined groups, which also gives
+team battles (3v3) a first squad. This is a design choice for onboarding, and depends on how
+starters are minted on each chain.
+
+## Why not real-time 3D yet
+
+| Approach | What it means | Effect on the game |
+|---|---|---|
+| A. Preset pose pictures (chosen) | Each species drawn in a few poses, brought to life as living paintings | None: Phaser draws the battles and the home screen, as a 2D engine |
+| B. Spine rigs | Each species split into parts and rigged on a skeleton per body shape | A Spine licence, a person in its editor, and its runtime on the stage |
+| C. Real-time 3D | The browser draws live 3D models | A 3D engine (Three.js or Babylon.js) in place of Phaser on the stage, and a 3D or mixed hub |
+
+Real-time 3D is left for later because 120 animals in 3D each need a model, textures, a
+skeleton and clips; image-to-3D models give a start but need cleanup and rigging by hand, which
+is hardest for animals; the DNA's colours and accessories become materials and attached models
+per species; and a screen can hold eight pets on the islands and six in a team battle, in a
+phone browser. The chosen look is 2D art in a 3D-cartoon style, which does not need 3D to read
+as 3D. Real-time 3D is worth it for specific features: a pet to turn round and admire, a 3D
+model on the NFT, a battle camera that circles the fight, or a hub to walk through.
 
 ## Island unlocks
 
@@ -147,23 +334,31 @@ players a path without a separate tutorial.
 
 ## Other pages
 
-The battle, breeding, ranks, bag and Ledger pages take the same interface kit (panels, keys,
-tabs, badges) and Sky Islands backdrops of their own island, in place of the Moonlit Isle
-paintings behind them today (`components/layout/scene-backdrop`). Without this the home screen
-would not match the rest of the game.
+Every page stands on a backdrop of its own island, made from its approved page mockup with the
+interface and the creatures painted out (`page-clean` in `scripts/sky-art/assets.json`, and a
+sentence of its own where the model kept something the page draws itself, such as the arena's
+pedestals or the nest's egg): the arena, the nest, the Hall of Champions, the Ledger Stones, the
+Training Ground, the Trainer's Lodge, the potion island for Level Up, the Tower and the Sky
+Market, and the open sky for the rest; the title screen has its own panorama. Marriage stays on
+the open sky: the model kept the mockup's flower arch however it was asked, and the page draws
+an arch of its own. The interface is the islands' wood and brass: plank title signs, boards with brass rims
+for panels and cards, a wooden pets tray, gates on a board with a brass medallion, sandstone
+pedestals, and pet portraits in sky-blue windows, set by the shared tokens in
+`frontend/src/styles/variables.css` so a new panel follows without a colour of its own.
 
 ## Budget
 
-- The hub's pictures for one theme and one time of day: at most 450 KB (the sky at most
-  150 KB, each island at most 40 KB, decorations the rest), loaded sky first, then islands,
-  then decorations.
-- A pet's parts are shared, so a screen of pets costs its distinct parts once.
+- The hub's painting for one screen shape and one time of day: at most 300 KB (the wide one
+  2048 by 1152, the tall one 1152 by 2048), and only the one on screen loads.
+- A pose picture: at most 768 pixels tall and 70 KB as WebP. A battle loads the idle, attack
+  and hurt poses of the pets in it first, and the defeated and victory poses while it plays.
 
 ## Guardrails
 
 The Moonlit Isle's guardrails stay: fees shown as exact amounts, signatures that say what is
 signed, no pressure tricks, and reduced motion, keyboard use and the no-scroll rule at every
-size from 390 by 740 to 1920 by 945.
+size from 390 by 740 to 1920 by 945. With reduced motion pets keep still: poses still swap, but
+nothing bounces, sways or circles.
 
 ## Phases
 
@@ -173,24 +368,102 @@ CLAUDE.md.
 
 | Phase | Work | Done when |
 |---|---|---|
-| 1. Lock the look | Paint refined #2 variations: the Arena in the centre, day and night, the wide and phone layouts. Settle the island list and slots. | One variation is chosen. |
-| 2. Island kit | The sky (day and night), one picture per island on a transparent ground, bridges, clouds, and the interface kit (dock, HUD, signs, badges). | Every asset is within budget and checked on light and dark grounds. |
-| 3. Island hub | The layout, the theme manifest and the island components, replacing the village on the Shore; links, transition names and tests kept. | The Shore works at every size with the default theme. |
-| 4. Pet groups pilot | One archetype's 15 animals and the part sets, drawn by the game. | Every trait combination of that archetype draws; the trait vectors are unchanged. |
-| 5. Pet groups roster | The other 105 animals; the composed pet as a battle stage `RigKit`. | All pets draw from parts on the Shore and the battle stage. |
-| 6. Seasons | The six skins, and the schedule that picks one. | A season switch changes the hub's art and nothing else. |
+| 1. Lock the look | Mockups of the hub and every page; a motion test of the pets on the stage. | Done on 2026-12-12. |
+| 2. Art kit | `scripts/sky-art/` (the ComfyUI driver, the keyer and the asset list); the hub paintings (wide and tall, day and night), the dock icons and the cursors. | Every asset is within budget and checked at game size. |
+| 3. Island hub | The layouts measured off the paintings, the theme, and the buttons, signs and walking paths over them, replacing the village on the Shore; then the Phaser layer bringing the painting to life. Links, transition names and tests kept. Pets walk as today's pictures until phase 4. | The Shore works at every size with the default theme, with and without WebGL. |
+| 4. Preset pets pilot | The fox, the owl and the crab: pose sheets, masks and anchors; the pose `RigKit` with the new ending and soft edges; the art service composing still pictures. | The three species draw with every trait on the stage, the islands and the cards; the trait vectors are unchanged. |
+| 5. Launch roster | About 24 species, covering all nine body shapes. | Every pet of those species draws from its pose sheet. |
+| 6. Seasons | The six island skins, pet costumes, and the schedule that picks one. | A season switch changes the hub's art and the costumes, and nothing else. |
 | 7. Other pages | The interface kit and island backdrops on every page. | No page shows the Moonlit Isle look except the autumn skin. |
 | 8. Unlocks and badges | Island unlocks and live badges from game state. | A new player sees locked islands open as they play. |
+| 9. Full roster | The other species, a few each season. | All 120 animals have pose sheets. |
+
+Phases 2 and 3 run in order. Phase 4 needs only the art tooling from phase 2, so it can run
+beside phase 3.
 
 ## Open questions
 
-- **The NFT's picture.** Whether a pet's token metadata keeps its painted picture from the image
-  service, or switches to the composed one, rendered on the server from the same parts.
-- **Who draws the base species.** An image-model batch cleaned up by hand, or an artist.
+- **Existing pets' pictures.** Whether a pet minted with a version 7 painting moves to its
+  species' preset (at a new address) or keeps its painting, on the NFT and in the game.
+- **Ownership of AI-drafted art.** Whether an artist cleans or redraws the pictures, and when.
+- **The launch roster.** Which 24 or so species ship first.
+- **Eye shapes.** Overlays at the eye anchors, or dropped from the look.
 - **Where the season schedule lives.** A frontend calendar, or a backend setting that can change
   without a release.
-- **The phone layout.** A vertical sky path, or a sideways pan like the village has now.
 
 ## Status
 
-Planned. Nothing is built yet; the painted village stays on the Shore until phase 3 lands.
+Phases 1 and 2 done on 2026-12-12. Phase 3 done the same day, then rebuilt on the mockup's own
+painting (see Decisions): the home screen is one painting per screen shape with buttons, signs and
+pets over it, and Phaser adds the steam at its waterfalls' feet, the Pulse's glow and drifting light. Phase 4 started: the fox, the owl and the crab have pose sheets, and the battle stage draws
+them with the pose kit (`rigs/posed.ts`) and its ending, in place of the knockout. On 2026-12-13
+ten more species joined, covering every pet then on the development wallet (the ox, the moose,
+the mammoth, the meerkat, the velociraptor, the swan, the gorilla, the otter, the komodo dragon
+and the walrus), every sheet gained three moods (happy, sleep, love), and `PetArt` began drawing the
+sheets everywhere a pet is pictured; every other pet keeps its version 7 painting. Until colour
+masks arrive, two pets of one species look alike. Still to come in phase 4: colour masks and
+accessory anchors, and the art service composing still pictures. The crab's
+attack pose barely differs from its idle one, so its strikes rely on the living painting's lunge.
+Later on 2026-12-13 every sheet gained a front view, which a pet on the islands turns through
+instead of flipping, and eleven more species joined, covering the other players' pets met so far
+(the puma, the lynx, the gecko, the chameleon, the kangaroo, the lobster, the dove, the peacock,
+the crane, the husky and the warthog): 24 species, all with every pose. Their recipes moved into
+`pets.json`, by species. On 2026-12-19 six more joined (the bat, the snake, the rabbit, the
+penguin, the wolf and the turtle), so phase 5 is done: 30 species, covering all nine body shapes,
+with the bat the first flyer and the snake the first legless one. Later that day six more joined,
+chosen to even out the archetypes rather than by count, since every animal is equally
+likely: the cat, the bear, the lion, the duck, the frog and the phoenix, three of them for the
+Phoenix archetype, which had only the dove. Then the hedgehog, the crocodile, the pig, the goat,
+the deer and the butterfly, so every archetype has at least five, and then the armadillo, the
+horse, the tiger, the bull, the parrot and the flamingo, so every one has six. On 2026-12-20 one
+more joined each archetype (the panda, the ankylosaurus, the squirrel, the raccoon, the bulldog,
+the eagle, the axolotl and the panther): 56 species, seven to every archetype.
+
+Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
+interface, and the fight and result screens play on the arena's island with wooden plates and
+boards, the team map in plots of grass. The title screen, the More sheet, the dialogs and the
+Defence tab followed, then the controls: buttons, tabs, round keys, fields and selects in the
+mockups' candy, wood, parchment and brass. Still to come: the pages behind sign-in checked
+with a signed-in wallet.
+ The pages are then brought to their mockups one at a time, the
+arena first: plank signs naming each side with its stats as coloured chips, the bronze VS
+medallion over a brass-framed gauge of the odds and the win rate on a plank, the start key large
+and Cancel small under it, and the two pets standing whole on the arena's blue and red rune
+pedestals (painted pieces cut from the mockup, as the dock's icons were), each with its health on
+a bar over the pedestal's front. On a short window the signs stand beside the pets instead of over
+them. Every page's stage now stands its pet whole on a pedestal rather than in a round window. The breeding lab
+followed: both parents on the lab's stone drums with a slate plaque on each holding the keys that
+cycle them, the painted straw nest with its egg glowing and its generation on a hanging tag, the
+egg's name and the key side by side under it with any warning on a plank beside the key, and on the
+spouse tab the partner on the other drum instead of a ring. The team challenge then took the arena's
+look: plank signs for the two sides, and the battle map laid on the arena's floor in perspective with
+the pets standing on its flagstones, yours lit blue and the rival's red and hidden behind standing
+question marks until the fight. The defence team (the Your Team tab) stands in the same arena: your
+team's sign on the left, the map with your zone and the challengers' hidden one, the save key under
+it, and the challenge rules and formation check as plank signs on the right, which take turns
+behind a switch wherever the window is under 900 pixels tall or narrower than a desktop. The team
+fight followed its mockup onto the same floor: the 6 by 3 map in perspective, each pet upright on a
+glowing ring with its health over its head, the Pulse's crystal over the centre line, and Pause and
+Skip to result under the field. Every element's blow became grander for both battles: a rune circle
+under a pet that casts, and where a blow lands a pillar of fire, a geyser, lightning from the sky,
+thorned vines, a swirling void or a nova and falling stars. Both battles then end on the result
+mockup: the verdict on a gold plaque (slate for a loss) with a ribbon, confetti on a win, the pets
+on the arena floor cheering or crying, a row of what the fight paid (its XP, a level up, a drop),
+and Watch Again, the numbered Ledger Stone and Leave. The duel's fight then followed its own
+mockup: a plate in each top corner with the pet's portrait, the two pets facing off with the
+Pulse's crystal floating between them where a VS emblem stood, and the banter and the log on
+parchment boards. The Ledger Stones followed theirs: each battle a granite stone on the grass, and
+the chosen one standing large beside them with its checks on a slate, ticked green as it is read,
+and its verdict on a plank. The Hall of Champions followed: its top three standing crowned on gold,
+silver and bronze blocks, and the rest on parchment rows with your own lit gold. The Sky Market's
+stalls became cream cards on a parchment board, its pets painted from their pose sheets; the
+Tower's floors became plank signs up its painted tower; and the Trainer's Lodge stood its card on
+the left with a glimpse of the bestiary and the medals on the right. The reward card became the
+hatch mockup's parchment card with a ribbon title and the pet standing in light, and the More
+sheet the mockup's wooden board of coloured tiles. The Marriage page followed: its island was
+painted again without the arch (seeds 3 and 4 had kept it; seed 5, with a firmer instruction,
+did not), and the arch was cut from the mockup as a piece the page stands behind the two pets. The More
+sheet's tiles took painted icons too, most cut from their place as the home painting shows it.
+The Bag became the mockup's leather backpack, and its Equipment tab the character screen with
+the weapon and the trinket on boards either side of the pet. Messages followed, its conversations
+on a wooden board and the open one on parchment, and Level Up its plaques and stone pedestal.

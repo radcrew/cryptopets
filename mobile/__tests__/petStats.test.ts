@@ -12,6 +12,7 @@ jest.mock('@shared/core', () => ({
     // The real derivation. Stubbing it would leave this asserting the stub, and the point of
     // the tiles is that a pet reads the same here as on the web client, which reads this too.
     ...jest.requireActual('../../shared/src/utils/ethereum/petCard'),
+    ...jest.requireActual('../../shared/src/utils/pets/kindName'),
 }));
 
 import { getPetProperties } from '../../shared/src/utils/ethereum/petCard';

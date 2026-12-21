@@ -25,7 +25,7 @@ describe('AuthActionButton (signed out)', () => {
     it('prompts to sign in and triggers signAndLogin on click', async () => {
         render(<AuthActionButton>Play</AuthActionButton>);
 
-        const btn = screen.getByRole('button', { name: 'Sign in to Play' });
+        const btn = screen.getByRole('button', { name: 'Sign in to play' });
         expect(btn).toBeEnabled();
 
         await userEvent.click(btn);
@@ -36,7 +36,7 @@ describe('AuthActionButton (signed out)', () => {
         auth.isNonceLoading = true;
         render(<AuthActionButton>Play</AuthActionButton>);
 
-        const btn = screen.getByRole('button', { name: 'Getting nonce…' });
+        const btn = screen.getByRole('button', { name: 'Preparing…' });
         expect(btn).toBeDisabled();
     });
 

@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useChainCapabilities, useSyncMetadata } from '@shared/core';
-import { useTxErrorToast } from '@hooks/useTxErrorToast';
+import NeonButton from '@components/ui/neon-button';
+import { useErrorAlert } from '@hooks/useErrorAlert';
+import styles from './sync-metadata-button.module.css';
 
 type SyncMetadataButtonProps = {
     /** Pet to sync; nothing renders on EVM or when petId is absent. */
@@ -15,19 +17,28 @@ type SyncMetadataButtonProps = {
 const SyncMetadataButton: React.FC<SyncMetadataButtonProps> = ({ petId }) => {
     const { activeKind } = useChainCapabilities();
     const { sync, isPending, error } = useSyncMetadata();
-    useTxErrorToast(error);
+    // A failure before the transaction is sent (the pet's asset key not read yet) never reaches
+    // the mutation's own error, so it is kept here to be said all the same.
+    const [failed, setFailed] = useState<unknown>(null);
+    useErrorAlert(error ?? failed, 'sync-metadata', 'The NFT could not be synced. Please try again.');
 
     if (activeKind !== 'solana' || !petId) return null;
 
     return (
-        <button
-            type="button"
-            className="sync-metadata-button"
-            disabled={isPending}
-            onClick={() => void sync(petId)}
-        >
-            {isPending ? 'Syncing NFT…' : 'Sync NFT metadata'}
-        </button>
+        <div className={styles.sync}>
+            <p className={styles.note}>Your pet&apos;s NFT still shows its old level until it is synced.</p>
+            <NeonButton
+                tone="ghost"
+                size="sm"
+                disabled={isPending}
+                onClick={() => {
+                    setFailed(null);
+                    sync(petId).catch(setFailed);
+                }}
+            >
+                {isPending ? 'Syncing NFT…' : 'Sync NFT metadata'}
+            </NeonButton>
+        </div>
     );
 };
 

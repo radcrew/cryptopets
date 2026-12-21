@@ -35,7 +35,7 @@ describe('usePetChoice', () => {
         expect(screen.getByText('chosen: 2')).toBeInTheDocument();
     });
 
-    it('ignores a handed-over pet the panel cannot act on', () => {
+    it('ignores a handed-over pet the panel does not list', () => {
         renderPanel({ petId: '9' });
         expect(screen.getByText('chosen: none')).toBeInTheDocument();
     });

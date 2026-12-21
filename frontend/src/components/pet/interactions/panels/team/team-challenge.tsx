@@ -1,13 +1,15 @@
 import clsx from 'clsx';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 
 import { AuthActionButton } from '@components/common';
-import PetArt from '@components/pet/pet-art';
 import InfoTooltip from '@components/ui/info-tooltip';
+import { useParty } from '@contexts/party';
 import { useTeamBattlePanel } from '@hooks/team/useTeamBattlePanel';
+import { useDragScroll } from '@hooks/useDragScroll';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 import PetTray, { TrayList } from '@components/layout/pet-tray';
 import {
+    describeBattleStage,
     shortAddress,
     SQUAD_SIZE,
     type Tactic,
@@ -16,6 +18,7 @@ import {
     usePetNames,
 } from '@shared/core';
 
+import { describeBattleFailure, RECORD_UNCHECKED, signingLine } from '../battle/battle-words';
 import duel from '../battle/index.module.css';
 import { type ArtPet, teamPetArt } from './art';
 import { tacticShort } from './tactics';
@@ -24,22 +27,18 @@ import { type BoardFighter, ZoneGrid } from './team-board';
 import TeamLineup, { type LineupPet, ORDINALS } from './team-lineup';
 import TeamPetGrid from './team-pet-grid';
 import SideSwitch from '@components/ui/side-switch';
-import Icon, { BattleIcon, DiceIcon, ShieldIcon } from '@components/ui/icon';
+import Icon, { DiceIcon, ShieldIcon } from '@components/ui/icon';
+import RoundKey from '@components/ui/round-key';
 import styles from './index.module.css';
 import NeonButton from '@components/ui/neon-button';
 
-const STATE_LABELS: Record<string, string> = {
-    accepted: 'Challenge accepted. Freezing both teams…',
-    committed: 'Waiting for the randomness round both sides were promised…',
-    seeded: 'Fighting…',
-    computed: 'Fight computed. Waiting for the independent verifier to agree…',
-    verified: 'Verified. Signing the receipt…',
-};
-
 const teamLabel = (o: TeamOpponent) => `${shortAddress(o.defenderOwner)}'s team`;
+/** A team's level band is who it takes on, not how strong it is, so it is said that way. */
+const bandLabel = (o: TeamOpponent) => `Takes challengers Lv ${o.minLevel}–${o.maxLevel}`;
 
 const PHONE_SIDES = [
     { id: 'squad', label: 'Your squad' },
+    { id: 'field', label: 'Field' },
     { id: 'rival', label: 'Rival team' },
 ] as const;
 
@@ -53,15 +52,27 @@ const PHONE_SIDES = [
  * battle (they are what an attacker would counter-build from), so the screen shows only the
  * team's owner and level band, and the battle scene reveals the defenders with the result.
  */
-const TeamChallenge: React.FC = () => {
+const TeamChallenge: React.FC<{
+    /** Told whether a team battle is being signed or fought, so the page can lock what would
+     *  drop it (its tabs and the arena's mode switch). */
+    onBusyChange?: (busy: boolean) => void;
+}> = ({ onBusyChange }) => {
     const panel = useTeamBattlePanel();
     // A running battle reports its own failure on the battle scene; anything else is an alert.
     useErrorAlert(panel.inBattle ? null : panel.error, 'team-challenge');
     const { activeKind } = useChainCapabilities();
+    const { openSummon } = useParty();
     const { moving, inFlight } = panel;
+    const teamsRef = useDragScroll<HTMLDivElement>();
+
+    useEffect(() => {
+        onBusyChange?.(inFlight);
+    }, [inFlight, onBusyChange]);
+    // Leaving the page mid-battle does not leave the page's controls locked behind it.
+    useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
 
     const ownPet = useCallback((petId: string) => panel.pets.find((p) => p.id === petId), [panel.pets]);
-    const petName = useCallback((petId: string) => ownPet(petId)?.name ?? `Pet ${petId}`, [ownPet]);
+    const petName = useCallback((petId: string) => ownPet(petId)?.name ?? `Pet #${petId}`, [ownPet]);
     const ownArt = (petId: string): ArtPet => ownPet(petId) ?? teamPetArt(petId, 0n, petName(petId));
     const opponent = panel.opponent;
 
@@ -75,7 +86,7 @@ const TeamChallenge: React.FC = () => {
         (side: 0 | 1, slot: number) => {
             const petId = panel.result?.playback.fighters[side][slot]?.petId ?? (side === 0 ? panel.squad[slot]?.petId : undefined);
             if (!petId) return side === 0 ? `Your pet ${slot + 1}` : `Rival ${slot + 1}`;
-            return side === 0 ? petName(petId) : (rivalNames.get(petId) ?? `Pet ${petId}`);
+            return side === 0 ? petName(petId) : (rivalNames.get(petId) ?? `Pet #${petId}`);
         },
         [panel.result, panel.squad, petName, rivalNames],
     );
@@ -104,13 +115,17 @@ const TeamChallenge: React.FC = () => {
             order: orderOf(slot),
         };
     });
-    const railEntries = panel.turnOrder.map((slot) => ({ slot, pet: ownLineup[slot] }));
 
+    // Too few pets for a squad at all: no amount of choosing fixes that, so it is said first,
+    // with the way to get another.
+    const tooFewPets = !panel.petsLoading && panel.pets.length < SQUAD_SIZE;
     // Why the battle cannot start yet, or that it can.
     const hint = inFlight
         ? 'Your team battle is under way.'
         : panel.petsLoading
         ? 'Loading your pets…'
+        : tooFewPets
+        ? `A team battle needs three pets, and you have ${panel.pets.length === 0 ? 'none' : panel.pets.length}.`
         : !panel.signedIn
           ? 'Sign in to challenge a team.'
           : !opponent
@@ -146,13 +161,16 @@ const TeamChallenge: React.FC = () => {
         startHp: 1,
         note: tacticShort(m.tactic),
     }));
+    // The same words the duel uses for the same moments (`battle-words`, `describeBattleStage`).
     const status =
         panel.phase === 'submitting'
-            ? 'Confirm the challenge in your wallet…'
+            ? signingLine(Boolean(panel.sessionActive))
             : panel.phase === 'failed'
-              ? `This battle did not finish: ${panel.failureReason ?? panel.error?.message ?? 'unknown reason'}.`
+              ? panel.resultUnverified
+                  ? RECORD_UNCHECKED
+                  : describeBattleFailure(panel.battleState, panel.failureReason)
               : panel.phase === 'running'
-                ? (STATE_LABELS[panel.battleState ?? 'accepted'] ?? 'Battle in progress…')
+                ? describeBattleStage(panel.battleState ?? 'accepted')
                 : null;
 
     return (
@@ -160,89 +178,189 @@ const TeamChallenge: React.FC = () => {
             {panel.inBattle && !panel.sceneOpen && (
                 <p className={styles.status} role="status">
                     {panel.phase === 'submitting'
-                        ? 'Your challenge is still waiting for your wallet.'
+                        ? panel.sessionActive
+                            ? 'Your challenge is still being signed.'
+                            : 'Your challenge is still waiting for your wallet.'
                         : inFlight
                           ? 'Your team battle is still running.'
-                          : 'Your team battle has finished.'}{' '}
-                    <button type="button" className={styles.linkButton} onClick={panel.showScene}>
+                          : 'Your team battle has finished.'}
+                    <NeonButton tone="amber" size="xs" onClick={panel.showScene}>
                         {panel.phase === 'submitting' ? 'Show it' : inFlight ? 'Watch it' : 'See the result'}
-                    </button>
+                    </NeonButton>
                 </p>
             )}
 
             <div className={clsx('interface', duel.battleSetup, styles.teamSetup)}>
-                {/* A phone shows one side of the arena at a time. */}
-                <SideSwitch name="team-arena-side" label="Arena side" options={PHONE_SIDES} />
-                <div className={clsx(duel.showdown, styles.teamShowdown)}>
-                    {/* Your squad */}
-                    <div className={clsx(duel.combatantCol, duel.combatantColFighter, styles.squadSide)}>
-                        <div className={duel.combatantColLabel}>Your Squad</div>
-                        <div className={styles.bay}>
-                            <TeamLineup
-                                label="Your squad"
-                                slots={SQUAD_SIZE}
-                                pets={ownLineup}
-                                selectedPetId={moving}
-                                onSelect={inFlight ? undefined : panel.selectPet}
-                                onTacticChange={inFlight ? undefined : panel.setTactic}
-                            />
-                            <ZoneGrid
-                                label="Your zone"
-                                side={0}
-                                members={panel.squad.map((m, slot) => ({
-                                    petId: m.petId,
-                                    col: m.col,
-                                    row: m.row,
-                                    art: ownArt(m.petId),
-                                    label: petName(m.petId),
-                                    sub: tileSub(slot, m.tactic),
-                                }))}
-                                selectedPetId={moving}
-                                onPetClick={inFlight ? undefined : panel.selectPet}
-                                onEmptyClick={moving && !inFlight ? panel.placeMoving : undefined}
-                                onDropPet={inFlight ? undefined : panel.placePet}
-                            />
+                {/* A phone shows one part at a time: your squad's sign, the battlefield, or the rival's
+                    sign, with the pets tray's matching half and the keys always under it. */}
+                <SideSwitch name="team-arena-side" label="Arena view" options={PHONE_SIDES} />
+                <div className={styles.teamArena}>
+                    {/* Your squad's sign: who fights, in what order, and how each picks a target. */}
+                    <section className={clsx(duel.sign, styles.teamSign, styles.squadSide)} aria-label="Your squad">
+                        <b className={duel.signTitle}>Your Squad</b>
+                        <TeamLineup
+                            label="Your squad"
+                            slots={SQUAD_SIZE}
+                            pets={ownLineup}
+                            selectedPetId={moving}
+                            onSelect={inFlight ? undefined : panel.selectPet}
+                            onTacticChange={inFlight ? undefined : panel.setTactic}
+                        />
+                    </section>
+
+                    {/* The battlefield: the 6×3 battle map laid on the arena's floor, your zone on the
+                        left and the rival's on the right, front lines meeting at the centre, the pets
+                        standing on their tiles. The rival's stay unknown until the battle. */}
+                    <div className={styles.field}>
+                        <div className={clsx(duel.vsMark, styles.fieldVs)}>VS</div>
+                        <div className={styles.fieldStage}>
+                            <div className={styles.fieldPlane}>
+                                <ZoneGrid
+                                    label="Your zone"
+                                    side={0}
+                                    standing
+                                    members={panel.squad.map((m, slot) => ({
+                                        petId: m.petId,
+                                        col: m.col,
+                                        row: m.row,
+                                        art: ownArt(m.petId),
+                                        label: petName(m.petId),
+                                        sub: tileSub(slot, m.tactic),
+                                    }))}
+                                    selectedPetId={moving}
+                                    onPetClick={inFlight ? undefined : panel.selectPet}
+                                    onEmptyClick={moving && !inFlight ? panel.placeMoving : undefined}
+                                    onDropPet={inFlight ? undefined : panel.placePet}
+                                />
+                                <span className={styles.fieldLine} aria-hidden />
+                                <ZoneGrid
+                                    label={opponent ? 'Rival zone, hidden until the battle' : 'Rival zone, no team chosen'}
+                                    side={1}
+                                    members={[]}
+                                    concealed
+                                />
+                            </div>
                         </div>
                     </div>
 
-                    {/* The spine: the order your squad acts in among itself. */}
-                    <div className={clsx(duel.vs, styles.teamVs)}>
-                        <div className={clsx(duel.vsMark, styles.teamVsMark)}>VS</div>
-                        <ol className={styles.turnRail} aria-label="Your squad's turn order">
-                            {railEntries.map((e, i) => (
-                                <li key={e.slot} className={styles.turnPip} title={`${ORDINALS[i]}: ${e.pet?.name ?? ''}`}>
-                                    <span className={styles.turnPipArt} aria-hidden>
-                                        {e.pet && <PetArt pet={e.pet.art} />}
-                                    </span>
-                                    <span className={styles.turnPipNum}>{i + 1}</span>
-                                    <span className={styles.srOnly}>{`${ORDINALS[i]}: ${e.pet?.name ?? ''}`}</span>
-                                </li>
-                            ))}
-                        </ol>
-                        {railEntries.length > 0 && (
-                            <div className={clsx(duel.vsWinrateLabel, styles.teamOrderLabel)}>Your order</div>
-                        )}
-                        {/* The fight's keys, in the middle of the arena as on the duel page. */}
-                        <div className={duel.vsActions}>
-                            <AuthActionButton tone="magenta" onClick={() => void panel.start()} disabled={!panel.canStart}>
-                                <Icon as={BattleIcon} /> Start Team Battle
+                    {/* The fight's keys: under the battlefield's centre, or under your squad's sign on a
+                        short window, where the field needs the height. */}
+                    <div className={styles.arenaKeys}>
+                        <div className={styles.fieldKeys}>
+                            <AuthActionButton
+                                tone="amber"
+                                className={duel.startKey}
+                                onClick={() => void panel.start()}
+                                disabled={!panel.canStart}
+                            >
+                                Start Team Battle
                             </AuthActionButton>
                             <NeonButton tone="ghost" size="sm" onClick={panel.cancel} disabled={inFlight}>
-                                Cancel
+                                Clear
                             </NeonButton>
-                            <p className={clsx(styles.startHint, blocked && styles.startHintBlocked)} role="status">
-                                {hint}
-                            </p>
                         </div>
+                        <p className={clsx(styles.startHint, blocked && styles.startHintBlocked)} role="status">
+                            {hint}
+                        </p>
+                        {tooFewPets && !inFlight && (
+                            <NeonButton tone="amber" size="sm" onClick={openSummon}>
+                                Summon a pet
+                            </NeonButton>
+                        )}
                     </div>
 
-                    {/* The rival team: who and which levels, never which pets. */}
-                    <div className={clsx(duel.combatantCol, duel.combatantColRival, styles.rivalSide)}>
-                        <div className={duel.combatantColLabel}>Rival Team</div>
-                        {/* Every open team as a card to pick: whose it is and the levels it takes. With
-                            none, the empty bay below says why. */}
-                        {panel.opponents.length > 0 && (
-                            <div className={styles.teamCards} role="radiogroup" aria-label="Choose a team to challenge">
+                    {/* The rival's sign: whose team and which levels it takes, never which pets. */}
+                    <section className={clsx(duel.sign, styles.teamSign, styles.rivalSide)} aria-label="Rival team">
+                        <b className={duel.signTitle}>Rival Team</b>
+                        {opponent ? (
+                            <>
+                                <span className={duel.signName}>
+                                    {teamLabel(opponent)}
+                                    <small>
+                                        {bandLabel(opponent)}
+                                        {opponent.ready ? '' : ' · resting'}
+                                    </small>
+                                </span>
+                                <TeamLineup label="Rival team" slots={SQUAD_SIZE} pets={[]} concealed />
+                            </>
+                        ) : (
+                            <span className={duel.signHint}>{opponentEmpty}</span>
+                        )}
+                    </section>
+                </div>
+
+                {/* Your pets and the open teams, in the pets tray above the dock: the same place on
+                    every screen. Not while the battle's scene is open: the tray's slot stands above
+                    the page, so it would float over the scene's log and keys. */}
+                {!panel.sceneOpen && (
+                <PetTray label="Your pets and rival teams">
+                    <TrayList
+                        className={styles.trayPets}
+                        title={
+                            <>
+                                Your pets · <strong className={styles.squadCount}>{panel.squad.length}/{SQUAD_SIZE}</strong>
+                            </>
+                        }
+                        actions={
+                            <>
+                                {panel.squadLevel !== null && (
+                                    <span className={styles.squadLevel}>Counts as level {panel.squadLevel}</span>
+                                )}
+                                <InfoTooltip subject="Building your squad">
+                                    Pick three pets from your list below. Select one of yours, then tap an empty tile
+                                    to move it, or drag it to any tile; dropped on another pet, the two swap. Melee pets
+                                    can only reach the enemy front line, the column nearest the centre. A squad counts
+                                    as its highest-level pet against a team&apos;s level range.
+                                </InfoTooltip>
+                            </>
+                        }
+                    >
+                        <TeamPetGrid
+                            label="Your pets"
+                            pets={panel.pets}
+                            loading={panel.petsLoading}
+                            selected={panel.squad.map((m) => m.petId)}
+                            max={SQUAD_SIZE}
+                            blockResting
+                            disabled={inFlight}
+                            onToggle={(petId) =>
+                                panel.squad.some((m) => m.petId === petId) ? panel.removePet(petId) : panel.addPet(petId)
+                            }
+                        />
+                    </TrayList>
+                    <TrayList
+                        className={styles.trayRival}
+                        title="Pick a rival team"
+                        actions={
+                            <span className={duel.rosterKeys}>
+                                {/* Disabled with its reason when no ready team takes this squad,
+                                    rather than doing nothing when pressed. */}
+                                <NeonButton
+                                    tone="ghost"
+                                    size="xs"
+                                    onClick={panel.chooseRandomOpponent}
+                                    disabled={inFlight || panel.randomBlocked !== null}
+                                    title={panel.randomBlocked ?? "Pick a random ready team your squad's level qualifies for"}
+                                >
+                                    <Icon as={DiceIcon} glow="none" />
+                                    Random
+                                </NeonButton>
+                                <RoundKey
+                                    icon="refresh"
+                                    size="sm"
+                                    className={clsx(duel.refreshKey, panel.opponentsFetching && duel.refreshBusy)}
+                                    onClick={panel.refreshOpponents}
+                                    disabled={!panel.signedIn || panel.opponentsFetching}
+                                    aria-busy={panel.opponentsFetching}
+                                    aria-label="Refresh the teams"
+                                />
+                            </span>
+                        }
+                    >
+                        {/* Every open team as a crest card to pick, in one sliding row like every list
+                            in the tray: whose it is and the levels it takes. */}
+                        {panel.opponents.length > 0 ? (
+                            <div ref={teamsRef} className={styles.teamCards} role="radiogroup" aria-label="Choose a team to challenge">
                                 {panel.opponents.map((o) => {
                                     const chosen = opponent?.planHash === o.planHash;
                                     return (
@@ -264,91 +382,19 @@ const TeamChallenge: React.FC = () => {
                                             </span>
                                             <span className={styles.teamCardName}>{teamLabel(o)}</span>
                                             <span className={styles.teamCardLevels}>
-                                                Lv {o.minLevel}–{o.maxLevel}
+                                                {bandLabel(o)}
                                                 {o.ready ? '' : ' · resting'}
                                             </span>
                                         </button>
                                     );
                                 })}
                             </div>
-                        )}
-                        <div className={duel.combatantSelect}>
-                            <button
-                                type="button"
-                                className={duel.combatantSelectBtn}
-                                onClick={panel.chooseRandomOpponent}
-                                disabled={inFlight || panel.opponents.length === 0}
-                                title="Pick a random ready team your squad's level qualifies for"
-                            >
-                                <Icon as={DiceIcon} glow="none" />
-                                Random
-                            </button>
-                            <button
-                                type="button"
-                                className={duel.combatantSelectBtn}
-                                onClick={panel.refreshOpponents}
-                                disabled={!panel.signedIn || panel.opponentsFetching}
-                            >
-                                {panel.opponentsFetching ? '…' : 'Refresh'}
-                            </button>
-                        </div>
-                        {opponent ? (
-                            <div className={styles.bay}>
-                                <ZoneGrid label="Rival zone, hidden until the battle" side={1} members={[]} concealed />
-                                <TeamLineup label="Rival team" slots={SQUAD_SIZE} pets={[]} concealed />
-                            </div>
                         ) : (
-                            <div className={clsx(styles.bay, styles.bayEmpty)}>
-                                <div className={duel.combatantCardArena} aria-hidden>
-                                    <div className={duel.combatantCardArenaGrid} />
-                                    <div className={duel.combatantCardArenaPlinth} />
-                                    <div className={duel.combatantCardArenaSweep} />
-                                </div>
-                                <p className={styles.bayPlaceholder}>{opponentEmpty}</p>
-                            </div>
+                            <p className={styles.trayEmpty}>{opponentEmpty}</p>
                         )}
-                    </div>
-                </div>
-
-                {/* The pets that fill the board, in the pets tray above the dock: the same place on
-                    every screen. */}
-                <PetTray label="Your pets">
-                    <TrayList
-                        title={
-                            <>
-                                Your pets · <strong className={styles.squadCount}>{panel.squad.length}/{SQUAD_SIZE}</strong>
-                            </>
-                        }
-                        actions={
-                            <>
-                                {panel.squadLevel !== null && (
-                                    <span className={styles.squadLevel}>Counts as level {panel.squadLevel}</span>
-                                )}
-                                <InfoTooltip subject="Building your squad">
-                                    Pick three pets from your list below. Select one of yours, then tap an empty tile
-                                    to move it, or drag it to any tile; dropped on another pet, the two swap. Melee pets
-                                    can only reach the enemy front line, the column nearest the centre. A squad counts
-                                    as its highest-level pet against a team&apos;s level range.
-                                </InfoTooltip>
-                            </>
-                        }
-                    >
-                    <TeamPetGrid
-                        label="Your pets"
-                        pets={panel.pets}
-                        loading={panel.petsLoading}
-                        selected={panel.squad.map((m) => m.petId)}
-                        max={SQUAD_SIZE}
-                        blockResting
-                        disabled={inFlight}
-                        onToggle={(petId) =>
-                            panel.squad.some((m) => m.petId === petId) ? panel.removePet(petId) : panel.addPet(petId)
-                        }
-                    />
                     </TrayList>
                 </PetTray>
-
-
+                )}
             </div>
 
             {panel.sceneOpen && (

@@ -1,6 +1,8 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   A spotlight from above, a glowing pedestal below, the pet floating between them; the effect
-   card stands beside it on a wide screen and under it on a phone. `--tone` is the page accent. */
+   A spotlight from above and the pet standing whole on a glowing pedestal below it, breathing;
+   the effect card stands beside it on a wide screen and under it on a phone. `--tone` is the
+   page accent. `--fw` is the pet's frame: the picture is the whole frame, the animal about two
+   thirds of its height with its feet near its foot, so the pedestal is placed from it. */
 .stage {
     --tone: 125 214 255;
 
@@ -38,16 +40,22 @@
 }
 
 .spot {
+    /* Scales with the screen's height as well as its width: on a laptop the stage would
+       otherwise push the page's main key below the fold. A wide screen grows it further, below. */
+    --fw: min(60vw, clamp(132px, 21vh, 248px));
+
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    /* Its column's width, up to 260px: three to a row on a tablet (two parents and the nest)
-       each get a column narrower than that. */
-    width: min(260px, 100%);
+    /* As wide as its pet, and at least 260px for its plate and hint (`--spot-min`, which a page
+       without them lowers), up to its column's width: three to a row on a tablet (two parents and
+       the nest) each get a column narrower than that. */
+    width: max(var(--spot-min, 260px), var(--fw));
+    max-width: 100%;
 }
 
-/* A soft cone of light falling on the pedestal. */
+/* A faint cone of light falling on the pedestal: in the islands' daylight, only a hint. */
 .beam {
     position: absolute;
     top: -30px;
@@ -55,7 +63,7 @@
     width: 78%;
     height: calc(100% + 10px);
     transform: translateX(-50%);
-    background: linear-gradient(180deg, rgb(var(--tone) / 30%), rgb(var(--tone) / 6%) 70%, transparent);
+    background: linear-gradient(180deg, rgb(var(--tone) / 14%), rgb(var(--tone) / 3%) 70%, transparent);
     clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
     pointer-events: none;
 }
@@ -67,15 +75,14 @@
     z-index: 1;
     display: grid;
     place-items: center;
-    /* Scales with the screen's height as well as its width: on a laptop the stage would
-       otherwise push the page's main key below the fold. A wide screen grows it further, below. */
-    width: min(52vw, clamp(104px, 16vh, 190px));
+    width: var(--fw);
+    max-width: 100%;
     aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 38%, #262c66, #0a0d24 72%);
-    box-shadow: 0 0 0 4px var(--rc), 0 0 40px -6px var(--rc), 0 16px 30px rgb(0 0 0 / 50%);
-    animation: float 3.2s ease-in-out infinite;
+    /* Lit at its edges in its rarity's colour, as the islands' pets are. */
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--rc) 45%, transparent));
+    /* A slow breath about its feet. */
+    transform-origin: 50% 92%;
+    animation: breathe 3.2s ease-in-out infinite;
 }
 
 /* A wide screen, where a page's stages stand beside their cards rather than over them: the pet
@@ -86,16 +93,16 @@
    `--stage-rush: 0` to keep to the gentler growth.
    Narrower screens stack a page's parts, so there the height is not the stage's to take. */
 @media (min-width: 1200px) {
-    .figure {
-        width: min(
-            52vw,
+    .spot {
+        --fw: min(
+            60vw,
             clamp(
-                104px,
+                132px,
                 max(
-                    (var(--stage-room, 60vh) - 184px) * 0.515,
-                    (var(--stage-room, 60vh) - 300px) * var(--stage-rush, 0.8)
+                    (var(--stage-room, 60vh) - 184px) * 0.67,
+                    (var(--stage-room, 60vh) - 300px) * var(--stage-rush, 1)
                 ),
-                var(--stage-max, 360px)
+                var(--stage-max, 460px)
             )
         );
     }
@@ -106,10 +113,10 @@
     line-height: 1;
 }
 
+/* No pet yet: a ghostly "?" standing where it will, in the page's colour. */
 .empty {
-    border: 3px dashed rgb(var(--tone) / 60%);
-    background: radial-gradient(circle, rgb(var(--tone) / 14%), transparent 70%);
-    box-shadow: none;
+    filter: none;
+    animation: none;
 }
 
 .ghost {
@@ -118,35 +125,43 @@
     text-shadow: 0 0 24px rgb(var(--tone) / 60%);
 }
 
-/* The pedestal: a lit stone disc the pet floats over. */
+/* The pedestal: a sandstone disc with a glowing top in the page's colour, under the pet's feet
+   (its frame's foot is a little below them). */
 .pedestal {
     position: relative;
     z-index: 0;
-    width: 86%;
+    width: calc(var(--fw) * 0.8);
+    max-width: 100%;
     height: 34px;
-    margin-top: -14px;
+    margin-top: calc(var(--fw) * -0.09 - 18px);
     border-radius: 50%;
-    background: radial-gradient(ellipse at 50% 30%, rgb(var(--tone) / 55%), rgb(var(--tone) / 10%) 55%, transparent 72%),
-        linear-gradient(180deg, #3a3f62, #161a38);
-    box-shadow: 0 10px 22px rgb(0 0 0 / 55%), inset 0 2px 0 rgb(255 255 255 / 15%);
+    background: radial-gradient(ellipse at 50% 34%, rgb(var(--tone) / 75%), rgb(var(--tone) / 22%) 52%, transparent 70%),
+        linear-gradient(180deg, #e2d4ba, #9a876b);
+    box-shadow: 0 6px 0 #6f5d45, 0 12px 20px rgb(40 22 6 / 45%), inset 0 2px 0 rgb(255 255 255 / 40%);
 }
 
 .plate {
     display: flex;
     flex-direction: column;
     align-items: center;
+    /* Never wider than the spot, so a long name is cut short rather than spilling past it. */
+    max-width: 100%;
     margin-top: 10px;
     padding: 6px 18px;
     border-radius: 14px;
-    background: rgb(8 10 28 / 78%);
+    background: rgb(58 31 10 / 78%);
     box-shadow: var(--cp-soft-rim), 0 0 24px -10px rgb(var(--tone) / 55%);
     text-align: center;
 }
 
 .plate b {
+    max-width: 100%;
+    overflow: hidden;
     font: 400 clamp(17px, 2.6vw, 22px) var(--cp-display-font);
     letter-spacing: 0.03em;
     color: #fff;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .plate small {
@@ -158,9 +173,9 @@
     margin: 12px 0 0;
     padding: 6px 14px;
     border-radius: 999px;
-    background: rgb(8 10 28 / 72%);
+    background: rgb(58 31 10 / 72%);
     font-size: 13px;
-    color: #d6d8ea;
+    color: #f6e7c8;
     text-align: center;
 }
 
@@ -168,8 +183,8 @@
    small laptop): the pet gives up some height, since the page's roster still has to fit
    under the pair. */
 @media (max-height: 820px) and (max-width: 1199px) {
-    .paired .figure {
-        width: min(52vw, clamp(88px, 13vh, 190px));
+    .paired .spot {
+        --fw: min(60vw, clamp(112px, 17vh, 248px));
     }
 }
 
@@ -180,8 +195,8 @@
         padding: 0 0 2px;
     }
 
-    .paired .figure {
-        width: 68px;
+    .paired .spot {
+        --fw: 92px;
     }
 
     .paired .emoji {
@@ -194,7 +209,18 @@
 
     .paired .pedestal {
         height: 22px;
-        margin-top: -10px;
+        margin-top: calc(var(--fw) * -0.09 - 10px);
+    }
+
+    .paired.sea .pedestal,
+    .paired.flame .pedestal {
+        height: auto;
+        margin-top: calc(var(--fw) * -0.24);
+    }
+
+    .paired.lab .pedestal {
+        height: auto;
+        margin-top: calc(var(--fw) * -0.215);
     }
 
     .paired .plate {
@@ -230,7 +256,7 @@
     width: min(340px, 100%);
     padding: 16px 18px;
     border-radius: var(--cp-r-card);
-    background: linear-gradient(170deg, rgb(23 29 72 / 88%), rgb(10 13 36 / 92%));
+    background: linear-gradient(170deg, rgb(122 74 34 / 88%), rgb(74 42 18 / 92%));
     box-shadow: var(--cp-soft-rim), 0 0 40px -14px rgb(var(--tone) / 55%), var(--cp-soft-drop);
 }
 
@@ -243,38 +269,74 @@
 
 .barHead {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    margin-bottom: 5px;
+    margin-bottom: 7px;
     font-size: 12.5px;
-    color: #c9cbe0;
+    color: #f3e2c0;
 }
 
 .barHead b {
-    font: 400 12px var(--cp-display-font);
-    color: #fff;
+    font: 400 18px / 1 var(--cp-display-font);
+    color: #ffd25a;
+    text-shadow: 0 2px 0 #3a1d0a;
 }
 
+/* As the Level Up and Training Ground mockups draw XP: a green bar in a dark groove with a brass
+   rim. */
 .barTrack {
     display: block;
-    height: 14px;
+    height: 16px;
     border-radius: 999px;
     overflow: hidden;
-    background: rgb(0 0 0 / 45%);
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 60%);
+    background: #2a1a0c;
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 60%), 0 0 0 2px #c9a04a, 0 0 0 4px #3a1d0a;
 }
 
 .barFill {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, #8a62ff, #ff7bcb);
+    background: linear-gradient(180deg, #b4f06a, #5fb52a 60%, #3f8a16);
     box-shadow: inset 0 3px 0 rgb(255 255 255 / 30%);
     transition: width 0.6s var(--cp-ease-spring);
 }
 
-@keyframes float {
+/* The arena's two sides stand on its painted rune pedestals, the sea's blue for yours and the
+   flame's red for the rival's (scripts/sky-art, cut from the arena's mockup). The pet's feet land
+   on the middle of the glowing disc, a third of the way down the picture. */
+.sea .pedestal,
+.flame .pedestal {
+    width: calc(var(--fw) * 0.96);
+    height: auto;
+    aspect-ratio: 640 / 350;
+    margin-top: calc(var(--fw) * -0.24);
+    border-radius: 0;
+    background: url('../../../assets/sky/arena/pedestal-blue.webp') center / contain no-repeat;
+    box-shadow: none;
+    filter: drop-shadow(0 10px 14px rgb(40 22 6 / 45%));
+}
+
+.flame .pedestal {
+    background-image: url('../../../assets/sky/arena/pedestal-red.webp');
+}
+
+/* The breeding lab's stone drum with its slate top (cut from the lab's mockup), the pet standing
+   on the middle of the slate, a quarter of the way down the picture. */
+.lab .pedestal {
+    width: calc(var(--fw) * 0.92);
+    height: auto;
+    aspect-ratio: 560 / 328;
+    margin-top: calc(var(--fw) * -0.215);
+    border-radius: 0;
+    background: url('../../../assets/sky/lab/pedestal.webp') center / contain no-repeat;
+    box-shadow: none;
+    filter: drop-shadow(0 10px 14px rgb(40 22 6 / 45%));
+}
+
+@keyframes breathe {
     50% {
-        transform: translateY(-8px);
+        transform: scale(1.02, 0.985);
     }
 }
 
@@ -302,7 +364,18 @@
 
     .pedestal {
         height: 26px;
-        margin-top: -10px;
+        margin-top: calc(var(--fw) * -0.09 - 14px);
+    }
+
+    .sea .pedestal,
+    .flame .pedestal {
+        height: auto;
+        margin-top: calc(var(--fw) * -0.24);
+    }
+
+    .lab .pedestal {
+        height: auto;
+        margin-top: calc(var(--fw) * -0.215);
     }
 
     .plate {
@@ -336,8 +409,8 @@
         width: 112px;
     }
 
-    .stage:has(> .effect) .figure {
-        width: 92px;
+    .stage:has(> .effect) .spot {
+        --fw: 120px;
     }
 
     .stage:has(> .effect) .emoji {

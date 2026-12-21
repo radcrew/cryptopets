@@ -13,8 +13,9 @@ import type { PetRig, RigClip, RigKit, StagePet } from '../stage';
 const WORK = 384;
 /** How many segments the cut-out bends along, top to bottom. */
 const SEGMENTS = 16;
-/** Room left around the cut-out for its neon rim. */
-const PAD = 14;
+/** Room left around the cut-out for its neon rim. A rig that hangs its own cut-outs on the
+ *  living painting (`animate`) leaves the same room. */
+export const PAD = 14;
 
 /** Each side's neon: your side's cyan, the rival's magenta. */
 const RIM = ['#7dd6ff', '#ff7bcb'] as const;
@@ -274,8 +275,9 @@ const FIT_WIDE = 1.6;
 export const fitScale = (width: number, height: number, size: number) =>
     Math.min((size * FIT_TALL) / Math.max(1, height - PAD * 2), (size * FIT_WIDE) / Math.max(1, width - PAD * 2));
 
-/** Hangs a cut-out on a bending strip and gives it its moods. */
-const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetRig => {
+/** Hangs a cut-out on a bending strip and gives it its moods: the living painting. The pose rig
+ *  (`posed.ts`) hangs each of a species' poses on one. */
+export const animate = (scene: Phaser.Scene, key: string, cut: HTMLCanvasElement): PetRig => {
     const h = cut.height;
     scene.textures.addCanvas(key, cut);
     // The same picture with its colour drained, which the pet wears once knocked out.

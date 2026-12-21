@@ -1,6 +1,6 @@
 import React, { useCallback, useRef } from 'react';
 import clsx from 'clsx';
-import type { Pet } from '@shared/core';
+import { getRarityColor, type Pet } from '@shared/core';
 
 import PetArt from '@components/pet/pet-art';
 import { attachDragScroll } from '@hooks/useDragScroll';
@@ -111,9 +111,10 @@ const PetPicker: React.FC<PetPickerProps> = ({
                         // arrows move within it.
                         tabIndex={isSelected || (!value && option === pets[0]) ? 0 : -1}
                         className={clsx(styles.tile, isSelected && styles.isSelected)}
-                        // The ring takes the pet's rarity colour, keyed in CSS so the picker needs
-                        // nothing from @shared/core beyond the pet itself.
+                        // The ring takes the pet's rarity colour; a legendary one also turns
+                        // (`[data-rarity='5']` in styles/rarity.css).
                         data-rarity={option.pet.rarity}
+                        style={{ '--rc': getRarityColor(option.pet.rarity) } as React.CSSProperties}
                         disabled={disabled}
                         onClick={() => onChange(option.id)}
                         onKeyDown={onKeyDown}

@@ -33,6 +33,15 @@
     padding: 0 var(--cp-bleed) var(--cp-bleed);
 }
 
+/* The bag is no wider than the mockup's backpack, in the middle of the island, rather than a
+   band across the whole window. The equipment half keeps the page's own width. */
+.scroll > .pending,
+.scroll > .backpack {
+    width: min(1060px, 100%);
+    margin-inline: auto;
+    box-sizing: border-box;
+}
+
 /* A pouch's name, on a leather tag stitched to the bag. */
 .sectionTitle {
     display: inline-flex;
@@ -50,8 +59,11 @@
     text-shadow: 0 1px 0 rgb(0 0 0 / 45%);
 }
 
-/* The backpack: dark leather, a stitched seam inside its edge, a strap across the top. */
+/* The backpack, as the Bag's mockup paints it: warm tan leather with a stitched seam inside its
+   edge, a brass rivet in each corner and a strap down each side, the slots in a darker well. */
 .backpack {
+    --rivet: #fff1c0 0 2.5px, #8a5a14 3.5px, #5a3a0a 4.5px, transparent 5px;
+
     position: relative;
     display: flex;
     flex-direction: column;
@@ -59,26 +71,43 @@
     min-height: 0;
     gap: 10px;
     margin-top: 22px;
-    padding: 22px 18px 16px;
-    border-radius: 28px;
-    background: radial-gradient(circle at 30% 0%, rgb(255 255 255 / 6%), transparent 50%),
-        linear-gradient(170deg, #4a3220, #2e1f14 70%);
-    box-shadow: inset 0 0 0 3px #5e4228, inset 0 0 0 5px #2e1f14, inset 0 0 0 7px rgb(255 233 179 / 20%),
-        0 16px 34px rgb(0 0 0 / 50%);
+    padding: 22px 26px 18px;
+    border-radius: 26px;
+    background:
+        radial-gradient(circle at 16px 16px, var(--rivet)),
+        radial-gradient(circle at calc(100% - 16px) 16px, var(--rivet)),
+        radial-gradient(circle at 16px calc(100% - 16px), var(--rivet)),
+        radial-gradient(circle at calc(100% - 16px) calc(100% - 16px), var(--rivet)),
+        radial-gradient(circle at 30% 0%, rgb(255 240 210 / 16%), transparent 55%),
+        linear-gradient(175deg, #a8723e, #8a5a2e 45%, #6e4420);
+    box-shadow: inset 0 0 0 3px #5e3a18, inset 0 0 22px rgb(60 30 8 / 45%), 0 0 0 2px #3a1d0a,
+        0 18px 34px rgb(30 15 4 / 50%);
+    /* The seam, stitched a little inside the edge. */
+    outline: 2px dashed rgb(255 226 170 / 55%);
+    outline-offset: -10px;
 }
 
-/* The strap and its buckle. */
-.backpack::before {
+/* A strap down each side, buckled in brass. */
+.backpack::before,
+.backpack::after {
     content: '';
     position: absolute;
-    top: -14px;
-    left: 50%;
-    width: 120px;
-    height: 26px;
-    transform: translateX(-50%);
-    border-radius: 8px;
-    background: linear-gradient(180deg, #6e4c2c, #4a3220);
-    box-shadow: inset 0 0 0 3px #ffcf70, 0 4px 8px rgb(0 0 0 / 45%);
+    top: 18%;
+    width: 16px;
+    height: 64%;
+    border-radius: 6px;
+    background:
+        radial-gradient(circle at 50% 30%, #ffe7a6 0 2px, #b8860b 3px, transparent 4px),
+        linear-gradient(90deg, #6e4420, #8a5a2e 50%, #6e4420);
+    box-shadow: 0 0 0 2px #3a1d0a, 0 4px 8px rgb(0 0 0 / 35%);
+}
+
+.backpack::before {
+    left: -12px;
+}
+
+.backpack::after {
+    right: -12px;
 }
 
 /* The open pouch: its name tag, then a page of slots filling the backpack's height. */
@@ -106,9 +135,11 @@
     grid-auto-rows: max-content;
     align-content: start;
     overflow: hidden;
-    /* Room for a hovered slot's lift inside the grid's own clipping edge. */
-    margin: 0 -6px;
-    padding: 4px 6px 2px;
+    /* The darker well the slots sit in, with room for a hovered slot's lift inside its edge. */
+    padding: 12px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #4a2e16, #3a2410);
+    box-shadow: inset 0 3px 10px rgb(0 0 0 / 50%), 0 0 0 2px #2a170a, 0 1px 0 2px rgb(255 226 170 / 25%);
     /* Auto-fill rather than a fixed column count: the bag is as wide as the window allows,
        and a fixed grid would leave a single potion stranded in a narrow column. */
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -143,11 +174,11 @@
 .slot {
     position: relative;
     aspect-ratio: 1 / 1;
-    border: 2px solid rgb(255 255 255 / 10%);
-    /* A rounded game slot, its glass tinted by the item's rarity. */
-    border-radius: 16px;
+    border: 4px solid rgb(255 255 255 / 10%);
+    /* A rounded game slot, framed thickly in its item's rarity, as the mockup colours them. */
+    border-radius: 14px;
     /* Reads as an empty slot rather than a gap when a deployment has no image service. */
-    background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rarity, #ffffff) 20%, transparent), rgb(8 10 28 / 70%) 70%);
+    background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rarity, #ffffff) 20%, transparent), rgb(58 31 10 / 70%) 70%);
     box-shadow: inset 0 0 18px color-mix(in srgb, var(--rarity, #ffffff) 14%, transparent), 0 6px 14px rgb(0 0 0 / 35%);
     overflow: hidden;
     transition: border-color 180ms ease, box-shadow 180ms ease, transform 250ms var(--cp-ease-spring);
@@ -156,7 +187,8 @@
 /* Rarity edges the whole slot here rather than striping it: at this size a 3px stripe under
    four corner controls is lost, and the tile has no other border colour competing. */
 .slot {
-    border-color: color-mix(in srgb, var(--rarity, #ffffff) 55%, transparent);
+    border-color: color-mix(in srgb, var(--rarity, #ffffff) 80%, #3a1d0a);
+    outline: 2px solid #2a170a;
 }
 
 .tile:hover .slot {
@@ -183,7 +215,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 /* Inside the slot's edge, since the slot clips: the same ring as every other key. */
@@ -204,7 +236,7 @@
     pointer-events: none;
     padding: 1px 6px;
     border-radius: 999px;
-    background: rgb(5 13 30 / 88%);
+    background: rgb(58 31 10 / 88%);
     font-size: 0.62rem;
     letter-spacing: 0.05em;
     line-height: 1.5;
@@ -257,7 +289,7 @@
     padding: 1px 6px;
     border: 1px solid rgb(125 214 255 / 30%);
     border-radius: 999px;
-    background: rgb(5 13 30 / 90%);
+    background: rgb(58 31 10 / 90%);
     color: var(--cp-cyan, #7dd6ff);
     font-size: 0.66rem;
     line-height: 1.5;
@@ -277,9 +309,9 @@
     padding: 0;
     border: 1px solid rgb(255 181 67 / 55%);
     border-radius: 8px;
-    background: rgb(5 13 30 / 88%);
+    background: rgb(58 31 10 / 88%);
     color: var(--cp-amber, #ffcf70);
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     box-shadow: inset 0 0 8px rgb(255 181 67 / 16%), 0 0 8px rgb(255 181 67 / 22%);
     transition: border-color 180ms ease, box-shadow 180ms ease;
 }
@@ -303,9 +335,10 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
     padding: 0 2px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    line-height: 1.3;
+    font: 400 0.85rem / 1.25 var(--cp-display-font);
+    letter-spacing: 0.01em;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #1e0f04;
 }
 
 /* ─── pending claims ──────────────────────────────────────────────────────────
@@ -315,17 +348,16 @@
 /* Unclaimed drops: a loot chest's worth of rows above the bag, since they are not items yet. */
 /* The loot waiting to be claimed, on one line: its tag, then each drop with its Claim key,
    so it costs the bag one row rather than a panel of its own. */
+/* A dark band in a brass rim, as the mockup lays it across the bag's flap. */
 .pending {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 14px;
-    padding: 8px 12px;
-    border-radius: 20px;
-    background: radial-gradient(circle at 10% 50%, rgb(255 207 112 / 18%), transparent 45%),
-        linear-gradient(170deg, #241a40, #120c26 70%);
-    box-shadow: 0 0 0 1px rgb(255 207 112 / 40%), inset 0 1px 0 rgb(255 255 255 / 9%),
-        0 0 26px -6px rgb(255 207 112 / 55%);
+    padding: 8px 14px;
+    border-radius: 16px;
+    background: linear-gradient(90deg, rgb(255 210 90 / 14%), transparent 40%), linear-gradient(180deg, #3a2410, #2a170a);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 0 0 4px #5e3a18, 0 0 0 2px #2a170a, 0 0 24px -6px rgb(255 207 112 / 55%);
     flex-shrink: 0;
 }
 
@@ -350,9 +382,20 @@
     flex: 1 1 260px;
     flex-direction: column;
     gap: 6px;
+    /* About three rows, then it scrolls inside itself: a long list of drops pushed the whole
+       bag off a laptop's window, with the lower Claim keys cut off. */
+    max-height: 190px;
+    overflow-y: auto;
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+/* Five pouches outrun a phone's width: the row slides rather than spilling out of the bag. */
+.pouchTabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
 }
 
 .pendingRow {
@@ -364,12 +407,20 @@
     background: rgb(0 0 0 / 22%);
 }
 
-.pendingDot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
+/* The drop's own picture, ringed in its rarity. */
+.pendingArt {
     flex-shrink: 0;
-    box-shadow: 0 0 0 2px rgb(0 0 0 / 35%);
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    border-radius: 9px;
+    box-shadow: 0 0 0 2px var(--rarity, #e2b65c), 0 0 0 4px #2a170a;
+}
+
+.pendingArt > * {
+    width: 100%;
 }
 
 .pendingName {
@@ -384,24 +435,6 @@
 }
 
 /* A gold key: claiming mints the item into the wallet. */
-.claim {
-    padding: 7px 16px;
-    border: 0;
-    border-radius: 12px;
-    background: linear-gradient(180deg, #ffe08a, #ffad3b);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 4px 0 #8a4a12;
-    color: #2a1600;
-    font: 400 11px var(--cp-display-font);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
-}
-
-.claim:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
 /* ─── chrome ─────────────────────────────────────────────────────────────────── */
 
 

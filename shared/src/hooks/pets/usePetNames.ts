@@ -4,14 +4,18 @@ import type { PetChain } from '../../types/pet';
 
 const PET_NAME_QUERY = `
     query PetName($chain: String!, $id: String!) {
-        pet(chain: $chain, id: $id) { id name level }
+        pet(chain: $chain, id: $id) { id name level dna rarity }
     }
 `;
 
+/** The same fields in every lookup under the shared `['pet', baseURL, chain, id]` key
+ *  (`useSpousePet`, `usePetNames`), so whichever fills the cache first serves the other. */
 interface PetNameDto {
     id: string;
     name: string;
     level: number;
+    dna: string;
+    rarity: number;
 }
 
 interface GraphQLResponse {

@@ -1,9 +1,33 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   A night market: lantern-lit stalls in a grid, each framed in its listing's rarity colour,
-   with the trainer's own stall and the steps of a trade on the side. */
+   The Sky Market as its mockup lays it out: the stalls as cream cards on a parchment board, each
+   picture framed and marked with its rarity, and the trainer's own stall and the steps of a trade
+   on wooden boards beside it. */
+
+/* The Coming soon frame stands back: the parchment board and the wooden boards are the market's
+   own surfaces, and its note is a caption on a dark band over the scene. */
+/* No wider than the mockup's market, so the stalls stand four to a row rather than in one long
+   line across a wide window, and the ribbon crosses the market's own corner. */
+.soon {
+    width: min(1180px, 100%);
+    margin: 0 auto;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.soon > p {
+    align-self: center;
+    margin: 0 150px 12px 0;
+    padding: 5px 14px 6px;
+    border-radius: 999px;
+    background: rgb(40 22 8 / 72%);
+    color: #fff1d0;
+    font-size: 13px;
+}
+
 .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
     align-items: start;
     gap: 22px;
 
@@ -12,11 +36,17 @@
     }
 }
 
+/* The parchment board the stalls are pinned to. */
 .main {
     display: flex;
     flex-direction: column;
     gap: 14px;
     min-width: 0;
+    padding: 14px 16px 18px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgb(250 243 226 / 94%), rgb(236 222 190 / 94%));
+    box-shadow: inset 0 0 0 2px #d2b07a, inset 0 0 30px rgb(150 100 40 / 14%), 0 0 0 2px #7a4a22,
+        0 14px 28px rgb(30 15 4 / 35%);
 }
 
 .toolbar {
@@ -27,44 +57,53 @@
     gap: 10px;
 }
 
+/* The tabs and the sort drawn as the shared TabSwitch and select are, since they are only a
+   preview of them. */
 .tabs {
     display: inline-flex;
     gap: 4px;
     padding: 4px;
-    border-radius: 999px;
-    background: rgb(8 10 28 / 70%);
-    box-shadow: inset 0 0 0 1px rgb(255 210 90 / 25%);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgb(58 31 10 / 88%), rgb(74 42 18 / 88%));
+    border: 1.5px solid rgb(226 182 92 / 70%);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 40%);
 }
 
 .tab {
     border: 0;
-    border-radius: 999px;
+    border-radius: 8px;
     padding: 6px 14px;
     background: none;
-    color: #c9cbe0;
+    color: #ffe7a8;
     font: 400 11px var(--cp-display-font);
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    text-shadow: 0 1px 0 rgb(30 15 4 / 60%);
 }
 
 .tabOn {
-    color: #2a1600;
-    background: linear-gradient(180deg, #ffe08a, #ffad3b);
-    box-shadow: 0 2px 0 #8a4a12;
+    color: #3e1f05;
+    text-shadow: 0 1px 0 rgb(255 244 200 / 60%);
+    background: linear-gradient(180deg, #fbd98a, #f6b434 55%, #d29a2c);
+    box-shadow:
+        inset 0 0 0 1.5px rgb(255 244 200 / 60%),
+        inset 0 2px 0 rgb(255 255 255 / 35%),
+        0 0 0 1.5px #6e3b0c,
+        0 2px 0 1.5px #6e3b0c;
 }
 
 .sort {
-    border-radius: 999px;
+    border-radius: var(--cp-select-radius);
     padding: 7px 14px;
-    background: rgb(8 10 28 / 70%);
-    box-shadow: inset 0 0 0 1px rgb(125 214 255 / 30%);
+    background: var(--cp-select-bg);
+    box-shadow: var(--cp-select-ring);
     font-size: 12.5px;
-    color: #c9cbe0;
+    color: var(--cp-select-text);
 }
 
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
     gap: 14px;
     margin: 0;
     padding: 0;
@@ -76,65 +115,88 @@
     }
 }
 
-/* A stall: rarity-framed art under a lantern glow, then the name, the seller and the price. */
+/* A stall: a cream card with its picture framed in wood, then the name, the seller and the
+   price beside the gold Buy key. */
 .listing {
     --rc: #8b4513;
 
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 10px 10px 12px;
-    border-radius: 18px;
-    background: radial-gradient(circle at 50% 0%, rgb(255 210 90 / 14%), transparent 55%),
-        linear-gradient(170deg, #141a40, #0a0d24 70%);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--rc) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 0 20px -8px var(--rc), 0 10px 22px rgb(0 0 0 / 45%);
+    gap: 3px;
+    padding: 9px 9px 11px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #fffaf0, #f6ebd2);
+    box-shadow: inset 0 0 0 1.5px #dcc195, 0 3px 0 #c9a46c, 0 8px 14px rgb(90 60 20 / 22%);
+    color: #4a3016;
 }
 
 .art {
     position: relative;
     display: grid;
     place-items: center;
-    aspect-ratio: 1;
+    aspect-ratio: 4 / 3;
     overflow: hidden;
-    margin-bottom: 4px;
-    border-radius: 12px;
-    background: radial-gradient(circle at 50% 45%, #1d2250, #0a0d24);
+    margin-bottom: 5px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 45%, #b9defa, #5b97cc);
+    box-shadow: 0 0 0 3px #7a4a22, 0 0 0 4px var(--rc);
 }
 
-/* The art fills the frame; the rarity banner rides on top of it. */
+/* The art fills the frame; the rarity rides on top of it. */
 .art > :first-child {
     width: 100%;
 }
 
-.petArt {
-    display: grid;
-    place-items: center;
-    font-size: clamp(44px, 9vw, 64px);
-    line-height: 1;
+/* A pet stands on grass under the sky, as the mockup's stall pictures paint them. */
+.petFrame {
+    background: linear-gradient(180deg, #a9dcff, #cdeaff 58%, #8fc24e 58%, #6e9f35);
 }
 
+.petPicture {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 2px rgb(30 50 10 / 30%));
+}
+
+/* The rarity as a gem in the frame's corner and its name beside it. */
 .rarity {
     position: absolute;
     top: 6px;
     left: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     border-radius: 999px;
-    padding: 2px 8px;
-    background: var(--rc);
-    color: #10081f;
+    padding: 2px 8px 2px 4px;
+    background: rgb(40 22 8 / 78%);
+    color: #fff3d6;
     font: 400 9px var(--cp-display-font);
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
+.rarity::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    rotate: 45deg;
+    background: var(--rc);
+    box-shadow: 0 0 0 1px #fff, 0 0 6px var(--rc);
+}
+
 .name {
-    font-size: 14px;
-    color: #f2f0ff;
+    font: 400 15px / 1.15 var(--cp-display-font);
+    letter-spacing: 0.01em;
+    color: #3e2408;
 }
 
 .sub,
 .seller {
     font-size: 12px;
-    color: var(--cp-text-muted-dark);
+    font-weight: 600;
+    color: #7a5a34;
 }
 
 .buyRow {
@@ -146,55 +208,46 @@
 }
 
 .price {
-    font: 400 13px var(--cp-display-font);
-    color: var(--cp-gold);
+    font: 400 14px var(--cp-display-font);
+    color: #3e2408;
     white-space: nowrap;
-}
-
-.buy,
-.list {
-    border: 0;
-    border-radius: 12px;
-    padding: 7px 14px;
-    background: linear-gradient(180deg, #74f7c8, #0d9a72);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 35%), 0 4px 0 #064a3a;
-    color: #fff;
-    font: 400 11px var(--cp-display-font);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
 }
 
 .side {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
 }
 
+/* The side boards: wood with a brass rim, each titled on a plank across its top. */
 .card {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 14px 16px;
-    border-radius: 18px;
-    background: linear-gradient(170deg, #141a40, #0a0d24 70%);
-    box-shadow: 0 0 0 1px color-mix(in srgb, rgb(255 210 90 / 30%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%);
+    align-items: stretch;
+    gap: 12px;
+    padding: 0 16px 16px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 0 0 2px #3a1d0a, 0 6px 0 2px #3a1d0a,
+        0 12px 20px rgb(30 15 4 / 35%);
 }
 
 .heading {
-    margin: 0;
-    font-family: var(--cp-display-font);
-    font-size: 14px;
-    font-weight: 400;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--cp-gold);
+    margin: 0 -16px;
+    padding: 10px 16px 9px;
+    border-bottom: 2px solid rgb(58 29 10 / 55%);
+    font: 400 18px var(--cp-display-font);
+    letter-spacing: 0.02em;
+    text-align: center;
+    color: #ffe7a8;
+    text-shadow: 0 2px 0 #3a1d0a;
 }
 
 .muted {
     margin: 0;
     font-size: 13px;
-    color: var(--cp-text-muted-dark);
+    text-align: center;
+    color: rgb(255 241 208 / 75%);
 }
 
 .steps {
@@ -206,7 +259,7 @@
     list-style: none;
     font-size: 13px;
     text-align: left;
-    color: #d6d8ea;
+    color: #fff1d0;
 }
 
 .steps li {
@@ -215,14 +268,29 @@
     gap: 10px;
 }
 
+.steps b {
+    font: 400 15px var(--cp-display-font);
+    color: #ffe7a8;
+}
+
+/* Each step's number on a round cream token, as the mockup numbers them. */
 .step {
     display: grid;
     flex: none;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
-    background: linear-gradient(180deg, #ffe08a, #ffad3b);
-    color: #2a1600;
-    font: 400 11px var(--cp-display-font);
+    background: radial-gradient(circle at 40% 35%, #fffaf0, #ead8b0);
+    box-shadow: 0 0 0 2px #5e3616, 0 2px 0 2px #3a1d0a;
+    color: #5e3616;
+    font: 400 14px var(--cp-display-font);
+}
+
+/* A phone: the note keeps less room for the ribbon, so it takes two lines rather than four. */
+@media (max-width: 600px) {
+    .soon > p {
+        margin-right: 84px;
+        font-size: 12px;
+    }
 }

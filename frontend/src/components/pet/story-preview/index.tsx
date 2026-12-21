@@ -84,20 +84,20 @@ const StoryPreview: React.FC<{ pet: Pet; onClose: () => void }> = ({ pet, onClos
                             <span className={styles.kicker}>Chapter 1 · Origin</span>
                             <h3 className={styles.chapter}>{list[0]!.title}</h3>
                             <p>
-                                The night {pet.name} hatched, the Pulse beat once over the Quiet Shore and the tide
-                                went still. One by one, the other pets came down to the water to see who had arrived.
+                                The day {pet.name} hatched, the Pulse beat once over the Sky Islands and the wind
+                                went still. One by one, the other pets came across the bridges to see who had arrived.
                             </p>
                             <p>
-                                {pet.name} blinked at the lanterns, then at the sea, as if deciding which of them to
-                                trust first.
+                                {pet.name} blinked at the bridges, then at the clouds below, as if deciding which of
+                                them to trust first.
                             </p>
                             <p className={styles.ask}>What does {pet.name} do first?</p>
                             <span className={styles.choices}>
                                 <button type="button" className={styles.choice}>
-                                    Follow the lantern light
+                                    Cross the rope bridge
                                 </button>
                                 <button type="button" className={styles.choice}>
-                                    Wade into the tide
+                                    Peek over the island&rsquo;s edge
                                 </button>
                             </span>
                         </article>

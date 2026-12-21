@@ -9,7 +9,7 @@
     place-items: center;
     overflow-y: auto;
     padding: 16px;
-    background: rgb(3 4 14 / 72%);
+    background: rgb(40 22 6 / 72%);
 
     /* A phone: the sheet fills the screen with the stats on the card's back, so a thinner
        margin is what keeps it from scrolling. */
@@ -29,7 +29,7 @@
     padding: 18px;
     border-radius: 28px;
     background: radial-gradient(circle at 22% 18%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 45%),
-        linear-gradient(165deg, #171d48, #0a0d24 72%);
+        linear-gradient(165deg, #9a6233, #5d3618 72%);
     box-shadow: 0 0 0 3px var(--rc), 0 0 60px -12px var(--rc), 0 34px 80px rgb(0 0 0 / 65%);
     color: #eef0ff;
     animation: rise 0.4s var(--cp-ease-spring);
@@ -106,7 +106,18 @@
 .front {
     display: grid;
     place-items: center;
-    background: radial-gradient(circle at 50% 38%, #262c66, #0a0d24 72%) padding-box, var(--ring, var(--rc)) border-box;
+    background: radial-gradient(circle at 50% 38%, #b9defa, #5b97cc 72%) padding-box, var(--ring, var(--rc)) border-box;
+}
+
+/* A legendary pet's ring turns (styles/rarity.css). */
+.face[data-rarity='5'] {
+    animation: holo-turn 6s linear infinite;
+}
+
+@keyframes holo-turn {
+    to {
+        --holo-angle: 360deg;
+    }
 }
 
 .back {
@@ -116,7 +127,7 @@
     gap: 8px;
     padding: 10px;
     transform: rotateY(180deg);
-    background: linear-gradient(165deg, #1d2350, #0a0d24) padding-box, var(--ring, var(--rc)) border-box;
+    background: linear-gradient(165deg, #9a6233, #5d3618) padding-box, var(--ring, var(--rc)) border-box;
 }
 
 /* On the card's back, the stats as a 2 by 2 block and the gear in a row beneath. */
@@ -160,7 +171,7 @@
     font: inherit;
     font-size: 12px;
     font-weight: 600;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.15s var(--cp-ease-spring), box-shadow 0.15s ease;
 
     &:hover {
@@ -205,7 +216,7 @@
     margin: 8px 0 0;
     font: 400 clamp(22px, 4vw, 30px) var(--cp-display-font);
     letter-spacing: 0.03em;
-    text-shadow: 0 3px 0 #2a1050;
+    text-shadow: 0 3px 0 #3a1f0a;
     overflow-wrap: anywhere;
 }
 
@@ -249,7 +260,7 @@
     justify-content: space-between;
     margin-bottom: 4px;
     font-size: 12.5px;
-    color: #c9cbe0;
+    color: #f3e2c0;
 }
 
 .barHead b {
@@ -274,10 +285,6 @@
     transition: width 0.6s var(--cp-ease-spring);
 }
 
-.hp {
-    background: linear-gradient(90deg, #12d49a, #74f7c8);
-}
-
 .xp {
     background: linear-gradient(90deg, #8a62ff, #ff7bcb);
 }
@@ -287,7 +294,7 @@
     align-items: center;
     gap: 10px;
     font-size: 13px;
-    color: #c9cbe0;
+    color: #f3e2c0;
 }
 
 .wins,
@@ -411,7 +418,7 @@
     text-transform: uppercase;
     text-shadow: 0 1px 0 rgb(0 0 0 / 35%);
     white-space: nowrap;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.12s var(--cp-ease-spring), box-shadow 0.12s ease;
 }
 
@@ -448,6 +455,18 @@
     --edge: #064a3a;
 }
 
+/* Training's teal, the Training Ground's own colour. */
+.train {
+    --face: linear-gradient(180deg, #8ff0dd, #2aa894);
+    --edge: #0c4a40;
+}
+
+/* Renaming's deep blue ink, set apart from the teal key beside it. */
+.rename {
+    --face: linear-gradient(180deg, #8eb6ff, #3a66d6);
+    --edge: #18306e;
+}
+
 .extras {
     display: flex;
     flex-wrap: wrap;
@@ -460,10 +479,10 @@
     padding: 7px 14px;
     background: rgb(255 255 255 / 9%);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%);
-    color: #e2e4f4;
+    color: #fbecd0;
     font-size: 13px;
     font-weight: 600;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 .keySmall small {
@@ -504,7 +523,8 @@
 
 @media (prefers-reduced-motion: reduce) {
     .veil,
-    .sheet {
+    .sheet,
+    .face {
         animation: none;
     }
 

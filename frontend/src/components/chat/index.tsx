@@ -17,8 +17,9 @@ import DashboardPanel from '@components/common/dashboard-panel';
 import PetArt from '@components/pet/pet-art';
 import SessionGate from '@components/common/session-gate';
 import Icon, { MarriageIcon } from '@components/ui/icon';
+import NeonButton from '@components/ui/neon-button';
 import { CHAT_WS_URL } from '../../config';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH, MARRIAGE_PATH } from '@constants/routes';
 import { Tones } from '@constants/tones';
 import styles from './index.module.css';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
@@ -61,6 +62,13 @@ function facesOf(thread: ChatThread): { mine: Pet | null; theirs: Pet | null } {
  * "Today" when today is what you mean — and an absolute date beyond that. The weekday is
  * included within the past week because that is how people refer to recent conversations.
  */
+/** Built once: a date method given options builds a new formatter on every call, and every
+ *  message reads up to three of them. */
+const WEEKDAY = new Intl.DateTimeFormat([], { weekday: 'long' });
+const DAY_MONTH = new Intl.DateTimeFormat([], { day: 'numeric', month: 'long' });
+const DAY_MONTH_YEAR = new Intl.DateTimeFormat([], { day: 'numeric', month: 'long', year: 'numeric' });
+const CLOCK = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
+
 function dayLabel(createdAt: string, now: Date): string | null {
     const at = new Date(createdAt);
     if (Number.isNaN(at.getTime())) return null;
@@ -70,13 +78,9 @@ function dayLabel(createdAt: string, now: Date): string | null {
     );
     if (days === 0) return 'Today';
     if (days === 1) return 'Yesterday';
-    if (days < 7) return at.toLocaleDateString([], { weekday: 'long' });
-    return at.toLocaleDateString([], {
-        day: 'numeric',
-        month: 'long',
-        // Only when it is not the year everyone is already in.
-        ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
-    });
+    if (days < 7) return WEEKDAY.format(at);
+    // The year only when it is not the year everyone is already in.
+    return (at.getFullYear() === now.getFullYear() ? DAY_MONTH : DAY_MONTH_YEAR).format(at);
 }
 
 /** Local midnight, so "same day" means the reader's day rather than UTC's. */
@@ -86,9 +90,7 @@ function startOfDay(at: Date): Date {
 
 function timeOf(createdAt: string): string {
     const at = new Date(createdAt);
-    return Number.isNaN(at.getTime())
-        ? ''
-        : at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return Number.isNaN(at.getTime()) ? '' : CLOCK.format(at);
 }
 
 /**
@@ -277,6 +279,26 @@ const ReactionAdd: React.FC<{
     );
 };
 
+/** The two married pets behind a thread, side by side in round windows. */
+const Faces: React.FC<{ thread: ChatThread; className: string }> = ({ thread, className }) => {
+    const { mine, theirs } = facesOf(thread);
+    return (
+        <span className={className} aria-hidden>
+            {[mine, theirs].map((pet, i) =>
+                pet ? (
+                    <span key={i} className={styles.face}>
+                        <PetArt pet={pet} />
+                    </span>
+                ) : null,
+            )}
+        </span>
+    );
+};
+
+/**
+ * The conversations, as the Messages mockup hangs them on a wooden board: each row the two
+ * married pets' faces, who they are, and a heart.
+ */
 const ThreadList: React.FC<{
     threads: ChatThread[];
     selectedId: string | null;
@@ -295,13 +317,93 @@ const ThreadList: React.FC<{
                     onClick={() => onSelect(thread.threadId)}
                     aria-current={thread.threadId === selectedId ? 'true' : undefined}
                 >
-                    <span className={styles.threadName}>{shortAddress(thread.counterpart)}</span>
-                    <span className={styles.threadSub}>{marriageLine(thread)}</span>
+                    <Faces thread={thread} className={styles.threadFaces} />
+                    <span className={styles.threadText}>
+                        <span className={styles.threadName}>{marriageLine(thread)}</span>
+                        <span className={styles.threadSub}>with {shortAddress(thread.counterpart)}</span>
+                    </span>
+                    <span className={styles.threadHeart} aria-hidden>
+                        ♥
+                    </span>
                 </button>
             </li>
         ))}
     </ul>
 );
+
+/**
+ * The message box and its Send key. It holds the draft itself, so each keystroke re-renders the
+ * box alone rather than the whole conversation above it.
+ */
+const Composer: React.FC<{ send: (text: string) => Promise<unknown>; isSending: boolean }> = ({ send, isSending }) => {
+    const [draft, setDraft] = useState('');
+    const boxRef = useRef<HTMLTextAreaElement>(null);
+
+    // Grows with the draft up to the max height the stylesheet sets, then scrolls.
+    //
+    // Reset to `auto` first: scrollHeight never shrinks below the height already set, so
+    // measuring without clearing it makes the box one-way. The border is added back
+    // because scrollHeight covers content and padding but not the border, and the box is
+    // border-box — without it the field is short by its own border and scrolls a line
+    // that fits.
+    useEffect(() => {
+        const box = boxRef.current;
+        if (!box) return;
+        box.style.height = 'auto';
+        const border = box.offsetHeight - box.clientHeight;
+        box.style.height = `${box.scrollHeight + border}px`;
+    }, [draft]);
+
+    /**
+     * Enter sends; Shift+Enter and Ctrl+Enter break the line.
+     *
+     * The messenger convention, and the reason the box is a textarea at all — a form's
+     * lone text input submits on Enter for free, but it can only ever hold one line.
+     *
+     * `isComposing` guards the Enter that closes an IME candidate window: for anyone
+     * typing Japanese, Korean or Chinese that keystroke picks a character and would
+     * otherwise fire the message off mid-word.
+     */
+    const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey) return;
+        if (event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        void submit(event);
+    };
+
+    const submit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        const text = draft.trim();
+        if (!text || isSending) return;
+        try {
+            // Cleared only after the server accepts it: a send refused because the
+            // marriage ended must leave the text where the player can see it.
+            await send(text);
+            setDraft('');
+        } catch {
+            // Already surfaced through `sendError`. Caught rather than left to reject,
+            // which in an onSubmit handler becomes an unhandled rejection nobody sees.
+        }
+    };
+
+    return (
+        <form className={styles.composer} onSubmit={submit}>
+            <textarea
+                ref={boxRef}
+                rows={1}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={onKeyDown}
+                placeholder="Write a message"
+                maxLength={2000}
+                aria-label="Message"
+            />
+            <NeonButton type="submit" tone="amber" size="sm" disabled={!draft.trim() || isSending}>
+                {isSending ? 'Sending…' : 'Send'}
+            </NeonButton>
+        </form>
+    );
+};
 
 const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me }) => {
     const {
@@ -339,24 +441,7 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
     // Height before an older page arrives, so the view can be pinned to what the reader
     // was looking at. A ref, not state: it is read during layout, never rendered.
     const heightBeforeLoad = useRef(0);
-    const [draft, setDraft] = useState('');
     const endRef = useRef<HTMLDivElement>(null);
-    const boxRef = useRef<HTMLTextAreaElement>(null);
-
-    // Grows with the draft up to the max height the stylesheet sets, then scrolls.
-    //
-    // Reset to `auto` first: scrollHeight never shrinks below the height already set, so
-    // measuring without clearing it makes the box one-way. The border is added back
-    // because scrollHeight covers content and padding but not the border, and the box is
-    // border-box — without it the field is short by its own border and scrolls a line
-    // that fits.
-    useEffect(() => {
-        const box = boxRef.current;
-        if (!box) return;
-        box.style.height = 'auto';
-        const border = box.offsetHeight - box.clientHeight;
-        box.style.height = `${box.scrollHeight + border}px`;
-    }, [draft]);
 
     /**
      * Fetches the page before the top when the reader gets near it.
@@ -402,46 +487,27 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
         if (newest && !sameAccount(newest.sender, me)) markRead(newest.id);
     }, [newest, me, markRead]);
 
-    /**
-     * Enter sends; Shift+Enter and Ctrl+Enter break the line.
-     *
-     * The messenger convention, and the reason the box is a textarea at all — a form's
-     * lone text input submits on Enter for free, but it can only ever hold one line.
-     *
-     * `isComposing` guards the Enter that closes an IME candidate window: for anyone
-     * typing Japanese, Korean or Chinese that keystroke picks a character and would
-     * otherwise fire the message off mid-word.
-     */
-    const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey) return;
-        if (event.nativeEvent.isComposing) return;
-        event.preventDefault();
-        void submit(event);
-    };
-
-    const submit = async (event: React.FormEvent) => {
-        event.preventDefault();
-        const text = draft.trim();
-        if (!text || isSending) return;
-        try {
-            // Cleared only after the server accepts it: a send refused because the
-            // marriage ended must leave the text where the player can see it.
-            await send(text);
-            setDraft('');
-        } catch {
-            // Already surfaced through `sendError`. Caught rather than left to reject,
-            // which in an onSubmit handler becomes an unhandled rejection nobody sees.
-        }
-    };
-
     return (
         <div className={styles.conversation}>
             <header className={styles.conversationHeader}>
-                <span className={styles.conversationTitle}>
+                <Faces thread={thread} className={styles.headerFaces} />
+                <span className={styles.headerText}>
+                    {/* Led by the married pets, as the thread list is: a shortened address
+                        identifies nobody. */}
+                    <span className={styles.conversationTitle}>{marriageLine(thread)}</span>
+                    <span className={styles.conversationSub}>{shortAddress(thread.counterpart)}</span>
+                </span>
+                {!isLive && (
+                    <span className={styles.offline} title="Reconnecting; messages still send">
+                        reconnecting
+                    </span>
+                )}
+                {/* A round light at the header's end, as the mockup lights it. Only while the
+                    channel is live: reconnecting, it cannot know, and "Offline" would say the
+                    other player left. */}
+                {isLive && (
                     <span
-                        className={
-                            counterpartOnline ? `${styles.dot} ${styles.isOnline}` : styles.dot
-                        }
+                        className={counterpartOnline ? `${styles.dot} ${styles.isOnline}` : styles.dot}
                         // The dot is the whole signal, so it carries the text rather than
                         // relying on colour, which a screen reader cannot see and a
                         // colour-blind player may not distinguish.
@@ -449,13 +515,6 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
                         aria-label={counterpartOnline ? 'Online' : 'Offline'}
                         title={counterpartOnline ? 'Online now' : 'Offline'}
                     />
-                    {shortAddress(thread.counterpart)}
-                </span>
-                <span className={styles.conversationSub}>{marriageLine(thread)}</span>
-                {!isLive && (
-                    <span className={styles.offline} title="Reconnecting; messages still send">
-                        reconnecting
-                    </span>
                 )}
             </header>
 
@@ -559,21 +618,7 @@ const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me
                 </ol>
             )}
 
-            <form className={styles.composer} onSubmit={submit}>
-                <textarea
-                    ref={boxRef}
-                    rows={1}
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    onKeyDown={onKeyDown}
-                    placeholder="Write a message"
-                    maxLength={2000}
-                    aria-label="Message"
-                />
-                <button type="submit" disabled={!draft.trim() || isSending}>
-                    {isSending ? 'Sending…' : 'Send'}
-                </button>
-            </form>
+            <Composer send={send} isSending={isSending} />
         </div>
     );
 };
@@ -600,7 +645,7 @@ const Chat: React.FC = () => {
         [threads, selectedId],
     );
 
-    const goBack = () => navigate(DASHBOARD_HOME);
+    const goBack = () => navigate(HOME_PATH);
     const heading = (
         <>
             <Icon as={MarriageIcon} tone={Tones.Violet} />
@@ -613,7 +658,6 @@ const Chat: React.FC = () => {
             title={heading}
             connectPrompt="Connect your wallet to see your conversations"
             signInPrompt="Sign in to open your conversations"
-            tone="violet"
             back={goBack}
         >
             <DashboardPanel
@@ -631,10 +675,15 @@ const Chat: React.FC = () => {
                         <div className="loading-spinner" />
                     </div>
                 ) : threads.length === 0 ? (
-                    <p className={styles.empty}>
-                        No conversations yet. Marry one of your pets to another player&apos;s to open
-                        a thread with them.
-                    </p>
+                    <div className={styles.empty}>
+                        <p>
+                            No conversations yet. Marry one of your pets to another player&apos;s to open
+                            a thread with them.
+                        </p>
+                        <NeonButton tone="amber" size="sm" onClick={() => navigate(MARRIAGE_PATH)}>
+                            Go to Marriage
+                        </NeonButton>
+                    </div>
                 ) : (
                     <div className={styles.layout}>
                         <ThreadList

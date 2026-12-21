@@ -4,7 +4,6 @@ import {
     getGeneration,
     getLifePercent,
     getPetAvatar,
-    getPetClass,
     getPetElement,
     getPetProperties,
     getPropertyEmoji,
@@ -26,13 +25,6 @@ describe('getPetAvatar', () => {
         expect(getPetAvatar(0n)).toBe('🦊');
         expect(getPetAvatar(1n)).toBe('🐉');
         expect(getPetAvatar(6n)).toBe('🦊');
-    });
-});
-
-describe('getPetClass', () => {
-    it('maps dna modulo the class list', () => {
-        expect(getPetClass(0n)).toBe('Fire Fox');
-        expect(getPetClass(2n)).toBe('Electric Cat');
     });
 });
 

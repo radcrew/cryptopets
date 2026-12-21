@@ -4,8 +4,8 @@
 :root {
     --cp-white: #ffffff;
     --cp-text-body-dark: #f3f4f6;
-    --cp-text-muted-dark: #c7ccd4;
-    --cp-text-light-dark: #9ca3af;
+    --cp-text-muted-dark: #ecdcbd;
+    --cp-text-light-dark: #d9c39c;
     --cp-border-dark: #2b3240;
     --cp-bg-dark: #141923;
     --cp-bg-muted-dark: #1d2430;
@@ -39,9 +39,9 @@
 
     --cp-base-bg: #050812;
     --cp-band-bg: #070a14;
-    --cp-border-soft: rgb(101 131 255 / 22%);
-    --cp-border-strong: rgb(148 191 255 / 42%);
-    --cp-text-glow: rgb(185 160 255 / 50%);
+    --cp-border-soft: rgb(226 182 92 / 35%);
+    --cp-border-strong: rgb(255 224 138 / 55%);
+    --cp-text-glow: rgb(255 200 120 / 45%);
 
     --cp-gradient-line: linear-gradient(90deg, #7dd6ff 0%, #b58cff 60%, #ff7bcb 100%);
     --cp-gradient-wash: radial-gradient(
@@ -57,19 +57,14 @@
     --cp-amber: #ffcf70;
     --cp-emerald: #0fffae;
 
-    /* Rarity ladder (common → legendary) */
-    --cp-rarity-common: #9ca3af;
-    --cp-rarity-rare: #7dd6ff;
-    --cp-rarity-epic: #b58cff;
-    --cp-rarity-legendary: #ff7bcb;
+    /* Panel surfaces used across shell + cards: the Sky Islands' warm wood. */
+    --cp-surface: linear-gradient(160deg, #8a5428, #5d3618);
+    --cp-surface-flat: rgb(93 54 24 / 92%);
+    --cp-inset: rgb(58 31 10 / 82%);
 
-    /* Panel surfaces used across shell + cards */
-    --cp-surface: linear-gradient(160deg, rgb(10 16 34 / 97%), rgb(6 10 24 / 99%));
-    --cp-surface-flat: rgb(10 16 32 / 88%);
-    --cp-inset: rgb(5 13 30 / 80%);
-
-    /* Glass: what a page panel is made of, so the scene behind it still shows. */
-    --cp-glass: rgb(12 14 40 / 52%);
+    /* What a page panel is made of: a wooden board, a little see-through so the island
+       behind it still shows. */
+    --cp-glass: rgb(92 54 22 / 80%);
 
     /* Per-view radial background washes (content area accents by feature) */
     --cp-wash-battle: radial-gradient(circle at 50% 110%, rgb(255 138 92 / 14%), transparent 55%),
@@ -87,6 +82,17 @@
         var(--cp-glass);
     --cp-wash-rename: radial-gradient(circle at 50% 0%, rgb(125 214 255 / 12%), transparent 45%),
         var(--cp-glass);
+}
+
+/* =============================================================================
+   Cursors — the game's own (scripts/sky-art/cursors.mjs): a brass arrow, and the
+   same arrow lit with a sparkle over anything that can be clicked. Each falls back
+   to the system's cursor where an image cannot be used.
+   ============================================================================= */
+:root {
+    --cp-cursor: image-set(url('../assets/ui/cursor/arrow.png') 1x, url('../assets/ui/cursor/arrow@2x.png') 2x) 3 2, auto;
+    --cp-cursor-pointer: image-set(url('../assets/ui/cursor/pointer.png') 1x, url('../assets/ui/cursor/pointer@2x.png') 2x) 3 2,
+        pointer;
 }
 
 /* =============================================================================
@@ -114,21 +120,21 @@
     --isle-rose: #c2477f;
     --isle-arcane: #6d4fc4;
 
-    --isle-stone-hi: #5c549a;
-    --isle-stone: #3a3468;
-    --isle-stone-lo: #221d42;
-    --isle-stone-edge: #8a82cf;
-    --isle-iron: #1b1a26;
-    --isle-iron-edge: #6a6a84;
+    --isle-stone-hi: #c9a45c;
+    --isle-stone: #8a5428;
+    --isle-stone-lo: #5d3618;
+    --isle-stone-edge: #e2b65c;
+    --isle-iron: #4a2810;
+    --isle-iron-edge: #c9a45c;
 
-    /* The frame around every page (the HUD and the dock): lacquered driftwood with brass
-       rims and lettering the colour of old paper. */
-    --isle-wood-hi: #4d3727;
-    --isle-wood: #33231a;
-    --isle-wood-lo: #1d120b;
-    --isle-brass: #c9a45c;
-    --isle-brass-hi: #f2d79a;
-    --isle-parchment: #ffe9c4;
+    /* The frame around every page (the HUD and the dock) and the boards a page is built of:
+       the Sky Islands' sunlit timber with brass rims and lettering the colour of cream. */
+    --isle-wood-hi: #8a5428;
+    --isle-wood: #6a3d1b;
+    --isle-wood-lo: #4a2810;
+    --isle-brass: #e2b65c;
+    --isle-brass-hi: #ffe08a;
+    --isle-parchment: #fff1d0;
 
     /* The lighter glows a lit pill or key is drawn in, one per accent. */
     --isle-sea-glow: #5fe3d4;
@@ -147,17 +153,30 @@
    and the glow, so neither is clipped.
    ============================================================================= */
 :root {
-    --cp-focus-ring: #7dd6ff;
+    --cp-focus-ring: #ffd35a;
     --cp-lift: -3px;
     --cp-bleed: 14px;
 
-    /* A text field or select: a rounded dark well with a cyan ring that brightens on hover
-       and lights up when typing. The ring is an inset shadow, so it never shifts layout. */
-    --cp-field-radius: 14px;
-    --cp-field-bg: rgb(8 10 28 / 85%);
-    --cp-field-ring: inset 0 0 0 2px rgb(125 214 255 / 28%);
-    --cp-field-ring-hover: inset 0 0 0 2px rgb(125 214 255 / 50%);
-    --cp-field-ring-focus: inset 0 0 0 2px var(--cp-cyan), 0 0 16px rgb(125 214 255 / 30%);
+    /* A text field, as on the mockups ("Carve a new name", "Write a message"): a strip of
+       cream parchment with dark brown writing in a brown rim that darkens on hover and takes
+       a gold halo when typing. The ring is an inset shadow, so it never shifts layout. */
+    --cp-field-radius: 10px;
+    --cp-field-bg: linear-gradient(180deg, #fff4da, #f4dfb0);
+    --cp-field-text: #3e2408;
+    --cp-field-placeholder: rgb(110 72 30 / 62%);
+    --cp-field-caret: #7a4310;
+    --cp-field-ring: inset 0 0 0 2px #b88342, inset 0 2px 4px rgb(110 70 20 / 22%);
+    --cp-field-ring-hover: inset 0 0 0 2px #8f5a20, inset 0 2px 4px rgb(110 70 20 / 22%);
+    --cp-field-ring-focus: inset 0 0 0 2px #7a4310, 0 0 0 3px rgb(255 211 90 / 75%);
+
+    /* A select or picker, as on the mockups ("Choose an item"): dark wood in a brass rim, with
+       cream writing; the rim brightens on hover and takes the same gold halo when open. */
+    --cp-select-radius: 9px;
+    --cp-select-bg: linear-gradient(180deg, #6e401c, #45260f);
+    --cp-select-text: #fff1d0;
+    --cp-select-ring: inset 0 0 0 2px rgb(226 182 92 / 85%), inset 0 2px 0 rgb(255 236 190 / 14%);
+    --cp-select-ring-hover: inset 0 0 0 2px #ffe08a, inset 0 2px 0 rgb(255 236 190 / 14%);
+    --cp-select-ring-focus: inset 0 0 0 2px #ffe08a, 0 0 0 3px rgb(255 211 90 / 60%);
 }
 
 /* =============================================================================
@@ -171,9 +190,9 @@
     --cp-r-card: 22px;
     --cp-r-tray: 28px;
 
-    --cp-soft-fill: linear-gradient(170deg, rgb(28 34 84 / 70%), rgb(10 13 36 / 78%) 70%);
-    --cp-soft-rim: inset 0 1px 0 rgb(255 255 255 / 9%), inset 0 0 0 1px rgb(255 255 255 / 4%);
-    --cp-soft-drop: 0 22px 44px -18px rgb(0 0 0 / 65%);
+    --cp-soft-fill: linear-gradient(170deg, rgb(150 97 47 / 95%), rgb(98 57 24 / 96%) 70%);
+    --cp-soft-rim: inset 0 0 0 2px rgb(226 182 92 / 70%), inset 0 2px 0 rgb(255 236 190 / 20%);
+    --cp-soft-drop: 0 16px 30px -14px rgb(40 22 6 / 60%);
 
     /* Where a page scrolls, its content fades out over this distance rather than being
        cut off by a hard line above the dock. */

@@ -77,13 +77,21 @@ export interface PetRig {
     /** A still copy of its picture, standing at its feet as the rig does and facing the same way,
      *  for the ghost that rises from it when it is knocked out. Without one, the token rises. */
     soul?(): Phaser.GameObjects.Image;
+    /**
+     * A rig with poses of its own for the end of a fight (`rigs/posed.ts`): `down`, sitting where
+     * it stood and crying, or `cheer`, bouncing for joy; null to stand at rest again. Returns true
+     * when it plays it, and the stage then leaves out its own knockout (the glitch, the grey slump,
+     * the ghost and the K.O. tag) or its hops. Asked again whenever the pet is stood afresh.
+     */
+    mood?(mood: 'down' | 'cheer' | null): boolean;
 }
 
 /** Makes rigged bodies: any scene plugin they need, the files to load, and a rig per pet, or
  *  null for a pet it cannot dress, which then stays a token. */
 export interface RigKit {
     plugin?: Phaser.Types.Core.PluginObjectItem;
-    preload(scene: Phaser.Scene): void;
+    /** Loads what the rigs need, given every pet on the stage. */
+    preload(scene: Phaser.Scene, pets: readonly StagePet[]): void;
     make(scene: Phaser.Scene, pet: StagePet): PetRig | null;
 }
 
@@ -137,8 +145,10 @@ const BOLT_LEAD_MS = 30;
 /** How long a long weapon's sweep takes to come down on its victim. */
 const SWEEP_MS = 110;
 
-/** A painting that has not arrived by then is drawn as the pet's emoji instead. */
+/** A painting that has not arrived by then is drawn as the pet's emoji until it does. */
 const ART_TIMEOUT_MS = 4000;
+/** How long a late painting is still waited for, to be swapped in for the emoji when it comes. */
+const LATE_ART_MS = 60_000;
 /** A stage that has not started by then never will (no WebGL, or a lost context). */
 const START_TIMEOUT_MS = 6000;
 
@@ -148,31 +158,49 @@ const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", s
  * The address the stage asks for a painting under. The page's own pictures fetched it without
  * asking for canvas permission, and the browser keeps that copy for a year (the art never
  * changes), so asking at the same address would be answered from that copy and refused. A
- * query of its own fetches a copy that carries the permission; the art service ignores it.
+ * query of its own fetches a copy that carries the permission; the art service ignores it. A
+ * picture of the game's own (a species' pose sheet) needs no permission and is asked for as is.
  */
-const forCanvas = (url: string) => `${url}${url.includes('?') ? '&' : '?'}canvas=1`;
+const forCanvas = (url: string) => {
+    try {
+        if (new URL(url, globalThis.location?.href).origin === globalThis.location?.origin) return url;
+    } catch {
+        // Not an address the page can read: asked for as the art service's would be.
+    }
+    return `${url}${url.includes('?') ? '&' : '?'}canvas=1`;
+};
 
-/** Loads a painting the canvas may draw, or null: no painting, its server does not allow it
- *  (CORS), or it is still being painted. */
-const loadPainting = (url: string | null): Promise<HTMLImageElement | null> =>
-    new Promise((resolve) => {
-        if (!url) {
-            resolve(null);
-            return;
-        }
-        const img = new Image();
-        const give = (value: HTMLImageElement | null) => {
+/** Loads a painting the canvas may draw. `now` gives it, or null once `ART_TIMEOUT_MS` has
+ *  passed (no painting, its server does not allow it, or it is still being painted); `later`
+ *  gives a painting that came after that, within `LATE_ART_MS`, or null. */
+const loadPainting = (url: string | null): { now: Promise<HTMLImageElement | null>; later: Promise<HTMLImageElement | null> } => {
+    if (!url) return { now: Promise.resolve(null), later: Promise.resolve(null) };
+    const img = new Image();
+    const loaded = new Promise<HTMLImageElement | null>((resolve) => {
+        const timer = setTimeout(() => resolve(null), LATE_ART_MS);
+        img.onload = () => {
             clearTimeout(timer);
-            img.onload = null;
-            img.onerror = null;
-            resolve(value);
+            resolve(img);
         };
-        const timer = setTimeout(() => give(null), ART_TIMEOUT_MS);
-        img.crossOrigin = 'anonymous';
-        img.onload = () => give(img);
-        img.onerror = () => give(null);
-        img.src = forCanvas(url);
+        img.onerror = () => {
+            clearTimeout(timer);
+            resolve(null);
+        };
     });
+    img.crossOrigin = 'anonymous';
+    img.src = forCanvas(url);
+    let missed = false;
+    const now = Promise.race([
+        loaded,
+        new Promise<null>((resolve) =>
+            setTimeout(() => {
+                missed = true;
+                resolve(null);
+            }, ART_TIMEOUT_MS),
+        ),
+    ]);
+    return { now, later: loaded.then((found) => (missed ? found : null)) };
+};
 
 /** A pet's token: its painting (or its emoji on the dark ground) in a disc, ringed and glowing
  *  in its side's colour. */
@@ -318,6 +346,9 @@ type Actor = {
     tag: Phaser.GameObjects.Text | null;
     /** The smoke rising from it, while it lies knocked out. */
     smoke: Phaser.GameObjects.Particles.ParticleEmitter | null;
+    /** Its rig plays the end of the fight in poses of its own (PetRig.mood), so it neither slumps
+     *  nor hops. */
+    moody: boolean;
 };
 
 type Burst = Phaser.Types.GameObjects.Particles.ParticleEmitterConfig;
@@ -353,7 +384,25 @@ class StageScene extends Phaser.Scene {
     }
 
     preload() {
-        this.kit?.preload(this);
+        this.kit?.preload(
+            this,
+            this.tokens.map((t) => t.pet),
+        );
+    }
+
+    /** A pet's token redrawn with a painting that arrived after the stage started, in place of
+     *  its emoji, and its knocked-out copy with it. */
+    repaint(index: number, canvas: HTMLCanvasElement) {
+        for (const [key, source] of [
+            [`cp-token-${index}`, canvas],
+            [`cp-token-${index}-out`, drained(canvas)],
+        ] as const) {
+            if (!this.textures.exists(key)) continue;
+            const texture = this.textures.get(key) as Phaser.Textures.CanvasTexture;
+            texture.context.clearRect(0, 0, texture.width, texture.height);
+            texture.context.drawImage(source, 0, 0);
+            texture.refresh();
+        }
     }
 
     create() {
@@ -366,7 +415,6 @@ class StageScene extends Phaser.Scene {
             scene: this,
             k: this.k,
             later: (ms, then) => this.later(ms, then),
-            emit: (x, y, texture, count, config, lifeMs) => this.emit(x, y, texture, count, config, lifeMs),
             own: (object) => {
                 this.playing.add(object);
                 object.once('destroy', () => this.playing.delete(object));
@@ -409,6 +457,7 @@ class StageScene extends Phaser.Scene {
                 size: 1,
                 tag: null,
                 smoke: null,
+                moody: false,
             });
         });
         this.cast = this.add
@@ -443,29 +492,47 @@ class StageScene extends Phaser.Scene {
             if (actor.busy > 0) actor.stale = true;
             else this.pose(actor);
         }
+        this.layer();
         if (!this.shown) {
             this.shown = true;
             this.tweens.add({ targets: this.cast, alpha: 1, duration: 220 });
         }
     }
 
+    /** Draws the pets standing further back behind the ones in front, as a map laid in perspective
+     *  stands them: by where their feet are, lowest on top. A duel's two pets stand level. */
+    private layer() {
+        const byDepth = [...this.actors.values()].sort((a, b) => a.home.y - b.home.y);
+        for (const actor of byDepth) this.cast.bringToTop(actor.root);
+    }
+
     /** Stands a pet at home, at rest: on its feet and breathing (hopping, if it has won), or
      *  lying down if it has fallen. */
     private pose(actor: Actor) {
-        const { lying } = actor;
+        const { lying, moody } = actor;
+        // A pet whose rig plays the ending sits where it stood rather than slumping.
+        const slumped = lying && !moody;
         this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
-        const at = lying ? this.lyingAt(actor) : { x: actor.home.x, y: actor.home.y, angle: 0, scaleX: 1, scaleY: 1 };
-        actor.root.setPosition(at.x, at.y).setScale(at.scaleX, at.scaleY).setAngle(at.angle).setAlpha(lying ? DOWN_ALPHA : 1);
+        const at = slumped ? this.lyingAt(actor) : { x: actor.home.x, y: actor.home.y, angle: 0, scaleX: 1, scaleY: 1 };
+        actor.root.setPosition(at.x, at.y).setScale(at.scaleX, at.scaleY).setAngle(at.angle).setAlpha(slumped ? DOWN_ALPHA : 1);
         actor.body.setY(0).setScale(actor.size / DISC);
         actor.shadow
             .setY(0)
             .setDisplaySize(actor.size * 0.85, actor.size * 0.22)
-            .setAlpha(lying ? 0.4 : 1);
+            .setAlpha(slumped ? 0.4 : 1);
         actor.rig?.fit(actor.size, actor.team);
+        if (moody) {
+            actor.rig?.mood?.(lying ? 'down' : actor.cheering ? 'cheer' : null);
+            return;
+        }
         this.drain(actor, lying);
         this.markOut(actor, lying);
         if (!lying) this.idle(actor);
-        if (actor.cheering && !lying) this.hop(actor);
+        if (actor.cheering && !lying) {
+            // A rig with poses of its own cheers in them; any other hops.
+            if (actor.rig?.mood?.('cheer')) actor.moody = true;
+            else this.hop(actor);
+        }
     }
 
     /** Drains a pet's colour as it is knocked out, or gives it back as it stands up again. */
@@ -656,6 +723,18 @@ class StageScene extends Phaser.Scene {
             this.tweens.killTweensOf([actor.root, actor.body, actor.shadow]);
             actor.body.setY(0).setScale(actor.size / DISC);
             const home = { x: actor.home.x, y: actor.home.y, scaleX: 1, scaleY: 1 };
+            if (down && actor.rig?.mood?.('down')) {
+                // A rig with poses of its own sits down and cries where it stood, with a puff of
+                // dust, in place of the glitch, the slump and the ghost.
+                actor.moody = true;
+                actor.root.setPosition(home.x, home.y).setScale(1).setAngle(0).setAlpha(1);
+                this.dust(actor.home.x, actor.home.y, actor.team === 0 ? -1 : 1);
+                return;
+            }
+            if (!down && actor.moody) {
+                actor.moody = false;
+                actor.rig?.mood?.(null);
+            }
             if (down) {
                 // Its signal breaks up first, still in its own colours.
                 this.glitch(actor);
@@ -785,9 +864,12 @@ class StageScene extends Phaser.Scene {
             actor.root.setPosition(actor.home.x, actor.home.y).setScale(1).setAngle(0);
             actor.busy += 1;
         }
+        // The striker is drawn over everyone while it strikes, then goes back to its row.
+        this.cast.bringToTop(a.root);
         this.later(showLength(show), () => {
             this.settle(a);
             this.settle(v);
+            this.layer();
         });
         const dx = v.home.x - a.home.x;
         const dy = v.home.y - a.home.y;
@@ -797,6 +879,8 @@ class StageScene extends Phaser.Scene {
         // Which way leaning back is: the root is never mirrored, so this holds on either side.
         const lean = ux < 0 ? 1 : -1;
         a.rig?.play(show.delivery === 'ranged' ? 'cast' : 'attack');
+        // Its element rises off it as it gathers itself, over a rune circle if it casts or shoots.
+        this.effects.cast(a.element, a.home, a.size, show.delivery === 'ranged' || show.style === 'magic', IMPACT_MS, show.palette);
         if (show.delivery === 'ranged') this.shoot(show, a, v, ux, uy, lean);
         else this.lunge(show, a, v, dist, ux, uy, lean);
         if (show.fury) this.flare(this.centre(a));
@@ -968,7 +1052,7 @@ class StageScene extends Phaser.Scene {
         // element, or in the show's own colours for a pet without one.
         const at = this.centre(v, push / 2, ux, uy);
         if (show.delivery !== 'ranged') this.effects.mark(a.element, at, v.size, ux, uy, show);
-        if (!this.effects.hit(a.element, at, v.size, show)) this.burst(at, show);
+        if (!this.effects.hit(a.element, at, v.size, show, v.home)) this.burst(at, show);
         if (show.rebirth) this.pillar(at);
         if (show.heal) this.rise(this.centre(a));
     }
@@ -1153,9 +1237,10 @@ export async function createBattleStage(
     onLost?: () => void,
 ): Promise<BattleStage | null> {
     const k = Math.min(globalThis.devicePixelRatio || 1, 2);
+    const loads = pets.map((pet) => loadPainting(pet.art));
     const tokens = await Promise.all(
-        pets.map(async (pet) => {
-            const painting = await loadPainting(pet.art);
+        pets.map(async (pet, index) => {
+            const painting = await loads[index].now;
             return {
                 key: pet.key,
                 team: pet.team,
@@ -1244,6 +1329,13 @@ export async function createBattleStage(
         return null;
     }
     game.events.on(Phaser.Core.Events.VISIBLE, wake);
+    // A painting still being painted when the stage started (a pet whose picture the art service
+    // had not made yet) is swapped in for its emoji when it comes.
+    pets.forEach((pet, index) => {
+        void loads[index].later.then((painting) => {
+            if (painting && !ended) scene.repaint(index, drawToken(painting, pet.emoji, RIM[pet.team]));
+        });
+    });
 
     return {
         place(spots) {

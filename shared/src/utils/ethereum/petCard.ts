@@ -47,11 +47,6 @@ export const getXpNumbers = (pet: PetLike) => {
     return { xpCurrent, xpMax };
 };
 
-/** The six kinds of pet, in the order a pet's DNA picks from. */
-export const PET_CLASSES = ['Fire Fox', 'Water Dragon', 'Electric Cat', 'Nature Beast', 'Shadow Hound', 'Cosmic Owl'] as const;
-
-export const getPetClass = (dna: bigint): string => PET_CLASSES[Number(dna % BigInt(PET_CLASSES.length))];
-
 export const getGeneration = (dna: bigint): number => {
     return Number(dna % 3n) + 1;
 };

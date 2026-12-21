@@ -3,8 +3,8 @@ import { useAuth, useChainCapabilities } from '@shared/core';
 
 import AuthActionButton from '@components/common/auth-action-button';
 import GateScene from '@components/game/gate-scene';
-import StateCard from '@components/pet/interactions/state-card';
-import type { NeonButtonTone } from '@components/ui/neon-button';
+import StateCard from '@components/common/state-card';
+import WalletGate from '@components/common/wallet-gate';
 import styles from './index.module.css';
 
 export type SessionGateProps = {
@@ -14,8 +14,6 @@ export type SessionGateProps = {
     connectPrompt: string;
     /** Shown when a wallet is connected but the session is not signed in. */
     signInPrompt: string;
-    /** Accent for the sign-in button, matching the screen. */
-    tone?: NeonButtonTone;
     back: () => void;
     children: ReactNode;
 };
@@ -41,22 +39,25 @@ const SessionGate: React.FC<SessionGateProps> = ({
     title,
     connectPrompt,
     signInPrompt,
-    tone = 'cyan',
     back,
     children,
 }) => {
     const { isConnected } = useChainCapabilities();
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, isRestoring } = useAuth();
 
     if (!isConnected) {
         return (
+            <WalletGate containerClassName={styles.fill} title={title} back={back} text={connectPrompt} />
+        );
+    }
+
+    // A stored sign-in is still being read: the lock would flash up and vanish on every refresh.
+    if (!isAuthenticated && isRestoring) {
+        return (
             <StateCard containerClassName={styles.fill} title={title} back={back}>
-                <GateScene
-                    kind="wallet"
-                    title="Connect your wallet"
-                    text={connectPrompt}
-                    hint="Use the Connect Wallet key at the top of the screen."
-                />
+                <div className="loading-container">
+                    <div className="loading-spinner" />
+                </div>
             </StateCard>
         );
     }
@@ -66,11 +67,12 @@ const SessionGate: React.FC<SessionGateProps> = ({
             <StateCard containerClassName={styles.fill} title={title} back={back}>
                 <GateScene
                     kind="lock"
-                    title="Sign in to play"
+                    title="Sign in"
                     text={signInPrompt}
                     hint="Signing in proves this wallet is yours. It is a free signature, not a transaction."
                 >
-                    <AuthActionButton tone={tone}>Sign in</AuthActionButton>
+                    {/* Gold, as every page's main key is: the same key on every gate. */}
+                    <AuthActionButton tone="amber" signInLabel="Sign in" />
                 </GateScene>
             </StateCard>
         );

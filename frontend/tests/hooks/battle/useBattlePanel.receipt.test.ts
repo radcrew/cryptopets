@@ -27,9 +27,6 @@ vi.mock('@hooks/battle/useResultDialogue', () => ({
         dialogueLoading: false,
         attackerName: '',
         defenderName: '',
-        markResultDialogueDone: vi.fn(),
-        resultDialogueDone: false,
-        resetResultDialogue: vi.fn(),
     }),
 }));
 
@@ -53,6 +50,9 @@ const taunts = { generate: vi.fn(), reset: vi.fn(), isLoading: false, turns: [] 
 vi.mock('@shared/core', async (importOriginal) => ({
     ...(await importOriginal<object>()),
     useChainCapabilities: () => ({ activeKind: 'evm', parseError: (e: Error) => ({ message: e.message }) }),
+    // The session and the battle session read contexts this test does not provide.
+    useAuth: () => ({ isAuthenticated: true }),
+    useBattleSession: () => ({ key: null }),
     usePetList: () => ({ pets, refetch: vi.fn(), isLoading: false }),
     getReadyPetsUnified: (p: { id: string }[]) => p.map((x) => ({ id: x.id, pet: x })),
     toDialoguePet: (p: { id: string; name: string }) => ({ petId: p.id, name: p.name }),
@@ -60,6 +60,8 @@ vi.mock('@shared/core', async (importOriginal) => ({
     useCreateBattleRoom: () => ({ createRoom: async () => null, isLoading: false }),
     useOpponents: () => ({ opponents: [BLAZE], isLoading: false, isFetching: false, refetch: vi.fn() }),
     useWinEstimate: () => ({ winProbability: null, isLoading: false, samples: null }),
+    // The bag is not what this is about.
+    usePendingItems: () => ({ pending: [], refetch: vi.fn() }),
 }));
 
 import { MISMATCH_NOTICE_MESSAGE } from '@components/pet/interactions/panels/battle/battle-utils';
@@ -88,7 +90,7 @@ describe('useBattlePanel over the real useBattlePets', () => {
         // null and could never fire.
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
         try {
-            const { result, rerender } = renderHook(() => useBattlePanel({ isStandaloneView: false }));
+            const { result, rerender } = renderHook(() => useBattlePanel());
             act(() => { result.current.setup.onSelectFighter('p1'); });
             act(() => { result.current.setup.onSelectOpponent(opponentKey(BLAZE.owner, BLAZE.id)); });
             // No taunts arrive, so the held start goes ahead as soon as the room settles.

@@ -1,0 +1,68 @@
+/* CSS Module — class names are local; reference via `import styles from './pulse-crystal.module.css'`.
+   The Pulse over the crystal painted above the Arena (pulse-crystal.tsx), placed over it by the
+   scene: its glow flares on every drand round, and the round sits faintly beside it. */
+.pulse {
+    position: absolute;
+    z-index: 2;
+    pointer-events: auto;
+}
+
+/* A soft halo behind the crystal that swells on the beat and settles. */
+.flare {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 210%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(150 220 255 / 70%), rgb(120 200 255 / 18%) 55%, transparent);
+    transform: translate(-50%, -50%) scale(0.7);
+    opacity: 0.35;
+    animation: beat 1.6s ease-out;
+    pointer-events: none;
+}
+
+.round {
+    position: absolute;
+    left: calc(100% + 0.4em);
+    top: 62%;
+    color: rgb(255 255 255 / 85%);
+    font: 400 clamp(9px, 0.8cqw, 13px) / 1 var(--cp-display-font);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-shadow: 0 0 8px rgb(60 140 230 / 90%), 0 1px 2px rgb(10 30 70 / 60%);
+
+    & b {
+        font-weight: 400;
+    }
+}
+
+/* Glowed round by the canvas: the box keeps its place for the round beside it. */
+.live .flare {
+    visibility: hidden;
+    animation: none;
+}
+
+@keyframes beat {
+    0% {
+        transform: translate(-50%, -50%) scale(0.7);
+        opacity: 0.35;
+    }
+
+    18% {
+        transform: translate(-50%, -50%) scale(1.15);
+        opacity: 0.95;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(0.7);
+        opacity: 0.35;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flare {
+        animation: none;
+    }
+}

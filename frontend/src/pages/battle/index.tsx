@@ -28,18 +28,21 @@ type TabId = (typeof TABS)[number]['id'];
 
 const BattlePage: React.FC = () => {
     const [tab, setTab] = useState<TabId>('battle');
+    // A duel is being started or fought: the tabs and the mode switch lock, since leaving the
+    // panel would drop the battle's screen with it.
+    const [busy, setBusy] = useState(false);
     usePrefetchBattleStage();
 
     return (
-        <InteractionStandalone action="battle" minPets={1} showWhileLoading>
-            <ArenaModes>
+        <InteractionStandalone action="battle" showWhileLoading>
+            <ArenaModes locked={busy}>
                 <TabSwitch<TabId> options={TABS} value={tab} onChange={setTab} label="Battle arena" tone="amber" />
             </ArenaModes>
 
             {/* Unmounted rather than hidden. The battle panel owns a multi-step state machine
                 and a live room socket; leaving it mounted behind the defence tab would keep
                 that running for a screen nobody is looking at. */}
-            {tab === 'battle' && <BattlePanel />}
+            {tab === 'battle' && <BattlePanel onBusyChange={setBusy} />}
             {tab === 'defense' && <DefensePanel isStandaloneView={false} />}
         </InteractionStandalone>
     );

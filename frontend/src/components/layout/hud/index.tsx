@@ -14,37 +14,37 @@ import Icon, {
     TrophyIcon,
 } from '@components/ui/icon';
 import AccountDropdown from '@components/wallet/account-dropdown';
-import { DASHBOARD_HOME, TRAINER_PATH } from '@constants/interactionRoutes';
+import { HOME_PATH, TRAINER_PATH } from '@constants/routes';
+import { useErrorAlert } from '@hooks/useErrorAlert';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import { useSound } from '@contexts/sound';
 import styles from './index.module.css';
 
 /**
- * Placeholder daily quests, pending real quest data (they moved here from the old sidebar
- * unchanged). The numbers are illustrative, not the player's progress, and the panel says the
- * feature is coming soon.
+ * The daily quests the scroll previews, pending real quest data. Nothing is tracked yet, so every
+ * bar stands empty and no day of the streak is lit: a preview showing quests done would claim
+ * progress the player never made.
  */
 const QUESTS = [
-    { icon: BattleIcon, label: 'Win 3 battles', reward: '+50 XP', progress: 100 },
-    { icon: MuscleIcon, label: 'Train a pet', reward: '+25 XP', progress: 100 },
-    { icon: EggIcon, label: 'Breed a new pet', reward: '+100 XP', progress: 0 },
+    { icon: BattleIcon, label: 'Win 3 battles', reward: '+50 XP' },
+    { icon: MuscleIcon, label: 'Train a pet', reward: '+25 XP' },
+    { icon: EggIcon, label: 'Breed a new pet', reward: '+100 XP' },
 ] as const;
 
-/** The week, for the streak row; the lit days are illustrative, inside a panel marked Coming soon. */
+/** The week, for the streak row. */
 const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const SAMPLE_STREAK = 3;
 
 /**
  * The player's plate: who they are and where they stand on the leaderboard.
  *
- * Three states, all real: a rank, unranked (connected but no pet has fought), and nothing at
- * all while it loads or before a session exists. The last renders no plate rather than a
- * zero, which would be indistinguishable from a genuine last place.
+ * Its states, all real: a rank, unranked (no pet has fought yet: the board takes anyone who has
+ * fought, won or lost), a failed read said as such, and nothing at all while it loads. A
+ * failed read is not shown as unranked, which would tell a ranked player to go and fight.
  */
 const PlayerPlate: React.FC = () => {
     const { activeKind, walletAddress } = useChainCapabilities();
     const { isAuthenticated } = useAuth();
-    const { rank, isLoading } = usePlayerRank(activeKind);
+    const { rank, isLoading, isError } = usePlayerRank(activeKind);
     const navigate = useIsleNavigate();
 
     if (isLoading) return null;
@@ -68,7 +68,9 @@ const PlayerPlate: React.FC = () => {
                         ? 'Sign in to see your rank'
                         : rank
                           ? `Rank #${rank.rank} · ${rank.winCount} win${rank.winCount === 1 ? '' : 's'}`
-                          : 'Unranked · win a fight to join'}
+                          : isError
+                            ? 'Rank unavailable just now'
+                            : 'Unranked · fight once to join'}
                 </span>
             </span>
         </button>
@@ -124,14 +126,14 @@ const Quests: React.FC = () => {
                                     <em>{q.reward}</em>
                                 </span>
                                 <span className={styles.questTrack}>
-                                    <span className={styles.questFill} style={{ width: `${q.progress}%` }} />
+                                    <span className={styles.questFill} style={{ width: '0%' }} />
                                 </span>
                             </li>
                         ))}
                     </ul>
                     <div className={styles.week} aria-label="Day streak, a preview">
                         {WEEK.map((day, i) => (
-                            <span key={i} className={i < SAMPLE_STREAK ? styles.lit : undefined}>
+                            <span key={i}>
                                 <Icon as={FlameIcon} tone="amber" glow="none" noGap />
                                 {day}
                             </span>
@@ -147,28 +149,25 @@ const Quests: React.FC = () => {
 };
 
 /**
- * The game HUD, floating over the top of every scene: the logo home, the player's plate and
- * streak, then the quests scroll, the sound switch and the wallet.
+ * The game HUD, floating over the top of every scene: the logo home and the player's plate,
+ * then the quests scroll, the sound switch and the wallet.
  */
 const Hud: React.FC = () => {
     const { isConnected } = useChainCapabilities();
     const { muted, toggleMuted } = useSound();
+    // A sign-in that fails (a declined signature, a refused nonce) says why, once, wherever the
+    // player pressed the key: the key alone only flips back to "Sign in", as if ignored.
+    const { signInError } = useAuth();
+    useErrorAlert(signInError, 'sign-in', 'Signing in did not work. Try again.');
 
     return (
         <header className={styles.hud}>
-            <Link to={DASHBOARD_HOME} className={styles.logo} aria-label="Crypto Pets home">
+            <Link to={HOME_PATH} className={styles.logo} aria-label="Crypto Pets home">
                 CRYPTO
                 <br />
                 PETS
             </Link>
             {isConnected && <PlayerPlate />}
-            {isConnected && (
-                // No streak is recorded yet, so the chip makes no claim about one: daily
-                // streaks arrive with daily quests, which the quests scroll previews.
-                <span className={styles.streak} title="Daily streaks are coming with daily quests">
-                    <Icon as={FlameIcon} tone="amber" glow="none" noGap /> <small>Streaks soon</small>
-                </span>
-            )}
             <span className={styles.spacer} />
             {isConnected && <Quests />}
             {/* aria-pressed: one control whose state changes, rather than a label that flips. */}

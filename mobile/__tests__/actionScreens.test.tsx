@@ -66,8 +66,11 @@ jest.mock('@shared/core', () => ({
     // reaches these. Real rather than stubbed: they are pure and dependency-free, and what a
     // pet reads here has to be what it reads on the card and on the web app.
     ...jest.requireActual('../../shared/src/utils/ethereum/petCard'),
+    ...jest.requireActual('../../shared/src/utils/pets/kindName'),
     ...jest.requireActual('../../shared/src/utils/pets/skills'),
     ...jest.requireActual('../../shared/src/utils/pets/cosmetics'),
+    ...jest.requireActual('../../shared/src/utils/ethereum/fees'),
+    ...jest.requireActual('../../shared/src/utils/pets/actions'),
     useSyncMetadata: () => ({ sync: jest.fn(), isPending: false, error: null }),
     getReadyPetsUnified: (pets: Pet[]) => pets.map((p) => ({ id: p.id, pet: p })),
     usePetList: () => ({ pets: mockState.pets, isLoading: false, error: null, refetch: jest.fn() }),
@@ -182,6 +185,31 @@ describe('LevelUpScreen', () => {
             undefined,
             'level-up-validation',
         );
+    });
+});
+
+describe('LevelUpScreen, priced and gated as the chain does', () => {
+    it('charges the flat fee on Solana, whose program does not scale it', async () => {
+        mockState.pets = [pet({ chain: 'solana' })];
+        const tree = await render(LevelUpScreen);
+        await selectFirstPet(tree);
+        expect(textOf(tree)).toContain('Level Up (1000 wei)');
+    });
+
+    it('prices from the level on chain, not the battle level', async () => {
+        mockState.pets = [pet({ level: 3, chainLevel: 5 } as Partial<Pet>)];
+        const tree = await render(LevelUpScreen);
+        await selectFirstPet(tree);
+        expect(textOf(tree)).toContain('Level Up (1160 wei)');
+    });
+
+    it('says why a pet above its chain level cannot level up, and does not send', async () => {
+        mockState.pets = [pet({ level: 6, chainLevel: 1 } as Partial<Pet>)];
+        const tree = await render(LevelUpScreen);
+        await selectFirstPet(tree);
+        expect(textOf(tree)).toContain('Rex is level 6 from battles');
+        const action = tree.root.findAllByType(TouchableOpacity).find((n) => n.props.testID === 'action-primary');
+        expect(action!.props.disabled).toBe(true);
     });
 });
 

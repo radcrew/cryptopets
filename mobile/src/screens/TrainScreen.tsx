@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useChainCapabilities, useFees, useTrainPet } from '@shared/core';
+import { chainLevelOf, trainCost as trainFeeFor, useChainCapabilities, useFees, useTrainPet } from '@shared/core';
 
 import PetPicker from '../components/PetPicker';
 import { usePetPicker } from '../hooks/usePetPicker';
@@ -26,12 +26,13 @@ export default function TrainScreen() {
 
     useTxErrorToast(error);
 
-    const selectedLevel = picker.selectedPet?.level;
+    // The level the chain holds, which the transaction's fee is scaled by, not a battle level.
+    const selectedLevel = picker.selectedPet ? chainLevelOf(picker.selectedPet) : undefined;
 
-    // Train fee is level-scaled: baseFee × (100 + 2·level) / 100.
+    // The level-scaled fee, as the transaction will send it.
     const trainCost = useMemo(() => {
         if (selectedLevel == null || fees.trainFee == null) return null;
-        return fees.formatAmount((fees.trainFee * BigInt(100 + 2 * selectedLevel)) / 100n);
+        return fees.formatAmount(trainFeeFor(fees.trainFee, selectedLevel));
     }, [fees, selectedLevel]);
 
     const handleTrain = async () => {

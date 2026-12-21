@@ -30,4 +30,32 @@ describe('friendlyError', () => {
         expect(friendlyError(dump, 'Try again.').message).toBe('Try again.');
         expect(friendlyError(new Error('x'.repeat(300)), 'Try again.').message).toBe('Try again.');
     });
+
+    it('reads a wallet rejection by its code, and one wrapped inside another error', () => {
+        expect(friendlyError({ message: 'Something odd', code: 4001 }).title).toBe('Request declined');
+        expect(friendlyError({ message: 'Write failed', cause: new Error('User denied transaction signature.') }).tone).toBe('info');
+    });
+
+    it("keeps a contract's reason for refusing, from viem, a node or Anchor", () => {
+        const viem = {
+            shortMessage: 'The contract function "train" reverted with the following reason:\nTrain cooldown active',
+            message:
+                'The contract function "train" reverted with the following reason:\nTrain cooldown active\n\nContract Call:\n  address: 0x0000000000000000000000000000000000000001',
+        };
+        expect(friendlyError(viem)).toMatchObject({ title: 'The transaction was refused', message: 'Train cooldown active.' });
+        expect(friendlyError({ message: 'Call failed', cause: { reason: 'Pet level too low' } }).message).toBe('Pet level too low.');
+        expect(friendlyError(new Error('execution reverted: Already at max level')).message).toBe('Already at max level.');
+        expect(
+            friendlyError(new Error('AnchorError occurred. Error Code: PetNotTrainReady. Error Number: 6012. Error Message: Pet is not ready to train.')).message,
+        ).toBe('Pet is not ready to train.');
+    });
+
+    it('does not show a Solana program error number to a player', () => {
+        const raw = new Error('Transaction simulation failed: Error processing Instruction 0: custom program error: 0x1770');
+        expect(friendlyError(raw, 'Try again.').message).toBe('Try again.');
+    });
+
+    it('says when the wallet cannot pay', () => {
+        expect(friendlyError(new Error('insufficient funds for gas * price + value')).title).toBe('Not enough funds');
+    });
 });

@@ -8,27 +8,52 @@ import PetSearchDropdown from '@components/ui/pet-search-dropdown';
 import styles from '../index.module.css';
 import altar from '../altar.module.css';
 import Icon, { HeartIcon, RingIcon } from '@components/ui/icon';
+import archArt from '@assets/sky/marriage/arch.webp';
 
 export type ProposeTabProps = {
+    /** The player's pets free to propose: single, not resting after a divorce, no proposal out. */
     chainPets: Pet[];
+    /** How many of the player's pets are left out of that list, for the line saying why. */
+    heldBack: number;
+    /** Every one of the player's pets, none of which the partner search may offer. */
+    ownPetIds: string[];
     chain: PetChain | null;
-    /** Read by the Proposals tab, which lists what this wallet has sent. */
-    walletAddress: string | null;
     busy: boolean;
     isProposing: boolean;
+    /** Whether the partner search can run: it asks the game server, which needs a session. */
+    canSearch: boolean;
     /** Every pet on this chain, for resolving a proposal's counterpart to its art. */
     petById: Map<string, OpponentPet>;
     /** Resolves true on success so the form can reset itself. */
     onPropose: (petIdA: string, petIdB: string) => Promise<boolean>;
-    /** Takes back a sent proposal, on the Proposals tab. */
-    onCancelProposal: (petId: string) => void;
+    /** The player started on a new proposal, so the line about the last one can go. */
+    onEdit: () => void;
 };
 
 /** Compose a new proposal at the altar. Proposals already sent are on the Proposals tab. */
-const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isProposing, petById, onPropose }) => {
+const ProposeTab: React.FC<ProposeTabProps> = ({
+    chainPets,
+    heldBack,
+    ownPetIds,
+    chain,
+    busy,
+    isProposing,
+    canSearch,
+    petById,
+    onPropose,
+    onEdit,
+}) => {
     const [myPet, setMyPet] = useState('');
     const petOptions = useMemo(() => chainPets.map((p) => ({ id: p.id, pet: p })), [chainPets]);
     const [partnerId, setPartnerId] = useState('');
+    const chooseMine = (id: string) => {
+        onEdit();
+        setMyPet(id);
+    };
+    const choosePartner = (id: string) => {
+        onEdit();
+        setPartnerId(id);
+    };
     const myPetObj = chainPets.find((p) => p.id === myPet) ?? null;
     // The partner may be anyone's pet: the chain roster is where its art comes from.
     const partnerPet = (partnerId && petById.get(partnerId)) || null;
@@ -43,13 +68,52 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
 
     return (
         <div className={styles.tabPanel}>
-            {/* The altar: your pet on one side, the partner's on the other, the proposal between. */}
+            {/* The altar, as the Marriage mockup paints it: both pets standing face to face under
+                the wedding island's flowered arch with a heart beating between them, and under
+                the arch the search that finds the partner and the key that proposes. */}
             <div className={altar.scene}>
-                <PetStage pet={myPetObj} tone="magenta" emptyHint="Choose your pet below." paired />
-                <div className={altar.arch}>
+                <div className={altar.altar}>
+                    <img className={altar.archArt} src={archArt} alt="" aria-hidden draggable={false} />
+                    {/* No name plates: the mockup has none, the tray marks your pet and the search
+                        names the partner's. */}
+                    <PetStage
+                        className={altar.pair}
+                        pet={myPetObj}
+                        tone="magenta"
+                        emptyHint="Choose your pet below."
+                        paired
+                        mirror
+                        pose="love"
+                        plate={false}
+                    />
                     <span className={altar.heart} aria-hidden>
                         <Icon as={HeartIcon} glow="none" noGap />
                     </span>
+                    <PetStage
+                        className={altar.pair}
+                        pet={partnerPet}
+                        tone="magenta"
+                        emptyHint={partnerId ? `Pet #${partnerId}` : "Find your partner's pet."}
+                        paired
+                        pose="love"
+                        plate={false}
+                    />
+                </div>
+                <div className={altar.controls}>
+                    <label className={altar.search} htmlFor="propose-partner-pet">
+                        <span>Partner&apos;s pet</span>
+                        {/* Never one of the player's own pets: a marriage is between two players,
+                            and both chains refuse a same-owner proposal. */}
+                        <PetSearchDropdown
+                            id="propose-partner-pet"
+                            chain={chain}
+                            value={partnerId}
+                            onChange={choosePartner}
+                            placeholder={canSearch ? 'Search by name or ID…' : 'Sign in to search for a partner'}
+                            disabled={busy || !canSearch}
+                            excludeIds={ownPetIds}
+                        />
+                    </label>
                     <AuthActionButton
                         className={styles.proposeButton}
                         tone="magenta"
@@ -65,26 +129,11 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                             </>
                         )}
                     </AuthActionButton>
-                </div>
-                <div className={altar.side}>
-                    <PetStage
-                        pet={partnerPet}
-                        tone="magenta"
-                        emptyHint={partnerId ? `Pet #${partnerId}` : "Find your partner's pet."}
-                        paired
-                    />
-                    <label className={altar.search} htmlFor="propose-partner-pet">
-                        <span>Partner&apos;s pet</span>
-                        <PetSearchDropdown
-                            id="propose-partner-pet"
-                            chain={chain}
-                            value={partnerId}
-                            onChange={setPartnerId}
-                            placeholder="Search by name or ID…"
-                            disabled={busy}
-                            excludeIds={myPet ? [myPet] : []}
-                        />
-                    </label>
+                    {heldBack > 0 && chainPets.length > 0 && (
+                        <p className={altar.heldBack}>
+                            Pets already married, resting after a divorce, or waiting on a proposal are not listed.
+                        </p>
+                    )}
                 </div>
             </div>
 
@@ -94,10 +143,14 @@ const ProposeTab: React.FC<ProposeTabProps> = ({ chainPets, chain, busy, isPropo
                 <PetPicker
                     pets={petOptions}
                     value={myPet}
-                    onChange={setMyPet}
+                    onChange={chooseMine}
                     disabled={busy}
                     label="Your pet"
-                    emptyHint="You have no pets on this chain yet."
+                    emptyHint={
+                        heldBack > 0
+                            ? 'Every pet of yours is married, resting after a divorce, or waiting on a proposal.'
+                            : 'You have no pets on this chain yet.'
+                    }
                     layout="strip"
                 />
                 </TrayList>

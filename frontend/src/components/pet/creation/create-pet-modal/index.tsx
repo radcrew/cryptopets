@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useChainCapabilities, useCreatePet, useFees } from '@shared/core';
+import { PET_NAME_MAX_CHARS, petNameProblem, useChainCapabilities, useCreatePet, useFees, usePetList } from '@shared/core';
 import { Tones } from '@constants/tones';
 import Icon, { CheckIcon, PawIcon } from '@components/ui/icon';
 import NeonButton from '@components/ui/neon-button';
 import NeonModal from '@components/ui/neon-modal';
 import TransactionStatus from '@components/common/transaction-status';
 import FeeCoins from '@components/game/fee-coins';
-import { useNotifyError } from '@hooks/useNotifyError';
-import { useTxErrorToast } from '@hooks/useTxErrorToast';
+import PetArt from '@components/pet/pet-art';
+import { useToastIfAny } from '@components/ui/toast';
+import { useErrorAlert } from '@hooks/useErrorAlert';
 import MintedPetArt from './parts/minted-pet-art';
 import styles from './index.module.css';
 
@@ -20,14 +21,23 @@ interface CreatePetModalProps {
 const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
     const { isConnected, kind } = useChainCapabilities();
     const queryClient = useQueryClient();
-    const notifyError = useNotifyError();
+    const { pets, refetch } = usePetList();
+    const toast = useToastIfAny();
+    const isEvm = kind === 'evm';
 
     // Mint cost escalates per wallet: EVM baseMintFee×(1+count), Solana baseMintFee<<min(count,7).
+    // On EVM the wallet is also asked for Pyth Entropy's fee, sent in the same transaction, so the
+    // cost shown is the sum of the two: what the wallet will actually ask for.
     const fees = useFees();
-    const mintCost = fees.nextMintFee != null ? fees.formatAmount(fees.nextMintFee) : null;
+    const feesLoading = fees.nextMintFee == null || (isEvm && fees.entropyFee == null);
+    const mintCost = feesLoading ? null : fees.formatAmount((fees.nextMintFee ?? 0n) + (isEvm ? (fees.entropyFee ?? 0n) : 0n));
 
     const [petName, setPetName] = useState('');
     const [success, setSuccess] = useState<string | null>(null);
+    /** The name sent and the pets that existed then, so the new one can be found once it lands. */
+    const [sent, setSent] = useState<{ name: string; knownIds: string[] } | null>(null);
+    const openRef = useRef(isOpen);
+    openRef.current = isOpen;
 
     // Settlement is lifecycle-driven (EVM: receipt confirmed; Solana: resolve).
     //
@@ -36,12 +46,21 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
     // shows an emoji for the next several seconds — they would never see what
     // they minted. This is the one place worth waiting.
     const handleCreateComplete = () => {
-        setSuccess(`Pet "${petName.trim()}" created successfully!`);
+        const name = sent?.name ?? petName.trim();
         // Bust the entire contract-read cache so the Shore and the party pick up the new pet
         // immediately — avoids stale reads when the wallet's chain differs from
         // the contract's chain (useReadContracts overwrites chainId with the wallet's).
         void queryClient.invalidateQueries({ queryKey: ['readContract'] });
         void queryClient.invalidateQueries({ queryKey: ['readContracts'] });
+        refetch();
+        // Closed while the mint was on its way: the pet arrived anyway, so say so where the
+        // player is, and leave the dialog fresh for the next summon.
+        if (!openRef.current) {
+            toast?.success(`${name} has arrived. Find it in your party.`, 'Pet summoned');
+            clearForm();
+            return;
+        }
+        setSuccess(`Pet "${name}" created successfully!`);
     };
 
     const {
@@ -57,13 +76,19 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
         onSuccess: handleCreateComplete,
     });
 
-    useTxErrorToast(hookError);
+    useErrorAlert(hookError, 'create-pet', 'The pet could not be summoned. Please try again.');
 
     const isInProgress = isPending || isAwaitingFulfillment || isSettling;
-    // EVM: both nextMintFee (via mintCost) AND entropyFee must be loaded before sending.
-    // Solana: no entropy fee, mintCost alone is sufficient.
-    const isEvm = fees.symbol === 'ETH';
-    const feesLoading = mintCost == null || (isEvm && fees.entropyFee == null);
+    const nameProblem = petName.trim() ? petNameProblem(petName) : null;
+
+    // The new pet as the refreshed list has it: by id where the chain names it (EVM's
+    // MintSettled), and otherwise as the pet with the name sent that was not there before
+    // (Solana's mint surfaces no id).
+    const newPet =
+        (mintedPetId ? pets.find((p) => p.id === mintedPetId) : undefined) ??
+        (success && sent ? pets.find((p) => p.name === sent.name && !sent.knownIds.includes(p.id)) : undefined) ??
+        null;
+    const portraitId = mintedPetId ?? newPet?.id ?? null;
 
     const buttonLabel = isPending
         ? 'Submitting...'
@@ -73,21 +98,15 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
         ? 'Settling mint...'
         : feesLoading
         ? 'Loading fees...'
-        : `Create Pet (${mintCost})`;
+        : 'Create Pet';
 
     const handleCreatePet = async () => {
-        if (!isConnected) {
-            notifyError('Please connect your wallet first', undefined, 'create-pet-validation');
-            return;
-        }
-
         const trimmed = petName.trim();
-        if (!trimmed) {
-            notifyError('Please enter a pet name', undefined, 'create-pet-validation');
-            return;
-        }
+        // The key is disabled for both; this only stops a double tap racing a re-render.
+        if (!isConnected || petNameProblem(trimmed)) return;
 
         setSuccess(null);
+        setSent({ name: trimmed, knownIds: pets.map((p) => p.id) });
 
         try {
             await mutate({ name: trimmed });
@@ -96,15 +115,23 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
         }
     };
 
-    const handleClose = () => {
-        // The guard protects a mint that is still in flight, whose fee is already
-        // spent. Once one has settled there is nothing left to protect, and any
-        // in-progress flag still set at that point traps the dialog instead —
-        // neither Done nor the close button does anything. Settled wins.
-        if (!success && isInProgress) return;
+    function clearForm() {
         setPetName('');
         setSuccess(null);
+        setSent(null);
         reset();
+    }
+
+    const handleClose = () => {
+        // A mint in flight has its fee spent, and the hook that watches it here (the EVM
+        // settle, the randomness wait) keeps running while the dialog is hidden, because the
+        // dialog stays mounted. So closing only hides it, and the pet still arrives; nothing is
+        // reset until it has. Once one has settled there is nothing left to protect.
+        if (!success && isInProgress) {
+            onClose();
+            return;
+        }
+        clearForm();
         onClose();
     };
 
@@ -130,7 +157,12 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
                     missing data: commit-reveal fixes the DNA at the entropy
                     reveal, so until then nobody — not even the contract — knows
                     what this pet looks like. */}
-                <MintedPetArt petId={mintedPetId ?? null} chain={kind === 'solana' ? 'solana' : 'evm'} />
+                <MintedPetArt
+                    petId={portraitId}
+                    chain={kind === 'solana' ? 'solana' : 'evm'}
+                    assetKey={newPet?.assetKey}
+                    fallback={newPet ? <PetArt pet={newPet} fill whole pose="happy" emojiClassName={styles.portraitMark} /> : undefined}
+                />
 
                 <div className={styles.field}>
                     <label htmlFor="petName">Pet Name</label>
@@ -140,32 +172,47 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
                         value={petName}
                         onChange={(e) => setPetName(e.target.value)}
                         placeholder="Enter pet name..."
-                        maxLength={20}
+                        maxLength={PET_NAME_MAX_CHARS}
                         disabled={isInProgress || Boolean(success)}
+                        aria-invalid={Boolean(nameProblem)}
                     />
+                    {nameProblem && (
+                        <span className={styles.nameProblem} role="alert">
+                            {nameProblem}
+                        </span>
+                    )}
                 </div>
 
-                {!success && mintCost && <FeeCoins label="Mint cost" amount={mintCost} spending={isInProgress} className={styles.fee} />}
+                {!success && mintCost && <FeeCoins amount={mintCost} spending={isInProgress} className={styles.fee} />}
+                {!success && isEvm && mintCost && fees.nextMintFee != null && fees.entropyFee != null && (
+                    <p className={styles.feeParts}>
+                        {fees.formatAmount(fees.nextMintFee)} to summon, plus {fees.formatAmount(fees.entropyFee)} for
+                        the randomness that decides its looks.
+                    </p>
+                )}
 
                 {success ? (
-                    <NeonButton tone="cyan" onClick={handleClose}>
+                    <NeonButton tone="ghost" onClick={handleClose}>
                         Done
                     </NeonButton>
                 ) : (
                     /* Creating a pet is fully on-chain (Switchboard VRF + program) and
                        needs no backend session — gate on wallet connection only, not SIWS auth. */
                     <NeonButton
-                        tone="cyan"
+                        tone="amber"
                         onClick={handleCreatePet}
-                        disabled={isInProgress || feesLoading || !petName.trim() || !isConnected}
+                        disabled={isInProgress || feesLoading || !petName.trim() || Boolean(nameProblem) || !isConnected}
                     >
                         {buttonLabel}
                     </NeonButton>
                 )}
 
-                {isAwaitingFulfillment && (
+                {isInProgress && (
                     <p className="pending-hint">
-                        Hang tight — your pet will appear once randomness is revealed.
+                        {isAwaitingFulfillment
+                            ? 'Hang tight: your pet will appear once randomness is revealed.'
+                            : 'Your pet is on its way.'}{' '}
+                        You can close this; the pet will still arrive in your party.
                     </p>
                 )}
             </div>

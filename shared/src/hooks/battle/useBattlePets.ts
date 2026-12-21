@@ -195,22 +195,25 @@ export const useBattlePets = (options?: UseBattlePetsOptions) => {
  * waiting for an independent recomputation by indexer-go before anything can be signed
  * (§F), and if that service is unreachable it waits forever — which is an operator problem
  * the player should not be left guessing about behind a spinner.
+ *
+ * The one wording for a battle under way, duel or team: the drand round is the Pulse, as the
+ * arena shows it, and the receipt is the fight's record.
  */
 export function describeBattleStage(state: string | null): string {
     switch (state) {
         case 'accepted':
         case 'committed':
-            return 'Waiting for the committed randomness round…';
+            return 'Waiting for the Pulse to beat…';
         case 'seeded':
-            return 'Randomness verified. Running the fight…';
+            return 'The Pulse has beaten. Running the fight…';
         case 'computed':
-            return 'Fight computed. Waiting for the independent verifier to agree…';
+            return 'Fight done. Waiting for the independent verifier to agree…';
         case 'verified':
-            return 'Both engines agree. Signing the receipt…';
+            return 'Both checks agree. Sealing the record…';
         case 'signed':
         case 'published':
         case 'batched':
-            return 'Receipt signed. Checking it…';
+            return 'Record sealed. Checking it in your browser…';
         case 'verification_failed':
             return 'The two engines disagreed on this fight, so it was not signed.';
         case 'signing_failed':

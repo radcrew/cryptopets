@@ -23,6 +23,8 @@ vi.mock('@shared/core', async () => ({
         return { data: battleId ? state.battle : undefined };
     },
     useAuth: () => ({ isAuthenticated: true }),
+    // Reads the wallet connector, which this test does not provide.
+    useBattleSession: () => ({ key: null }),
     useTeamBattleResult: () => state.result,
 }));
 
@@ -123,6 +125,25 @@ describe('the challenge screen', () => {
         act(() => result.current.addPet('1'));
         act(() => result.current.chooseRandomOpponent());
         expect(result.current.opponent?.planHash).toBe('0xfits');
+    });
+
+    it('says why Random has nothing to pick, and nothing when it has', () => {
+        state.opponents = [];
+        const { result, rerender } = renderHook(() => useTeamBattlePanel());
+        expect(result.current.randomBlocked).toBe('No teams are open right now.');
+
+        state.opponents = [{ ...OPPONENT, ready: false }];
+        rerender();
+        expect(result.current.randomBlocked).toBe('Every open team is resting.');
+
+        state.opponents = [{ ...OPPONENT, minLevel: 50, maxLevel: 60 }];
+        rerender();
+        act(() => result.current.addPet('1'));
+        expect(result.current.randomBlocked).toBe('No ready team takes a squad of level 10.');
+
+        state.opponents = [OPPONENT];
+        rerender();
+        expect(result.current.randomBlocked).toBeNull();
     });
 
     it('clears the rival and the squad on cancel', () => {
@@ -309,5 +330,7 @@ describe('the battle', () => {
         state.result = { data: undefined, isError: true, error: new Error('combat log hashes to something else') };
         rerender();
         expect(result.current.phase).toBe('failed');
+        // Signed, so it finished: it is the record that did not check out.
+        expect(result.current.resultUnverified).toBe(true);
     });
 });

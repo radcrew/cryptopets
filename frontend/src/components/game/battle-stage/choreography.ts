@@ -165,7 +165,7 @@ export const choreographTeam = (strike: TeamStrikeView, range?: Delivery): Strik
 
 /**
  * How long a strike's show runs, start to settle: until the attacker is home and the struck pet
- * has stopped wobbling. Always shorter than the gap between strikes: 700 ms in a duel, 650 ms in
+ * has stopped wobbling. Always shorter than the gap between strikes: 700 ms in a duel, 900 ms in
  * a team battle.
  */
 export const showLength = (show: StrikeShow) => IMPACT_MS + Math.max(show.freezeMs + RECOVER_MS, SETTLE_MS);

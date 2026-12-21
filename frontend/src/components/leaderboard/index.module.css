@@ -25,12 +25,53 @@
 }
 
 /* The space under the search, there from the first render, which the board's page size is
-   measured against (useRowsThatFit) before any page is fetched. */
+   measured against (useRowsThatFit) before any page is fetched. It also sets a row's height and
+   the podium's for each window, plain lengths the measurement reads, so a page is asked for at
+   the size that fits before any of it is drawn. A podium height of 0 says it stands beside the
+   rows rather than over them. */
 .boardArea {
+    --row-h: 50px;
+    --podium-h: 320px;
+
     display: flex;
     flex-direction: column;
     flex: 1 1 0;
     min-height: 0;
+}
+
+@media (max-height: 999px) {
+    .boardArea {
+        --podium-h: 260px;
+    }
+}
+
+@media (max-height: 860px) {
+    .boardArea {
+        --podium-h: 220px;
+    }
+}
+
+@media (max-height: 700px) {
+    .boardArea {
+        --row-h: 46px;
+        --podium-h: 190px;
+    }
+}
+
+/* A phone: a lower podium, so its first page keeps a row and the pager under it. */
+@media (max-width: 620px) {
+    .boardArea {
+        --row-h: 46px;
+        --podium-h: 170px;
+    }
+}
+
+/* A wide, short window (a laptop, or a tablet on its side): the podium stands on the left with
+   the rows beside it, rather than over them, so both have the window's height. */
+@media (min-width: 1000px) and (max-height: 860px) {
+    .boardArea {
+        --podium-h: 0px;
+    }
 }
 
 /* The board fills the space under the tabs and never scrolls: the page asks the server for
@@ -60,146 +101,211 @@
 }
 
 /* ── Podium ────────────────────────────────────────────────────────────────────
-   Second, first, third across, the way a podium is actually arranged: the winner in the
-   middle and taller. `order` does it, so the DOM keeps rank order for a screen reader
-   and for anyone tabbing through. */
+   The top three stand on their places as the Hall's mockup stands them: each pet whole on a
+   block of its place's metal, a crown on its head, and a medal hung on the block's face over its
+   name and record. Second, first and third across, the winner in the middle on the tallest
+   block; `order` does it, so the DOM keeps rank order for a screen reader and for anyone tabbing
+   through. Its height is the area's `--podium-h`, and each pet fills what its block leaves. */
 .podium {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: end;
-    gap: 12px;
-    flex-shrink: 0;
-    /* Room above the cards for the medals, and the crown over first place. */
-    padding-top: 48px;
+    flex: 0 0 var(--podium-h);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: clamp(10px, 2vw, 30px);
+    min-height: 0;
 }
 
 .podiumCard {
-    --medal: var(--cp-amber);
-    --art: 78px;
+    --medal-hi: #fff1b0;
+    --medal-top: #ffe27a;
+    --medal-mid: #f0b23a;
+    --medal-low: #c97f16;
+    --ink: #5a2f06;
+    /* The step under the block's words: the winner's block is the tallest. */
+    --step: 12px;
 
     position: relative;
+    flex: 0 1 clamp(120px, 15vw, 220px);
+    height: 100%;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 18px 12px 14px;
-    border: 1px solid rgb(from var(--medal) r g b / 32%);
-    border-radius: 14px;
-    background:
-        radial-gradient(
-            120% 90% at 50% 0%,
-            rgb(from var(--accent, var(--medal)) r g b / 14%),
-            transparent 62%
-        ),
-        var(--cp-surface);
     text-align: center;
-    overflow: hidden;
-}
-
-/* The lit edge along the top: the placing, drawn rather than described. */
-.podiumCard::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--medal), transparent);
 }
 
 .podiumCard.gold {
-    --medal: #ffcf70;
+    --step: 26px;
+
+    order: 2;
+    flex-basis: clamp(136px, 17vw, 250px);
 }
 
 .podiumCard.silver {
-    --medal: #c9d4e8;
+    --medal-hi: #ffffff;
+    --medal-top: #f1f4f8;
+    --medal-mid: #bcc5d2;
+    --medal-low: #8b95a5;
+    --ink: #2c3240;
+
+    order: 1;
+    /* Lower than the winner's place by more than its block is, so its pet stands smaller. */
+    height: 91%;
 }
 
 .podiumCard.bronze {
-    --medal: #e0955f;
-}
+    --medal-hi: #ffd9b8;
+    --medal-top: #eba870;
+    --medal-mid: #bd7440;
+    --medal-low: #8a4a22;
+    --ink: #3e1d08;
+    --step: 4px;
 
-/* First place stands taller and shows its pet bigger. On a board of four that means the
-   page is mostly podium, which is the honest shape of a four-entry ranking: a result,
-   not a spreadsheet with thirty-six empty rows. */
-.podiumCard.isLeader {
-    --art: 104px;
-
-    order: 2;
-    padding-block: 26px 18px;
-    box-shadow: 0 0 26px rgb(from var(--medal) r g b / 14%);
-}
-
-.podiumCard:first-child {
-    order: 1;
-}
-
-.podiumCard:last-child {
     order: 3;
+    height: 87%;
 }
 
-/* A round medal straddling the top edge of the card, in the place's own metal. */
-.podiumRank {
-    position: absolute;
-    top: -18px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    font-family: var(--cp-display-font);
-    font-size: 1rem;
-    color: #1a1030;
-    background: radial-gradient(circle at 35% 30%, #fff, var(--medal) 55%, rgb(from var(--medal) r g b / 70%));
-    box-shadow: 0 3px 0 rgb(0 0 0 / 35%), 0 0 14px rgb(from var(--medal) r g b / 50%);
-    font-variant-numeric: tabular-nums;
+/* The pet, as large as the room over its block allows, measured off this box. */
+.podiumStand {
+    flex: 1 1 0;
+    min-height: 0;
+    container-type: size;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
 }
 
-.isLeader .podiumRank::after {
+/* PetArt draws at 1em, so font-size is the lever; see PetArt. The picture includes a little
+   room under the feet, so it sinks that far behind the block's edge to stand on it. */
+.podiumArt {
+    position: relative;
+    display: block;
+    margin-bottom: -4%;
+    font-size: min(100cqh, 100cqw);
+    line-height: 1;
+    filter: drop-shadow(0 6px 4px rgb(30 15 4 / 35%));
+}
+
+/* A soft light under each pet in its rarity colour, and slow rays behind the winner. */
+.podiumArt::before {
     content: '';
     position: absolute;
-    bottom: calc(100% - 2px);
+    inset: 30% 5% 0;
+    z-index: -1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(from var(--accent, var(--medal-mid)) r g b / 45%), transparent);
+}
+
+.isLeader .podiumArt::after {
+    content: '';
+    position: absolute;
+    inset: -12%;
+    z-index: -2;
+    border-radius: 50%;
+    background: repeating-conic-gradient(rgb(255 226 140 / 28%) 0 10deg, transparent 10deg 20deg);
+    -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 66%);
+    mask-image: radial-gradient(circle, #000 20%, transparent 66%);
+    animation: rays-spin 18s linear infinite;
+}
+
+/* A gold crown on each pet's head, as the mockup crowns all three. */
+.crown {
+    position: absolute;
     left: 50%;
-    width: 42px;
-    height: 28px;
-    margin-left: -21px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 32'%3E%3Cpath d='M4 28 L2 8 L14 18 L24 2 L34 18 L46 8 L44 28 Z' fill='%23ffd25a' stroke='%23a86a10' stroke-width='1.5'/%3E%3Ccircle cx='24' cy='19' r='3' fill='%23ff7bcb'/%3E%3Ccircle cx='12' cy='23' r='2' fill='%237dd6ff'/%3E%3Ccircle cx='36' cy='23' r='2' fill='%237dd6ff'/%3E%3C/svg%3E") no-repeat center / contain;
-    filter: drop-shadow(0 0 8px rgb(255 210 90 / 70%));
+    top: 10%;
+    z-index: 1;
+    width: 24%;
+    aspect-ratio: 3 / 2;
+    translate: -50% 0;
+    background: linear-gradient(180deg, #ffe27a, #e0a12c);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 32'%3E%3Cpath d='M4 30 L2 8 L14 18 L24 2 L34 18 L46 8 L44 30 Z'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 32'%3E%3Cpath d='M4 30 L2 8 L14 18 L24 2 L34 18 L46 8 L44 30 Z'/%3E%3C/svg%3E") no-repeat center / contain;
+    filter: drop-shadow(0 2px 0 #7a4a0c) drop-shadow(0 0 6px rgb(255 210 90 / 70%));
     animation: crown-float 2.4s ease-in-out infinite;
 }
 
-/* PetArt draws at 1em, so font-size is the lever; see PetArt. */
-.podiumArt {
+/* The block: polished metal with a bright rim and a dark edge, the medal hung on its face, as
+   tall as its words and its step. */
+.podiumBlock {
+    position: relative;
+    flex: 0 0 auto;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    width: var(--art);
-    height: var(--art);
-    font-size: calc(var(--art) * 0.86);
-    line-height: 1;
+    gap: 1px;
+    padding: 21px 8px var(--step);
+    border-radius: 10px 10px 6px 6px;
+    background:
+        linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 22%) 42%, transparent 54%),
+        linear-gradient(180deg, var(--medal-top), var(--medal-mid) 52%, var(--medal-low));
+    box-shadow:
+        inset 0 0 0 2px var(--medal-hi),
+        inset 0 -6px 12px rgb(0 0 0 / 18%),
+        0 0 0 2px var(--ink),
+        0 6px 0 2px var(--ink),
+        0 14px 22px rgb(30 15 4 / 40%);
+    color: var(--ink);
+    transform-origin: bottom;
+    animation: plinth-rise 0.7s var(--cp-ease-spring) both;
 }
 
-.podiumArt img {
-    border-radius: 14px;
+.silver .podiumBlock {
+    animation-delay: 0.1s;
+}
+
+.gold .podiumBlock {
+    animation-delay: 0.25s;
+}
+
+.bronze .podiumBlock {
+    animation-delay: 0.4s;
+}
+
+/* Your own pet on the podium: a white ring and a glow round its block. */
+.podiumCard.isYou .podiumBlock {
+    box-shadow:
+        inset 0 0 0 2px var(--medal-hi),
+        inset 0 -6px 12px rgb(0 0 0 / 18%),
+        0 0 0 2px var(--ink),
+        0 6px 0 2px var(--ink),
+        0 0 0 5px #fff,
+        0 0 26px rgb(255 226 140 / 85%);
+}
+
+/* A round medal of the place's metal straddling the block's top edge, its number struck in. */
+.podiumRank {
+    position: absolute;
+    top: -17px;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--medal-hi), var(--medal-top) 40%, var(--medal-low));
+    box-shadow: 0 0 0 2px var(--ink), 0 3px 0 2px var(--ink);
+    font: 400 1rem / 1 var(--cp-display-font);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
 }
 
 .podiumName {
-    margin: 6px 0 0;
+    margin: 0;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--cp-display-font);
-    font-size: 0.95rem;
-    font-weight: 400;
-    letter-spacing: 0.03em;
+    font: 400 clamp(14px, 1.2vw, 18px) / 1.15 var(--cp-display-font);
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 0 rgb(255 255 255 / 40%);
 }
 
 .podiumSub,
 .podiumRate {
     margin: 0;
     font-size: 0.72rem;
-    opacity: 0.55;
+    font-weight: 700;
+    opacity: 0.8;
 }
 
 .podiumRecord {
@@ -207,58 +313,17 @@
     display: flex;
     align-items: baseline;
     gap: 6px;
-    font-size: 0.95rem;
+    font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
 }
 
+.podiumRecord .wins,
+.podiumRecord .losses {
+    background: rgb(255 255 255 / 45%);
+}
+
 .dash {
-    opacity: 0.35;
-}
-
-/* Game dressing: the cards stand like plinths with a solid step under them, and rise in on
-   load, second and third either side of the leader. */
-.podiumCard {
-    /* Visible, so the medal straddling the top edge and the crown above it are not cut off. */
-    overflow: visible;
-    border-radius: 18px 18px 8px 8px;
-    box-shadow: 0 8px 0 rgb(from var(--medal) r g b / 26%), 0 18px 30px rgb(0 0 0 / 45%);
-    transform-origin: bottom;
-    animation: plinth-rise 0.7s var(--cp-ease-spring) both;
-}
-
-.podiumCard.silver {
-    animation-delay: 0.1s;
-}
-
-.podiumCard.gold {
-    animation-delay: 0.25s;
-}
-
-.podiumCard.bronze {
-    animation-delay: 0.4s;
-}
-
-.podiumCard.isLeader {
-    box-shadow: 0 10px 0 rgb(from var(--medal) r g b / 34%), 0 0 40px rgb(from var(--medal) r g b / 22%),
-        0 18px 30px rgb(0 0 0 / 45%);
-}
-
-/* Slow light behind the leader's pet. */
-.isLeader .podiumArt {
-    position: relative;
-    isolation: isolate;
-}
-
-.isLeader .podiumArt::before {
-    content: '';
-    position: absolute;
-    inset: -45%;
-    z-index: -1;
-    border-radius: 50%;
-    background: repeating-conic-gradient(rgb(from var(--medal) r g b / 24%) 0 10deg, transparent 10deg 20deg);
-    -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 66%);
-    mask-image: radial-gradient(circle, #000 20%, transparent 66%);
-    animation: rays-spin 18s linear infinite;
+    opacity: 0.5;
 }
 
 @keyframes plinth-rise {
@@ -270,7 +335,8 @@
 
 @keyframes crown-float {
     50% {
-        transform: translateY(-4px) rotate(-4deg);
+        translate: -50% -6%;
+        rotate: -4deg;
     }
 }
 
@@ -280,104 +346,156 @@
     }
 }
 
-/* A short window (a laptop): a compact podium, so the first page holds rows under it rather
-   than three tall plinths and a single row. The win rate goes; the record beside it stays. */
-@media (max-height: 820px) {
+/* A short podium keeps its blocks to the name and the record. */
+@media (max-height: 860px) {
+    .podiumRate {
+        display: none;
+    }
+}
+
+@media (max-height: 700px) {
+    .podiumSub {
+        display: none;
+    }
+}
+
+/* A wide, short window: the podium on the left and the rows beside it, each the board's whole
+   height, the blocks back to their full words. Only the first page has a podium; the others keep
+   the rows down the middle. */
+@media (min-width: 1000px) and (max-height: 860px) {
+    .board:has(> .podium) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        column-gap: clamp(20px, 3vw, 48px);
+    }
+
+    .board:has(> .podium) .podium {
+        grid-row: 1 / 3;
+        grid-column: 1;
+        height: 100%;
+        padding-top: 12px;
+    }
+
+    .board:has(> .podium) .list {
+        grid-row: 1;
+        grid-column: 2;
+        align-self: center;
+        width: 100%;
+    }
+
+    .board:has(> .podium) .pager {
+        grid-row: 2;
+        grid-column: 2;
+    }
+
+    .board:has(> .podium) .podiumRate,
+    .board:has(> .podium) .podiumSub {
+        display: block;
+    }
+
+    /* The pages after the first hold more rows than one column does, so they stand in two. */
+    .board:not(:has(> .podium)) .list {
+        display: block;
+        width: 100%;
+        columns: 2;
+        column-gap: clamp(20px, 3vw, 48px);
+    }
+
+    .board:not(:has(> .podium)) .list > li {
+        margin-bottom: 8px;
+        break-inside: avoid;
+    }
+}
+
+/* A phone: smaller blocks and words, the three still side by side. */
+@media (max-width: 620px) {
     .podium {
-        gap: 10px;
-        padding-top: 30px;
+        gap: 8px;
     }
 
-    .podiumCard {
-        --art: 44px;
-
-        gap: 2px;
-        padding: 12px 10px 8px;
+    .podiumBlock {
+        padding: 15px 4px var(--step);
     }
 
-    .podiumCard.isLeader {
-        --art: 56px;
-
-        padding-block: 14px 10px;
+    .podiumName {
+        font-size: 13px;
     }
 
+    .podiumSub,
     .podiumRate {
         display: none;
     }
 
-    .row {
-        padding-block: 6px 9px;
-    }
-}
-
-@media (max-width: 620px) {
-    /* Three cards side by side stop being a podium and start being three slivers. */
-    .podium {
-        grid-template-columns: minmax(0, 1fr);
+    .podiumRecord {
+        font-size: 0.75rem;
     }
 
-    .podiumCard,
-    .podiumCard.isLeader {
-        order: 0;
-        --art: 72px;
+    .podiumRank {
+        top: -13px;
+        width: 26px;
+        height: 26px;
+        font-size: 0.8rem;
     }
 }
 
 /* ── Ledger ────────────────────────────────────────────────────────────────────
-   Fixed track widths so ranks, records and rates line up down the column; only the name
-   track flexes. The meter spans the full width on its own row beneath. */
-/* A champion's plaque: a polished bar, the rank on a shield at its left end. */
+   Each line a strip of parchment hung in the Hall, the rank on a wooden tab at its left end, its
+   own height (`--row-h`) so the page size can be measured before it is drawn. Fixed track widths
+   so ranks, records, rates and bars line up down the column; only the name track flexes. */
 .row {
     position: relative;
+    box-sizing: border-box;
+    height: var(--row-h);
     display: grid;
-    grid-template-columns: 2.8rem 2.6rem minmax(0, 1fr) 6.5rem 3.2rem;
+    grid-template-columns: 3rem 2.5rem minmax(0, 1fr) 6.5rem 3.2rem 7rem;
     align-items: center;
-    gap: 10px;
-    padding: 9px 14px 12px 8px;
-    border-radius: 16px;
-    background: linear-gradient(180deg, rgb(40 46 104 / 82%), rgb(16 19 52 / 88%));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 0 0 1px rgb(255 207 112 / 18%), 0 6px 14px rgb(0 0 0 / 35%);
+    gap: 12px;
+    padding: 0 16px 0 0;
+    overflow: hidden;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #fbefd2, #efd9a8);
+    box-shadow: inset 0 0 0 2px #c89b5c, inset 0 0 18px rgb(150 100 40 / 18%), 0 3px 0 #8a5a26,
+        0 8px 14px rgb(30 15 4 / 28%);
+    color: #4a3016;
 }
 
-/* The connected wallet's own rows, so a player finds themselves without reading
-   every address. */
+/* The connected wallet's own rows, lit gold, so a player finds themselves without reading every
+   name. */
 .row.isYou {
-    background: linear-gradient(180deg, rgb(120 86 30 / 70%), rgb(60 40 16 / 80%));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 0 0 2px rgb(255 207 112 / 70%), 0 0 22px -6px rgb(255 207 112 / 60%);
+    background: linear-gradient(180deg, #fff0a0, #f6c94a);
+    box-shadow: inset 0 0 0 2px #fff8d0, 0 0 0 2px #b8860b, 0 3px 0 2px #8a5a26, 0 0 24px rgb(255 210 90 / 75%);
 }
 
-/* The rank on a gold shield: it is what the reader came for, so the row text is quieter
-   than it rather than the other way round. */
+/* The rank on a wooden tab: it is what the reader came for, so the row text is quieter than it. */
 .rank {
     display: grid;
     place-items: center;
-    width: 2.5rem;
-    height: 2.8rem;
-    font: 400 1.05rem var(--cp-display-font);
-    line-height: 1;
-    color: #2a1600;
+    align-self: stretch;
+    font: 400 1.15rem / 1 var(--cp-display-font);
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
     font-variant-numeric: tabular-nums;
-    background: linear-gradient(180deg, #ffe08a, #c98a2e);
-    clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset -2px 0 0 #c89b5c;
 }
 
-/* Win rate as a hairline under the row. A column of percentages has to be read one at a
-   time; a column of bars shows the shape of the board at a glance. Kept faint on purpose
-   — the podium is where this page spends its boldness. */
+/* The win rate as a bar at the row's end, gold in a dark groove. The same number is written
+   beside it for anyone who cannot see the bar. */
 .meter {
-    position: absolute;
-    inset: auto 12px 5px;
-    height: 2px;
-    border-radius: 2px;
-    background: rgb(148 163 184 / 14%);
+    display: block;
+    height: 10px;
     overflow: hidden;
+    border-radius: 999px;
+    background: #5a3a1a;
+    box-shadow: inset 0 2px 3px rgb(0 0 0 / 45%), 0 1px 0 rgb(255 255 255 / 50%);
 }
 
 .meterFill {
     display: block;
     height: 100%;
-    border-radius: 2px;
-    background: linear-gradient(90deg, rgb(52 211 153 / 55%), rgb(255 207 112 / 75%));
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffe27a, #e0a12c);
 }
 
 .avatar {
@@ -387,8 +505,8 @@
     height: 2.4rem;
     overflow: hidden;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
-    box-shadow: 0 0 0 2px rgb(255 207 112 / 55%);
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
+    box-shadow: 0 0 0 2px #8a5a26;
     font-size: 1.5rem;
     line-height: 1;
 }
@@ -400,42 +518,45 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    /* `#root` in App.css centres the whole app, so a left-aligned column has to say so.
+    /* `#root` in index.css centres the whole app, so a left-aligned column has to say so.
        The podium cards want the centring and keep it. */
     text-align: left;
+    font: 400 1.02rem / 1.15 var(--cp-display-font);
+    letter-spacing: 0.01em;
 }
 
 .sub {
-    font-size: 0.75rem;
-    opacity: 0.6;
+    font: 700 0.72rem var(--cp-content-font);
+    color: #7a5a34;
 }
 
 .record {
     display: flex;
     gap: 8px;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
 .wins {
     border-radius: 8px;
     padding: 1px 7px;
-    background: rgb(18 212 154 / 16%);
-    color: #74f7c8;
+    background: rgb(47 122 30 / 14%);
+    color: #2f7a1e;
 }
 
 .losses {
     border-radius: 8px;
     padding: 1px 7px;
-    background: rgb(255 92 122 / 14%);
-    color: #ff9ab0;
+    background: rgb(179 50 42 / 12%);
+    color: #b3322a;
 }
 
 .rate {
     text-align: right;
     font-size: 0.9rem;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    opacity: 0.8;
 }
 
 .pager {
@@ -462,16 +583,16 @@
     padding: 0 8px;
     border: 0;
     border-radius: 999px;
-    background: rgb(8 10 28 / 78%);
+    background: rgb(58 31 10 / 78%);
     box-shadow: inset 0 0 0 1px rgb(255 207 112 / 30%);
     color: inherit;
     font: 400 0.85rem var(--cp-display-font);
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 .pager button:disabled {
     opacity: 0.35;
-    cursor: default;
+    cursor: var(--cp-cursor);
 }
 
 .pager button:hover:not(:disabled):not(.isCurrent) {
@@ -483,7 +604,7 @@
     background: linear-gradient(180deg, #ffe08a, #ffad3b);
     box-shadow: 0 3px 0 #8a4a12;
     color: #2a1600;
-    cursor: default;
+    cursor: var(--cp-cursor);
 }
 
 .pageGap {
@@ -512,11 +633,23 @@
     color: rgb(251 113 133);
 }
 
-@media (width <= 640px) {
-    /* The rate is the one column derivable from the record beside it, so it is what
-       goes when the row runs out of room. */
+/* The bar goes first when the row runs out of room, then the rate, the one column derivable from
+   the record beside it. A row beside the podium, or in one of two columns, has half the width. */
+@media (width <= 900px), (min-width: 1000px) and (max-width: 1299px) and (max-height: 860px) {
     .row {
-        grid-template-columns: 2.5rem 2rem minmax(0, 1fr) 5.5rem;
+        grid-template-columns: 2.8rem 2.4rem minmax(0, 1fr) 6.5rem 3.2rem;
+    }
+
+    .meter {
+        display: none;
+    }
+}
+
+@media (width <= 640px) {
+    .row {
+        grid-template-columns: 2.5rem 2.2rem minmax(0, 1fr) 5.5rem;
+        gap: 8px;
+        padding-right: 10px;
     }
 
     .rate {
@@ -550,25 +683,26 @@
     min-height: 44px;
     padding: 8px 18px 8px 42px;
     border: 0;
-    border-radius: 999px;
-    background: rgb(8 10 28 / 78%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffcf70' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 16px center / 18px;
-    box-shadow: inset 0 0 0 2px rgb(255 207 112 / 30%);
-    color: inherit;
+    border-radius: var(--cp-field-radius);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a4310' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") no-repeat 16px center / 18px,
+        var(--cp-field-bg);
+    box-shadow: var(--cp-field-ring);
+    color: var(--cp-field-text);
     font: inherit;
     font-size: 0.9rem;
-    caret-color: var(--cp-amber);
+    caret-color: var(--cp-field-caret);
 }
 
 .search input::placeholder {
-    color: rgb(195 210 255 / 35%);
+    color: var(--cp-field-placeholder);
     font-style: italic;
 }
 
 .search input:hover {
-    box-shadow: inset 0 0 0 2px rgb(255 207 112 / 50%);
+    box-shadow: var(--cp-field-ring-hover);
 }
 
 .search input:focus {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--cp-amber), 0 0 16px rgb(255 207 112 / 30%);
+    box-shadow: var(--cp-field-ring-focus);
 }

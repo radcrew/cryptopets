@@ -9,6 +9,9 @@ import { normalizeAccount } from '@cryptopets/protocol';
 export const shortAddress = (address: string): string =>
     address.length > 12 ? `${address.slice(0, 6)}…${address.slice(-4)}` : address;
 
+/** `0x123456…`: the head of a transaction hash or battle id, enough to tell one from another. */
+export const shortHash = (hash: string | null | undefined): string | null => (hash ? `${hash.slice(0, 8)}…` : null);
+
 /**
  * Whether two wallet addresses are the same account.
  *

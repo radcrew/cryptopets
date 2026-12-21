@@ -38,6 +38,29 @@
     padding: var(--stage-top) var(--cp-spacing-lg) calc(var(--dock-space) + var(--tray-space));
 }
 
+/* The wrong-network banner's place: a bar of its own just under the HUD, over the page. */
+.gateBar {
+    position: absolute;
+    z-index: 19;
+    top: var(--hud-space);
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    padding-inline: var(--cp-spacing-lg);
+    pointer-events: none;
+}
+
+.gateBar:empty {
+    display: none;
+}
+
+.gateBar > * {
+    width: min(960px, 100%);
+    border-radius: 14px;
+    pointer-events: auto;
+}
+
 /* The pets tray's place: just above the dock, the same on every screen. A page that has pets
    to choose from puts them here (PetTray), and the stage keeps the tray's height free under
    the page while it does. */

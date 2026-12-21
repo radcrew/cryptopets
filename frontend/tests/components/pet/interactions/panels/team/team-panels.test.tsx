@@ -47,16 +47,17 @@ describe('TeamPlan', () => {
         expect(await screen.findByRole('status')).toHaveTextContent(/saved/i);
     });
 
-    it('shows the selected pet in the details panel, moves it to an empty tile, and saves the tactic set there', async () => {
+    it('shows the selected pet in the details panel, moves it to an empty tile, and saves the tactic set on its row', async () => {
         const user = userEvent.setup();
         render(<TeamPlan />);
         for (const id of ['1', '2', '3']) {
             await user.click(screen.getByRole('button', { name: `Pet ${id}, level 10` }));
         }
-        const details = screen.getByRole('complementary', { name: 'Pet details' });
-        expect(details).toHaveTextContent(/select a pet/i);
+        // The details stand under the team's sign only while a pet is chosen.
+        expect(screen.queryByRole('complementary', { name: 'Pet details' })).toBeNull();
 
         await user.click(screen.getByRole('button', { name: 'Pet 1, front column, middle row' }));
+        const details = screen.getByRole('complementary', { name: 'Pet details' });
         expect(details).toHaveTextContent('Pet 1');
         // DNA 1 at rarity 1 and level 10 has every stat gene at 0: HP is 100 + 6 * 10, ATK 10 + 2 * 10.
         expect(within(details).getByRole('list', { name: 'Base stats' })).toHaveTextContent('160HP30ATK');
@@ -65,7 +66,7 @@ describe('TeamPlan', () => {
         expect(screen.getByRole('button', { name: 'Pet 1, back column, top row' })).toBeInTheDocument();
         expect(details).toHaveTextContent('Back column, top row');
 
-        await user.selectOptions(within(details).getByRole('combobox'), 'breaker');
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Tactic for Pet 1' }), 'breaker');
         await user.click(screen.getByRole('button', { name: 'Save team' }));
         expect(saveCall().roster[0]).toMatchObject({ petId: '1', col: 0, row: 0, tactic: 'breaker' });
     });
@@ -98,6 +99,32 @@ describe('TeamPlan', () => {
         await user.click(saveButton);
 
         expect(saveCall()).toMatchObject({ minLevel: 10, maxLevel: 20, maxBattlesPerDay: 5, days: 7 });
+    });
+
+    it('says why Save is greyed beside it, and takes the saved line away on the next edit', async () => {
+        const user = userEvent.setup();
+        render(<TeamPlan />);
+        expect(screen.getByText('Pick 3 more pets for your team.')).toBeInTheDocument();
+
+        for (const id of ['1', '2', '3']) {
+            await user.click(screen.getByRole('button', { name: `Pet ${id}, level 10` }));
+        }
+        expect(screen.queryByText(/more pet/)).toBeNull();
+
+        // A rules mistake is said beside Save too, not only on the rules sign.
+        const lowest = screen.getByRole('spinbutton', { name: 'Lowest challenger level' });
+        await user.clear(lowest);
+        await user.type(lowest, '200');
+        expect(screen.getAllByText('Challenger levels run from 1 to 100.')).toHaveLength(2);
+        await user.clear(lowest);
+        await user.type(lowest, '1');
+
+        await user.click(screen.getByRole('button', { name: 'Save team' }));
+        expect(await screen.findByRole('status')).toHaveTextContent(/saved/i);
+
+        // The team on screen is no longer the one saved.
+        await user.selectOptions(screen.getByRole('combobox', { name: 'Tactic for Pet 1' }), 'breaker');
+        expect(screen.queryByText(/is saved/)).toBeNull();
     });
 
     it('checks the formation as pets are placed and moved', async () => {
@@ -285,7 +312,7 @@ describe('TeamBattleScene', () => {
             });
             // The striker is on its way: the victim is still standing at full health.
             expect(victim()).not.toHaveClass('knockedOut');
-            expect(victim()).toHaveTextContent('100 HP');
+            expect(victim()).toHaveTextContent('100 / 100');
             expect(screen.getByText(/first blow/)).toBeInTheDocument();
             expect(screen.queryByText('200 / 300 HP')).toBeNull();
 
@@ -365,6 +392,28 @@ describe('TeamBattleScene', () => {
         expect(screen.getByRole('status')).toHaveTextContent('Fighting…');
         expect(screen.getByText('Focus')).toBeInTheDocument();
         expect(screen.getByText('Full health')).toBeInTheDocument();
-        expect(screen.getByText('Hidden')).toBeInTheDocument();
+        // The rival's health is not known, so its gauge is drawn empty rather than full.
+        const hidden = screen.getByText('Hidden');
+        expect(hidden.parentElement?.querySelector('[class*="scenePlateFill"]')).toHaveStyle({ width: '0%' });
+    });
+
+    it("heads each side's rows in the report, so yours and the rival's read apart without colour", async () => {
+        const user = userEvent.setup();
+        render(
+            <TeamBattleScene
+                phase="result"
+                status={null}
+                lineup={[]}
+                result={result}
+                name={name}
+                rivalLabel="Their team"
+                onDone={vi.fn()}
+                stepMs={60000}
+            />,
+        );
+        await user.click(screen.getByRole('button', { name: 'Skip to result' }));
+        const report = screen.getByRole('complementary', { name: 'Battle report' });
+        const headings = within(report).getAllByRole('rowheader').map((cell) => cell.textContent);
+        expect(headings).toEqual(['Your squad', 'Their team']);
     });
 });

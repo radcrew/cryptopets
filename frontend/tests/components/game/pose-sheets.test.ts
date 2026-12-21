@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { PET_ANIMALS, type PetVisualTraits } from '@shared/core';
+
+import { POSES, poseSheetFor } from '@components/game/pose-sheets';
+
+const traitsOf = (body: number, animal: number) => ({ body, animal }) as PetVisualTraits;
+
+describe('poseSheetFor', () => {
+    // The registry names its animals by the numbers a pet's traits carry rather than reading the
+    // shared table of names; this holds the two together. A name of two words is hyphenated.
+    it('finds a sheet exactly for the animal each one is named after', () => {
+        const found: string[] = [];
+        PET_ANIMALS.forEach((animals, body) =>
+            animals.forEach((name, animal) => {
+                const sheet = poseSheetFor(traitsOf(body, animal));
+                if (sheet) {
+                    expect(sheet.species).toBe(name.toLowerCase().replace(/ /g, '-'));
+                    found.push(sheet.species);
+                }
+            }),
+        );
+        expect(found.sort()).toEqual([
+            'ankylosaurus',
+            'armadillo',
+            'axolotl',
+            'bat',
+            'bear',
+            'bull',
+            'bulldog',
+            'butterfly',
+            'cat',
+            'chameleon',
+            'crab',
+            'crane',
+            'crocodile',
+            'deer',
+            'dove',
+            'duck',
+            'eagle',
+            'flamingo',
+            'fox',
+            'frog',
+            'gecko',
+            'goat',
+            'gorilla',
+            'hedgehog',
+            'horse',
+            'husky',
+            'kangaroo',
+            'komodo-dragon',
+            'lion',
+            'lobster',
+            'lynx',
+            'mammoth',
+            'meerkat',
+            'moose',
+            'otter',
+            'owl',
+            'ox',
+            'panda',
+            'panther',
+            'parrot',
+            'peacock',
+            'penguin',
+            'phoenix',
+            'pig',
+            'puma',
+            'rabbit',
+            'raccoon',
+            'snake',
+            'squirrel',
+            'swan',
+            'tiger',
+            'turtle',
+            'velociraptor',
+            'walrus',
+            'warthog',
+            'wolf',
+        ]);
+    });
+
+    it('gives every sheet all its poses, and leaves pets without traits to their paintings', () => {
+        PET_ANIMALS.forEach((animals, body) =>
+            animals.forEach((_, animal) => {
+                const sheet = poseSheetFor(traitsOf(body, animal))?.sheet;
+                if (!sheet) return;
+                for (const pose of POSES) expect(sheet.poses[pose]).toBeTruthy();
+                expect(sheet.cry.eyes).toHaveLength(2);
+                expect(sheet.portrait.zoom).toBeGreaterThanOrEqual(1);
+                // Legs hang below the middle, front pair left of the back pair.
+                if (sheet.legs) {
+                    const { hip, split, from, to } = sheet.legs;
+                    expect(hip).toBeGreaterThan(0.5);
+                    expect(hip).toBeLessThan(1);
+                    expect(from).toBeLessThan(split);
+                    expect(split).toBeLessThan(to);
+                }
+            }),
+        );
+        expect(poseSheetFor(undefined)).toBeNull();
+        // The rhino has no sheet yet.
+        expect(poseSheetFor(traitsOf(0, 2))).toBeNull();
+    });
+});

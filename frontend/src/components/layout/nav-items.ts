@@ -14,26 +14,28 @@ import {
     TEAM_BATTLE_PATH,
     TRAIN_PATH,
     TRAINER_PATH,
-} from '@constants/interactionRoutes';
-import battleIcon from '@assets/nav-icons/battle.svg';
-import teamBattleIcon from '@assets/nav-icons/team-battle.svg';
-import breedIcon from '@assets/nav-icons/breed.svg';
-import levelupIcon from '@assets/nav-icons/levelup.svg';
-import trainIcon from '@assets/nav-icons/train.svg';
-import itemsIcon from '@assets/nav-icons/items.svg';
-import marriageIcon from '@assets/nav-icons/marriage.svg';
-import renameIcon from '@assets/nav-icons/rename.svg';
-import messagesIcon from '@assets/nav-icons/messages.svg';
-import leaderboardIcon from '@assets/nav-icons/leaderboard.svg';
-import towerIcon from '@assets/nav-icons/tower.svg';
-import ledgerIcon from '@assets/nav-icons/ledger.svg';
-import marketIcon from '@assets/nav-icons/market.svg';
-import lodgeIcon from '@assets/nav-icons/lodge.svg';
+} from '@constants/routes';
+// Painted icons (scripts/sky-art/, `place-*` in assets.json): each place as it stands on the
+// islands, and the dock's own icons for the places the dock also has a key for.
+import battleIcon from '@assets/sky/places/arena.webp';
+import teamBattleIcon from '@assets/sky/places/team.webp';
+import breedIcon from '@assets/sky/dock/nest.webp';
+import levelupIcon from '@assets/sky/places/levelup.webp';
+import trainIcon from '@assets/sky/places/train.webp';
+import itemsIcon from '@assets/sky/dock/bag.webp';
+import marriageIcon from '@assets/sky/places/marriage.webp';
+import renameIcon from '@assets/sky/places/rename.webp';
+import messagesIcon from '@assets/sky/places/messages.webp';
+import leaderboardIcon from '@assets/sky/dock/ranks.webp';
+import towerIcon from '@assets/sky/places/tower.webp';
+import ledgerIcon from '@assets/sky/places/ledger.webp';
+import marketIcon from '@assets/sky/places/market.webp';
+import lodgeIcon from '@assets/sky/places/lodge.webp';
 
 export type NavItem = {
     id: string;
     label: string;
-    /** URL of the Claude-Design-generated nav icon (colored SVG, viewBox 48×48). */
+    /** URL of the place's painted icon, shown on its tile in the dock's More sheet. */
     iconSrc: string;
     /** The tile's accent colour in the dock's More sheet. */
     tone: IconTone;
@@ -58,8 +60,8 @@ export type NavItem = {
 
 /**
  * Every page in the game, as tiles in the dock's More sheet, so a page the dock has no key
- * for is still one tap away. Icons are the Claude-Design-generated SVGs
- * (`src/assets/nav-icons/`). Every item is wired to a real route; see `deferred` above for
+ * for is still one tap away. Icons are painted pictures (`assets/sky/places/`, the `place-*`
+ * entries in `scripts/sky-art/assets.json`) and the dock's own nest, bag and trophy. Every item is wired to a real route; see `deferred` above for
  * the disabled state, which nothing currently uses.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -72,10 +74,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
         path: TEAM_BATTLE_PATH,
         requiresTeamBattles: true,
     },
-    { id: 'breed', label: 'Breeding Lab', iconSrc: breedIcon, tone: 'amber', path: BREED_PATH },
+    { id: 'breed', label: 'The Nest', iconSrc: breedIcon, tone: 'amber', path: BREED_PATH },
     { id: 'levelup', label: 'Level Up', iconSrc: levelupIcon, tone: 'violet', path: LEVELUP_PATH },
     { id: 'train', label: 'Training Ground', iconSrc: trainIcon, tone: 'cyan', path: TRAIN_PATH },
-    { id: 'items', label: 'Inventory', iconSrc: itemsIcon, tone: 'amber', path: INVENTORY_PATH },
+    { id: 'items', label: 'Bag', iconSrc: itemsIcon, tone: 'amber', path: INVENTORY_PATH },
     { id: 'marriage', label: 'Marriage', iconSrc: marriageIcon, tone: 'magenta', path: MARRIAGE_PATH },
     { id: 'rename', label: 'Rename Pet', iconSrc: renameIcon, tone: 'cyan', path: RENAME_PATH },
     {
@@ -87,7 +89,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     },
     {
         id: 'leaderboard',
-        label: 'Leaderboard',
+        label: 'Hall of Champions',
         iconSrc: leaderboardIcon,
         tone: 'amber',
         path: LEADERBOARD_PATH,
@@ -95,5 +97,5 @@ export const NAV_ITEMS: readonly NavItem[] = [
     { id: 'ledger', label: 'Ledger Stones', iconSrc: ledgerIcon, tone: 'violet', path: LEDGER_PATH },
     { id: 'lodge', label: "Trainer's Lodge", iconSrc: lodgeIcon, tone: 'amber', path: TRAINER_PATH },
     { id: 'tower', label: 'The Tower', iconSrc: towerIcon, tone: 'cyan', path: TOWER_PATH, soon: true },
-    { id: 'market', label: 'Night Market', iconSrc: marketIcon, tone: 'amber', path: MARKET_PATH, soon: true },
+    { id: 'market', label: 'Sky Market', iconSrc: marketIcon, tone: 'amber', path: MARKET_PATH, soon: true },
 ];

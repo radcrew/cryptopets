@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { LazyMotion, m } from 'motion/react';
 import React, { useRef, useState } from 'react';
 
+import FieldCrystal from '@components/game/field-crystal';
 import PetArt from '@components/pet/pet-art';
 
 import type { ArtPet } from './art';
@@ -58,6 +59,9 @@ export interface ZoneGridProps {
     label: string;
     /** Draws every tile as unknown, for a defender's zone the attacker may not see. */
     concealed?: boolean;
+    /** Its pets stand whole on their tiles, for a zone laid on the arena's floor in perspective
+     *  (the team challenge's battlefield) rather than one seen from above. */
+    standing?: boolean;
 }
 
 /**
@@ -68,7 +72,7 @@ export interface ZoneGridProps {
  * its details cannot rearrange the zone by accident. Every interactive tile is a button with a
  * spoken position, so all of it works from a keyboard.
  */
-export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId, onPetClick, onEmptyClick, onDropPet, label, concealed = false }) => {
+export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId, onPetClick, onEmptyClick, onDropPet, label, concealed = false, standing = false }) => {
     const columns = side === 0 ? [0, 1, 2] : [2, 1, 0];
     const zone = useRef<HTMLDivElement>(null);
     // The pet being carried, and the tile it would land on if let go now.
@@ -135,7 +139,7 @@ export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId
                                 }}
                             >
                                 <span className={styles.tokenArt} aria-hidden>
-                                    <PetArt pet={member.art} mirror={side === 0} />
+                                    <PetArt pet={member.art} mirror={side === 0} whole={standing} />
                                 </span>
                                 <span className={styles.tokenName}>{member.label}</span>
                                 {member.sub && <span className={styles.tokenSub}>{member.sub}</span>}
@@ -203,60 +207,94 @@ export interface BattleBoardProps {
     victim?: { side: 0 | 1; slot: number } | null;
     /** A side whose half is drawn as unknown, for defenders not yet revealed. */
     concealedSide?: 0 | 1;
-    /** Drawn inside the victim's tile, such as the strike's damage pop. */
+    /** Drawn over the victim's head, such as the strike's damage pop. */
     victimPop?: React.ReactNode;
 }
 
 /**
- * The 6×3 battle map, read-only: the attackers' zone on the left (front at the centre line),
- * the defenders' on the right. Columns are board columns, 0 to 5.
+ * The 6×3 battle map, read-only, laid on the arena's floor in perspective as the team fight's
+ * mockup lays it: the attackers' zone on the left (front at the centre line), the defenders' on
+ * the right, the Pulse's crystal floating over the line between them (beating while a side is still
+ * hidden, as the fight waits on the Pulse). Each pet stands upright on
+ * a glowing ring in its side's colour, with its name and health over its head.
+ *
+ * Every fighter's tile names it (`data-fighter`). Its picture (`data-art`) is what the page's own
+ * strikes move while there is no stage, and `data-spot`, a box at its feet that nothing moves, is
+ * where the stage stands the pet as the screen shows it (`StageOptions.anchor`). The box is smaller
+ * than the picture, because the stage draws the animal itself a third taller than the box it is
+ * given, while the picture is the animal with the room round it.
  */
 export const BattleBoard: React.FC<BattleBoardProps> = ({ fighters, actor, victim, concealedSide, victimPop }) => (
-    <div className={styles.board} role="img" aria-label="Battle map">
-        {[0, 1, 2].map((row) =>
-            [0, 1, 2, -1, 3, 4, 5].map((x) => {
-                if (x === -1) return <div key={`d-${row}`} className={styles.divider} />;
-                if (concealedSide !== undefined && (x < 3 ? 0 : 1) === concealedSide) {
-                    return (
-                        <div key={`${x}-${row}`} className={[styles.tile, styles.concealed].join(' ')} aria-hidden>
-                            <span className={styles.unknownMark}>?</span>
+    <div className={clsx(styles.fightField, concealedSide !== undefined && styles.fightWaiting)} role="img" aria-label="Battle map">
+        <div className={styles.fieldStage}>
+            <div className={clsx(styles.fieldPlane, styles.fightPlane)}>
+                {([0, 1] as const).map((side) => (
+                    <React.Fragment key={side}>
+                        {side === 1 && (
+                            <span className={styles.fieldLine} aria-hidden>
+                                <FieldCrystal className={styles.fightCrystal} />
+                            </span>
+                        )}
+                        <div className={styles.zone}>
+                            {[0, 1, 2].map((row) =>
+                                (side === 0 ? [0, 1, 2] : [3, 4, 5]).map((x) => {
+                                    if (concealedSide === side) {
+                                        return (
+                                            <div key={`${x}-${row}`} className={clsx(styles.tile, styles.concealed)} aria-hidden>
+                                                <span className={styles.unknownMark}>?</span>
+                                            </div>
+                                        );
+                                    }
+                                    const f = fighters.find((p) => p.x === x && p.row === row);
+                                    if (!f) return <div key={`${x}-${row}`} className={styles.tile} />;
+                                    const is = (who?: { side: 0 | 1; slot: number } | null) => who?.side === f.side && who.slot === f.slot;
+                                    const out = f.hp <= 0;
+                                    const pct = f.startHp > 0 ? Math.max(0, Math.round((f.hp / f.startHp) * 100)) : 0;
+                                    return (
+                                        <div
+                                            key={`${x}-${row}`}
+                                            className={clsx(
+                                                styles.tile,
+                                                styles.occupied,
+                                                f.side === 1 && styles.rival,
+                                                out && styles.knockedOut,
+                                                is(actor) && styles.actor,
+                                                is(victim) && styles.victim,
+                                            )}
+                                            data-fighter={`${f.side}-${f.slot}`}
+                                            title={f.note ? f.name : `${f.name}: ${f.hp}/${f.startHp} HP`}
+                                        >
+                                            <span className={styles.fightRing} aria-hidden />
+                                            <span className={clsx(styles.token, styles.fightToken)}>
+                                                {/* Its name and health over its head, as a game shows them. */}
+                                                <span className={styles.fightTag}>
+                                                    <span className={styles.fightName}>{f.name}</span>
+                                                    <span className={styles.fightHp}>
+                                                        <b>HP</b>
+                                                        <span className={styles.hpTrack}>
+                                                            <span className={styles.hpFill} style={{ width: `${pct}%` }} />
+                                                        </span>
+                                                    </span>
+                                                    <span className={styles.fightHpText}>
+                                                        {f.note ?? (out ? 'K.O.' : `${f.hp} / ${f.startHp}`)}
+                                                    </span>
+                                                </span>
+                                                <span className={styles.tokenArt}>
+                                                    <span className={styles.fightArt} data-art>
+                                                        <PetArt pet={f.art} mirror={f.side === 0} whole />
+                                                    </span>
+                                                    <span className={styles.fightSpot} data-spot />
+                                                </span>
+                                                {is(victim) && victimPop}
+                                            </span>
+                                        </div>
+                                    );
+                                }),
+                            )}
                         </div>
-                    );
-                }
-                const f = fighters.find((p) => p.x === x && p.row === row);
-                if (!f) return <div key={`${x}-${row}`} className={styles.tile} />;
-                const is = (who?: { side: 0 | 1; slot: number } | null) => who?.side === f.side && who.slot === f.slot;
-                const className = [
-                    styles.tile,
-                    styles.occupied,
-                    f.side === 1 && styles.rival,
-                    f.hp <= 0 && styles.knockedOut,
-                    is(actor) && styles.actor,
-                    is(victim) && styles.victim,
-                ]
-                    .filter(Boolean)
-                    .join(' ');
-                const pct = f.startHp > 0 ? Math.max(0, Math.round((f.hp / f.startHp) * 100)) : 0;
-                return (
-                    <div
-                        key={`${x}-${row}`}
-                        className={className}
-                        data-fighter={`${f.side}-${f.slot}`}
-                        title={f.note ? f.name : `${f.name}: ${f.hp}/${f.startHp} HP`}
-                    >
-                        {/* The pet's art is what a strike moves (team-battle-scene.tsx). */}
-                        <span className={styles.tokenArt} data-art>
-                            <PetArt pet={f.art} mirror={f.side === 0} />
-                        </span>
-                        <span className={styles.tokenName}>{f.name}</span>
-                        <span className={styles.tokenSub}>{f.note ?? (f.hp > 0 ? `${f.hp} HP` : 'K.O.')}</span>
-                        <div className={styles.hpTrack}>
-                            <div className={styles.hpFill} style={{ width: `${pct}%` }} />
-                        </div>
-                        {is(victim) && victimPop}
-                    </div>
-                );
-            }),
-        )}
+                    </React.Fragment>
+                ))}
+            </div>
+        </div>
     </div>
 );

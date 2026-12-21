@@ -8,13 +8,14 @@
     display: inline-flex;
     gap: 4px;
     padding: 4px;
-    border-radius: 999px;
+    border-radius: 12px;
     /* Recessed, so the raised active tab has something to sit in. Without a track the two
        tabs read as separate buttons however they are filled, which is the whole complaint
        this control was built to answer. */
-    background: rgb(0 0 0 / 34%);
-    border: 1px solid rgb(255 255 255 / 8%);
-    box-shadow: inset 0 2px 6px rgb(0 0 0 / 45%);
+    background: linear-gradient(180deg, rgb(58 31 10 / 88%), rgb(74 42 18 / 88%));
+    border: 1.5px solid rgb(226 182 92 / 70%);
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 40%), 0 3px 8px rgb(40 22 6 / 30%);
+    color: #ffe7a8;
     /* Sized to its labels rather than stretched: a two-tab control spanning a desktop panel
        reads as a navigation bar, not a switch. */
     align-self: flex-start;
@@ -25,7 +26,7 @@
 
 .tab {
     padding: 7px 18px;
-    border-radius: 999px;
+    border-radius: 8px;
     border: 1px solid transparent;
     background: transparent;
     color: inherit;
@@ -35,8 +36,9 @@
     letter-spacing: 0.05em;
     text-transform: uppercase;
     line-height: 1.4;
-    cursor: pointer;
-    opacity: 0.66;
+    cursor: var(--cp-cursor-pointer);
+    opacity: 0.8;
+    text-shadow: 0 1px 0 rgb(30 15 4 / 60%);
     white-space: nowrap;
     transition:
         opacity 0.15s ease,
@@ -47,47 +49,55 @@
 }
 
 .tab:hover:not(.isActive) {
-    opacity: 0.85;
-    background: rgb(255 255 255 / 5%);
+    opacity: 1;
+    background: rgb(255 214 150 / 10%);
 }
 
 .tab.isActive {
     opacity: 1;
-    color: #12081f;
+    color: #3e1f05;
+    text-shadow: 0 1px 0 rgb(255 244 200 / 60%);
     background: linear-gradient(
         180deg,
-        color-mix(in srgb, var(--tab-accent) 55%, white),
-        var(--tab-accent)
+        color-mix(in srgb, var(--tab-accent) 45%, white),
+        var(--tab-accent) 55%,
+        color-mix(in srgb, var(--tab-accent) 85%, black)
     );
     border-color: transparent;
     transform: translateY(-1px);
-    /* Inner highlight plus outer bloom: the raised-thumb read, and the neon the rest of the
-       app is styled in. Kept low-alpha so it does not out-shout the panel content. */
+    /* A plank of the page's colour (gold on every page today, as on the mockups) in a dark
+       outline, with a light rim inside and a gloss along its top, standing on its edge. */
     box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 45%),
-        0 3px 0 color-mix(in srgb, var(--tab-accent) 40%, black),
-        0 0 14px color-mix(in srgb, var(--tab-accent) 35%, transparent);
+        inset 0 0 0 1.5px rgb(255 244 200 / 60%),
+        inset 0 2px 0 rgb(255 255 255 / 35%),
+        0 0 0 1.5px var(--tab-ink),
+        0 2px 0 1.5px var(--tab-ink);
 }
 
-/* Tones, the Moonlit Isle's glows. The only colour declarations in the file. */
+/* Tones, the button palette's (neon-button). The only colour declarations in the file. */
 .magenta {
-    --tab-accent: var(--isle-rose-glow);
+    --tab-accent: #f15c8f;
+    --tab-ink: #661031;
 }
 
 .amber {
-    --tab-accent: var(--cp-amber);
+    --tab-accent: #f6b434;
+    --tab-ink: #6e3b0c;
 }
 
 .cyan {
-    --tab-accent: var(--isle-sea-glow);
+    --tab-accent: #35a998;
+    --tab-ink: #0c3c35;
 }
 
 .violet {
-    --tab-accent: var(--isle-arcane-glow);
+    --tab-accent: #a052e4;
+    --tab-ink: #3a136c;
 }
 
 .emerald {
-    --tab-accent: var(--isle-moss-glow);
+    --tab-accent: #62a83c;
+    --tab-ink: #23451a;
 }
 
 @media (prefers-reduced-motion: reduce) {

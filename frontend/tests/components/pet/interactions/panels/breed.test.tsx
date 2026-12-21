@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -7,23 +6,9 @@ const navigate = vi.fn();
 // The pet a page was opened for, as a pet's sheet on the Shore hands it over.
 const location = { state: null as { petId?: string } | null };
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: () => location }));
-vi.mock('@constants/interactionRoutes', () => ({ DASHBOARD_HOME: '/dashboard' }));
-vi.mock('@hooks/usePetErrorToast', () => ({ usePetErrorToast: vi.fn() }));
-vi.mock('@components/common', () => ({
-    AuthActionButton: ({
-        onClick,
-        disabled,
-        children,
-    }: {
-        onClick: () => void;
-        disabled?: boolean;
-        children: ReactNode;
-    }) => (
-        <button onClick={onClick} disabled={disabled}>
-            {children}
-        </button>
-    ),
-}));
+vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard', MARRIAGE_PATH: '/marriage' }));
+const errorAlert = vi.hoisted(() => vi.fn());
+vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: errorAlert }));
 
 const breed = {
     mutate: vi.fn(),
@@ -38,62 +23,62 @@ const breed = {
 let capturedOnSuccess: ((arg: { name: string }) => void) | undefined;
 
 const DEFAULT_PETS = [
-    { id: '1', name: 'Alpha', level: 2 },
-    { id: '2', name: 'Beta', level: 5 },
+    { id: '1', name: 'Alpha', level: 2, readyAt: 0 },
+    { id: '2', name: 'Beta', level: 5, readyAt: 0 },
 ];
 const petList = {
     pets: [...DEFAULT_PETS] as Array<{
         id: string;
         name: string;
         level: number;
+        readyAt?: number;
+        breedReadyAt?: number;
         spouseId?: number;
     }>,
     refetch: vi.fn(),
 };
-const capabilities = { randomness: { provider: 'vrf' }, kind: 'solana' };
+const capabilities = { randomness: { provider: 'vrf' }, kind: 'solana', activeKind: 'solana', isConnected: true };
+const fees = {
+    breedFee: undefined as bigint | undefined,
+    entropyFee: undefined as bigint | undefined,
+    studFee: undefined as bigint | undefined,
+};
+const marriages = { isLoading: false, error: null as Error | null };
 
-vi.mock('@shared/core', () => ({
+vi.mock('@shared/core', async () => ({
+    ...(await import('../../../../../../shared/src/utils/pets/actions')),
+    ...(await import('../../../../../../shared/src/hooks/pets/usePetCooldowns')),
+    shortHash: (await import('../../../../../../shared/src/utils/common/address')).shortHash,
     // DNA-derived helpers stubbed so the parent/DNA cards render without real DNA.
     getPetAvatar: () => '🐉',
     // No art service in these tests: PetArt renders the emoji alone.
     petArtUrl: () => null,
-    getPetClass: () => 'Warrior',
+    petKindName: () => 'Warrior',
     getPetProperties: () => ({ life: 70, attack: 50, defense: 40, intelligence: 60 }),
     getRarityColor: () => '#8aa0ff',
-    getRarityName: () => 'Rare',
     getRarityName: () => 'Common',
     getGeneration: () => 1,
-    getLifePercent: () => 80,
     getXpNumbers: () => ({ xpCurrent: 10, xpMax: 100 }),
     getXpPercent: () => 10,
-    getReadyPetsUnified: (pets: { id: string; level: number }[]) =>
-        pets.map((p) => ({ id: p.id, pet: p })),
     useChainCapabilities: () => capabilities,
     usePetList: () => petList,
     useFees: () => ({
-        studFee: undefined as bigint | undefined,
-        symbol: null as 'ETH' | 'SOL' | null,
-        formatAmount: (v: bigint) => `${v}`,
+        ...fees,
+        symbol: 'ETH',
+        formatAmount: (v: bigint) => `${v} wei`,
         formatAmountOnly: (v: bigint) => String(v),
     }),
     useApiClient: () => ({ defaults: { baseURL: '' }, post: vi.fn() }),
     useSpousePet: () => ({ name: undefined, level: undefined }),
-    useMarriageInfo: (pet?: { spouseId?: number }) =>
-        pet?.spouseId
-            ? {
-                  isMarried: true,
-                  spouseId: BigInt(pet.spouseId),
-                  isLoading: false,
-                  hasProposal: false,
-                  refetch: vi.fn(),
-              }
-            : {
-                  isMarried: false,
-                  spouseId: undefined,
-                  isLoading: false,
-                  hasProposal: false,
-                  refetch: vi.fn(),
-              },
+    // Married by the pet's own spouseId, as Solana reads it.
+    useMarriageStatuses: (pets: { id: string; spouseId?: number }[]) => ({
+        byPet: new Map(
+            pets.map((p) => [p.id, { spouseId: p.spouseId ? String(p.spouseId) : null, cooldownUntil: 0, proposing: false }]),
+        ),
+        isLoading: marriages.isLoading,
+        error: marriages.error,
+        refetch: vi.fn(),
+    }),
     usePendingBreed: () => ({ isPending: false }),
     useBreedRelationCheck: () => ({ areRelated: false }),
     useBreedPets: (opts: { onSuccess?: (arg: { name: string }) => void }) => {
@@ -118,6 +103,14 @@ import BreedPanel from '@components/pet/interactions/panels/breed';
 beforeEach(() => {
     vi.clearAllMocks();
     capabilities.randomness.provider = 'vrf';
+    capabilities.activeKind = 'solana';
+    capabilities.isConnected = true;
+    fees.breedFee = undefined;
+    fees.entropyFee = undefined;
+    fees.studFee = undefined;
+    marriages.isLoading = false;
+    marriages.error = null;
+    location.state = null;
     Object.assign(breed, { isPending: false, isAwaitingFulfillment: false, hash: undefined });
     petList.pets = [...DEFAULT_PETS];
 });
@@ -134,7 +127,7 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
         // Neither roster offers the pet the other parent already is.
         expect(within(first).queryByRole('radio', { name: /Beta/ })).toBeNull();
 
-        await userEvent.type(screen.getByPlaceholderText('Name for the new pet…'), '  Gamma  ');
+        await userEvent.type(screen.getByRole('textbox', { name: 'Name the egg' }), '  Gamma  ');
         await userEvent.click(screen.getByRole('button', { name: 'Breed Pets' }));
 
         expect(breed.clearErrors).toHaveBeenCalled();
@@ -147,15 +140,15 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
 
     it('cycles a parent to a different pet with the Next control', async () => {
         petList.pets = [
-            { id: '1', name: 'Alpha', level: 2 },
-            { id: '2', name: 'Beta', level: 5 },
-            { id: '3', name: 'Gamma', level: 4 },
+            { id: '1', name: 'Alpha', level: 2, readyAt: 0 },
+            { id: '2', name: 'Beta', level: 5, readyAt: 0 },
+            { id: '3', name: 'Gamma', level: 4, readyAt: 0 },
         ];
         render(<BreedPanel />);
 
         // Parent A defaults to pet 1; cycling Next (pool excludes parent B) lands on pet 3.
         await userEvent.click(screen.getAllByRole('button', { name: /Next/ })[0]);
-        await userEvent.type(screen.getByPlaceholderText('Name for the new pet…'), 'Delta');
+        await userEvent.type(screen.getByRole('textbox', { name: 'Name the egg' }), 'Delta');
         await userEvent.click(screen.getByRole('button', { name: 'Breed Pets' }));
 
         expect(breed.mutate).toHaveBeenCalledWith({
@@ -165,15 +158,60 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
         });
     });
 
-    it('shows success once the offspring is created', () => {
+    it('refreshes once the offspring is created, and does not put the parents straight back', () => {
         render(<BreedPanel />);
 
         act(() => {
             capturedOnSuccess?.({ name: 'Junior' });
         });
 
-        expect(screen.getByText('"Junior" created!')).toBeInTheDocument();
         expect(petList.refetch).toHaveBeenCalled();
+        // The celebration says it; no line is left behind repeating it.
+        expect(screen.queryByText('"Junior" created!')).toBeNull();
+        // The two that just bred are resting now: the pedestals stay empty for the next choice.
+        const first = screen.getByRole('radiogroup', { name: 'Choose the first parent' });
+        expect(within(first).getByRole('radio', { name: /Alpha/ })).toHaveAttribute('aria-checked', 'false');
+    });
+
+    it('shows what the wallet will be asked for: the breed fee and the randomness fee on EVM', () => {
+        capabilities.activeKind = 'evm';
+        fees.breedFee = 100n;
+        fees.entropyFee = 5n;
+        render(<BreedPanel />);
+
+        expect(screen.getByText('105 wei')).toBeInTheDocument();
+        expect(screen.getByText(/Includes 5 wei for the randomness/)).toBeInTheDocument();
+    });
+
+    it('holds back a parent still resting from its last breed, and says when it can breed', async () => {
+        const later = Math.floor(Date.now() / 1000) + 2 * 3600 + 5 * 60 + 30;
+        petList.pets = [
+            { id: '1', name: 'Alpha', level: 2, readyAt: 0 },
+            { id: '2', name: 'Beta', level: 5, readyAt: 0, breedReadyAt: later },
+            { id: '3', name: 'Gamma', level: 4, readyAt: 0 },
+        ];
+        render(<BreedPanel />);
+
+        // The first two pets free to breed are put on the table, not the resting one.
+        const second = screen.getByRole('radiogroup', { name: 'Choose the second parent' });
+        expect(within(second).getByRole('radio', { name: /Gamma/ })).toHaveAttribute('aria-checked', 'true');
+
+        await userEvent.click(within(second).getByRole('radio', { name: /Beta/ }));
+        await userEvent.type(screen.getByRole('textbox', { name: 'Name the egg' }), 'Cub');
+        expect(screen.getByRole('status')).toHaveTextContent('Beta can breed again in 2h 5m');
+        expect(screen.getByRole('button', { name: 'Breed Pets' })).toBeDisabled();
+    });
+
+    it('refuses a name too long for the chain to keep', async () => {
+        render(<BreedPanel />);
+        await userEvent.type(screen.getByRole('textbox', { name: 'Name the egg' }), 'ルナルナルナルナルナルナ');
+        expect(screen.getByRole('status')).toHaveTextContent(/too long/);
+        expect(screen.getByRole('button', { name: 'Breed Pets' })).toBeDisabled();
+    });
+
+    it('raises a failed breed as a game alert', () => {
+        render(<BreedPanel />);
+        expect(errorAlert).toHaveBeenCalledWith(null, 'breed', expect.any(String));
     });
 
     it('hatches the offspring from an egg cracked in three taps', async () => {
@@ -213,31 +251,56 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
 describe('BreedPanel — With Spouse tab', () => {
     it('shows the married pet and its partner id after switching tabs', async () => {
         petList.pets = [
-            { id: '1', name: 'Alpha', level: 2, spouseId: 5 },
-            { id: '2', name: 'Beta', level: 3 },
+            { id: '1', name: 'Alpha', level: 2, readyAt: 0, spouseId: 5 },
+            { id: '2', name: 'Beta', level: 3, readyAt: 0 },
         ];
         render(<BreedPanel />);
 
-        await userEvent.click(screen.getByRole('button', { name: /With Spouse/ }));
+        await userEvent.click(screen.getByRole('tab', { name: /With Spouse/ }));
 
-        // The cycle-select shows the auto-selected married pet, and the partner id resolves.
-        expect(screen.getByText(/Alpha/)).toBeInTheDocument();
+        // The tab is chosen, the married pet stands on the pedestal, and the partner id resolves.
+        expect(screen.getByRole('tab', { name: /With Spouse/ })).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getAllByText(/Alpha/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/#5/).length).toBeGreaterThan(0);
+        // Only the married pets are in the tray.
+        const tray = screen.getByRole('radiogroup', { name: 'Choose a married pet' });
+        expect(within(tray).getByRole('radio', { name: /Alpha/ })).toBeChecked();
+        expect(within(tray).queryByRole('radio', { name: /Beta/ })).toBeNull();
     });
 
-    it('warns when the selected pet is not married', () => {
-        // A single unmarried pet auto-switches to the spouse tab and auto-selects it.
-        petList.pets = [{ id: '1', name: 'Alpha', level: 2 }];
+    it('sends a player with no married pet to the Marriage page', async () => {
+        // A single unmarried pet auto-switches to the spouse tab.
+        petList.pets = [{ id: '1', name: 'Alpha', level: 2, readyAt: 0 }];
         render(<BreedPanel />);
 
-        expect(screen.getByText('This pet is not married yet.')).toBeInTheDocument();
+        expect(screen.getByText('None of your pets is married yet.')).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Go to Marriage' }));
+        expect(navigate).toHaveBeenCalledWith('/marriage');
+    });
+
+    it('says the marriages are being checked rather than that there are none', () => {
+        marriages.isLoading = true;
+        petList.pets = [{ id: '1', name: 'Alpha', level: 2, readyAt: 0 }];
+        render(<BreedPanel />);
+        expect(screen.getByText('Checking your marriages…')).toBeInTheDocument();
+        expect(screen.queryByText('None of your pets is married yet.')).toBeNull();
+    });
+
+    it('adds the stud fee to the cost, held for the partner\u2019s owner to collect', () => {
+        fees.breedFee = 100n;
+        fees.studFee = 20n;
+        petList.pets = [{ id: '1', name: 'Alpha', level: 2, readyAt: 0, spouseId: 9 }];
+        render(<BreedPanel />);
+
+        expect(screen.getByText('120 wei')).toBeInTheDocument();
+        expect(screen.getByText(/held for the partner's owner to collect/)).toBeInTheDocument();
     });
 
     it('submits a cross-owner breed with the spouse as the second parent', async () => {
-        petList.pets = [{ id: '1', name: 'Alpha', level: 2, spouseId: 9 }];
+        petList.pets = [{ id: '1', name: 'Alpha', level: 2, readyAt: 0, spouseId: 9 }];
         render(<BreedPanel />);
 
-        await userEvent.type(screen.getByPlaceholderText('Name for the new pet…'), 'Cub');
+        await userEvent.type(screen.getByRole('textbox', { name: 'Name the egg' }), 'Cub');
         await userEvent.click(screen.getByRole('button', { name: 'Breed with Spouse' }));
 
         expect(breed.mutate).toHaveBeenCalledWith({

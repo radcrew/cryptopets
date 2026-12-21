@@ -1,6 +1,10 @@
 import React from 'react';
+import clsx from 'clsx';
 import { getGeneration, type Pet } from '@shared/core';
 
+import FeeCoins from '@components/game/fee-coins';
+import type { BreedFee } from '@hooks/breed/useBreedPanel';
+import nestArt from '@assets/sky/lab/nest.webp';
 import styles from '../nest.module.css';
 
 type NestProps = {
@@ -10,49 +14,50 @@ type NestProps = {
     waiting?: string;
     /** Whether the egg glows, ready to be made. Defaults to both parents being chosen. */
     ready?: boolean;
-    /** The name field and the breed key, under the egg. */
+    /** The name field and the breed key, on a row under the nest, and anything said about them. */
     children?: React.ReactNode;
+    /** What laying the egg costs, shown once every part of it has loaded. */
+    fee?: BreedFee | null;
+    /** While the payment is on its way, the coins lift. */
+    spending?: boolean;
 };
 
 /**
- * The nest between the two parents: the egg they will lay, its generation, and how to make it.
+ * The nest between the two parents, as the breeding lab's mockup paints it: a straw nest with
+ * the egg glowing in it, its generation on a wooden tag hung from its rim, the egg's name and the
+ * key that lays it on a row beneath, and a line saying what is not known yet.
  *
  * Only what is known is shown. The generation follows from the parents; the rarity does
  * not, because the chain decides it from randomness when the egg is settled, so the egg
  * says so rather than guessing one.
  */
-const Nest: React.FC<NestProps> = ({ petA, petB, waiting = 'Choose two parents', ready = Boolean(petA && petB), children }) => {
+const Nest: React.FC<NestProps> = ({
+    petA,
+    petB,
+    waiting = 'Choose two parents',
+    ready = Boolean(petA && petB),
+    children,
+    fee,
+    spending = false,
+}) => {
     const generation =
         petA && petB ? Math.max(petA.generation ?? getGeneration(petA.dna), petB.generation ?? getGeneration(petB.dna)) + 1 : null;
 
     return (
         <div className={styles.nest}>
-            <div className={styles.eggSpot} aria-hidden>
-                <span className={styles.glow} />
-                <span className={ready ? styles.egg : styles.eggDim} />
-                <svg className={styles.twigs} viewBox="0 0 200 70">
-                    <path d="M8 26 Q100 78 192 26 Q186 58 100 66 Q14 58 8 26 Z" fill="url(#nest-straw)" />
-                    {[18, 42, 66, 92, 118, 144, 170].map((x, i) => (
-                        <path
-                            key={x}
-                            d={`M${x} ${32 + (i % 2) * 6} q${14} ${10 + (i % 3) * 4} ${30} ${-2}`}
-                            stroke="#5e4422"
-                            strokeWidth="3"
-                            fill="none"
-                            strokeLinecap="round"
-                        />
-                    ))}
-                    <defs>
-                        <linearGradient id="nest-straw" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0" stopColor="#c8955a" />
-                            <stop offset="1" stopColor="#7a5228" />
-                        </linearGradient>
-                    </defs>
-                </svg>
+            <div className={clsx(styles.eggSpot, !ready && styles.eggWaiting)}>
+                <span className={styles.glow} aria-hidden />
+                <img className={styles.nestArt} src={nestArt} alt="" draggable={false} />
+                <span className={styles.gen}>{generation ? `Gen ${generation}` : waiting}</span>
             </div>
-            <span className={styles.gen}>{generation ? `Gen ${generation}` : waiting}</span>
-            <p className={styles.note}>Its rarity is decided when it hatches.</p>
             {children}
+            {fee && ready && (
+                <div className={styles.fee}>
+                    <FeeCoins amount={fee.total} spending={spending} />
+                    {fee.parts && <p className={styles.note}>{fee.parts}</p>}
+                </div>
+            )}
+            <p className={styles.note}>Its rarity is decided when it hatches.</p>
         </div>
     );
 };

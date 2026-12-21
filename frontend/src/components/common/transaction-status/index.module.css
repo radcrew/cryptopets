@@ -1,6 +1,7 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`. */
-/* A game card in the bottom-right corner, above the dock: clear of the wallet keys at the
-   top and of the notices that drop in under the HUD. */
+/* A game card in the bottom-right corner, above the dock and the pets tray (the shell's own
+   measures, so it clears the tray on a page that shows one): clear of the wallet keys at the top
+   and of the notices that drop in under the HUD. */
 .root {
     --tx-inset: 16px;
     --tx-slide-duration: 0.45s;
@@ -9,12 +10,12 @@
 
     position: fixed;
     z-index: var(--cp-z-modal);
-    inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 112px);
+    inset-block-end: calc(env(safe-area-inset-bottom, 0px) + var(--dock-space, 100px) + var(--tray-space, 0px) + 12px);
     inset-inline-end: var(--tx-inset);
     min-width: 300px;
     max-width: 400px;
     border-radius: 18px;
-    background: linear-gradient(170deg, #171d48, #0a0d24 72%);
+    background: linear-gradient(170deg, #9a6233, #5d3618 72%);
     box-shadow: 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--ring) 65%, transparent) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%),
         0 0 26px -6px color-mix(in srgb, var(--ring) 70%, transparent), 0 12px 28px rgb(0 0 0 / 45%);
     animation: tx-slide-in var(--tx-slide-duration) var(--cp-ease-spring);
@@ -71,7 +72,7 @@
         margin-block-end: 0.25rem;
         font-weight: 700;
         font-size: var(--cp-font-size-sm);
-        color: #f6f3ff;
+        color: #fff6e4;
         letter-spacing: 0.4px;
 
         @media (max-width: 768px) {

@@ -2,30 +2,48 @@ import React from 'react';
 import clsx from 'clsx';
 import {
     extract,
-    getLifePercent,
     getPetSkill,
     getRarityColor,
     getRarityName,
     type Attrs,
     type BattleOutcome,
     type DialogueTurn,
+    type ItemDefinition,
     type OpponentPet,
     type Pet,
 } from '@shared/core';
-import BattleResultArt from '../battle-result-art';
 import BattleDialogue from '../battle-dialogue';
 import type { MechanicalLogLine } from '../types';
 import RoundKey from '@components/ui/round-key';
+import NeonButton from '@components/ui/neon-button';
 import styles from '../index.module.css';
-import vsClashImage from '@assets/images/background/vs.png';
 import PetArt from '@components/pet/pet-art';
 import LedgerStone, { type LedgerRecord } from '@components/game/ledger-stone';
 import PulseMoment from '@components/game/pulse-moment';
-import ResultStamp from '@components/game/result-stamp';
-import Icon, { BattleIcon, BrainIcon, ChatIcon, CrystalBallIcon, HomeIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
+import FieldCrystal from '@components/game/field-crystal';
+import PetStage from '@components/game/pet-stage';
+import ResultBanner from '@components/game/result-banner';
+import ResultConfetti from '@components/game/result-confetti';
+import RewardRow, { type Reward } from '@components/game/reward-row';
+import ItemArt from '@components/item/item-art';
+import Icon, { BattleIcon, BrainIcon, ChatIcon, CrystalBallIcon, HomeIcon, MedalIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
 import { SKILL_ICONS } from '@constants/skillIcons';
 import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
 import BattleArena, { type ArenaStrike } from './battle-arena';
+
+/**
+ * The fighting scene's one key, at the end of its title plank: put a running battle away
+ * (`back`), call off a face-off nothing has been signed for yet (`cancel`), close a fight that
+ * stopped (`close`), or skip a replay to its result (`skip`). Escape does the same.
+ */
+export type SceneExit = 'back' | 'cancel' | 'close' | 'skip';
+
+const EXIT_LABELS: Record<SceneExit, string> = {
+    back: 'Back',
+    cancel: 'Cancel',
+    close: 'Close',
+    skip: 'Skip to result',
+};
 
 export type BattleOverlayProps = {
     open: boolean;
@@ -38,27 +56,31 @@ export type BattleOverlayProps = {
     dialogueLoading: boolean;
     resultAttackerName: string;
     resultDefenderName: string;
-    onResultComplete: () => void;
-    resultDialogueDone: boolean;
+    /** Leave: close the result and go home. Works as soon as the result is known. */
     onDone: () => void;
+    /** Close the result and stay in the arena to pick the next fight. */
+    onNewFight?: () => void;
     // Pre-result phase
     preResultTitle: string;
     preResultStatus: string | null;
     tauntsLoading: boolean;
     tauntsTurns: DialogueTurn[];
+    /** The taunts failed or came back empty: the banter board says so rather than waiting. */
+    noBanter?: boolean;
     /** Fires once the pre-fight taunts finish typing (gates the wallet prompt). */
     onTauntsComplete: () => void;
-    /** Minimizes the overlay without touching the in-flight battle (wallet tx,
-     *  taunts, live-replay animation all keep running); the overlay auto-reopens
-     *  once the result is ready. Only shown before a result is available — the
-     *  result screen has its own "Leave" action instead. Escape does the same. */
+    /** What the fighting scene's key does (`exitKey`): by default it minimizes the overlay
+     *  without touching the in-flight battle, which reopens once the result is ready. Only
+     *  shown before a result is available — the result screen has its own keys. Escape does
+     *  the same. */
     onBack: () => void;
+    exitKey?: SceneExit;
     fighterName: string;
     opponentName: string;
-    // Live-replay animation — null falls
-    // back to the static getLifePercent bars below (Solana, or an EVM deployment
-    // with no GameConfig wired up). Presentation only; never the source of the
-    // result banner, which always comes from battleOutcome (on-chain).
+    // Live-replay animation — null shows both at full health, which is how every fight
+    // starts (Solana, or an EVM deployment with no GameConfig wired up, never moves past
+    // it). Presentation only; never the source of the result banner, which always comes
+    // from battleOutcome (on-chain).
     liveHp1Percent?: number | null;
     liveHp2Percent?: number | null;
     liveFlourish?: string | null;
@@ -81,6 +103,10 @@ export type BattleOverlayProps = {
     liveStrike?: ArenaStrike | null;
     /** The verified receipt's checks, shown as the Ledger Stone on the result screen. */
     ledger?: LedgerRecord | null;
+    /** The XP the signed receipt awards your pet, shown with the result. */
+    xpAwarded?: number | null;
+    /** An item this battle dropped for you, waiting in the bag to be claimed. */
+    drop?: ItemDefinition | null;
 };
 
 /** Pet banter panel — the fighters' conversation, shown in the right-hand rail. */
@@ -93,7 +119,7 @@ const DialogueRail: React.FC<{
     waiting: string;
     title: string;
 }> = ({ turns, isLoading, attackerName, defenderName, onComplete, waiting, title }) => (
-    <aside className={styles.sceneDialogueRail} aria-label="Pet banter">
+    <aside className={clsx(styles.sceneDialogueRail, styles.banterBoard)} aria-label="Pet banter">
         <div className={styles.log}>
             <div className={styles.logTitle}>
                 <Icon as={ChatIcon} glow="none" />
@@ -118,12 +144,12 @@ const DialogueRail: React.FC<{
 
 /** Mechanical (round-by-round) battle log — hits, crits, and damage, shown as a
  *  persistent strip along the bottom of the scene by default (even before there's
- *  anything to show, e.g. no live-replay feature this deployment, or entropy
- *  hasn't revealed yet) — a waiting placeholder fills it until entries land. */
+ *  anything to show, while the signed receipt is still being verified) — a waiting
+ *  placeholder fills it until entries land. */
 export const MechanicalLog: React.FC<{ lines: MechanicalLogLine[] | null | undefined }> = ({ lines }) => {
     const entries = lines ?? [];
     return (
-        <div className={styles.sceneMechLog}>
+        <div className={clsx(styles.sceneMechLog, styles.parchmentLog)}>
             <div className={styles.mechLogTitle}>
                 <Icon as={BattleIcon} glow="none" />
                 Battle Log
@@ -166,6 +192,12 @@ export const FighterPlate: React.FC<{
     const out = hp <= 0;
     return (
         <div className={clsx(styles.plate, styles[side], out && styles.plateOut)}>
+            {pet ? (
+                <span className={styles.platePortrait} aria-hidden>
+                    <PetArt pet={pet} mirror={side === 'isFighter'} />
+                </span>
+            ) : null}
+            <div className={styles.plateBody}>
             <div className={styles.plateHead}>
                 {pet ? (
                     <span
@@ -224,6 +256,7 @@ export const FighterPlate: React.FC<{
                     </span>
                 </div>
             ) : null}
+            </div>
         </div>
     );
 };
@@ -235,7 +268,7 @@ export const FighterPlate: React.FC<{
  * across the phases: taunts → battling (pre-result) → result reactions + actions.
  *
  * A modal dialog while open: focus moves into it and stays there, the setup screen behind it
- * cannot be reached by Tab, and Escape does what Back does (or Leave, once Leave is offered).
+ * cannot be reached by Tab, and Escape does what the scene's key does (or Leave, on the result).
  * Only the status line is a live region; the whole scene used to be one, which announced every
  * change on it at once.
  */
@@ -251,14 +284,15 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     dialogueLoading,
     resultAttackerName,
     resultDefenderName,
-    onResultComplete,
-    resultDialogueDone,
     onDone,
+    onNewFight,
     onBack,
+    exitKey = 'back',
     preResultTitle,
     preResultStatus,
     tauntsLoading,
     tauntsTurns,
+    noBanter = false,
     onTauntsComplete,
     fighterName,
     opponentName,
@@ -271,15 +305,19 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     awaitingPulse = false,
     liveStrike = null,
     ledger = null,
+    xpAwarded = null,
+    drop = null,
 }) => {
-    const canLeave = battleOutcome !== null && resultDialogueDone;
+    // Leave works as soon as the result is known: the fighters' lines may still be typing,
+    // and leaving simply stops them.
+    const canLeave = battleOutcome !== null;
     const dialog = useBattleSceneFocus(showResult ? (canLeave ? onDone : undefined) : onBack, showResult);
 
     const isVictory = battleOutcome?.result === 'victory';
-    const isDefeat = battleOutcome?.result === 'defeat';
 
-    const fighterHp = liveHp1Percent ?? (fighter ? getLifePercent(fighter) : 100);
-    const enemyHp = liveHp2Percent ?? (opponent ? getLifePercent(opponent) : 100);
+    // Every fight starts at full health; the live figures move it from there.
+    const fighterHp = liveHp1Percent ?? 100;
+    const enemyHp = liveHp2Percent ?? 100;
     const fighterAvatar = fighter ? <PetArt pet={fighter} mirror /> : <Icon as={UnknownIcon} glow="none" noGap />;
     const enemyAvatar = opponent ? <PetArt pet={opponent} /> : <Icon as={UnknownIcon} glow="none" noGap />;
     const fighterAttrs = fighter ? extract(fighter.dna, fighter.rarity, fighter.level) : null;
@@ -289,19 +327,29 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     if (!showResult) {
         return (
             <div ref={dialog.ref} className={styles.scene} role="dialog" aria-modal="true" aria-label="Battle" tabIndex={-1}>
-                <RoundKey icon="back" className={styles.sceneBack} onClick={onBack} aria-label="Back" />
                 <div className={styles.sceneLayout}>
                     <div className={styles.sceneMain}>
                         <div className={styles.sceneArenaPanel}>
-                            <div className={styles.sceneBanner}>
-                                <Icon as={BattleIcon} glow="none" />
-                                {preResultTitle} <Icon as={BattleIcon} glow="none" noGap />
-                            </div>
-
+                            {/* A plate in each top corner and the fight's title between them, its
+                                key at the plank's end, as its mockup sets them. */}
                             <div className={styles.hud}>
                                 <FighterPlate side="isFighter" name={fighterName} hp={fighterHp} pet={fighter} attrs={fighterAttrs} />
-                                <div className={styles.hudDivider} aria-hidden>
-                                    <span className={styles.hudVsBadge}>VS</span>
+                                <div className={styles.duelTitle}>
+                                    <div className={clsx(styles.sceneBanner, styles.duelBanner)}>
+                                        <Icon as={BattleIcon} glow="none" />
+                                        {preResultTitle} <Icon as={BattleIcon} glow="none" noGap />
+                                    </div>
+                                    {exitKey === 'skip' ? (
+                                        <NeonButton tone="ghost" size="sm" onClick={onBack}>
+                                            {EXIT_LABELS.skip}
+                                        </NeonButton>
+                                    ) : (
+                                        <RoundKey
+                                            icon={exitKey === 'back' ? 'back' : 'close'}
+                                            onClick={onBack}
+                                            aria-label={EXIT_LABELS[exitKey]}
+                                        />
+                                    )}
                                 </div>
                                 <FighterPlate side="isEnemy" name={opponentName} hp={enemyHp} pet={opponent} attrs={enemyAttrs} />
                             </div>
@@ -318,7 +366,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                                     awaitingPulse ? (
                                         <PulseMoment />
                                     ) : (
-                                        <img className={styles.sceneClash} src={vsClashImage} alt="" aria-hidden />
+                                        <FieldCrystal className={styles.duelCrystal} />
                                     )
                                 }
                             />
@@ -339,7 +387,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                         attackerName={fighterName}
                         defenderName={opponentName}
                         onComplete={onTauntsComplete}
-                        waiting="Waiting for the first taunt…"
+                        waiting={noBanter ? 'No banter this time.' : 'Waiting for the first taunt…'}
                         title="Banter"
                     />
                 </div>
@@ -348,11 +396,16 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     }
 
     // ── Result scene ───────────────────────────────────────────────────────────
-    const bannerClass = clsx(
-        styles.sceneResult,
-        battleOutcome === null && styles.isPending,
-        isDefeat && styles.isDefeat,
-    );
+    // As the result mockup lays it out: the verdict carved on a plaque over the arena, both pets
+    // on their pedestals (yours cheering or crying, the rival the other way), what the fight paid,
+    // and the keys under them; the fighters' talk stays on its board down the side.
+    const won = battleOutcome === null ? null : isVictory;
+    const rewards: Reward[] = [];
+    if (battleOutcome !== null) {
+        if (xpAwarded) rewards.push({ key: 'xp', label: `+${xpAwarded} XP`, art: <Icon as={SparklesIcon} glow="none" noGap /> });
+        if (battleOutcome.leveledUp) rewards.push({ key: 'level', label: 'Level up!', gold: true, art: <Icon as={MedalIcon} glow="none" noGap /> });
+        if (drop) rewards.push({ key: 'drop', label: drop.name, art: <ItemArt item={drop} />, colour: getRarityColor(drop.rarity) });
+    }
 
     return (
         <div
@@ -365,75 +418,81 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
         >
             <div className={styles.sceneLayout}>
                 <div className={styles.sceneMain}>
-                    <div className={styles.sceneResultContent}>
-                        <div className={bannerClass}>
-                            <div className={styles.sceneArt} aria-hidden>
-                                <BattleResultArt outcome={battleOutcome} />
-                                {/* Your fighter in front of the art, jumping for joy or slumped,
-                                    once the result is known. */}
-                                {fighter && battleOutcome !== null && (
-                                    <span
-                                        className={clsx(styles.resultPet, isVictory ? styles.cheer : styles.slump)}
-                                        style={{ '--rc': getRarityColor(fighter.rarity) } as React.CSSProperties}
-                                    >
-                                        <PetArt pet={fighter} fill />
-                                    </span>
-                                )}
-                            </div>
-                            {battleOutcome === null ? (
-                                <div className={styles.sceneResultTitle}>Resolving…</div>
-                            ) : (
-                                <ResultStamp won={isVictory} className={styles.sceneResultTitle}>
-                                    {isVictory ? 'VICTORY!' : 'DEFEATED'}
-                                </ResultStamp>
-                            )}
-                            <div className={styles.sceneResultSub} role="status">
-                                {battleOutcome === null
+                    <div className={clsx(styles.sceneResultContent, styles.resultStage)}>
+                        {won && <ResultConfetti />}
+                        <ResultBanner
+                            won={won}
+                            title={won === null ? 'Resolving…' : won ? 'VICTORY!' : 'DEFEATED'}
+                            sub={
+                                battleOutcome === null
                                     ? 'Checking battle outcome…'
                                     : isVictory
-                                    ? battleOutcome.leveledUp
-                                        ? 'Your pet won and leveled up!'
-                                        : 'Your pet won the battle!'
-                                    : 'Your pet was defeated. Train harder and try again!'}
-                            </div>
-                            {opponent && battleOutcome !== null ? (
-                                <div className={styles.sceneResultVs}>
-                                    {isVictory
+                                      ? battleOutcome.leveledUp
+                                          ? 'Your pet won and leveled up!'
+                                          : 'Your pet won the battle!'
+                                      : 'Your pet was defeated. Train harder and try again!'
+                            }
+                            caption={
+                                opponent && battleOutcome !== null
+                                    ? isVictory
                                         ? `vs ${opponent.name} (Lv.${opponent.level})`
-                                        : `Lost to ${opponent.name} (Lv.${opponent.level})`}
-                                </div>
-                            ) : null}
-                        </div>
+                                        : `Lost to ${opponent.name} (Lv.${opponent.level})`
+                                    : undefined
+                            }
+                        />
 
                         {battleOutcome !== null && (
-                            <div className={styles.sceneActions}>
-                                {canReplay ? (
-                                    <button type="button" className={styles.resultReplay} onClick={onWatchReplay}>
-                                        <Icon as={ReplayIcon} glow="none" />
-                                        Watch Again
-                                    </button>
-                                ) : null}
-                                {ledger ? (
-                                    <LedgerStone
-                                        record={ledger}
-                                        caption={`${fighterName} vs ${opponentName} · ${isVictory ? 'won' : 'lost'} in ${ledger.rounds} ${ledger.rounds === 1 ? 'round' : 'rounds'}`}
-                                        triggerClassName={styles.resultStone}
+                            <>
+                                <div className={styles.resultPets}>
+                                    <PetStage
+                                        pet={fighter ?? null}
+                                        tone="sea"
+                                        emptyHint=""
+                                        paired
+                                        mirror
+                                        plate={false}
+                                        pose={isVictory ? 'victory' : 'defeated'}
+                                        className={styles.resultSpot}
                                     />
-                                ) : null}
-                                <button
-                                    type="button"
-                                    className={styles.resultDone}
-                                    onClick={onDone}
-                                    disabled={!canLeave}
-                                >
-                                    <Icon as={HomeIcon} glow="none" />
-                                    Leave
-                                </button>
-                            </div>
+                                    <PetStage
+                                        pet={opponent ?? null}
+                                        tone="flame"
+                                        emptyHint=""
+                                        paired
+                                        plate={false}
+                                        pose={isVictory ? 'defeated' : 'victory'}
+                                        className={styles.resultSpot}
+                                    />
+                                </div>
+                                <RewardRow rewards={rewards} />
+                                <div className={clsx(styles.sceneActions, styles.resultKeys)}>
+                                    {canReplay ? (
+                                        <NeonButton tone="ghost" onClick={onWatchReplay}>
+                                            <Icon as={ReplayIcon} glow="none" />
+                                            Watch Again
+                                        </NeonButton>
+                                    ) : null}
+                                    {ledger ? (
+                                        <LedgerStone
+                                            record={ledger}
+                                            caption={`${fighterName} vs ${opponentName} · ${isVictory ? 'won' : 'lost'} in ${ledger.rounds} ${ledger.rounds === 1 ? 'round' : 'rounds'}`}
+                                            triggerClassName={styles.resultStone}
+                                        />
+                                    ) : null}
+                                    {onNewFight ? (
+                                        <NeonButton tone="amber" onClick={onNewFight}>
+                                            <Icon as={BattleIcon} glow="none" />
+                                            New fight
+                                        </NeonButton>
+                                    ) : null}
+                                    <NeonButton tone="ghost" onClick={onDone}>
+                                        <Icon as={HomeIcon} glow="none" />
+                                        Leave
+                                    </NeonButton>
+                                </div>
+                            </>
                         )}
                     </div>
-
-                    <MechanicalLog lines={liveLog} />
                 </div>
 
                 {battleOutcome !== null ? (
@@ -442,7 +501,6 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                         isLoading={dialogueLoading}
                         attackerName={resultAttackerName}
                         defenderName={resultDefenderName}
-                        onComplete={onResultComplete}
                         waiting="The dust settles…"
                         title="Battle Dialogue"
                     />

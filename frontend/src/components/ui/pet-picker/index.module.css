@@ -49,7 +49,7 @@
     background: none;
     color: rgb(225 232 255 / 82%);
     font: inherit;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.25s var(--cp-ease-spring), color 0.18s ease;
 
     &:hover:not(:disabled) {
@@ -66,23 +66,6 @@
     box-shadow: 0 0 0 3px var(--rc), 0 0 22px var(--rc), 0 8px 14px rgb(0 0 0 / 45%);
 }
 
-/* The rarity ladder, matching getRarityColor in @shared/core. */
-.tile[data-rarity='2'] {
-    --rc: #c0c0c0;
-}
-
-.tile[data-rarity='3'] {
-    --rc: #ffd700;
-}
-
-.tile[data-rarity='4'] {
-    --rc: #ff69b4;
-}
-
-.tile[data-rarity='5'] {
-    --rc: #8a2be2;
-}
-
 /* Round portrait; PetArt draws at 1em inside it, so font-size is what sizes the art. */
 .art {
     position: relative;
@@ -95,7 +78,7 @@
     line-height: 1;
     border-radius: 50%;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
     box-shadow: 0 0 0 3px var(--rc), 0 0 14px -2px var(--rc), 0 6px 12px rgb(0 0 0 / 45%);
     transition: box-shadow 0.2s ease;
 }
@@ -143,7 +126,7 @@
 
 .empty {
     margin: 0;
-    color: rgb(195 210 255 / 60%);
+    color: rgb(255 241 208 / 60%);
     font-size: 13px;
     font-style: italic;
 }

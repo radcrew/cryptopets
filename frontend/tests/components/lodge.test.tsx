@@ -32,7 +32,7 @@ vi.mock('@shared/core', async (importOriginal) => ({
     useChainCapabilities: () => session,
     useLedgerStones: () => stones,
     useMarriageInfo: (p: Pet) => ({ isMarried: marriedIds.has(p.id), spouseId: marriedIds.has(p.id) ? 9n : undefined, isLoading: false }),
-    usePetList: () => ({ pets, isLoading: false }),
+    usePetList: () => ({ pets, isLoading: false, progressSettled: true }),
     usePlayerRank: () => ({ rank: { rank: 12, winCount: 3 }, isLoading: false }),
 }));
 vi.mock('@components/pet/pet-art', () => ({ default: ({ pet: p }: { pet: Pet }) => <span>{p.name}</span> }));
@@ -86,9 +86,9 @@ describe('Lodge', () => {
     it('files each pet in the bestiary by kind and skill, and explains an empty entry', async () => {
         renderLodge();
         await userEvent.click(screen.getByRole('tab', { name: 'Bestiary' }));
-        // DNA 603 is kind 3 (Nature Beast); species 0 is Tank.
-        expect(screen.getByRole('button', { name: 'Nature Beast, Tank: Yasu, level 4' })).toBeInTheDocument();
-        const empty = screen.getByRole('button', { name: 'Fire Fox, Tank: not found yet' });
+        // DNA 603 is kind 3 (Nature); species 0 is Tank.
+        expect(screen.getByRole('button', { name: 'Nature, Tank: Yasu, level 4' })).toBeInTheDocument();
+        const empty = screen.getByRole('button', { name: 'Fire, Tank: not found yet' });
         await userEvent.click(empty);
         expect(empty).toHaveAttribute('aria-pressed', 'true');
         expect(screen.getByRole('status')).toHaveTextContent('not found yet');

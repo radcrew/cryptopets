@@ -12,8 +12,8 @@
     border-radius: 12px;
     /* The art is painted on its own near-black ground, so the frame matches it and the
        image reads as part of the card rather than a photo pasted onto one. */
-    background: rgb(5 13 30 / 92%);
-    border: 1px solid rgb(125 214 255 / 14%);
+    background: rgb(58 31 10 / 92%);
+    border: 1px solid rgb(226 182 92 / 30%);
 }
 
 .frameFeature {

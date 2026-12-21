@@ -3,6 +3,7 @@ import clsx from 'clsx';
 
 import { useSound } from '@contexts/sound';
 import styles from './index.module.css';
+import { prefersStill } from '../can-draw';
 
 export type StrikeCue = {
     /** Changes with every strike; render the pop with it as `key` so each one replays. */
@@ -22,7 +23,6 @@ const SHAKE: Keyframe[] = [
     { transform: 'translate(0, 0)' },
 ];
 
-const prefersStill = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
  * A damage number that pops over the pet that took the hit, with its sound, and a shake of

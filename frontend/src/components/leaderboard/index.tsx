@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import {
     getRarityColor,
@@ -11,11 +11,11 @@ import {
 
 import DashboardPanel from '@components/common/dashboard-panel';
 import SessionGate from '@components/common/session-gate';
-import PetArt from '@components/pet/pet-art';
+import PetArt, { type ArtPet } from '@components/pet/pet-art';
 import Icon, { PersonIcon, TrophyIcon } from '@components/ui/icon';
 import TabSwitch from '@components/ui/tab-switch';
 import { friendlyError } from '@components/ui/toast/friendly-error';
-import { DASHBOARD_HOME } from '@constants/interactionRoutes';
+import { HOME_PATH } from '@constants/routes';
 import { Tones } from '@constants/tones';
 import SeasonLeagues from './season-leagues';
 import styles from './index.module.css';
@@ -31,9 +31,9 @@ const BOARD_TABS = [
     { id: 'leagues', label: 'Leagues' },
 ] as const satisfies readonly { id: Board; label: string }[];
 
-/** Fallback sizes, in pixels, before a row or the podium has been drawn to measure. */
-const ROW_FALLBACK = 56;
-const PODIUM_FALLBACK = 190;
+/** A row's and the podium's heights, in pixels, where the stylesheet does not say (a test). */
+const ROW_FALLBACK = 50;
+const PODIUM_FALLBACK = 200;
 /** The pager under the rows, and the board's own padding above and below them. */
 const PAGER_SPACE = 52;
 const BOARD_PADDING = 26;
@@ -43,14 +43,18 @@ const BOARD_PADDING = 26;
  *
  * Measured off the area the board stands in, which is there from the first render, rather
  * than off the board, which only appears once a page has loaded: measuring that would wait
- * for a page fetched at the wrong size. The first page also holds the podium of three, so the
- * count is the smaller of what fits a plain page and what fits beside the podium; the same
- * size then serves every page and no page overflows.
+ * for a page fetched at the wrong size. A row's height and the podium's are set on that area
+ * by the stylesheet (`--row-h`, `--podium-h`) for each window, so they are known before either
+ * is drawn. The first page also holds the podium of three, so where it stands over the rows the
+ * count is the smaller of what fits a plain page and what fits under the podium; the same size
+ * then serves every page and no page overflows. A podium height of 0 means it stands beside the
+ * rows instead: the first page then holds the podium and a column of rows beside it, and the
+ * pages after it two columns of rows.
  *
  * `undefined` until measured, so nothing is fetched at a size about to change; `null` where
  * the browser cannot measure, which falls back to the server's own page size.
  */
-const useRowsThatFit = (area: React.RefObject<HTMLDivElement | null>, rowClass: string, podiumClass: string) => {
+const useRowsThatFit = (area: React.RefObject<HTMLDivElement | null>) => {
     const [rows, setRows] = useState<number | null | undefined>(undefined);
     useLayoutEffect(() => {
         const box = area.current;
@@ -63,19 +67,29 @@ const useRowsThatFit = (area: React.RefObject<HTMLDivElement | null>, rowClass: 
             const style = getComputedStyle(box);
             const height = box.clientHeight - (parseFloat(style.paddingTop) || 0) - (parseFloat(style.paddingBottom) || 0);
             if (height <= 0) return;
+            const length = (name: string, fallback: number) => {
+                const value = parseFloat(style.getPropertyValue(name));
+                return Number.isNaN(value) ? fallback : value;
+            };
             const gap = 8;
-            const row = box.querySelector<HTMLElement>(`.${rowClass}`)?.getBoundingClientRect().height || ROW_FALLBACK;
-            const podium = box.querySelector<HTMLElement>(`.${podiumClass}`)?.getBoundingClientRect().height || PODIUM_FALLBACK;
+            const row = length('--row-h', ROW_FALLBACK);
+            const podium = length('--podium-h', PODIUM_FALLBACK);
             const usable = height - PAGER_SPACE - BOARD_PADDING;
             const plain = Math.floor((usable + gap) / (row + gap));
-            const besidePodium = 3 + Math.floor((usable - podium - 18 + gap) / (row + gap));
-            setRows(Math.max(4, Math.min(plain, besidePodium)));
+            // Over the rows, the podium takes their height. Beside them, the first page's rows
+            // have the whole height next to it, and the later pages, with no podium, stand their
+            // rows in two columns.
+            const fits =
+                podium > 0
+                    ? Math.min(plain, 3 + Math.floor((usable - podium - 18 + gap) / (row + gap)))
+                    : Math.min(plain + 3, 2 * plain);
+            setRows(Math.max(4, fits));
         };
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(box);
         return () => observer.disconnect();
-    }, [area, rowClass, podiumClass]);
+    }, [area]);
     return rows;
 };
 
@@ -95,7 +109,8 @@ const PODIUM_PLACES = MEDALS.length;
 type Standing = {
     key: string;
     rank: number;
-    avatar: ReactNode;
+    /** The pet, or null on the player board, where a player is drawn as a figure. */
+    pet: ArtPet | null;
     title: string;
     sub: string;
     /** Tints the podium card behind the pet; null on the player board. */
@@ -105,15 +120,19 @@ type Standing = {
     isYou: boolean;
 };
 
+/** The face a row shows: the pet's, or a player's figure. */
+const Face: React.FC<{ pet: ArtPet | null }> = ({ pet }) =>
+    pet ? <PetArt pet={pet} /> : <Icon as={PersonIcon} glow="none" noGap />;
+
 /**
- * A place on the podium: the top three, at the size their result earns.
+ * A place on the podium, as the Hall's mockup stands the top three: the pet whole and crowned
+ * on a block of its place's metal, cheering if it won the lot and happy if it placed, with a
+ * medal hung on the block's face over its name and record.
  *
- * The pet art is the hero here rather than a 20px avatar in a table cell. It is the most
- * distinctive thing the product owns and the leaderboard is where being looked at is the
- * whole point — everywhere else it is an identifier, here it is a trophy.
- *
- * The wash behind it is the pet's own rarity colour, so a card says something about the
- * pet and not only about its position.
+ * The pet is the hero here rather than a small face in a row. It is the most distinctive thing
+ * the product owns and the leaderboard is where being looked at is the whole point; everywhere
+ * else it is an identifier, here it is a trophy. The glow at its feet is its rarity colour, so a
+ * place says something about the pet and not only about its position.
  */
 const PodiumCard: React.FC<{ standing: Standing; place: number }> = ({ standing, place }) => {
     const rate = winRate(standing.winCount, standing.lossCount);
@@ -127,31 +146,41 @@ const PodiumCard: React.FC<{ standing: Standing; place: number }> = ({ standing,
             )}
             style={standing.accent ? ({ '--accent': standing.accent } as React.CSSProperties) : undefined}
         >
-            <span className={styles.podiumRank}>{standing.rank}</span>
-            <span className={styles.podiumArt} aria-hidden>
-                {standing.avatar}
-            </span>
-            <h3 className={styles.podiumName}>{standing.title}</h3>
-            <p className={styles.podiumSub}>{standing.sub}</p>
-            <p className={styles.podiumRecord}>
-                <span className={styles.wins}>{standing.winCount}W</span>
-                <span className={styles.dash} aria-hidden>
-                    ·
+            <span className={styles.podiumStand} aria-hidden>
+                <span className={styles.podiumArt}>
+                    <span className={styles.crown} />
+                    {standing.pet ? (
+                        <PetArt pet={standing.pet} whole pose={place === 0 ? 'victory' : 'happy'} />
+                    ) : (
+                        <Icon as={PersonIcon} glow="none" noGap />
+                    )}
                 </span>
-                <span className={styles.losses}>{standing.lossCount}L</span>
-            </p>
-            <p className={styles.podiumRate}>{rate == null ? 'no record' : `${rate}% win rate`}</p>
+            </span>
+            <div className={styles.podiumBlock}>
+                <span className={styles.podiumRank}>{standing.rank}</span>
+                <h3 className={styles.podiumName}>{standing.title}</h3>
+                <p className={styles.podiumSub}>{standing.sub}</p>
+                <p className={styles.podiumRecord}>
+                    <span className={styles.wins}>{standing.winCount}W</span>
+                    <span className={styles.dash} aria-hidden>
+                        ·
+                    </span>
+                    <span className={styles.losses}>{standing.lossCount}L</span>
+                </p>
+                <p className={styles.podiumRate}>{rate == null ? 'no record' : `${rate}% win rate`}</p>
+            </div>
         </article>
     );
 };
 
 /**
- * One line of the ledger, below the podium.
+ * One line of the ledger, below the podium: a strip of parchment with the rank on a wooden tab
+ * at its left end, as the Hall's mockup hangs them.
  *
- * The rank leads at display size because the rank is what the reader came for; the row
- * text is deliberately quieter than it. The win rate is drawn as a bar under the row
- * rather than printed as a fifth column — a column of percentages has to be read one at a
- * time, where a column of bars shows the shape of the board at a glance.
+ * The rank leads at display size because the rank is what the reader came for; the row text is
+ * deliberately quieter than it. The win rate is also drawn as a bar at the row's end: a column
+ * of percentages has to be read one at a time, where a column of bars shows the shape of the
+ * board at a glance.
  */
 const Row: React.FC<{ standing: Standing }> = ({ standing }) => {
     const rate = winRate(standing.winCount, standing.lossCount);
@@ -159,7 +188,7 @@ const Row: React.FC<{ standing: Standing }> = ({ standing }) => {
         <li className={clsx(styles.row, standing.isYou && styles.isYou)}>
             <span className={styles.rank}>{standing.rank}</span>
             <span className={styles.avatar} aria-hidden>
-                {standing.avatar}
+                <Face pet={standing.pet} />
             </span>
             <span className={styles.name}>
                 {standing.title}
@@ -226,8 +255,13 @@ const Pager: React.FC<{
 
             {lastPage > 0 && (
                 <nav className={styles.pageNav} aria-label="Leaderboard pages">
-                    <button type="button" onClick={() => onGo(page - 1)} disabled={page === 0}>
-                        ←
+                    <button
+                        type="button"
+                        onClick={() => onGo(page - 1)}
+                        disabled={page === 0}
+                        aria-label="Previous page"
+                    >
+                        <span aria-hidden>←</span>
                     </button>
                     {pageSlots(page, lastPage).map((slot, index) =>
                         slot === null ? (
@@ -251,8 +285,9 @@ const Pager: React.FC<{
                         type="button"
                         onClick={() => onGo(page + 1)}
                         disabled={page >= lastPage}
+                        aria-label="Next page"
                     >
-                        →
+                        <span aria-hidden>→</span>
                     </button>
                 </nav>
             )}
@@ -281,7 +316,7 @@ const Leaderboard: React.FC = () => {
     const [page, setPage] = useState(0);
     const [term, setTerm] = useState('');
     const boardRef = useRef<HTMLDivElement>(null);
-    const fit = useRowsThatFit(boardRef, styles.row, styles.podium);
+    const fit = useRowsThatFit(boardRef);
     const pageSize = fit ?? undefined;
 
     // 300 ms, matching `useSearchPets`: a round trip per keystroke against a ranked query
@@ -310,11 +345,11 @@ const Leaderboard: React.FC = () => {
     });
 
     const active = board === 'pets' ? pets : players;
-    const goBack = () => navigate(DASHBOARD_HOME);
+    const goBack = () => navigate(HOME_PATH);
     const heading = (
         <>
             <Icon as={TrophyIcon} tone={Tones.Amber} />
-            Leaderboard
+            Hall of Champions
         </>
     );
 
@@ -340,17 +375,13 @@ const Leaderboard: React.FC = () => {
                 ? pets.entries.map((entry) => ({
                       key: entry.id,
                       rank: entry.rank,
-                      avatar: (
-                          <PetArt
-                              pet={{
-                                  id: entry.id,
-                                  chain: entry.chain,
-                                  assetKey: entry.asset || undefined,
-                                  dna: BigInt(entry.dna),
-                                  name: entry.name,
-                              }}
-                          />
-                      ),
+                      pet: {
+                          id: entry.id,
+                          chain: entry.chain,
+                          assetKey: entry.asset || undefined,
+                          dna: BigInt(entry.dna),
+                          name: entry.name,
+                      },
                       title: entry.name,
                       sub: `Lv ${entry.level}`,
                       accent: getRarityColor(entry.rarity),
@@ -361,7 +392,7 @@ const Leaderboard: React.FC = () => {
                 : players.entries.map((entry) => ({
                       key: entry.owner,
                       rank: entry.rank,
-                      avatar: <Icon as={PersonIcon} glow="none" noGap />,
+                      pet: null,
                       title: shortAddress(entry.owner),
                       sub: `${entry.petCount} pet${entry.petCount === 1 ? '' : 's'}`,
                       accent: null,
@@ -384,7 +415,6 @@ const Leaderboard: React.FC = () => {
             title={heading}
             connectPrompt="Connect your wallet to see the rankings"
             signInPrompt="Sign in to see the rankings"
-            tone="amber"
             back={goBack}
         >
             <DashboardPanel
@@ -427,7 +457,7 @@ const Leaderboard: React.FC = () => {
                                 <p className={styles.empty}>
                                     {search
                                         ? `Nothing on the board matches "${search}".`
-                                        : 'No battles on record yet. Win one and the board fills up.'}
+                                        : 'No battles on record yet. Fight once and the board fills up.'}
                                 </p>
                             ) : (
                                 <div className={styles.board}>

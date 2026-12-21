@@ -6,7 +6,7 @@ import { choreograph, deliveryOf, type Side } from '@components/game/battle-stag
 import type { StagePet } from '@components/game/battle-stage/stage';
 import { useBattleStage } from '@components/game/battle-stage/useBattleStage';
 import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
-import { petArtUrl } from '@components/pet/pet-art';
+import { petPictureUrl } from '@components/pet/pet-art';
 import styles from '../index.module.css';
 
 export type ArenaStrike = StrikeCue & { victim: 'fighter' | 'enemy'; entry: StrikeLogEntry };
@@ -18,7 +18,7 @@ type ArenaPet = Pick<Pet, 'id' | 'chain' | 'assetKey' | 'dna' | 'rarity' | 'spec
 /** A pet on the stage, keyed by the side it stands on, the way the arena names its two pets. */
 const stagePet = (side: Side, pet: ArenaPet): StagePet => ({
     key: side,
-    art: petArtUrl(pet),
+    art: petPictureUrl(pet),
     emoji: getPetAvatar(pet.dna),
     team: side === 'fighter' ? 0 : 1,
     traits: petVisualTraits({ dna: pet.dna, rarity: pet.rarity, speciesId: pet.speciesId }),

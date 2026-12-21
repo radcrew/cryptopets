@@ -84,6 +84,9 @@ const basePanel = () => ({
     failureReason: null,
     result: null as unknown,
     signedIn: true,
+    randomBlocked: null as string | null,
+    resultUnverified: false,
+    sessionActive: false,
     moving: null as string | null,
     selectPet: vi.fn(),
     placeMoving: vi.fn(),
@@ -119,13 +122,10 @@ describe('TeamChallenge showdown', () => {
         );
         expect(within(mine).getAllByText('Empty slot')).toHaveLength(1);
 
-        const order = screen.getByRole('list', { name: "Your squad's turn order" });
-        // Checked by label rather than by whole text: each entry also holds the pet's art, which is an
-        // image where the art service is configured and an emoji where it is not, as in CI.
-        const entries = within(order).getAllByRole('listitem');
-        expect(entries).toHaveLength(2);
-        expect(entries[0]).toHaveTextContent('1st: Mine 2');
-        expect(entries[1]).toHaveTextContent('2nd: Mine 1');
+        // The order the squad acts in is on each pet's row: Mine 2 goes first.
+        expect(within(mine).getByRole('button', { name: 'Select Mine 2' }).closest('li')).toHaveTextContent(
+            '1st',
+        );
 
         // The defenders: three unknown rows and an unknown zone, with no pet or tactic anywhere.
         const theirs = screen.getByRole('list', { name: 'Rival team' });
@@ -164,7 +164,7 @@ describe('TeamChallenge showdown', () => {
     it('locks the squad and the rival while a battle is under way', () => {
         panel = { ...basePanel(), phase: 'running', battleId: 'b1', inFlight: true, inBattle: true, sceneOpen: false };
         render(<TeamChallenge />);
-        expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
         for (const team of within(screen.getByRole('radiogroup', { name: 'Choose a team to challenge' })).getAllByRole('radio')) {
             expect(team).toBeDisabled();
         }
@@ -176,9 +176,48 @@ describe('TeamChallenge showdown', () => {
         expect(screen.getByText('Your team battle is under way.')).toBeInTheDocument();
     });
 
+    it('tells the page a battle is in flight, so it can lock its tabs', () => {
+        const onBusyChange = vi.fn();
+        panel = { ...basePanel(), phase: 'running', battleId: 'b1', inFlight: true, inBattle: true };
+        const { unmount } = render(<TeamChallenge onBusyChange={onBusyChange} />);
+        expect(onBusyChange).toHaveBeenLastCalledWith(true);
+        unmount();
+        expect(onBusyChange).toHaveBeenLastCalledWith(false);
+    });
+
+    it("reads a team's level band as who it takes on", () => {
+        render(<TeamChallenge />);
+        expect(screen.getAllByText(/Takes challengers Lv 1–30/).length).toBeGreaterThan(0);
+    });
+
+    it('says when Random has no team to pick, rather than doing nothing', () => {
+        panel = { ...basePanel(), randomBlocked: 'No ready team takes a squad of level 10.' };
+        render(<TeamChallenge />);
+        const random = screen.getByRole('button', { name: /Random/ });
+        expect(random).toBeDisabled();
+        expect(random).toHaveAttribute('title', 'No ready team takes a squad of level 10.');
+    });
+
+    it('shows the refresh key busy while the teams are read again, under its own name', () => {
+        panel = { ...basePanel(), opponentsFetching: true };
+        render(<TeamChallenge />);
+        const refresh = screen.getByRole('button', { name: 'Refresh the teams' });
+        expect(refresh).toBeDisabled();
+        expect(refresh).toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('tells a player with too few pets that a team needs three, and offers to summon one', () => {
+        panel = { ...basePanel(), pets: [pet('1')], squad: [{ petId: '1', col: 2, row: 1, tactic: 'focus' }], turnOrder: [0] };
+        render(<TeamChallenge />);
+        expect(screen.getByText('A team battle needs three pets, and you have 1.')).toBeInTheDocument();
+        expect(screen.queryByText(/more pet/)).toBeNull();
+        expect(screen.getByRole('button', { name: 'Summon a pet' })).toBeInTheDocument();
+    });
+
     it('says why the battle cannot start', () => {
         panel = {
             ...basePanel(),
+            pets: [pet('1'), pet('2'), pet('3')],
             squad: [...basePanel().squad, { petId: '3', col: 1, row: 1, tactic: 'focus' }],
             squadLevel: 40,
             levelInBand: false,
@@ -216,7 +255,10 @@ describe('TeamChallenge battle scene', () => {
         const { unmount } = render(<TeamChallenge />);
 
         const scene = screen.getByRole('dialog', { name: 'Team battle' });
-        expect(scene).toHaveTextContent('Waiting for the randomness round');
+        // The duel's words for the same moment.
+        expect(scene).toHaveTextContent('Waiting for the Pulse to beat');
+        // The pets tray would float over the scene, so it waits behind it.
+        expect(screen.queryByRole('region', { name: 'Your pets and rival teams' })).toBeNull();
         expect(within(scene).getByRole('img', { name: 'Battle map' })).toBeInTheDocument();
         expect(within(scene).getByText('Hidden')).toBeInTheDocument();
         expect(scene).toHaveFocus();
@@ -232,6 +274,7 @@ describe('TeamChallenge battle scene', () => {
         panel = { ...basePanel(), ...running, sceneOpen: false };
         render(<TeamChallenge />);
         expect(screen.queryByRole('dialog')).toBeNull();
+        expect(screen.getByRole('region', { name: 'Your pets and rival teams' })).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Watch it' }));
         expect(panel.showScene).toHaveBeenCalled();
     });
@@ -243,6 +286,18 @@ describe('TeamChallenge battle scene', () => {
         expect(screen.getByText(/still waiting for your wallet/)).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Show it' }));
         expect(panel.showScene).toHaveBeenCalled();
+    });
+
+    it('asks for the wallet only when no battle session will sign the challenge', () => {
+        panel = { ...basePanel(), phase: 'submitting', inFlight: true, inBattle: true, sceneOpen: true };
+        const { unmount } = render(<TeamChallenge />);
+        expect(screen.getByRole('dialog')).toHaveTextContent('Confirm the challenge in your wallet…');
+        unmount();
+
+        panel = { ...basePanel(), phase: 'submitting', inFlight: true, inBattle: true, sceneOpen: true, sessionActive: true };
+        render(<TeamChallenge />);
+        expect(screen.getByRole('dialog')).toHaveTextContent('Signing the challenge with your battle session…');
+        expect(screen.getByRole('dialog')).not.toHaveTextContent('wallet');
     });
 
     it('says a put-away battle has finished, once it has', () => {
@@ -274,7 +329,7 @@ describe('TeamChallenge battle scene', () => {
 
         expect(screen.getByRole('heading', { name: 'DEFEATED' })).toBeInTheDocument();
         expect(screen.getByText('Fang')).toBeInTheDocument();
-        expect(screen.getByText('Pet 71')).toBeInTheDocument();
+        expect(screen.getByText('Pet #71')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: /New Challenge/ }));
         expect(reset).toHaveBeenCalled();
     });
@@ -286,17 +341,34 @@ describe('TeamChallenge battle scene', () => {
             phase: 'failed',
             battleId: 'b1',
             battleState: 'expired',
-            failureReason: 'the defender plan expired',
+            failureReason: 'orphaned in accepted for over 300s',
             inBattle: true,
             sceneOpen: true,
         } as never;
         render(<TeamChallenge />);
-        expect(screen.getByRole('dialog')).toHaveTextContent('This battle did not finish: the defender plan expired.');
+        // What it means for the player; the server's own reason goes to the console only.
+        expect(screen.getByRole('dialog')).toHaveTextContent('The fight timed out before it could be settled. Try again.');
+        expect(screen.getByRole('dialog')).not.toHaveTextContent('orphaned');
         await user.click(screen.getByRole('button', { name: 'Back to the arena' }));
         expect(reset).toHaveBeenCalledTimes(1);
         // Escape after a failure means the same: back to the arena.
         screen.getByRole('dialog').focus();
         await user.keyboard('{Escape}');
         expect(reset).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not call a signed battle whose record failed the browser's check unfinished", () => {
+        panel = {
+            ...basePanel(),
+            phase: 'failed',
+            battleId: 'b1',
+            battleState: 'signed',
+            resultUnverified: true,
+            inBattle: true,
+            sceneOpen: true,
+        };
+        render(<TeamChallenge />);
+        expect(screen.getByRole('dialog')).toHaveTextContent("The fight finished, but its record did not pass your browser's check");
+        expect(screen.getByRole('dialog')).not.toHaveTextContent('did not finish');
     });
 });

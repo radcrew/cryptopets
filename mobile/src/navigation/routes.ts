@@ -1,5 +1,5 @@
 /**
- * Route table, mirroring `frontend/src/constants/interactionRoutes.ts` and the
+ * Route table, mirroring `frontend/src/constants/routes.ts` and the
  * sidebar's `NAV_ITEMS`. Same destinations, different shape: frontend renders all
  * seven as sidebar entries, mobile splits them between a tab bar and the stack.
  *

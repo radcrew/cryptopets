@@ -1,10 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 
 import styles from './index.module.css';
+import { prefersStill, savingData } from '@components/game/can-draw';
 
-/** Tri-color neon particles rising through the shell background. */
-const PARTICLE_COLORS = ['#7dd6ff', '#b58cff', '#ff7bcb'] as const;
-const PARTICLE_COUNT = 65;
+/** Warm motes of sunlit dust and pollen, as the home painting's motes are: the cyan, violet and
+ *  pink sparks of the old night theme read as neon over the daylit island paintings. */
+const PARTICLE_COLORS = ['#fff4d6', '#ffe08a', '#ffd2a1'] as const;
+const PARTICLE_COUNT = 36;
 
 type Particle = {
     x: number;
@@ -17,10 +19,6 @@ type Particle = {
     life: number;
     maxLife: number;
 };
-
-const prefersReducedMotion = (): boolean =>
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 const makeParticle = (width: number, height: number): Particle => ({
     x: Math.random() * width,
@@ -35,10 +33,9 @@ const makeParticle = (width: number, height: number): Particle => ({
 });
 
 /**
- * Ambient background for the app shell: a particle canvas plus a faint grid
- * overlay (pure CSS). Purely decorative and
- * pointer-events:none, so it never intercepts interaction. Honors
- * prefers-reduced-motion by rendering a single static frame instead of looping.
+ * Ambient background for the app shell: warm motes drifting up over a page's painting. Purely
+ * decorative and pointer-events:none, so it never intercepts interaction. Under reduced motion, or when the
+ * browser asks to save data, it draws a single still frame instead of looping.
  */
 const Ambient: React.FC = () => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -51,7 +48,7 @@ const Ambient: React.FC = () => {
 
         let particles: Particle[] = [];
 
-        const reduced = prefersReducedMotion();
+        const still = prefersStill() || savingData();
 
         const resize = () => {
             const w = canvas.offsetWidth || window.innerWidth;
@@ -60,8 +57,8 @@ const Ambient: React.FC = () => {
             canvas.height = h;
             particles = Array.from({ length: PARTICLE_COUNT }, () => makeParticle(w, h));
             // Setting canvas.width clears it; the animation loop repaints on its own,
-            // but the static (reduced-motion) frame must be redrawn here.
-            if (reduced) draw(false);
+            // but the still frame must be redrawn here.
+            if (still) draw(false);
         };
 
         const draw = (advance: boolean) => {
@@ -89,7 +86,7 @@ const Ambient: React.FC = () => {
 
         resize();
 
-        if (reduced) {
+        if (still) {
             // resize() painted the static frame and repaints it on every resize.
             window.addEventListener('resize', resize);
             return () => window.removeEventListener('resize', resize);

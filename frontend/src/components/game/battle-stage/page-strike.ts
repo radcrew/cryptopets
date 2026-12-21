@@ -2,8 +2,7 @@ import { FIRE_MS, IMPACT_MS, REACH_LUNGE, RECOIL_MS, RECOVER_MS, WIND_UP_MS, typ
 
 export type Point = { x: number; y: number };
 
-/** Whether the viewer asked for reduced motion: then nothing moves and each blow lands at once. */
-export const prefersStill = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+export { prefersStill } from '../can-draw';
 
 /** The middle of an element, in the coordinates of `frame`. */
 const centreIn = (el: Element | null, frame: Element | null): Point => {

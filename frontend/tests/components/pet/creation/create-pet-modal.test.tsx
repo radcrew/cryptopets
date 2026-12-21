@@ -5,8 +5,7 @@ import userEvent from '@testing-library/user-event';
 vi.mock('@tanstack/react-query', () => ({
     useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
-vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => vi.fn() }));
-vi.mock('@hooks/useTxErrorToast', () => ({ useTxErrorToast: vi.fn() }));
+vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: vi.fn() }));
 
 const createPet = {
     mutate: vi.fn().mockResolvedValue(undefined),
@@ -16,12 +15,17 @@ const createPet = {
     lifecycle: { phase: 'idle' },
 };
 let capturedOnSuccess: (() => void) | undefined;
-const petList = { refetch: vi.fn() };
+const petList = { pets: [] as { id: string; name: string; chain: string; dna: bigint; assetKey?: string }[], refetch: vi.fn() };
 const capabilities = { isConnected: true, kind: 'solana' };
+const fees = {
+    nextMintFee: 10n as bigint | undefined,
+    entropyFee: undefined as bigint | undefined,
+};
 /** The EVM async-mint flags, mutable so a test can leave one stuck on. */
 const asyncFlags = { isAwaitingFulfillment: false, isSettling: false };
 
-vi.mock('@shared/core', () => ({
+vi.mock('@shared/core', async () => ({
+    ...(await import('../../../../../shared/src/utils/pets/actions')),
     useAuth: () => ({
         isAuthenticated: true,
         isSigning: false,
@@ -32,10 +36,9 @@ vi.mock('@shared/core', () => ({
     useChainCapabilities: () => capabilities,
     usePetList: () => petList,
     useFees: () => ({
-        nextMintFee: 10n,
-        entropyFee: undefined as bigint | undefined,
-        symbol: 'SOL' as 'ETH' | 'SOL' | null,
-        formatAmount: () => '0.01 SOL',
+        ...fees,
+        symbol: capabilities.kind === 'evm' ? 'ETH' : 'SOL',
+        formatAmount: (v: bigint) => `${v} ${capabilities.kind === 'evm' ? 'wei' : 'lamports'}`,
         formatAmountOnly: (v: bigint) => String(v),
     }),
     useCreatePet: (opts: { onSuccess?: () => void }) => {
@@ -54,6 +57,10 @@ const renderModal = (isOpen = true, onClose = vi.fn()) => {
 beforeEach(() => {
     vi.clearAllMocks();
     capabilities.isConnected = true;
+    capabilities.kind = 'solana';
+    fees.nextMintFee = 10n;
+    fees.entropyFee = undefined;
+    petList.pets = [];
     createPet.isPending = false;
     asyncFlags.isAwaitingFulfillment = false;
     asyncFlags.isSettling = false;
@@ -141,14 +148,40 @@ describe('CreatePetModal', () => {
         expect(onClose).toHaveBeenCalledOnce();
     });
 
-    it('still refuses to close while a mint is genuinely in flight', async () => {
-        // Set before render: the click handler closes over the flags as of the
-        // last render, so flipping one afterwards changes nothing.
+    // The dialog stays mounted while hidden, so the hook watching the mint keeps running:
+    // closing hides it and leaves the mint alone, and the pet still arrives.
+    it('hides without resetting while a mint is in flight, and says the pet will still arrive', async () => {
         asyncFlags.isAwaitingFulfillment = true;
         const onClose = renderModal();
+        expect(screen.getByText(/the pet will still arrive/)).toBeInTheDocument();
+
         await userEvent.click(screen.getByRole('button', { name: 'Close modal' }));
 
-        expect(onClose).not.toHaveBeenCalled();
+        expect(onClose).toHaveBeenCalledOnce();
+        expect(createPet.reset).not.toHaveBeenCalled();
+    });
+
+    it('asks for the mint fee and the randomness fee together on EVM, as the wallet will', () => {
+        capabilities.kind = 'evm';
+        fees.entropyFee = 5n;
+        renderModal();
+
+        expect(screen.getByText('15 wei')).toBeInTheDocument();
+        expect(screen.getByText(/10 wei to summon, plus 5 wei/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Create Pet' })).toBeInTheDocument();
+    });
+
+    it('refuses a name longer than the chain can keep in 32 bytes', async () => {
+        renderModal();
+        await userEvent.type(screen.getByPlaceholderText('Enter pet name...'), 'ルナルナルナルナルナルナ');
+
+        expect(screen.getByRole('alert')).toHaveTextContent(/too long/);
+        expect(screen.getByRole('button', { name: /Create Pet/ })).toBeDisabled();
+    });
+
+    it('names the dialog by its title', () => {
+        renderModal();
+        expect(screen.getByRole('dialog', { name: /Summon a Pet/ })).toBeInTheDocument();
     });
 
     it('closes and resets via the close button', async () => {

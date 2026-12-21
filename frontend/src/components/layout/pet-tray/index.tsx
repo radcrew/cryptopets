@@ -41,11 +41,14 @@ type TrayListProps = {
     /** Hidden on a phone while the page's switch shows the other list. */
     phoneHidden?: boolean;
     children: React.ReactNode;
+    /** A class of the page's own, for a page that styles one of its lists (which shows on a
+     *  phone, say) from its own stylesheet. */
+    className?: string;
 };
 
 /** One list in the tray: its title, any keys, and the pets. */
-export const TrayList: React.FC<TrayListProps> = ({ title, actions, phoneHidden = false, children }) => (
-    <div className={clsx(styles.list, phoneHidden && styles.phoneHidden)}>
+export const TrayList: React.FC<TrayListProps> = ({ title, actions, phoneHidden = false, className, children }) => (
+    <div className={clsx(styles.list, phoneHidden && styles.phoneHidden, className)}>
         <div className={styles.head}>
             <span>{title}</span>
             {actions}

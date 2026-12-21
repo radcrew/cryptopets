@@ -1,13 +1,13 @@
 import {
     BATTLE_PATH,
     BREED_PATH,
-    INVENTORY_PATH,
     LEADERBOARD_PATH,
     LEDGER_PATH,
+    MARKET_PATH,
     TEAM_BATTLE_PATH,
     TOWER_PATH,
     TRAIN_PATH,
-} from './interactionRoutes';
+} from './routes';
 
 /**
  * The page each building on the Shore opens. A building and its page share a view transition
@@ -20,7 +20,7 @@ export const PLACE_PATHS = {
     nest: BREED_PATH,
     training: TRAIN_PATH,
     stones: LEDGER_PATH,
-    bag: INVENTORY_PATH,
+    market: MARKET_PATH,
     arena: BATTLE_PATH,
 } as const;
 

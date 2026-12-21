@@ -124,6 +124,7 @@ jest.mock('@shared/core', () => ({
     // reaches these. Real rather than stubbed: they are pure and dependency-free, and what a
     // pet reads here has to be what it reads on the card and on the web app.
     ...jest.requireActual('../../shared/src/utils/ethereum/petCard'),
+    ...jest.requireActual('../../shared/src/utils/pets/kindName'),
     ...jest.requireActual('../../shared/src/utils/pets/skills'),
     ...jest.requireActual('../../shared/src/utils/pets/cosmetics'),
     getReadyPetsUnified: (pets: Pet[]) =>
@@ -784,7 +785,7 @@ describe('empty opponent list', () => {
     it('says an unindexed roster is not the player’s to fix', async () => {
         mockState.emptyReason = 'roster-empty';
         const tree = await render();
-        expect(textOf(tree)).toContain('server-side gap');
+        expect(textOf(tree)).toContain('not anything you did');
     });
 
     it('points at the other player when nobody has allowed challenges', async () => {
@@ -845,7 +846,7 @@ describe('battle stage', () => {
         mockState.battleState = 'committed';
         const committed = await render();
         await openArena(committed);
-        expect(textOf(committed)).toContain('committed randomness round');
+        expect(textOf(committed)).toContain('Waiting for the Pulse to beat');
 
         mockState.battleState = 'seeded';
         const seeded = await render();

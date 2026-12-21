@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import clsx from 'clsx';
 import { useAccount, useBalance } from 'wagmi';
-import { useWallet, useConnection } from '@solana/wallet-adapter-react';
+import { useConnection } from '@solana/wallet-adapter-react';
+import { useSolanaPublicKey } from '@chains/solana/useSolanaPublicKey';
 import { formatEther } from 'viem';
 import { LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { getNativeTokenSymbol } from '@constants/chains/ethereum';
@@ -18,7 +19,9 @@ interface NativeBalanceProps {
 
 const NativeBalance: React.FC<NativeBalanceProps> = ({ type, className }) => {
     const { address, isConnected, chain } = useAccount();
-    const { publicKey, connected: solanaConnected } = useWallet();
+    // Either wallet-adapter's key or a wallet opened through Dynamic.
+    const publicKey = useSolanaPublicKey();
+    const solanaConnected = publicKey !== null;
     const { connection } = useConnection();
 
     // Ethereum balance

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sameAccount, shortAddress } from '../../../src/utils/common/address';
+import { sameAccount, shortAddress, shortHash } from '../../../src/utils/common/address';
 
 describe('shortAddress', () => {
     it('truncates long addresses to head…tail', () => {
@@ -10,6 +10,22 @@ describe('shortAddress', () => {
     it('returns short strings unchanged', () => {
         expect(shortAddress('0x1234')).toBe('0x1234');
         expect(shortAddress('0x1234567890')).toBe('0x1234567890');
+    });
+});
+
+describe('shortHash', () => {
+    it('returns null when there is no hash', () => {
+        expect(shortHash(undefined)).toBeNull();
+        expect(shortHash(null)).toBeNull();
+        expect(shortHash('')).toBeNull();
+    });
+
+    it('keeps the first 8 characters and an ellipsis', () => {
+        expect(shortHash('0x1234567890abcdef')).toBe('0x123456…');
+    });
+
+    it('still marks a hash shorter than that as cut', () => {
+        expect(shortHash('0x12')).toBe('0x12…');
     });
 });
 

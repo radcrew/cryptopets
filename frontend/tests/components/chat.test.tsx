@@ -514,7 +514,10 @@ describe('Chat', () => {
 
         renderChat();
 
-        expect(screen.getByLabelText('Offline')).toBeInTheDocument();
+        // Reconnecting, it cannot know either way, so it shows no light at all rather than
+        // "Offline", which would say the other player left.
+        expect(screen.queryByLabelText('Online')).toBeNull();
+        expect(screen.queryByLabelText('Offline')).toBeNull();
     });
 
     it('says when the live channel is down without blocking sending', () => {

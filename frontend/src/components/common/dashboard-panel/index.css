@@ -11,10 +11,10 @@
     --pc-radius: 1rem;
     --pc-font-xs: clamp(0.625rem, 0.75rem, 0.875rem);
     --pc-font-title: clamp(1.25rem, 1.5rem, 1.75rem);
-    --pc-text: #f6f3ff;
-    --pc-text-muted: rgb(195 210 255 / 70%);
+    --pc-text: #fff6e4;
+    --pc-text-muted: rgb(255 241 208 / 70%);
     --pc-border: var(--cp-border-soft);
-    --pc-surface-bg: linear-gradient(170deg, rgb(22 28 68 / 62%), rgb(10 13 36 / 70%) 70%);
+    --pc-surface-bg: linear-gradient(170deg, rgb(122 74 34 / 62%), rgb(74 42 18 / 70%) 70%);
     --pc-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
     padding: 0;
@@ -48,11 +48,9 @@
         box-shadow: none;
     }
 
-    /* The page's name on a cloth banner hanging from two ropes, centred, with the back key
-       in the corner. `--banner` tints the banner's trim and glow (an "r g b" triplet). */
+    /* The page's name on a wooden plank sign with a brass trim, hanging from two ropes,
+       centred, with the back key in the corner: the Sky Islands' signs. */
     .title-bar {
-        --banner: 181 140 255;
-
         display: flex;
         justify-content: center;
         align-items: flex-start;
@@ -70,7 +68,7 @@
             /* Clear of the back key on the left and an action key on the right. */
             max-width: calc(100% - 112px);
             text-align: center;
-            filter: drop-shadow(0 6px 0 rgb(0 0 0 / 35%)) drop-shadow(0 0 18px rgb(var(--banner) / 35%));
+            filter: drop-shadow(0 5px 0 rgb(58 31 10 / 45%)) drop-shadow(0 8px 14px rgb(30 40 70 / 30%));
         }
 
         /* The ropes the banner hangs from. */
@@ -99,7 +97,8 @@
             justify-content: center;
             gap: 10px;
             margin: 0;
-            padding: 10px 40px 12px;
+            padding: 10px 30px 12px;
+            border-radius: 12px;
             font-family: var(--cp-display-font);
             font-size: clamp(1.05rem, 2vw, 1.5rem);
             font-weight: 400;
@@ -107,15 +106,19 @@
             letter-spacing: 0.05em;
             text-transform: uppercase;
             text-wrap: balance;
-            color: #fff;
-            text-shadow: 0 2px 0 rgb(0 0 0 / 40%);
-            background: linear-gradient(180deg, #3d2c82, #24185a 60%, #1c1248);
-            box-shadow: inset 0 3px 0 rgb(var(--banner) / 85%), inset 0 -3px 0 rgb(var(--banner) / 85%);
-            /* Swallow-tailed ends, like a pennant. */
-            clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%, 18px 50%);
+            color: #fff6dc;
+            text-shadow: 0 2px 0 #3a1f0a;
+            /* Planks: two boards, lit from above, in a brass frame. */
+            background:
+                linear-gradient(180deg, transparent 49%, rgb(58 31 10 / 35%) 49% 51%, transparent 51%),
+                linear-gradient(180deg, #b07a42, #8a5428 55%, #6a3d1b);
+            box-shadow:
+                inset 0 0 0 2px #e2b65c,
+                inset 0 0 0 4px rgb(90 50 20 / 60%),
+                inset 0 4px 0 rgb(255 236 190 / 22%);
 
             @media (max-width: 480px) {
-                padding: 9px 30px 10px;
+                padding: 9px 22px 10px;
                 font-size: 15px;
             }
         }
@@ -124,10 +127,11 @@
             margin: 10px 0 0;
             padding: 4px 12px;
             border-radius: 999px;
-            background: rgb(8 10 28 / 72%);
+            background: rgb(74 42 18 / 82%);
+            box-shadow: inset 0 0 0 1px rgb(226 182 92 / 55%);
             font-size: 12.5px;
             font-weight: 500;
-            color: #d6d8ea;
+            color: #fff1d0;
             text-wrap: balance;
         }
 
@@ -193,21 +197,6 @@
                 justify-self: start;
                 margin-top: 4px;
             }
-        }
-    }
-
-    .state-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        .caption {
-            margin: 0;
-            text-align: center;
-            font-size: var(--pc-font-xs);
-            color: var(--pc-text-muted);
         }
     }
 

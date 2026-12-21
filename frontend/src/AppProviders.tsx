@@ -14,7 +14,7 @@ import { ToastProvider } from '@components/ui/toast';
 import { DynamicProvider } from '@contexts/dynamic';
 import { SoundProvider } from '@contexts/sound';
 import { API_URL } from './config';
-import { petsContractParams } from './petsContractParams';
+import { petsContractParams } from '@chains/ethereum/pets-config';
 
 const solanaNetwork = solanaNetworkNameFromCluster(import.meta.env.VITE_SOLANA_CLUSTER);
 

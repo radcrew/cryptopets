@@ -20,41 +20,44 @@
     color: var(--color-danger, #ff6b8a);
 }
 
+/* A line about the battle above the arena (a battle put away, still running), on a wooden plank
+   with a brass rim as the islands' signs are, its key beside the words. */
 .status {
-    padding: 0.6rem 0.8rem;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 12px;
+    align-self: center;
+    margin: 0 auto 6px;
+    padding: 6px 8px 6px 16px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #8a5428, #6a3d1b);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 4px 10px rgb(30 15 4 / 35%);
+    color: #fff1d0;
+    font-size: 13px;
+    text-align: center;
 }
 
+/* A saved team the rules have since left behind: the same plank, its rim in amber, since it
+   needs saving again. */
 .stale {
     composes: status;
-    border: 1px solid var(--color-warning, #f5b14c);
+    padding-right: 16px;
+    box-shadow: inset 0 0 0 2px #f6b434, 0 0 0 1.5px #2a1708, 0 0 16px rgb(246 180 52 / 35%), 0 4px 10px rgb(30 15 4 / 35%);
 }
 
-/* The 3×3 zone and the 6×3 board share one tile look. Columns share the width they are given
-   rather than being fixed, so the whole board fits a phone screen without scrolling sideways. */
-.zone,
-.board {
-    display: grid;
-    gap: 4px;
-}
-
+/* A 3×3 zone. Columns share the width they are given rather than being fixed, so it fits a phone
+   screen without scrolling sideways. */
 .zone {
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
     width: min(100%, 16rem);
 }
 
-.board {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 0.5rem repeat(3, minmax(0, 1fr));
-    width: min(100%, 36rem);
-}
-
-.divider {
-    border-left: 2px dashed rgba(255, 255, 255, 0.2);
-    margin: 0 auto;
-}
-
-/* The same square whether a tile is empty or holds a pet, and whether it is a div or a button.
+/* A square of the islands' grass, the same whether it is empty or holds a pet, and whether it is
+   a div or a button.
    Border-box, because the page has no global reset and a button defaults to it while a div
    does not; a zero minimum height, so a pet's art and caption cannot stretch the square; and a
    size container, so everything inside is sized in proportion to the tile and always fits. */
@@ -67,9 +70,11 @@
     overflow: hidden;
     container-type: inline-size;
     border-radius: 14px;
-    border: 1px dashed rgba(255, 255, 255, 0.16);
-    background: rgb(8 10 28 / 45%);
-    color: inherit;
+    border: 1px solid rgb(58 90 20 / 55%);
+    background: linear-gradient(160deg, #9ccf5a, #6fa53a);
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 25%), inset 0 -3px 0 rgb(40 70 15 / 35%);
+    color: #fff;
+    text-shadow: 0 1px 2px rgb(30 50 10 / 85%);
     font: inherit;
     font-size: 0.75rem;
     line-height: 1.15;
@@ -83,24 +88,22 @@
 }
 
 button.tile {
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 button.tile:focus-visible {
     outline: 2px solid var(--color-accent, #43d3ff);
 }
 
+/* A tile with a pet on it: a ring of its side's colour on the grass. */
 .occupied {
-    border-style: solid;
-    border-color: rgba(67, 211, 255, 0.6);
-    background: rgba(67, 211, 255, 0.1);
-    box-shadow: 0 0 14px rgba(67, 211, 255, 0.18);
+    box-shadow: inset 0 0 0 3px rgb(125 214 255 / 90%), inset 0 2px 0 rgb(255 255 255 / 25%),
+        0 0 12px rgb(125 214 255 / 45%);
 }
 
 .rival {
-    border-color: rgba(255, 92, 200, 0.6);
-    background: rgba(255, 92, 200, 0.1);
-    box-shadow: 0 0 14px rgba(255, 92, 200, 0.18);
+    box-shadow: inset 0 0 0 3px rgb(255 123 203 / 90%), inset 0 2px 0 rgb(255 255 255 / 25%),
+        0 0 12px rgb(255 123 203 / 45%);
 }
 
 .selected {
@@ -126,9 +129,8 @@ button.tile:focus-visible {
 /* A pet knocked out of a team battle: its tile drained of colour and edged in the K.O. neon,
    its HP read out as K.O. The picture is the page's own, hidden while the stage draws the pets. */
 .knockedOut {
-    border-color: rgb(255 61 110 / 45%);
-    background: rgb(255 61 110 / 6%);
-    box-shadow: none;
+    background: linear-gradient(160deg, #a7a88e, #7f8068);
+    box-shadow: inset 0 0 0 3px rgb(255 61 110 / 70%);
 }
 
 .knockedOut .tokenArt,
@@ -163,25 +165,22 @@ button.tile:focus-visible {
     }
 }
 
-/* Slots cut into the table. A table's tiles let their pet out, so a pet being carried, or one
-   gliding to its new slot, is never cut off by a tile's edge; the captions keep themselves in
-   with their own ellipsis. */
+/* Plots of grass set into the table. A table's tiles let their pet out, so a pet being carried,
+   or one gliding to its new slot, is never cut off by a tile's edge; the captions keep
+   themselves in with their own ellipsis. */
 .table > .tile {
     overflow: visible;
-    background: rgb(6 8 22 / 72%);
-    border-color: rgb(242 215 154 / 20%);
-    box-shadow: inset 0 2px 6px rgb(0 0 0 / 55%);
+    box-shadow: inset 0 3px 6px rgb(30 50 10 / 45%);
 }
 
 .table > .occupied {
-    border-color: rgba(67, 211, 255, 0.6);
-    background: rgba(67, 211, 255, 0.12);
-    box-shadow: inset 0 2px 6px rgb(0 0 0 / 40%), 0 0 14px rgba(67, 211, 255, 0.18);
+    box-shadow: inset 0 0 0 3px rgb(125 214 255 / 90%), inset 0 3px 6px rgb(30 50 10 / 35%),
+        0 0 12px rgb(125 214 255 / 40%);
 }
 
 .table > .rival {
-    border-color: rgba(255, 92, 200, 0.6);
-    background: rgba(255, 92, 200, 0.12);
+    box-shadow: inset 0 0 0 3px rgb(255 123 203 / 90%), inset 0 3px 6px rgb(30 50 10 / 35%),
+        0 0 12px rgb(255 123 203 / 40%);
 }
 
 /* The slot a carried pet would land in if let go now. */
@@ -208,7 +207,9 @@ button.tile:focus-visible {
     min-width: 0;
 }
 
-/* A pet that can be picked up says so, and the screen does not scroll under a finger moving it. */
+/* A pet that can be picked up says so, and the screen does not scroll under a finger moving it.
+   The system's grab and grabbing hands on purpose: dragging is the point here, and the game's
+   cursors (`--cp-cursor`, `--cp-cursor-pointer`) have no hand for it. */
 .draggable {
     cursor: grab;
     touch-action: none;
@@ -254,40 +255,6 @@ button.tile:focus-visible {
     opacity: 0.75;
 }
 
-/* Each screen is a size container, so its layout follows the room the panel actually has,
-   not the window: the frame around the page takes a different share at every width.
-
-   It also has one width for everything on it, so the board, the details card, the actions and
-   the pet row share their edges: the actions are right-aligned, and they line up with the card
-   only while the card reaches the same edge. The width is what sizes the card, which fills
-   whatever the zones leave: one zone, the defence plan, leaves about 37rem. */
-.arena {
-    container-type: inline-size;
-    max-width: 52rem;
-}
-
-/* The zones and the selected pet's details, side by side. Each column is a heading and a box,
-   and the row stretches the columns to one height, so with equal headings the details box is
-   exactly as tall as the zones. */
-.boardRow {
-    display: flex;
-    align-items: stretch;
-    gap: 0.75rem;
-}
-
-.zoneColumn {
-    flex: 0 1 14rem;
-    min-width: 11rem;
-}
-
-/* Fills the room beside the zones; the screen's width (.arena) is what keeps it to one card. */
-.detailsColumn {
-    flex: 1 1 18rem;
-    min-width: 16rem;
-    display: flex;
-    flex-direction: column;
-}
-
 /* A column's name on a pennant tag. */
 .columnHeading {
     display: inline-flex;
@@ -305,20 +272,6 @@ button.tile:focus-visible {
     color: #fff;
 }
 
-/* A heading with its actions on the same line, which saves the page a row of buttons. */
-/* The plan's keys, at the right under the board. */
-.sectionHead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.5rem;
-}
-
-.sectionHead .columnHeading {
-    margin: 0;
-}
-
 /* The box fills its column; the body is taken out of the flow, so the details can never make
    the row taller than the zones beside them, and they are kept short enough to fit. */
 .details {
@@ -327,7 +280,7 @@ button.tile:focus-visible {
     min-height: 11rem;
     overflow: hidden;
     border-radius: 20px;
-    background: linear-gradient(170deg, rgb(23 29 72 / 90%), rgb(10 13 36 / 94%));
+    background: linear-gradient(170deg, rgb(122 74 34 / 90%), rgb(74 42 18 / 94%));
     box-shadow: 0 0 0 1px color-mix(in srgb, rgb(125 214 255 / 30%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 12px 26px rgb(0 0 0 / 40%);
 }
 
@@ -377,7 +330,7 @@ button.tile:focus-visible {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: #f6f3ff;
+    color: #fff6e4;
     font-size: 1.1rem;
     font-weight: 700;
 }
@@ -429,17 +382,21 @@ button.tile:focus-visible {
     box-sizing: border-box;
     padding: 7px 12px;
     border: 0;
-    border-radius: 999px;
-    background-color: rgb(4 8 24 / 85%);
-    box-shadow: inset 0 0 0 2px rgb(125 214 255 / 28%);
-    color: inherit;
+    border-radius: var(--cp-select-radius);
+    background: var(--cp-select-bg);
+    box-shadow: var(--cp-select-ring);
+    color: var(--cp-select-text);
     font: inherit;
     font-size: 13px;
 }
 
+.select:hover:not(:disabled) {
+    box-shadow: var(--cp-select-ring-hover);
+}
+
 .select:focus {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--cp-cyan), 0 0 12px rgb(125 214 255 / 30%);
+    box-shadow: var(--cp-select-ring-focus);
 }
 
 .fieldLabel {
@@ -454,158 +411,37 @@ button.tile:focus-visible {
     width: 100%;
     min-width: 0;
     padding: 6px 10px;
-    border-radius: 8px;
-    border: 1px solid rgb(255 255 255 / 15%);
-    background: rgb(0 0 0 / 30%);
-    color: inherit;
+    border-radius: var(--cp-select-radius);
+    border: 0;
+    background: var(--cp-select-bg);
+    box-shadow: var(--cp-select-ring);
+    color: var(--cp-select-text);
     font: inherit;
     font-size: 13px;
 }
 
-/* The defence plan screen: the team on the left, its challenge rules and formation check
-   beside it. The team keeps the arena width its board row was sized for, and the cards take
-   the rest of the row, so the screen has no empty band on the right. Both columns stretch to
-   one height and the formation card fills what the rules card leaves, so their bottoms line
-   up. The cards wrap below the team when there is no room left for them. */
-/* The defence plan stands in the middle of the height it is given, between its tabs and the
-   pets tray, rather than at the top with the spare height pooled over the tray. */
-.planLayout {
-    --switch-accent: var(--cp-amber);
-
-    container-type: inline-size;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 1rem;
-    margin-block: auto;
-}
-
-/* A wide, tall screen: the zone (and the details beside it, which match its height) grows with
-   the height the page has (the shell's `--stage-room`). Other screens keep the sizes below. */
-@media (min-height: 821px) and (min-width: 1200px) {
-    .planLayout .zoneColumn {
-        --plan-zone: clamp(14rem, (var(--stage-room, 60vh) - 250px) * 0.8, 24rem);
-
-        flex-basis: var(--plan-zone);
-    }
-
-    .planLayout .zoneColumn .zone {
-        width: min(100%, var(--plan-zone));
-    }
-}
-
-/* A warning about the whole plan sits on its own line above both columns, so it moves them
-   together and the card tops stay level with the board. */
-.planBanner {
-    flex: 1 1 100%;
-}
-
-.planLayout > .arena {
-    flex: 1 1 36rem;
-    min-width: 0;
-}
-
-.planSide {
-    flex: 1 1 17rem;
-    min-width: 0;
-    max-width: 48rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
+/* The body of the rules and the formation check, on their plank signs. */
 .sideCard {
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
-    padding: 0.9rem 1.1rem;
-    border-radius: 20px;
-    background: linear-gradient(170deg, rgb(23 29 72 / 90%), rgb(10 13 36 / 94%));
-    box-shadow: 0 0 0 1px color-mix(in srgb, rgb(181 140 255 / 30%) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 9%), 0 12px 26px rgb(0 0 0 / 40%);
     text-align: left;
 }
 
-/* A side card is a heading and a box, like the board's columns. The last one grows so the
-   side column ends level with the team. */
+/* A side card is a heading and a box. */
 .sideSection {
     display: flex;
     flex-direction: column;
 }
 
-.sideSection:last-child {
-    flex: 1 1 auto;
-}
-
-.sideSection:last-child .sideCard {
-    flex: 1 1 auto;
-}
-
-/* The side cards wrap under the team below 54rem (the team's 36rem, the cards' 17rem and the
-   gap). There they stand side by side, so the screen grows by one card's height, not two.
-   Before the short-window rules below, which shrink the board further. */
-@container (37rem <= width < 54rem) {
-    .planSide {
-        flex-direction: row;
-        max-width: none;
-    }
-
-    .planSide > .sideSection {
-        flex: 1 1 0;
-        min-width: 0;
-    }
-
-    /* The cards' row costs height, which the board and your pets give back. */
-    .planLayout .panel {
-        gap: 0.75rem;
-    }
-
-    .zoneColumn {
-        flex-basis: 12rem;
-    }
-
-    .zoneColumn .zone {
-        width: min(100%, 12rem);
-    }
-
-    .planLayout .petArt {
-        width: 58px;
-        font-size: 2rem;
-    }
-}
-
-/* A laptop's height: the zone and the gaps between the team's rows shrink, so your pets stay
-   on screen under the board, and the side cards tighten to match. A phone narrows the zone
-   further below. */
 @media (max-height: 820px) {
-    .planLayout .panel {
-        gap: 0.5rem;
-    }
-
-    .zoneColumn {
-        flex-basis: 11.5rem;
-        min-width: 0;
-    }
-
-    .zoneColumn .zone {
-        width: min(100%, 11.5rem);
-    }
-
-    .planSide {
-        gap: 0.5rem;
-    }
-
-    .sideCard {
-        padding: 0.6rem 1rem;
-    }
-
     /* The Valid for field above it already says how long the team stays open. */
     .ruleFields + .fieldHint {
         display: none;
     }
 }
 
-/* Exactly one board column heading tall (its 0.95rem text at line height 1.5) with the same
-   gap below, so each card's box starts level with the zone tiles and the details box. */
+/* A sign's title, with its help key beside it. */
 .cardHead {
     display: flex;
     align-items: center;
@@ -670,6 +506,35 @@ button.tile:focus-visible {
     gap: 0.35rem;
 }
 
+/* The plan's number inputs: parchment with dark writing, as every text field in the game is
+   (`--cp-field-*`), rather than the dark wood the selects beside them take. */
+.fieldInput {
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: var(--cp-field-radius);
+    background: var(--cp-field-bg);
+    box-shadow: var(--cp-field-ring);
+    color: var(--cp-field-text);
+    caret-color: var(--cp-field-caret);
+    font: inherit;
+    font-size: 13px;
+}
+
+.fieldInput:hover:not(:disabled) {
+    box-shadow: var(--cp-field-ring-hover);
+}
+
+.fieldInput:focus {
+    outline: none;
+    box-shadow: var(--cp-field-ring-focus);
+}
+
+.fieldInput:disabled {
+    opacity: 0.6;
+}
+
 .numberInput {
     width: 4.75rem;
 }
@@ -727,21 +592,8 @@ button.tile:focus-visible {
     background: var(--cp-cyan, #7dd6ff);
 }
 
-/* Too narrow for side by side: the details go below, at their natural height. A tablet's
-   screen still has room for both. */
+/* Too narrow for the picture beside the body: the details stand at their natural height. */
 @container (max-width: 36rem) {
-    .boardRow {
-        flex-wrap: wrap;
-    }
-
-    .zoneColumn {
-        flex: 1 1 13rem;
-    }
-
-    .detailsColumn {
-        flex-basis: 100%;
-    }
-
     .detailsBody {
         position: static;
     }
@@ -814,29 +666,12 @@ button.tile:focus-visible {
     background: none;
     color: rgb(225 232 255 / 82%);
     font: inherit;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: color 0.18s ease, transform 0.25s var(--cp-ease-spring);
 }
 
-/* The rarity ladder, matching getRarityColor in @shared/core. */
-.petTile[data-rarity='2'] {
-    --rc: #c0c0c0;
-}
-
-.petTile[data-rarity='3'] {
-    --rc: #ffd700;
-}
-
-.petTile[data-rarity='4'] {
-    --rc: #ff69b4;
-}
-
-.petTile[data-rarity='5'] {
-    --rc: #8a2be2;
-}
-
 .petTile:hover:not(:disabled) {
-    color: #f6f3ff;
+    color: #fff6e4;
     transform: translateY(var(--cp-lift));
 }
 
@@ -850,7 +685,7 @@ button.tile:focus-visible {
 
 .petTile:disabled {
     opacity: 0.4;
-    cursor: not-allowed;
+    cursor: var(--cp-cursor);
 }
 
 .petTileChosen {
@@ -890,7 +725,7 @@ button.tile:focus-visible {
     line-height: 1;
     border-radius: 50%;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
     box-shadow: 0 0 0 3px var(--rc), 0 0 14px -2px var(--rc), 0 6px 12px rgb(0 0 0 / 45%);
     transition: box-shadow 0.2s ease;
 }
@@ -931,14 +766,16 @@ button.tile:focus-visible {
 }
 
 .hpTrack {
+    display: block;
     width: 100%;
     height: 4px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgb(40 60 15 / 55%);
     overflow: hidden;
 }
 
 .hpFill {
+    display: block;
     height: 100%;
     background: #4cd6a3;
     transition: width 0.3s ease;
@@ -960,20 +797,12 @@ button.tile:focus-visible {
     text-align: right;
 }
 
-
 /* ── Team challenge: the duel's showdown, three a side ─────────────────────────
    The columns, labels, picker buttons, spine and action row are the duel's own classes,
    so the two battles read as one arena. What a team adds is a bay holding a lineup beside
    a zone: the two zones face each other across the spine as they meet on the battle map. */
 .teamSetup {
-    --switch-accent: var(--cp-amber);
-
     gap: 8px;
-}
-
-.teamShowdown {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    margin-bottom: 0;
 }
 
 /* The squad's count and level, standing where the rival's picker stands, so both bays start
@@ -987,7 +816,7 @@ button.tile:focus-visible {
     font: 600 12px var(--cp-content-font);
     letter-spacing: 0;
     text-transform: none;
-    color: rgb(195 210 255 / 75%);
+    color: rgb(255 241 208 / 75%);
 }
 
 @media (max-width: 600px) {
@@ -996,14 +825,18 @@ button.tile:focus-visible {
     }
 }
 
-/* The open teams, as crest cards to pick from. A resting team shows but cannot be chosen. */
+/* The open teams, as crest cards to pick from, in one row that slides sideways like every list in
+   the pets tray: a wrapping grid grew taller than the tray and hung out of it. A resting team
+   shows but cannot be chosen. */
 .teamCards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(170px, 200px);
+    align-items: center;
     gap: 8px;
-    max-height: 220px;
-    overflow-y: auto;
-    padding: 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: var(--cp-bleed);
 }
 
 .teamCard {
@@ -1015,11 +848,11 @@ button.tile:focus-visible {
     padding: 8px 12px;
     border: 0;
     border-radius: 16px;
-    background: linear-gradient(170deg, #2a1838, #150c24 70%);
+    background: linear-gradient(170deg, #9a6233, #5d3618 70%);
     box-shadow: inset 0 0 0 1px rgb(255 138 92 / 30%), 0 6px 14px rgb(0 0 0 / 35%);
     color: inherit;
     text-align: left;
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
     transition: transform 0.2s var(--cp-ease-spring), box-shadow 0.2s ease;
 }
 
@@ -1029,7 +862,7 @@ button.tile:focus-visible {
 }
 
 .teamCard:disabled {
-    cursor: not-allowed;
+    cursor: var(--cp-cursor);
 }
 
 .teamCardChosen {
@@ -1059,83 +892,13 @@ button.tile:focus-visible {
     color: var(--cp-text-muted-dark);
 }
 
-.bay {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    flex: 1 1 auto;
-    gap: 12px;
-    box-sizing: border-box;
-    padding: 12px;
-    border: 0;
-    border-radius: var(--cp-r-tray);
-    background: radial-gradient(ellipse 60% 70% at 50% 0%, var(--bay-wash), transparent 70%), var(--cp-soft-fill);
-    box-shadow: var(--cp-soft-rim), 0 0 40px -16px var(--bay), var(--cp-soft-drop);
-}
-
-.bay .zone {
-    flex: 0 0 11rem;
-    width: 11rem;
-}
-
-/* A narrower window, above a phone, where each bay stacks its lineup over its zone and the plan
-   stacks its cards under its board: both close up a little over the tray. */
+/* A narrower window, above a phone, where each bay stacks its lineup over its zone: it closes up
+   a little over the tray. */
 @media (max-width: 1199px) and (min-width: 601px) {
-    .planLayout {
-        gap: 0.75rem;
-    }
-
-    .teamSetup .teamShowdown {
-        row-gap: 4px;
-    }
-
     .teamSetup .squadSide,
     .teamSetup .rivalSide {
         gap: 6px;
     }
-
-    .teamSetup .bay {
-        gap: 8px;
-    }
-}
-
-/* A wide, tall screen, where the lineup stands beside its zone: the zone grows with the height
-   the page has (the shell's `--stage-room`) so the arena fills it. Narrower screens stack the
-   lineup over the zone, so there the height is not the zone's to take. */
-@media (min-width: 1200px) {
-    .bay .zone {
-        --zone-w: clamp(11rem, (var(--stage-room, 60vh) - 300px) * 0.75, 22rem);
-
-        flex-basis: var(--zone-w);
-        width: var(--zone-w);
-    }
-}
-
-/* A small basis, so the lineup stays beside its zone on a narrow squad column rather than
-   wrapping above it and doubling the board's height; it grows into whatever room there is,
-   and its container queries below drop what no longer fits. */
-.bay .lineup {
-    container: lineup / inline-size;
-    flex: 1 1 8rem;
-    min-width: 0;
-}
-
-/* No rival yet: the duel's empty arena, waiting for a team to stand in it. */
-.bayEmpty {
-    justify-content: center;
-    overflow: hidden;
-}
-
-.bayPlaceholder {
-    position: relative;
-    margin: 0;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: var(--bay);
-    opacity: 0.8;
 }
 
 /* A side's pets as rows: who it is, its stats, when it acts and its tactic, on one line while
@@ -1161,7 +924,7 @@ button.tile:focus-visible {
     padding: 5px 10px 5px 6px;
     border: 0;
     border-radius: 16px;
-    background: linear-gradient(170deg, rgb(23 29 72 / 85%), rgb(10 13 36 / 90%));
+    background: linear-gradient(170deg, rgb(122 74 34 / 85%), rgb(74 42 18 / 90%));
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%);
     text-align: left;
 }
@@ -1176,11 +939,11 @@ button.tile:focus-visible {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    background: rgb(8 10 28 / 45%);
+    background: rgb(58 31 10 / 45%);
     box-shadow: none;
     outline: 2px dashed rgb(125 214 255 / 30%);
     outline-offset: -2px;
-    color: rgb(195 210 255 / 55%);
+    color: rgb(255 241 208 / 55%);
     font-size: 12px;
 }
 
@@ -1201,7 +964,7 @@ button.tile:focus-visible {
     justify-content: flex-start;
     gap: 10px;
     background: repeating-linear-gradient(135deg, rgb(255 138 92 / 8%) 0 6px, transparent 6px 12px),
-        rgb(10 13 36 / 90%);
+        rgb(74 42 18 / 90%);
     box-shadow: inset 0 0 0 1px rgb(255 138 92 / 30%);
     outline: 0;
     color: rgb(255 205 180 / 70%);
@@ -1256,7 +1019,7 @@ button.tile:focus-visible {
 }
 
 button.lineupWho {
-    cursor: pointer;
+    cursor: var(--cp-cursor-pointer);
 }
 
 button.lineupWho:focus-visible {
@@ -1272,7 +1035,7 @@ button.lineupWho:focus-visible {
     height: 2.6rem;
     overflow: hidden;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 40%, #1d2250, #0a0d24);
+    background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
     box-shadow: 0 0 0 2px var(--bay, var(--cp-cyan));
     font-size: 2rem;
     line-height: 1;
@@ -1298,7 +1061,7 @@ button.lineupWho:focus-visible {
 
 .lineupMeta {
     font-size: 11px;
-    color: rgb(195 210 255 / 60%);
+    color: rgb(255 241 208 / 60%);
 }
 
 .lineupOrder {
@@ -1333,7 +1096,7 @@ button.lineupWho:focus-visible {
     gap: 1px 9px;
     font-size: 10.5px;
     font-variant-numeric: tabular-nums;
-    color: rgb(195 210 255 / 55%);
+    color: rgb(255 241 208 / 55%);
 }
 
 /* A lineup too narrow for the stats beside the name, order and tactic (a laptop's squad column
@@ -1370,58 +1133,6 @@ button.lineupWho:focus-visible {
 /* The spine: your squad in the order it acts among itself, where the duel's win-rate rail
    stands. The defenders are unknown until the battle, so the order across both teams is too. */
 /* As wide as the duel page's spine, for the same reason: the fight's keys stand in it. */
-.teamVs {
-    padding-top: 0;
-}
-
-.turnRail {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.turnPip {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    width: 36px;
-    height: 36px;
-    border: 2px solid var(--cp-cyan);
-    border-radius: 50%;
-    background: rgb(5 13 30 / 85%);
-    box-shadow: 0 0 10px rgb(125 214 255 / 30%);
-}
-
-.turnPipArt {
-    display: flex;
-    overflow: hidden;
-    border-radius: 50%;
-    font-size: 24px;
-    line-height: 1;
-}
-
-.turnPipNum {
-    position: absolute;
-    right: -6px;
-    bottom: -4px;
-    box-sizing: border-box;
-    min-width: 16px;
-    height: 16px;
-    border: 1px solid currentcolor;
-    border-radius: 8px;
-    background: #0b1124;
-    font-size: 9px;
-    font-weight: 800;
-    line-height: 14px;
-    text-align: center;
-    color: var(--cp-cyan);
-}
 
 .srOnly {
     position: absolute;
@@ -1442,41 +1153,14 @@ button.lineupWho:focus-visible {
 }
 
 .startHintBlocked {
-    color: rgb(195 210 255 / 55%);
+    color: rgb(255 241 208 / 55%);
 }
 
-.linkButton {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--cp-cyan, #7dd6ff);
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-@media (max-width: 760px) {
-    .teamShowdown {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .teamVs {
-        width: auto;
-        padding-top: 0;
-    }
-
-    .turnRail {
-        flex-direction: row;
-    }
-}
 
 /* A short window (a laptop): the squad board's rows, the zone's cells and the pet tiles all
    tighten, and the turn order runs across the VS column rather than down it, so the board,
    the pets that fill it and the fight's keys fit without scrolling. */
 @media (max-height: 820px) {
-    .turnRail {
-        flex-direction: row;
-    }
 
     .lineupRow {
         min-height: 3rem;
@@ -1498,9 +1182,6 @@ button.lineupWho:focus-visible {
         padding-block: 8px;
     }
 
-    .bay {
-        padding: 8px;
-    }
 }
 
 @media (max-height: 700px) {
@@ -1513,31 +1194,14 @@ button.lineupWho:focus-visible {
     }
 
     /* The placement grid sets the board's height, so its cells shrink with the window. */
-    .bay .zone {
-        flex-basis: 9.5rem;
-        width: 9.5rem;
-    }
+
 }
 
-/* A phone: one side of the arena at a time, switched by the SideSwitch above it (whose radio
-   these `:has()` rules read), with the fight's keys under it. Your pets show with your squad,
-   which they fill. Each lineup row keeps the pet and its tactic; its stats and its place in
-   the order are on the pet's sheet and the turn rail. The side's own label goes, since the
-   switch names it. */
+/* A phone: one part of the arena at a time, switched by the SideSwitch above it (whose radio
+   these `:has()` rules read), with the fight's keys under it. Each lineup row keeps the pet and
+   its tactic; its stats and its place in the order are on the pet's sheet. A sign's own title
+   goes, since the switch names it. */
 @media (max-width: 600px) {
-    /* Close up, with the pets tray under the page. */
-    .teamSetup .teamShowdown {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas:
-            'fighter'
-            'rival'
-            'keys';
-        gap: 4px;
-    }
-
-    .teamVsMark,
-    .turnRail,
-    .teamOrderLabel,
     .squadSide > :first-child,
     .rivalSide > :first-child {
         display: none;
@@ -1555,20 +1219,6 @@ button.lineupWho:focus-visible {
     .teamSetup:has(input[value='squad']:checked) .rivalSide,
     .teamSetup:has(input[value='rival']:checked) .squadSide {
         display: none;
-    }
-
-    .bay {
-        padding: 6px;
-    }
-
-    .bay .zone {
-        flex-basis: 7rem;
-        width: 7rem;
-    }
-
-    .bay .lineup {
-        flex: 1 1 0;
-        gap: 4px;
     }
 
     .lineupRow {
@@ -1598,60 +1248,6 @@ button.lineupWho:focus-visible {
     }
 }
 
-/* A phone, on the defence team: one view at a time, switched by the SideSwitch at the top. The
-   team is the zone, the keys and your pets; the tactic is the chosen pet's details; the rules
-   and the formation check are the two side cards, the formation card being the last. The
-   column headings go, since the switch names each view, and the zone shrinks to leave your
-   pets their row. */
-@media (max-width: 600px) {
-    .planLayout {
-        gap: 8px;
-    }
-
-    .planLayout .panel {
-        gap: 8px;
-    }
-
-    .planLayout:has(input[value='team']:checked) :is(.detailsColumn, .planSide),
-    .planLayout:has(input[value='tactic']:checked) :is(.zoneColumn, .sectionHead, .planSide),
-    .planLayout:has(input[value='rules']:checked) :is(.arena, .planSide > .sideSection:last-child),
-    .planLayout:has(input[value='formation']:checked) :is(.arena, .planSide > .sideSection:first-child),
-    .zoneColumn > .columnHeading,
-    .detailsColumn > .columnHeading {
-        display: none;
-    }
-
-    .zoneColumn .zone {
-        width: 10rem;
-        margin-inline: auto;
-    }
-}
-
-/* A laptop's height, with the pets tray under the page: the zone and the details beside it
-   give up a little more, and the side cards close up to stay level with them. */
-@media (max-height: 700px) and (min-width: 601px) {
-    .zoneColumn {
-        flex-basis: 9.5rem;
-    }
-
-    .zoneColumn .zone {
-        width: min(100%, 9.5rem);
-    }
-
-    .details {
-        min-height: 9.5rem;
-    }
-
-    .planSide {
-        gap: 0.35rem;
-    }
-
-    .sideCard {
-        gap: 0.4rem;
-        padding: 0.45rem 0.9rem;
-    }
-}
-
 /* ── The team battle scene ───────────────────────────────────────────────────
    The duel scene's frame, banner, log and result card, with the battle map in the middle
    and one HP gauge per side where the duel has its fighter plates. */
@@ -1669,15 +1265,15 @@ button.lineupWho:focus-visible {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 6px 12px;
     width: min(44%, 22rem);
-    padding: 8px 12px;
-    border: 1px solid rgb(125 214 255 / 30%);
-    border-radius: 6px;
-    background: rgb(5 13 30 / 78%);
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: var(--cp-soft-fill);
+    box-shadow: inset 5px 0 0 var(--plate), var(--cp-soft-rim), var(--cp-soft-drop);
 }
 
 .scenePlateRival {
     --plate: var(--cp-magenta);
-    border-color: rgb(255 123 203 / 30%);
+    box-shadow: inset -5px 0 0 var(--plate), var(--cp-soft-rim), var(--cp-soft-drop);
 }
 
 .scenePlateName {
@@ -1692,7 +1288,7 @@ button.lineupWho:focus-visible {
 .scenePlateHp {
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-    color: rgb(195 210 255 / 70%);
+    color: rgb(255 241 208 / 70%);
 }
 
 .scenePlateTrack {
@@ -1701,7 +1297,7 @@ button.lineupWho:focus-visible {
     height: 6px;
     overflow: hidden;
     border-radius: 999px;
-    background: rgb(255 255 255 / 10%);
+    background: rgb(58 31 10 / 85%);
 }
 
 /* The rival's gauge drains toward the centre, mirroring yours. */
@@ -1716,8 +1312,12 @@ button.lineupWho:focus-visible {
     transition: width 0.3s ease;
 }
 
-/* The map as large as the screen allows: as wide as it can be while its three rows still fit
-   between the HUD above and the log below. */
+/* A side whose health is not known yet (the rival, before the result reveals it): an empty
+   groove under a dashed line, not a full bar beside the word Hidden. */
+.scenePlateUnknown .scenePlateTrack {
+    background: repeating-linear-gradient(90deg, rgb(255 241 208 / 22%) 0 6px, transparent 6px 12px), rgb(58 31 10 / 85%);
+}
+
 /* The map is the battle's camera: a strike pushes it toward the victim and a hard one shakes
    it, with the effects canvas over it (team-battle-scene.tsx). */
 .sceneBoard {
@@ -1736,10 +1336,6 @@ button.lineupWho:focus-visible {
     opacity: 0;
 }
 
-.sceneBoard .board {
-    width: min(100%, 50rem, calc((100vh - 26rem) * 2));
-}
-
 .sceneControls {
     flex-shrink: 0;
     display: flex;
@@ -1754,10 +1350,6 @@ button.lineupWho:focus-visible {
     color: var(--color-danger, #ff6b8a);
 }
 
-.sceneTitle {
-    margin: 0;
-}
-
 /* The scene takes focus so the keyboard starts inside it; the whole screen needs no ring. */
 .sceneDialog:focus {
     outline: none;
@@ -1766,18 +1358,31 @@ button.lineupWho:focus-visible {
 .sceneTable {
     width: min(100%, 34rem);
     border-radius: 10px;
-    background: rgb(5 9 20 / 72%);
+    background: rgb(58 31 10 / 72%);
 }
 
 .sceneTable th {
     font-size: 11px;
     letter-spacing: 1px;
     text-transform: uppercase;
-    color: rgb(195 210 255 / 55%);
+    color: rgb(255 241 208 / 55%);
 }
 
 .sceneRowRival td {
     color: rgb(255 190 230 / 85%);
+}
+
+/* Each side's rows open with its name, so yours and the rival's are told apart by words and not
+   only by colour. */
+.sceneTable .sceneSide th {
+    padding-top: 0.5rem;
+    font-size: 10.5px;
+    letter-spacing: 1.2px;
+    color: #ffd98a;
+}
+
+.sceneTable .sceneSideRival th {
+    color: rgb(255 190 230 / 90%);
 }
 
 .sceneTable .miniArt {
@@ -1793,4 +1398,1236 @@ button.lineupWho:focus-visible {
     letter-spacing: 1.5px;
     text-transform: uppercase;
     color: rgb(255 214 125 / 55%);
+}
+
+/* ── The team challenge as an arena ───────────────────────────────────────────
+   As the duel stands its two fighters: a plank sign for each side (your squad's lineup and
+   tactics, the rival team's owner and levels), and between them the battlefield, the 6×3 battle
+   map laid on the arena's floor in perspective, your zone on the left and the rival's on the
+   right, the pets standing whole on their tiles, the fight's keys under its centre. */
+.teamArena {
+    display: grid;
+    grid-template-columns: minmax(180px, 270px) minmax(0, 1fr) minmax(180px, 270px);
+    grid-template-areas:
+        'squad field rival'
+        '. keys .';
+    align-items: center;
+    gap: 10px 16px;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.arenaKeys {
+    grid-area: keys;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+/* A short window: the keys stand under your squad's sign, so the battlefield has the centre's
+   whole height. */
+@media (max-height: 820px) and (min-width: 601px) {
+    .teamArena {
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            'squad field rival'
+            'keys field rival';
+        align-items: start;
+        align-content: center;
+    }
+
+    .teamArena > .rivalSide,
+    .field {
+        align-self: center;
+    }
+
+    .arenaKeys .fieldKeys {
+        width: 100%;
+    }
+}
+
+.teamSign {
+    width: 100%;
+    max-width: 280px;
+    justify-self: center;
+}
+
+.teamArena > .squadSide {
+    grid-area: squad;
+}
+
+.teamArena > .rivalSide {
+    grid-area: rival;
+}
+
+/* The lineup on a sign: each pet a row darker than the plank, its order and tactic beside it.
+   Its stats wait for the battle; the sign has room for who, when and how. */
+.teamSign .lineup {
+    width: 100%;
+    gap: 4px;
+}
+
+.teamSign .lineupRow {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'who order tactic';
+    gap: 6px;
+    min-height: 0;
+    padding: 4px 6px;
+    border-radius: 10px;
+    background: rgb(40 20 6 / 45%);
+    box-shadow: inset 0 0 0 1px rgb(255 214 150 / 16%);
+}
+
+.teamSign .lineupStats {
+    display: none;
+}
+
+.teamSign .lineupEmpty {
+    min-height: 2.6rem;
+    background: rgb(40 20 6 / 35%);
+}
+
+.field {
+    /* As wide as the height left above the pets tray allows (its 4:3 flagstones take about three
+       eighths of its width in height), less the page's title and tabs and, under it, the keys, up
+       to 1000px. */
+    --field-w: clamp(420px, (var(--stage-room, 60vh) - 260px) * 2.6, 1000px);
+    --tilt: 56deg;
+
+    grid-area: field;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+@media (max-height: 820px) and (min-width: 601px) {
+    .field {
+        --field-w: clamp(420px, (var(--stage-room, 60vh) - 136px) * 2.6, 1000px);
+    }
+}
+
+/* Short or narrower than a desktop, the squad's sign keeps to a line a pet: its portrait, name,
+   order and tactic; its level and skill are on its sheet and in the pets tray. */
+@media (max-height: 820px), (max-width: 1199px) {
+    .teamSign .lineupArt {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .teamSign .lineupMeta {
+        display: none;
+    }
+
+    .teamSign .lineupEmpty {
+        min-height: 2.1rem;
+    }
+}
+
+/* Narrower than a desktop, the two signs would squeeze the field between them. Tall, they share a
+   row over the field, which takes the whole width, the keys under it; short, they stack in a
+   column with the keys beside the field. */
+@media (max-width: 1199px) and (min-width: 601px) {
+    .teamArena {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+            'squad rival'
+            'field field'
+            'keys keys';
+        align-items: start;
+    }
+
+    .teamSign {
+        max-width: 340px;
+    }
+
+    .field {
+        --field-w: clamp(420px, (var(--stage-room, 60vh) - 420px) * 2.6, 1000px);
+    }
+}
+
+@media (max-width: 1199px) and (min-width: 601px) and (max-height: 820px) {
+    .teamArena {
+        grid-template-columns: minmax(190px, 250px) minmax(0, 1fr);
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+            'squad field'
+            'rival field'
+            'keys field';
+        align-content: center;
+    }
+
+    .field {
+        --field-w: clamp(420px, (var(--stage-room, 60vh) - 136px) * 2.6, 1000px);
+
+        align-self: center;
+    }
+}
+
+/* A phone: one sign at a time behind the side switch, the battlefield across the screen under it,
+   and the keys under that. The pets tray shows the same side's half (below). */
+@media (max-width: 600px) {
+    .teamArena {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            'squad'
+            'rival'
+            'field'
+            'keys';
+        gap: 6px;
+    }
+
+    .teamSign {
+        max-width: none;
+    }
+
+    .field {
+        --field-w: 100%;
+    }
+
+    .fieldVs {
+        width: 56px;
+    }
+
+    .fieldPlane {
+        grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr);
+    }
+
+    .fieldPlane .zone {
+        gap: 3px;
+    }
+
+    /* The side switch's three views. The tray lives outside the page (in the shell), so its halves
+       follow the switch from the body. */
+    .teamSetup:has(input[name='team-arena-side'][value='squad']:checked) .field,
+    .teamSetup:has(input[name='team-arena-side'][value='field']:checked) .squadSide,
+    .teamSetup:has(input[name='team-arena-side'][value='field']:checked) .rivalSide,
+    .teamSetup:has(input[name='team-arena-side'][value='rival']:checked) .field {
+        display: none;
+    }
+
+    :global(body):has(input[name='team-arena-side'][value='squad']:checked) .trayRival,
+    :global(body):has(input[name='team-arena-side'][value='field']:checked) .trayRival,
+    :global(body):has(input[name='team-arena-side'][value='rival']:checked) .trayPets {
+        display: none;
+    }
+}
+
+/* The camera: looking down on the floor from in front and above. A size container, so the pets
+   are sized to the tiles they stand on, six to its width. */
+.fieldStage {
+    width: min(100%, var(--field-w));
+    perspective: 1200px;
+    perspective-origin: 50% 0%;
+    container-type: inline-size;
+}
+
+/* The floor itself: the two zones and the line between them, tilted back about their foot. Its
+   pets and marks are turned back up to face the camera (below), each standing on its tile. */
+.fieldPlane {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr);
+    transform: rotateX(var(--tilt));
+    transform-origin: 50% 100%;
+    transform-style: preserve-3d;
+}
+
+.fieldPlane .zone {
+    width: 100%;
+    gap: 6px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform-style: preserve-3d;
+}
+
+/* A tile: a flagstone of the arena's floor, wider than deep, its rim lit with its side's rune
+   glow. */
+.fieldPlane .tile {
+    --side: 63 166 255;
+
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: visible;
+    container-type: normal;
+    transform-style: preserve-3d;
+    border: 0;
+    border-radius: 12px;
+    padding: 0;
+    background: radial-gradient(circle at 50% 50%, rgb(var(--side) / 30%), transparent 70%),
+        linear-gradient(160deg, #c9c0b0, #9d9484);
+    box-shadow: inset 0 0 0 2px rgb(var(--side) / 75%), inset 0 0 14px rgb(var(--side) / 45%), 0 0 16px rgb(var(--side) / 35%),
+        0 6px 0 #6f675c;
+}
+
+.fieldPlane > :last-child .tile {
+    --side: 255 92 70;
+}
+
+.fieldPlane .occupied,
+.fieldPlane .rival {
+    box-shadow: inset 0 0 0 3px rgb(var(--side)), inset 0 0 18px rgb(var(--side) / 60%), 0 0 22px rgb(var(--side) / 55%),
+        0 6px 0 #6f675c;
+}
+
+.fieldPlane button.tile:hover {
+    background: radial-gradient(circle at 50% 50%, rgb(var(--side) / 45%), transparent 75%),
+        linear-gradient(160deg, #d6cebf, #aaa191);
+}
+
+.fieldPlane button.tile:focus-visible {
+    outline: 3px solid var(--cp-focus-ring);
+    outline-offset: 2px;
+}
+
+.fieldPlane .selected {
+    outline: 3px solid #fff3c4;
+    outline-offset: 2px;
+}
+
+.fieldPlane .dropTarget {
+    box-shadow: inset 0 0 0 3px var(--isle-brass-hi), 0 0 22px color-mix(in srgb, var(--isle-lantern) 70%, transparent);
+}
+
+/* The line where the two front lines meet. */
+.fieldLine {
+    align-self: stretch;
+    margin: 6px 7px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgb(255 214 120 / 30%), rgb(255 214 120 / 90%), rgb(255 214 120 / 30%));
+    box-shadow: 0 0 14px rgb(255 196 90 / 70%);
+}
+
+/* A pet on its tile: turned back up to face the camera, its feet on the middle of the tile, as
+   big as the tile is wide and a little more. It stands a pixel off the floor: with its feet exactly
+   on it, the browser can sort the whole pet behind the floor and draw the tiles over it. */
+.fieldPlane .token {
+    position: absolute;
+    left: 50%;
+    bottom: 26%;
+    width: 140%;
+    translate: -50% 0 2px;
+    rotate: x calc(var(--tilt) * -1);
+    /* Its feet, always: the glide to a new tile (Motion's layout animation) sets an inline origin at
+       the pet's middle, about which the same turn tips its lower half down through the floor. */
+    transform-origin: 50% 100% !important;
+    gap: 2px;
+}
+
+.fieldPlane .tokenArt {
+    width: 100%;
+    font-size: calc(100cqi / 6 * 1.05);
+    filter: drop-shadow(0 6px 6px rgb(30 15 4 / 45%));
+}
+
+.fieldPlane .tokenArt img {
+    border-radius: 0;
+}
+
+/* Its name, order and tactic are on your squad's sign; on the field a pet is its picture, and
+   the tags would only cover the pets standing behind it. Screen readers have the tile's label. */
+.fieldPlane .tokenName,
+.fieldPlane .tokenSub {
+    display: none;
+}
+
+/* An unknown defender: a ghostly mark standing on its tile. */
+.fieldPlane .concealed {
+    background: repeating-linear-gradient(135deg, rgb(var(--side) / 14%) 0 8px, transparent 8px 16px),
+        linear-gradient(160deg, #b7ad9c, #8c8373);
+}
+
+.fieldPlane .unknownMark {
+    position: absolute;
+    left: 50%;
+    bottom: 30%;
+    translate: -50% 0 2px;
+    rotate: x calc(var(--tilt) * -1);
+    transform-origin: 50% 100%;
+    font-size: calc(100cqi / 6 * 0.45);
+    color: rgb(255 170 150 / 85%);
+    text-shadow: 0 0 14px rgb(255 92 70 / 70%), 0 3px 0 #4a1a10;
+}
+
+/* The VS medallion over the line between the zones, at the battlefield's far edge. */
+.fieldVs {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 5;
+    translate: -50% -30%;
+    width: 84px;
+}
+
+.fieldKeys {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: min(100%, 420px);
+}
+
+.arenaKeys .startHint {
+    text-align: center;
+}
+
+.fieldKeys > :first-child {
+    flex: 1 1 auto;
+}
+
+.trayEmpty {
+    margin: auto;
+    font-size: 13px;
+    color: #f6e7c8;
+}
+
+/* ── The defence team as an arena ──────────────────────────────────────────────
+   As the challenge stands: your team's sign on the left (with the chosen pet's details under it),
+   the battlefield in the middle with your zone where challengers meet it, the keys under it, and
+   the rules and the formation check on signs on the right. */
+.planArena {
+    grid-template-areas:
+        'team field side'
+        'team keys side';
+}
+
+.planTeam {
+    grid-area: team;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.planSigns {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    max-width: 300px;
+    justify-self: center;
+    width: 100%;
+}
+
+/* The rules and the formation check, each a plank sign: its title carved in, its fields and notes
+   on the board. */
+.planSigns .sideSection {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 12px 9px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #a8693a, #8a5129 48%, #6e3d1c);
+    box-shadow:
+        inset 0 0 0 2px rgb(255 214 150 / 28%),
+        inset 0 2px 0 rgb(255 255 255 / 18%),
+        0 0 0 2px #4a2710,
+        0 4px 0 2px #3a1d0a,
+        0 10px 18px rgb(30 15 4 / 40%);
+}
+
+.planSigns .cardHead {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 8px;
+    height: auto;
+    margin: 0 0 2px;
+}
+
+/* The sign's title, carved like the duel's sign titles. Four classes deep, because the panels'
+   default heading style (`interactions.css`, three classes and the h4) would otherwise set its
+   size, font and glow. */
+.planSetup .planSigns .cardHead h4.columnHeading {
+    align-self: center;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    min-width: 0;
+    text-align: center;
+    text-wrap: balance;
+    font: 400 clamp(14px, 1.5vw, 19px) var(--cp-display-font);
+    letter-spacing: 0.06em;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+}
+
+.planSigns .planStatus {
+    white-space: normal;
+    font-size: 11px;
+    text-align: center;
+}
+
+.planSigns .ruleFields {
+    gap: 6px 12px;
+}
+
+.planSigns .fieldRow,
+.planSigns .ruleField {
+    font-size: 12.5px;
+}
+
+.planSigns .fieldHint {
+    color: #f3dcb0;
+    font-size: 11.5px;
+    line-height: 1.3;
+}
+
+.planSigns .notes {
+    gap: 3px;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #fff3d6;
+}
+
+.planSigns .sideCard {
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* The switch between the rules and the formation check, for a short window. */
+.planSignsSwitch {
+    display: none;
+    justify-content: center;
+}
+
+/* The fight's key shrinks before the quiet one beside it does (its own rule makes it the row's
+   whole width, which would push the other out). */
+.fieldKeys > :global(.neon-btn):first-child {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+}
+
+/* The chosen pet's details, on a board under your team's sign: who and where it is, its skill
+   and its stats. Its tactic is set on the sign above. */
+.planDetails {
+    width: 100%;
+    max-width: 280px;
+}
+
+.planDetails .details {
+    border-radius: 10px;
+    background: rgb(40 20 6 / 70%);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 55%), 0 4px 10px rgb(30 15 4 / 40%);
+}
+
+.planDetails .detailsBody {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 10px;
+}
+
+.planDetails .detailsArt,
+.planDetails .tacticRow {
+    display: none;
+}
+
+/* A short window: the keys stand under your team's sign, so the battlefield has the centre's whole
+   height. */
+@media (max-height: 820px) and (min-width: 601px) {
+    .planArena {
+        grid-template-areas:
+            'team field side'
+            'keys field side';
+    }
+
+    .planArena .planTeam,
+    .planArena .planSigns {
+        align-self: center;
+    }
+
+}
+
+/* Where the signs stand in a narrow column (a short window, or one narrower than a desktop), a
+   smaller title, so "Challenge rules" and its help key keep to one line. */
+@media (min-width: 601px) and (max-height: 820px), (min-width: 601px) and (max-width: 1199px) {
+    .planSetup .planSigns .cardHead h4.columnHeading {
+        font-size: 13px;
+        letter-spacing: 0.03em;
+    }
+}
+
+/* A window under 900px tall, or one narrower than a desktop: the rules and the formation check
+   take turns on the sign, behind its switch, rather than standing one over the other (together
+   they need about 470px, and the formation's notes grow with the team). */
+/* The chosen pet's details stand under your team's sign only on a big window; anywhere smaller
+   they would push the save key under the pets tray, and the sign's row already names the pet's
+   level and class, as the challenge's squad does. */
+@media (max-height: 900px), (max-width: 1199px) {
+    .planDetails {
+        display: none;
+    }
+}
+
+@media (min-width: 601px) and (max-height: 900px), (min-width: 601px) and (max-width: 1199px) {
+    /* Set into the sign's top edge like tabs on the board, rather than on a row of its own. */
+    .planSignsSwitch {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        margin-bottom: -22px;
+    }
+
+    .planSigns .sideSection {
+        padding-top: 22px;
+    }
+
+    .planSigns[data-view='rules'] > section[aria-label='Formation check'],
+    .planSigns[data-view='formation'] > section[aria-label='Challenge rules'] {
+        display: none;
+    }
+}
+
+/* Narrower than a desktop: your team's sign and the other signs share a row over the field (tall),
+   or keep their columns beside a narrower field (short). */
+@media (max-width: 1199px) and (min-width: 601px) {
+    .planArena {
+        grid-template-areas:
+            'team side'
+            'field field'
+            'keys keys';
+    }
+
+    .planSigns {
+        max-width: 340px;
+    }
+
+    /* The signs' row over the field is taller here than the challenge's (the rules sign under its
+       switch), so the field takes a little less. */
+    .planArena .field {
+        --field-w: clamp(380px, (var(--stage-room, 60vh) - 510px) * 2.6, 1000px);
+    }
+}
+
+/* From 900px, at any height, the three columns of a desktop with narrower signs: your team's sign
+   and the rules both beside the field leave it the whole height. */
+@media (min-width: 900px) and (max-width: 1199px) {
+    .planArena {
+        grid-template-columns: minmax(180px, 210px) minmax(0, 1fr) minmax(180px, 210px);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            'team field side'
+            'keys field side';
+    }
+
+    .planArena .field {
+        --field-w: clamp(380px, (var(--stage-room, 60vh) - 136px) * 2.6, 1000px);
+
+        align-self: center;
+    }
+}
+
+@media (max-width: 1199px) and (min-width: 601px) and (max-height: 820px) {
+    .planArena {
+        grid-template-columns: minmax(170px, 230px) minmax(0, 1fr) minmax(170px, 230px);
+        grid-template-rows: auto auto;
+        grid-template-areas:
+            'team field side'
+            'keys field side';
+    }
+}
+
+/* A phone: one part at a time behind the switch, the keys always under it. */
+@media (max-width: 600px) {
+    .planArena {
+        grid-template-areas:
+            'team'
+            'field'
+            'side'
+            'keys';
+    }
+
+    .planSigns {
+        max-width: none;
+    }
+
+    /* A phone's signs, tighter, so the formation's notes fit over the pets tray. */
+    .planSigns .sideSection {
+        padding: 5px 10px 7px;
+    }
+
+    .planSigns .notes {
+        gap: 2px;
+        font-size: 11.5px;
+        line-height: 1.25;
+    }
+
+    /* The phone's own switch chooses between the rules and the formation, so the sign's is hidden.
+       Those two views leave the keys to the team and field views, as the phone always has. */
+    .planSignsSwitch {
+        display: none;
+    }
+
+    .planSetup:has(input[name='team-plan-view'][value='team']:checked) :is(.field, .planSigns),
+    .planSetup:has(input[name='team-plan-view'][value='field']:checked) :is(.planTeam, .planSigns),
+    .planSetup:has(input[name='team-plan-view'][value='rules']:checked)
+        :is(.planTeam, .field, .arenaKeys, .planSigns > section[aria-label='Formation check']),
+    .planSetup:has(input[name='team-plan-view'][value='formation']:checked)
+        :is(.planTeam, .field, .arenaKeys, .planSigns > section[aria-label='Challenge rules']) {
+        display: none !important;
+    }
+}
+
+/* ── The team fight, as its mockup paints it ─────────────────────────────────
+   The 6×3 map laid on the arena's floor in perspective (the challenge's battlefield, `.fieldStage`
+   and `.fieldPlane`), each pet standing upright on a glowing ring in its side's colour with its
+   name and health over its head, the Pulse's crystal floating over the line between the zones,
+   each side's health on a wooden plate, and the keys under the field. */
+/* The title on its plank in the HUD's open middle, the Back key at its end. */
+.fightTitle {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 14px auto 2px;
+}
+
+/* Below 1200 pixels wide the HUD's open middle is too narrow for the title and its key, so they
+   stand under the HUD, a phone's a little smaller. */
+@media (max-width: 1199px) {
+    .fightTitle {
+        margin-top: calc(var(--hud-space, 78px) - 4px);
+    }
+}
+
+@media (max-width: 640px) {
+    .fightPanel .fightBanner {
+        padding: 7px 18px 8px;
+        font-size: 15px;
+    }
+}
+
+.fightPanel .fightBanner {
+    max-width: none;
+    margin: 0;
+    padding: 9px 30px 10px;
+    font-size: 20px;
+}
+
+/* Each side's health on a wooden plate with a brass rim, its gauge in the side's colour. */
+.fightPanel .scenePlate {
+    padding: 7px 20px 9px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 4px 0 rgb(58 31 10 / 45%),
+        0 8px 14px rgb(30 15 4 / 30%);
+}
+
+.fightPanel .scenePlateName {
+    font: 400 15px var(--cp-display-font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+}
+
+.fightPanel .scenePlateHp {
+    color: #f3dcb0;
+}
+
+.fightPanel .scenePlateTrack {
+    height: 8px;
+    background: rgb(30 15 4 / 70%);
+    box-shadow: inset 0 0 0 1px rgb(255 236 190 / 25%);
+}
+
+/* The panel keeps its keys clear of the dock floating over the screen's foot. */
+.fightPanel {
+    padding-bottom: var(--dock-space, 0px);
+}
+
+/* The camera's frame, as large as the room between the plates and the keys: a size container, so
+   the field's width follows the height it has. */
+.fightPanel .sceneBoard {
+    container-type: size;
+    padding: 0 16px;
+}
+
+/* The field: as wide as the frame, and as the frame's height allows (the pets standing on its far
+   row rise above its floor, so it needs about half its width in height), up to 1150px. */
+.fightField {
+    --tilt: 48deg;
+    --field-w: 100%;
+
+    width: min(100%, 1200px, 210cqh);
+    padding-top: 8%;
+}
+
+.fightPlane .tile {
+    border-radius: 14px;
+}
+
+/* A pet, smaller than on the challenge's field, so its name and health fit over its head. */
+.fightPlane .token {
+    bottom: 30%;
+    width: 104%;
+    gap: 0;
+}
+
+.fightPlane .tokenArt {
+    position: relative;
+}
+
+.fightArt {
+    display: block;
+    width: 100%;
+}
+
+/* Where the stage stands the pet: a box at its feet, as wide as the animal is in its picture. */
+.fightSpot {
+    position: absolute;
+    left: 50%;
+    bottom: 6%;
+    width: 54%;
+    aspect-ratio: 1;
+    translate: -50% 0;
+    pointer-events: none;
+}
+
+/* The glowing ring a pet stands on, flat on its tile (so the tilt draws it as an ellipse) and a
+   pixel off the floor, so the next row's tile cannot cover its edge. */
+.fightRing {
+    position: absolute;
+    left: 50%;
+    bottom: 30%;
+    width: 70%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% 50% 1px;
+    background: radial-gradient(circle, rgb(var(--side) / 55%) 0 28%, rgb(var(--side) / 20%) 52%, transparent 70%);
+    box-shadow: 0 0 0 3px rgb(var(--side) / 95%), 0 0 18px 5px rgb(var(--side) / 70%), inset 0 0 14px rgb(var(--side) / 85%);
+    pointer-events: none;
+    animation: fight-ring 2.4s ease-in-out infinite;
+}
+
+.fightPlane .actor .fightRing {
+    box-shadow: 0 0 0 3px #fff3c4, 0 0 28px 9px rgb(255 214 120 / 85%), inset 0 0 18px rgb(255 236 170 / 90%);
+}
+
+.fightPlane .victim .fightRing {
+    box-shadow: 0 0 0 3px #ffffff, 0 0 28px 9px rgb(var(--side)), inset 0 0 18px #ffffff;
+}
+
+.fightPlane .knockedOut .fightRing {
+    opacity: 0.3;
+    filter: grayscale(1);
+    animation: none;
+}
+
+/* Its name and health over its head: down over the top of its picture, which is room round the
+   animal rather than the animal. */
+.fightTag {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    width: 70%;
+    margin-bottom: -30%;
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.fightName {
+    max-width: 100%;
+    overflow: hidden;
+    font: 400 clamp(9px, calc(100cqi / 6 * 0.11), 14px) var(--cp-display-font);
+    letter-spacing: 0.03em;
+    color: #fff6e0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 0 #1c0d04, 0 0 6px rgb(0 0 0 / 70%);
+}
+
+.fightHp {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 2px 5px 2px 6px;
+    border-radius: 999px;
+    background: rgb(30 15 4 / 78%);
+    box-shadow: 0 0 0 1px rgb(255 236 190 / 35%);
+}
+
+.fightHp b {
+    font: 400 clamp(7px, calc(100cqi / 6 * 0.075), 10px) var(--cp-display-font);
+    color: #ff8fb0;
+}
+
+.fightHp .hpTrack {
+    flex: 1;
+    height: clamp(4px, calc(100cqi / 6 * 0.05), 7px);
+    background: rgb(255 255 255 / 12%);
+}
+
+.fightPlane .rival .hpFill {
+    background: #ff7b9c;
+}
+
+.fightHpText {
+    font-size: clamp(7px, calc(100cqi / 6 * 0.075), 10px);
+    font-variant-numeric: tabular-nums;
+    color: rgb(255 241 208 / 85%);
+    text-shadow: 0 1px 2px rgb(0 0 0 / 80%);
+}
+
+.fightPlane .knockedOut .fightHpText {
+    font-weight: 800;
+    color: #ff3d6e;
+}
+
+/* The striker's and the struck tiles light up under them. */
+.fightPlane .actor {
+    box-shadow: inset 0 0 0 3px #fff3c4, inset 0 0 22px rgb(255 214 120 / 70%), 0 0 26px rgb(255 214 120 / 60%), 0 6px 0 #6f675c;
+}
+
+.fightPlane .victim {
+    box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 22px rgb(var(--side) / 80%), 0 0 26px rgb(var(--side) / 70%), 0 6px 0 #6f675c;
+}
+
+/* The line between the zones, with a pool of the crystal's light on the floor at its middle. */
+.fightPlane .fieldLine {
+    position: relative;
+    transform-style: preserve-3d;
+}
+
+.fightPlane .fieldLine::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(100cqi / 6 * 0.9);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% -50% 1px;
+    background: radial-gradient(circle, rgb(150 220 255 / 70%), rgb(90 170 255 / 25%) 45%, transparent 70%);
+    animation: fight-ring 3s ease-in-out infinite;
+}
+
+/* The Pulse's crystal, stood up off the floor at the middle of the line, floating and glowing. */
+.fightCrystal {
+    position: absolute;
+    left: 50%;
+    bottom: 50%;
+    width: calc(100cqi / 6 * 0.4);
+    translate: -50% 0 3px;
+    rotate: x calc(var(--tilt) * -1);
+    transform-origin: 50% 100%;
+    pointer-events: none;
+}
+
+/* While the fight waits on its Pulse, the crystal beats. */
+.fightWaiting .fightCrystal svg {
+    animation:
+        fight-crystal 3.2s ease-in-out infinite,
+        fight-beat 1.5s ease-out infinite;
+}
+
+/* The status stands beside the Pulse's words rather than centring itself away from them. */
+.fightPanel .sceneControls > p {
+    margin-inline: 0;
+}
+
+/* The Pulse's words on a dark plank under the field; its orb is the crystal on the field. */
+.fightPulse > * {
+    gap: 2px;
+    padding: 6px 18px 8px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgb(44 22 66 / 88%), rgb(24 12 40 / 90%));
+    box-shadow: inset 0 0 0 2px rgb(181 140 255 / 60%), 0 4px 10px rgb(20 10 30 / 40%);
+}
+
+.fightPulse > * > :first-child {
+    display: none;
+}
+
+/* The fight's keys: a round key to pause and play it, and a plank to skip to the result. */
+.sceneControls .fightPlay {
+    --key-size: 52px;
+
+    font-size: 24px;
+}
+
+.sceneControls .fightPlayPaused {
+    --key-ring: #7be08a;
+}
+
+.sceneControls .fightSkip {
+    min-width: 200px;
+    font-size: 16px;
+}
+
+/* A wide window: the battle log stands as a board down the right, as the duel's banter rail does,
+   and the field has the whole height. */
+@media (min-width: 1200px) {
+    .fightMain {
+        flex-direction: row;
+    }
+
+    .fightMain > .fightLog {
+        flex: 0 0 290px;
+        height: auto;
+        padding-top: 64px;
+        border-top: 0;
+        border-left: 3px solid #c9a45c;
+    }
+
+    /* The banner stands at the middle of the window, as the HUD around it expects, rather than
+       over the field, which the log's board pushes left into the HUD's chips. */
+    .fightMain .fightTitle {
+        translate: 145px 0;
+    }
+}
+
+/* Anywhere narrower, it is a slim board under the field, and it is the log, not the field's keys,
+   that keeps clear of the dock: its lines stand above it. */
+@media (max-width: 1199px) {
+    .fightMain .fightPanel {
+        padding-bottom: 0;
+    }
+
+    .fightMain > .fightLog {
+        box-sizing: border-box;
+        height: calc(118px + var(--dock-space, 0px));
+        padding-bottom: var(--dock-space, 0px);
+    }
+}
+
+/* A phone: the plates under the title, which already stands below the HUD's two rows, the log a
+   little shorter, and the field the whole width, tilted less so its rows stand apart, its pets
+   larger and over each only its health. */
+@media (max-width: 640px) {
+    .fightPanel .sceneHud {
+        gap: 8px;
+        margin-top: 6px;
+        padding-inline: 8px;
+    }
+
+    .fightMain > .fightLog {
+        height: calc(92px + var(--dock-space, 0px));
+    }
+
+    .fightPanel .scenePlate {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        padding: 5px 12px 7px;
+    }
+
+    .fightPanel .scenePlateName {
+        font-size: 12px;
+    }
+
+    .fightPanel .scenePlateHp {
+        font-size: 10px;
+    }
+
+    .fightPanel .sceneBoard {
+        padding: 0 2px;
+    }
+
+    .fightField {
+        --tilt: 40deg;
+
+        padding-top: 16%;
+    }
+
+    .fightPlane .token {
+        width: 124%;
+    }
+
+    .fightSpot {
+        width: 60%;
+    }
+
+    .fightName,
+    .fightHpText {
+        display: none;
+    }
+}
+
+@keyframes fight-ring {
+    50% {
+        scale: 1.07;
+        opacity: 0.82;
+    }
+}
+
+@keyframes fight-crystal {
+    50% {
+        transform: translateY(-14%);
+    }
+}
+
+@keyframes fight-beat {
+    12% {
+        filter: drop-shadow(0 0 20px #ffffff) drop-shadow(0 0 44px rgb(150 120 255));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fightRing,
+    .fightPlane .fieldLine::before,
+    .fightCrystal svg {
+        animation: none;
+    }
+}
+
+/* ── The team result, as its mockup lays it out ──────────────────────────────
+   Your three standing on the arena's floor on glowing rings, cheering or crying, the MVP with its
+   medal; the fight in numbers and strike by strike on the board down the side. */
+.resultSquad {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: clamp(8px, 3vw, 56px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.resultMember {
+    /* The picture's frame: the animal stands in about the middle half of it. */
+    --pet: clamp(170px, min(42vh, 22vw), 360px);
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: var(--pet);
+    margin-inline: calc(var(--pet) * -0.1);
+}
+
+/* The MVP stands in the middle, larger. */
+.resultMvp {
+    --pet: clamp(200px, min(50vh, 26vw), 420px);
+}
+
+.resultArt {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    /* The picture is a square one em across. */
+    font-size: var(--pet);
+    line-height: 1;
+    text-align: center;
+    filter: drop-shadow(0 8px 8px rgb(30 15 4 / 40%));
+}
+
+.resultArt img {
+    border-radius: 0;
+}
+
+/* The ring it stands on, flat on the floor, in your side's colour (gold for the MVP). */
+.resultRing {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--pet) * 0.16);
+    width: 58%;
+    height: calc(var(--pet) * 0.17);
+    translate: -50% 50%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgb(125 214 255 / 55%) 0 30%, rgb(125 214 255 / 18%) 55%, transparent 70%);
+    box-shadow: 0 0 0 3px rgb(125 214 255 / 90%), 0 0 18px 4px rgb(125 214 255 / 60%);
+}
+
+.resultMvp .resultRing {
+    background: radial-gradient(ellipse, rgb(255 214 120 / 60%) 0 30%, rgb(255 214 120 / 20%) 55%, transparent 70%);
+    box-shadow: 0 0 0 3px #ffe7a0, 0 0 22px 6px rgb(255 214 120 / 70%);
+}
+
+.resultName {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: calc(var(--pet) * -0.06);
+    padding: 3px 12px 4px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 1.5px #e2b65c, 0 0 0 1.5px #3a1d0a, 0 3px 0 1.5px #3a1d0a;
+    font: 400 clamp(12px, 1.1vw, 15px) var(--cp-display-font);
+    color: #fff3d6;
+    text-shadow: 0 1px 0 #3a1d0a;
+    white-space: nowrap;
+}
+
+.resultMvp .resultName {
+    background: linear-gradient(180deg, #ffe27a, #f0b23a 50%, #c97f16);
+    color: #fff8dc;
+    text-shadow: 0 1px 0 #6a3a00;
+}
+
+/* The side board: the table on top, the log under it taking what is left. */
+.resultReport {
+    gap: 10px;
+    padding-inline: 12px;
+}
+
+.resultReport .sceneTable {
+    width: 100%;
+    background: rgb(40 20 6 / 45%);
+}
+
+.resultReport .sceneTable th,
+.resultReport .sceneTable td {
+    padding: 0.3rem 0.4rem;
+}
+
+.resultReport > :last-child {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    border: 0;
+    border-radius: 12px;
+}
+
+/* A phone: the three as wide as the screen allows, and the report scrolling on its board above
+   the dock. */
+@media (max-width: 760px) {
+    .resultMember {
+        --pet: 34vw;
+    }
+
+    .resultMvp {
+        --pet: 40vw;
+    }
+
+    .resultReport {
+        overflow-y: auto;
+    }
+}
+
+/* A short window: the three closer together and smaller. */
+@media (max-height: 760px) and (min-width: 761px) {
+    .resultMember {
+        --pet: clamp(130px, min(36vh, 18vw), 250px);
+    }
+
+    .resultMvp {
+        --pet: clamp(150px, min(42vh, 21vw), 290px);
+    }
 }

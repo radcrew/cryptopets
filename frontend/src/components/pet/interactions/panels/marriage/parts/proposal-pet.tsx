@@ -32,7 +32,7 @@ const ProposalPet: React.FC<ProposalPetProps> = ({ id, pet, name, prefix, classN
     <span className={clsx(styles.proposalPet, className)}>
         {pet && (
             <span className={styles.proposalArt} aria-hidden>
-                <PetArt pet={pet} />
+                <PetArt pet={pet} pose="love" />
             </span>
         )}
         <span className={styles.proposalPetText}>

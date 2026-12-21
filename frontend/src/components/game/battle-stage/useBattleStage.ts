@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IMPACT_MS, RECOVER_MS, type StrikeShow } from './choreography';
 import type { BattleStage, RigKit, Spot, StagePet } from './stage';
 import { landOnPage, lungeOnPage, prefersStill, shootOnPage, strikeLine } from './page-strike';
+import { canDraw, savingData } from '../can-draw';
 
 /** A strike to stage, between two pets named by key: `id` changes with every strike, so each
  *  one plays once. */
@@ -16,32 +17,10 @@ export type StageMoods = {
     cheering?: ReadonlySet<string>;
 };
 
-/** Whether this browser will hand out a WebGL context, once asked; null until then. */
-let webgl: boolean | null = null;
-
 /**
- * Whether this browser could draw the stage at all. A browser with WebGL switched off or blocked
- * still has `WebGLRenderingContext`, so the first time this is asked a context is requested, and
- * closed again at once; the answer holds for the life of the page.
- */
-const canDraw = () => {
-    if (typeof globalThis.WebGLRenderingContext === 'undefined' || typeof document === 'undefined') return false;
-    if (webgl === null) {
-        try {
-            const probe = document.createElement('canvas');
-            const gl = (probe.getContext('webgl') ?? probe.getContext('experimental-webgl')) as WebGLRenderingContext | null;
-            webgl = Boolean(gl);
-            gl?.getExtension('WEBGL_lose_context')?.loseContext();
-        } catch {
-            webgl = false;
-        }
-    }
-    return webgl;
-};
-
-/**
- * Rigged pets (docs/plan-pet-rigs.md). Every pet's own picture is brought to life on the stage
- * (`rigs/painted.ts`); a pet with no picture the canvas can read stays its token. The address
+ * Rigged pets (docs/plan-pet-rigs.md). A pet whose species has a pose sheet is drawn from it
+ * (`rigs/posed.ts`, docs/plan-sky-islands.md), and every other pet's own picture is brought to
+ * life on the stage (`rigs/painted.ts`); a pet with no picture the canvas can read stays its token. The address
  * can ask for something else while the alternatives are kept: `?rigs=off` for tokens only,
  * `?rigs=fox` for the fox drawn in code (`rigs/kit.ts`), and `?rigs=spine` for Esoteric's
  * example Spine character (`rig-eval.ts`). The Spine
@@ -59,12 +38,10 @@ const rigKit = (): Promise<RigKit | undefined> => {
     if (wanted === 'fox' || wanted === 'all') {
         return import('./rigs/kit').then((rigs) => rigs.createCodeRigKit({ everyPet: true })).catch(() => undefined);
     }
-    return import('./rigs/painted').then((rigs) => rigs.createPaintedRigKit()).catch(() => undefined);
+    return Promise.all([import('./rigs/painted'), import('./rigs/posed')])
+        .then(([painted, posed]) => posed.createPosedRigKit(painted.createPaintedRigKit()))
+        .catch(() => undefined);
 };
-
-/** Whether the browser asks pages to save data, where it says. */
-const savingData = () =>
-    Boolean((globalThis.navigator as (Navigator & { connection?: { saveData?: boolean } }) | undefined)?.connection?.saveData);
 
 /**
  * Fetches the stage (Phaser, most of what a battle downloads) in the background while the
@@ -122,6 +99,32 @@ const spotIn = (el: HTMLElement | null, host: HTMLElement): Spot | null => {
 };
 
 /**
+ * A placeholder's middle and size as it is drawn on screen, transforms included, in the host's
+ * coordinates: for a map laid on the floor in perspective (the team battle's), where the layout
+ * alone puts every pet where it would stand on a flat map. Divided by the host's own scale, so the
+ * scene growing in as it opens, which scales both alike, moves nothing. The element measured is one
+ * the page's own strikes never move (`StageOptions.anchor`), so a pet measured mid-strike stands
+ * where it belongs.
+ */
+const spotOnScreen = (el: HTMLElement | null, host: HTMLElement): Spot | null => {
+    if (!el) return null;
+    const box = el.getBoundingClientRect();
+    const frame = host.getBoundingClientRect();
+    const sx = frame.width / (host.offsetWidth || 1) || 1;
+    const sy = frame.height / (host.offsetHeight || 1) || 1;
+    const width = box.width / sx;
+    const height = box.height / sy;
+    return { x: (box.left - frame.left) / sx + width / 2, y: (box.top - frame.top) / sy + height / 2, size: Math.min(width, height) };
+};
+
+/** How the stage finds where each pet stands. */
+export type StageOptions = {
+    /** Each pet's place as drawn on screen, by key, for a map in perspective: the stage stands the
+     *  pet on this element's box as the screen shows it rather than as the layout has it. */
+    anchor?: (key: string) => HTMLElement | null;
+};
+
+/**
  * Plays a battle on a Phaser stage (`stage.ts`), started in `host` as soon as there is a cast,
  * so the pets are already breathing before the first blow. The page keeps the layout: `find`
  * names each pet's placeholder by key, whose place and size the stage copies, and follows as
@@ -152,10 +155,13 @@ export function useBattleStage(
     strike: StagedStrike | null,
     find: (key: string) => HTMLElement | null,
     moods: StageMoods = {},
+    options: StageOptions = {},
 ): { landed: number | null; live: boolean } {
     const stage = useRef<BattleStage | null>(null);
     const findRef = useRef(find);
     findRef.current = find;
+    const anchorRef = useRef(options.anchor);
+    anchorRef.current = options.anchor;
     const castRef = useRef(cast);
     castRef.current = cast;
     const strikeRef = useRef(strike);
@@ -168,12 +174,22 @@ export function useBattleStage(
     landedRef.current = landed;
     /** When the strike the page is playing itself will have settled, by `Date.now()`. */
     const pageSettles = useRef(0);
+    /** The strike already played, by id, and the timer that lands its blow. */
+    const played = useRef<number | null>(null);
+    const impact = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(impact.current), []);
 
     // The stage is rebuilt only when a different pet steps in, not on every render.
     const signature = cast ? cast.map((p) => `${p.key}:${p.team}:${p.art ?? ''}:${p.emoji}`).join('|') : null;
+    const castSeen = useRef(signature);
     useEffect(() => {
-        // A new cast (or a new map for it) fights from the start, so nothing has landed yet.
-        setLanded(null);
+        // A new cast fights from the start, so nothing has landed yet. A new map for the same cast
+        // (the team scene's, as its result shows) carries on from where the fight has got to.
+        if (castSeen.current !== signature) {
+            castSeen.current = signature;
+            played.current = null;
+            setLanded(null);
+        }
         const el = host;
         const box = frame;
         const pets = castRef.current;
@@ -196,10 +212,11 @@ export function useBattleStage(
         const place = () => {
             if (!made) return;
             const spots: Record<string, Spot> = {};
+            const anchor = anchorRef.current;
             for (const pet of pets) {
                 const found = findRef.current(pet.key);
                 watch(found);
-                const spot = spotIn(found, el);
+                const spot = anchor ? spotOnScreen(anchor(pet.key), el) : spotIn(found, el);
                 if (spot) spots[pet.key] = spot;
             }
             made.place(spots);
@@ -260,12 +277,21 @@ export function useBattleStage(
             // Nothing is playing: before the first strike, or a replay starting over. A replay
             // numbers its strikes from 1 again, and a landing remembered from the last run would
             // show its blow at once and let its pet fall before the blow lands.
+            played.current = null;
+            clearTimeout(impact.current);
             setLanded(null);
-            return undefined;
+            return;
         }
+        // Each strike plays once. The same strike comes back as a new object whenever the page
+        // rebuilds it (a pet refetched after the fight, with its new XP, rebuilds the cast and the
+        // last strike with it) or with a new frame, and playing it again had the winner strike
+        // once more after the fight was over.
+        if (played.current === strike.id) return;
+        played.current = strike.id;
+        clearTimeout(impact.current);
         if (prefersStill()) {
             setLanded(strike.id);
-            return undefined;
+            return;
         }
         const { show } = strike;
         let land: (() => void) | null = null;
@@ -286,11 +312,10 @@ export function useBattleStage(
             // are back, 80 ms after the attacker is.
             pageSettles.current = Date.now() + IMPACT_MS + show.freezeMs + RECOVER_MS + 80;
         }
-        const impact = setTimeout(() => {
+        impact.current = setTimeout(() => {
             setLanded(strike.id);
             land?.();
         }, IMPACT_MS);
-        return () => clearTimeout(impact);
     }, [strike, frame]);
 
     // Who is out of the fight and who has won it. A pet put out by the strike playing now falls

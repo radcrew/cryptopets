@@ -1,12 +1,10 @@
 import { useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { type NavigateOptions, type To, useNavigate } from 'react-router-dom';
+import { prefersStill } from '@components/game/can-draw';
 
 /** How long a move between places waits for the next page before showing it anyway. */
 const PAGE_WAIT_MS = 2500;
-
-const prefersReducedMotion = (): boolean =>
-    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 /**
  * Resolves once the stage shows `path` (AppShell marks it with `data-page`), or after a bounded
@@ -41,7 +39,7 @@ export const useIsleNavigate = () => {
                 if (options) navigate(to, options);
                 else navigate(to);
             };
-            if (typeof document === 'undefined' || !document.startViewTransition || prefersReducedMotion()) {
+            if (typeof document === 'undefined' || !document.startViewTransition || prefersStill()) {
                 go();
                 return;
             }

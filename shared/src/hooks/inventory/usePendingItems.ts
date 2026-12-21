@@ -61,6 +61,8 @@ export interface UsePendingItemsResult {
     /** The entitlement currently being claimed, so a row can show its own spinner. */
     claimingId: string | null;
     claimError: Error | null;
+    /** Reads the waiting items again: after a battle, whose drop was written with its receipt. */
+    refetch(): void;
 }
 
 export function pendingItemsQueryKey(baseURL: string, chain: PetChain | null): unknown[] {
@@ -115,5 +117,8 @@ export const usePendingItems = (chain: PetChain | null): UsePendingItemsResult =
         },
         claimingId: mutation.isPending ? (mutation.variables ?? null) : null,
         claimError: mutation.error as Error | null,
+        refetch: () => {
+            void query.refetch();
+        },
     };
 };

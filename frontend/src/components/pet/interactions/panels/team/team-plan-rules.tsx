@@ -111,7 +111,7 @@ const TeamPlanRules: React.FC<TeamPlanRulesProps> = ({
                             <input
                                 type="number"
                                 aria-label="Lowest challenger level"
-                                className={clsx(styles.select, styles.numberInput)}
+                                className={clsx(styles.fieldInput, styles.numberInput)}
                                 min={1}
                                 max={MAX_LEVEL}
                                 value={shown(rules.minLevel)}
@@ -122,7 +122,7 @@ const TeamPlanRules: React.FC<TeamPlanRulesProps> = ({
                             <input
                                 type="number"
                                 aria-label="Highest challenger level"
-                                className={clsx(styles.select, styles.numberInput)}
+                                className={clsx(styles.fieldInput, styles.numberInput)}
                                 min={1}
                                 max={MAX_LEVEL}
                                 value={shown(rules.maxLevel)}
@@ -136,7 +136,7 @@ const TeamPlanRules: React.FC<TeamPlanRulesProps> = ({
                         <input
                             type="number"
                             aria-label="Battles per day"
-                            className={clsx(styles.select, styles.numberInput)}
+                            className={clsx(styles.fieldInput, styles.numberInput)}
                             min={1}
                             max={MAX_BATTLES_PER_DAY}
                             value={shown(rules.maxBattlesPerDay)}

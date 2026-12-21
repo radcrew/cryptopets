@@ -4,8 +4,7 @@ import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
 import {
     getGeneration,
-    getLifePercent,
-    getPetClass,
+    petKindName,
     getPetProperties,
     getPetSkill,
     getRarityColor,
@@ -34,7 +33,7 @@ import {
     LEVELUP_PATH,
     RENAME_PATH,
     TRAIN_PATH,
-} from '@constants/interactionRoutes';
+} from '@constants/routes';
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './pet-sheet.module.css';
@@ -75,7 +74,7 @@ type Overlay = 'send' | 'story' | 'talk' | null;
  * One pet's character sheet, opened by tapping it on the Shore or in the party.
  *
  * Everything the old collection card showed, from the same reads: art, rarity, level,
- * skill, HP, XP, record, DNA stats, gear and cooldowns. Below them, a key for every
+ * skill, XP, record, DNA stats, gear and cooldowns. Below them, a key for every
  * action. The actions that live on their own pages open that page with this pet already
  * chosen (`navigate(path, { state: { petId } })`, read by `usePetChoice`); sending, and the
  * story and companion previews, open over the sheet.
@@ -169,7 +168,6 @@ const SheetBody: React.FC<{
 }> = ({ pet, cooldown, equipped, go, onOverlay }) => {
     const skill = getPetSkill(pet.speciesId);
     const xp = getXpNumbers(pet);
-    const hp = getLifePercent(pet);
     const fought = pet.winCount + pet.lossCount;
     const winRate = fought === 0 ? null : Math.round((pet.winCount / fought) * 100);
     const gear = [0, 1, 2].map((slot) => ({ slot, name: SLOT_NAMES[slot] ?? 'gear', worn: equipped?.find((e) => e.slot === slot) }));
@@ -183,7 +181,7 @@ const SheetBody: React.FC<{
                     <div className={clsx(styles.card, flipped && styles.flipped)}>
                         {/* The face turned away is inert, so neither keys nor readers reach it. */}
                         <div className={clsx(styles.face, styles.front)} data-rarity={pet.rarity} inert={flipped}>
-                            <PetArt pet={pet} fill emojiClassName={styles.emoji} />
+                            <PetArt pet={pet} fill emojiClassName={styles.emoji} pose="happy" />
                             <span className={styles.ribbon}>{getRarityName(pet.rarity)}</span>
                             <span className={styles.level}>Lv {pet.level}</span>
                         </div>
@@ -226,7 +224,7 @@ const SheetBody: React.FC<{
                 </button>
                 <h2 className={styles.name}>{pet.name}</h2>
                 <p className={styles.kind}>
-                    {getPetClass(pet.dna)} · Gen {pet.generation ?? getGeneration(pet.dna)}
+                    {petKindName(pet)} · Gen {pet.generation ?? getGeneration(pet.dna)}
                 </p>
                 {skill && (
                     <span className={styles.skill} title={skill.description}>
@@ -237,7 +235,6 @@ const SheetBody: React.FC<{
 
             <div className={styles.details}>
                 <div className={styles.bars}>
-                    <Bar label="HP" value={`${hp}%`} percent={hp} tone="hp" />
                     <Bar label="XP" value={`${xp.xpCurrent} / ${xp.xpMax}`} percent={getXpPercent(pet)} tone="xp" />
                 </div>
 
@@ -310,7 +307,7 @@ const SheetBody: React.FC<{
     );
 };
 
-const Bar: React.FC<{ label: string; value: string; percent: number; tone: 'hp' | 'xp' }> = ({ label, value, percent, tone }) => (
+const Bar: React.FC<{ label: string; value: string; percent: number; tone: 'xp' }> = ({ label, value, percent, tone }) => (
     <div className={styles.bar}>
         <span className={styles.barHead}>
             <b>{label}</b>

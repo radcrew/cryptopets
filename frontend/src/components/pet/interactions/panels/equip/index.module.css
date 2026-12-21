@@ -1,43 +1,119 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
-   Equip panel: the pet's three gear slots on the card beside its pedestal, like a character
-   screen. Shared chrome (.interface/.picker/.field) stays global in interactions.css and is
-   referenced as plain strings from the tsx.
+   Equip panel, as the Equipment mockup lays it out like a character screen: the weapon's board on
+   the left, the pet on its stone pedestal in the middle with its armour under it, and the
+   trinket's board on the right. Shared chrome (.interface/.picker/.field) stays global in
+   interactions.css and is referenced as plain strings from the tsx.
 
-   All three slots are always drawn, empty or not, so the rows form a fixed shape a player
-   can scan rather than a list that grows as they gear up. An empty slot is information;
-   a missing one reads as a pet that has no slots. */
+   All three slots are always drawn, empty or not, so they form a fixed shape a player can scan
+   rather than a list that grows as they gear up. An empty slot is information; a missing one
+   reads as a pet that has no slots. */
 
-.slots {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-/* Label, contents, action: in that order and at fixed widths, so the three rows line up as
-   a column rather than each sizing itself to its own item name. */
-.slot {
+.screen {
+    flex: 1 1 auto;
+    min-height: 0;
     display: grid;
-    grid-template-columns: 70px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 320px) minmax(0, 360px) minmax(0, 320px);
+    grid-template-areas:
+        'weapon pet trinket'
+        'weapon armor trinket';
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-content: center;
     align-items: center;
-    gap: 8px;
-    padding: 8px;
-    border-radius: 14px;
-    background: rgb(0 0 0 / 25%);
+    gap: 12px 30px;
+    /* Room above the boards for the planks that straddle their top edges. */
+    padding-top: 16px;
 }
 
-/* The slot's name on a small amber tag. */
+/* The pet grows gently with the window, leaving the room under it for its armour's board. */
+.pet {
+    --stage-rush: 0;
+    --stage-max: 300px;
+
+    grid-area: pet;
+}
+
+/* The slots join the screen's grid themselves, each in its own place round the pet. */
+.slots {
+    display: contents;
+}
+
+.weapon {
+    grid-area: weapon;
+}
+
+.trinket {
+    grid-area: trinket;
+}
+
+.armor {
+    grid-area: armor;
+}
+
+/* A slot's board: wood in a brass rim, its name on a plank across its top, the slot's well, then
+   what is worn there with the key to take it off, or the choice of what to put in it. */
+.slot {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 26px 16px 16px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
+    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 0 0 2px #3a1d0a, 0 6px 0 2px #3a1d0a,
+        0 12px 20px rgb(30 15 4 / 35%);
+}
+
 .slotLabel {
-    justify-self: start;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: rgb(255 207 112 / 16%);
-    font: 400 10px var(--cp-display-font);
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    translate: -50% 0;
+    padding: 5px 20px 6px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #b07a42, #8a5428 55%, #6a3d1b);
+    box-shadow: inset 0 0 0 2px #e2b65c, 0 0 0 2px #3a1d0a, 0 3px 0 2px #3a1d0a;
+    font: 400 15px var(--cp-display-font);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--cp-gold);
+    white-space: nowrap;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+}
+
+/* The slot's dark well, framed in the worn item's rarity once something is in it. */
+.well {
+    grid-column: 1 / -1;
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 12px;
+    background: radial-gradient(circle at 50% 40%, #4a3828, #2a1e14 75%);
+    box-shadow: inset 0 3px 10px rgb(0 0 0 / 55%), 0 1px 0 rgb(255 236 190 / 25%);
+}
+
+.filled {
+    box-shadow: inset 0 0 0 3px var(--rarity, #e2b65c), inset 0 3px 10px rgb(0 0 0 / 40%), 0 1px 0 rgb(255 236 190 / 25%);
+}
+
+.well > :first-child {
+    width: 100%;
+}
+
+/* The item's effect on a leather tag, as the mockup ties one to the sword. */
+.tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 3px 9px 4px;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #c4664a, #9a4630);
+    box-shadow: 0 0 0 1.5px #4a1a0c, 0 2px 0 1.5px #4a1a0c;
+    font: 400 12px var(--cp-display-font);
+    color: #fff3d6;
+    text-shadow: 0 1px 0 #4a1a0c;
 }
 
 .equipped {
@@ -45,24 +121,21 @@
     flex-direction: column;
     gap: 1px;
     min-width: 0;
-    padding: 6px 10px;
-    border-radius: 10px;
-    /* The rarity rings the worn item, the way it rings a pet. */
-    background: color-mix(in srgb, var(--rarity, #fff) 12%, transparent);
-    box-shadow: inset 0 0 0 2px var(--rarity, rgb(255 255 255 / 20%));
 }
 
 .equippedName {
     overflow: hidden;
-    font-size: 13px;
-    font-weight: 700;
+    font: 400 15px var(--cp-display-font);
     text-overflow: ellipsis;
     white-space: nowrap;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
 }
 
 .equippedEffect {
-    font-size: 11px;
-    color: rgb(110 231 183 / 90%);
+    font-size: 12px;
+    font-weight: 700;
+    color: #b8f08a;
 }
 
 .select {
@@ -71,26 +144,141 @@
     box-sizing: border-box;
     padding: 8px 12px;
     border: 0;
-    border-radius: 999px;
-    background-color: rgb(4 8 24 / 85%);
-    box-shadow: inset 0 0 0 2px rgb(255 207 112 / 30%);
-    color: inherit;
+    border-radius: var(--cp-select-radius);
+    background: var(--cp-select-bg);
+    box-shadow: var(--cp-select-ring);
+    color: var(--cp-select-text);
     font: inherit;
     font-size: 13px;
 }
 
+.select:hover:not(:disabled) {
+    box-shadow: var(--cp-select-ring-hover);
+}
+
 .select:focus {
     outline: none;
-    box-shadow: inset 0 0 0 2px var(--cp-gold), 0 0 12px rgb(255 207 112 / 30%);
+    box-shadow: var(--cp-select-ring-focus);
 }
 
 .select:disabled {
     opacity: 0.45;
 }
 
-.note {
-    margin: 0;
-    font-size: 12.5px;
-    color: #c9cbe0;
+/* The armour, under the pet that wears it: the same board on one line, its well a small square. */
+.armor {
+    grid-template-columns: 62px minmax(0, 1fr) auto;
+    padding-top: 22px;
 }
 
+.armor .well {
+    grid-column: auto;
+    aspect-ratio: 1;
+}
+
+.armor .tag {
+    display: none;
+}
+
+.note {
+    grid-area: armor;
+    justify-self: center;
+    margin: 0;
+    padding: 5px 14px 6px;
+    border-radius: 999px;
+    background: rgb(40 22 8 / 72%);
+    font-size: 12.5px;
+    color: #fff1d0;
+}
+
+/* A short window: the pet takes the whole middle column, the armour's board stands under the
+   weapon's, and the boards' wells keep to a strip. */
+@media (max-height: 960px) {
+    .screen {
+        grid-template-areas:
+            'weapon pet trinket'
+            'armor pet trinket';
+        grid-template-rows: auto auto;
+        align-content: center;
+        gap: 22px 30px;
+    }
+
+    .weapon {
+        align-self: end;
+    }
+
+    .armor {
+        align-self: start;
+    }
+
+    .well {
+        aspect-ratio: 16 / 9;
+    }
+
+    .armor .well {
+        aspect-ratio: 1;
+    }
+}
+
+/* Narrower than a small laptop: the pet beside its three slots, stacked. */
+@media (max-width: 899px) {
+    .screen {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+        grid-template-areas:
+            'pet weapon'
+            'pet armor'
+            'pet trinket';
+        grid-template-rows: auto auto auto;
+        align-content: center;
+        gap: 22px 20px;
+    }
+}
+
+/* There, or on a window too short for the boards' wells (a laptop), each slot is a board on one
+   line: a small well, what is worn or the choice, and its key. */
+@media (max-width: 899px), (max-height: 820px) {
+    .slot {
+        grid-template-columns: 52px minmax(0, 1fr) auto;
+        padding: 20px 12px 10px;
+    }
+
+    .slot .well {
+        grid-column: auto;
+        aspect-ratio: 1;
+    }
+
+    .tag {
+        display: none;
+    }
+}
+
+/* A phone has no room for the pet over three boards, and the roster's chosen key already shows
+   which pet it is: the three slots stand alone, slimmer. */
+@media (max-width: 600px) {
+    .pet {
+        display: none;
+    }
+
+    .screen {
+        grid-template-areas:
+            'weapon'
+            'armor'
+            'trinket';
+        grid-template-rows: auto;
+        align-content: center;
+        gap: 14px;
+        padding-top: 10px;
+    }
+
+    .slot {
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+        gap: 8px;
+        padding: 18px 10px 8px;
+    }
+
+    .slotLabel {
+        top: -12px;
+        padding: 3px 14px 4px;
+        font-size: 13px;
+    }
+}

@@ -55,7 +55,7 @@ describe('Dock More sheet', () => {
         renderDock();
         await openSheet();
         const sheet = screen.getByRole('dialog', { name: 'All places' });
-        for (const name of ['The Shore', 'Level Up', 'Training Ground', 'Marriage', 'Rename Pet', 'Messages', 'Leaderboard']) {
+        for (const name of ['Sky Islands', 'Level Up', 'Training Ground', 'Marriage', 'Rename Pet', 'Messages', 'Hall of Champions']) {
             expect(within(sheet).getByRole('button', { name })).toBeInTheDocument();
         }
     });
@@ -91,6 +91,31 @@ describe('Dock More sheet', () => {
 
         await openSheet();
         await userEvent.keyboard('{Escape}');
+        expect(screen.queryByRole('dialog', { name: 'All places' })).toBeNull();
+    });
+
+    it('moves focus to the first place, and gives it back to More on closing', async () => {
+        renderDock();
+        await openSheet();
+        expect(screen.getByRole('button', { name: 'Sky Islands' })).toHaveFocus();
+        await userEvent.keyboard('{Escape}');
+        expect(screen.getByRole('button', { name: 'More' })).toHaveFocus();
+    });
+
+    // Arriving was the only thing that closed it, so the page already open left it up.
+    it('closes from the tile of the page already open, without going there again', async () => {
+        renderDock('/messages');
+        await openSheet();
+        await userEvent.click(screen.getByRole('button', { name: 'Messages' }));
+        expect(screen.queryByRole('dialog', { name: 'All places' })).toBeNull();
+        expect(screen.getByText('at /messages')).toBeInTheDocument();
+    });
+
+    it('closes when a dock key is pressed, Pets included', async () => {
+        renderDock();
+        await openSheet();
+        await userEvent.click(screen.getByRole('button', { name: 'Pets' }));
+        expect(party.openParty).toHaveBeenCalled();
         expect(screen.queryByRole('dialog', { name: 'All places' })).toBeNull();
     });
 });

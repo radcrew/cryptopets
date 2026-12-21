@@ -4,14 +4,18 @@ import type { PetChain } from '../../types/pet';
 
 const SPOUSE_PET_QUERY = `
     query SpousePet($chain: String!, $id: String!) {
-        pet(chain: $chain, id: $id) { id name level }
+        pet(chain: $chain, id: $id) { id name level dna rarity }
     }
 `;
 
+/** The same fields in every lookup under the shared `['pet', baseURL, chain, id]` key
+ *  (`useSpousePet`, `usePetNames`), so whichever fills the cache first serves the other. */
 interface SpousePetDto {
     id: string;
     name: string;
     level: number;
+    dna: string;
+    rarity: number;
 }
 
 interface GraphQLResponse {
@@ -27,11 +31,14 @@ export interface UseSpousePetOptions {
 export interface SpousePetResult {
     name?: string;
     level?: number;
+    /** Its DNA and rarity, so its picture can be drawn (a partner on the breeding lab's pedestal). */
+    dna?: string;
+    rarity?: number;
 }
 
 /**
  * Direct pet-by-id lookup (no debounce) — fires immediately on mount to resolve a
- * spouse's name/level when the bulk roster doesn't already have it. Shares the
+ * spouse's name, level, DNA and rarity when the bulk roster doesn't already have it. Shares the
  * `['pet', baseURL, chain, id]` query key so multiple callers dedupe the request.
  */
 export const useSpousePet = (
@@ -56,5 +63,5 @@ export const useSpousePet = (
         },
         staleTime: 60_000,
     });
-    return { name: data?.name, level: data?.level };
+    return { name: data?.name, level: data?.level, dna: data?.dna, rarity: data?.rarity };
 };

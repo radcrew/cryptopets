@@ -1,0 +1,223 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   A battle's verdict: a carved plaque with brass rivets, gold for a win and slate for a loss,
+   slammed onto the scene, and a wooden ribbon unfurling under it. */
+.banner {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.plaque {
+    --face-top: #ffe27a;
+    --face-mid: #f0b23a;
+    --face-bottom: #c97f16;
+    --rim: #fff1b0;
+    --edge: #b06b10;
+    --ink: #5a2f06;
+
+    position: relative;
+    z-index: 1;
+    padding: 6px 46px 10px;
+    border-radius: 16px;
+    background:
+        radial-gradient(circle at 16px 16px, #fff6c8 0 2.5px, #7a4a0c 3.5px, transparent 4.5px),
+        radial-gradient(circle at calc(100% - 16px) 16px, #fff6c8 0 2.5px, #7a4a0c 3.5px, transparent 4.5px),
+        radial-gradient(circle at 16px calc(100% - 16px), #fff6c8 0 2.5px, #7a4a0c 3.5px, transparent 4.5px),
+        radial-gradient(circle at calc(100% - 16px) calc(100% - 16px), #fff6c8 0 2.5px, #7a4a0c 3.5px, transparent 4.5px),
+        linear-gradient(180deg, var(--face-top), var(--face-mid) 48%, var(--face-bottom));
+    box-shadow:
+        inset 0 0 0 3px var(--rim),
+        inset 0 0 0 7px var(--edge),
+        inset 0 4px 0 7px rgb(255 255 255 / 18%),
+        0 0 0 3px var(--ink),
+        0 7px 0 3px var(--ink),
+        0 16px 26px rgb(40 20 4 / 45%);
+    animation: slam 0.6s var(--cp-ease-spring) both;
+}
+
+.title {
+    margin: 0;
+    font: 400 clamp(40px, min(6vw, 9vh), 78px) / 1.1 var(--cp-display-font);
+    letter-spacing: 0.02em;
+    color: #fff4c4;
+    text-shadow:
+        2px 2px 0 var(--ink),
+        -2px 2px 0 var(--ink),
+        2px -2px 0 var(--ink),
+        -2px -2px 0 var(--ink),
+        0 5px 0 var(--ink),
+        0 0 22px rgb(255 236 160 / 70%);
+}
+
+/* A loss: slate, heavier, no light behind it. */
+.lost .plaque {
+    --face-top: #b8c0d2;
+    --face-mid: #8992a8;
+    --face-bottom: #646d84;
+    --rim: #e6ebf7;
+    --edge: #4f5770;
+    --ink: #1f2434;
+
+    animation-name: drop;
+}
+
+.lost .title {
+    color: #eef2ff;
+    text-shadow:
+        2px 2px 0 var(--ink),
+        -2px 2px 0 var(--ink),
+        2px -2px 0 var(--ink),
+        -2px -2px 0 var(--ink),
+        0 5px 0 var(--ink);
+}
+
+/* No verdict yet: a plain wooden plaque, the words smaller. */
+.pending .plaque {
+    --face-top: #c98a48;
+    --face-mid: #a8692f;
+    --face-bottom: #86481b;
+    --rim: rgb(255 214 150 / 50%);
+    --edge: #6f3d16;
+    --ink: #3a1d0a;
+
+    animation: none;
+}
+
+.pending .title {
+    font-size: clamp(26px, 3vw, 38px);
+}
+
+/* The ribbon: a wooden banner with notched tails, unfurling from the middle. */
+.ribbon {
+    position: relative;
+    margin: 6px 0 0;
+    padding: 10px 40px 12px;
+    background: linear-gradient(180deg, #b5733a, #8a4f22 55%, #6c3a16);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%, 18px 50%);
+    filter: drop-shadow(0 4px 0 #3a1d0a);
+    font: 400 clamp(15px, 1.5vw, 22px) / 1.2 var(--cp-display-font);
+    letter-spacing: 0.02em;
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+    transform-origin: 50% 0;
+    animation: unfurl 0.45s 0.35s var(--cp-ease-spring) both;
+}
+
+.lost .ribbon {
+    background: linear-gradient(180deg, #6b5a6a, #4e3f4f 55%, #3a2e3b);
+}
+
+.caption {
+    margin: 8px 0 0;
+    padding: 3px 14px 4px;
+    border-radius: 999px;
+    background: rgb(30 15 4 / 60%);
+    font-size: 13px;
+    color: #f3dcb0;
+}
+
+/* Slow-turning light behind a win. */
+.rays {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    width: 640px;
+    height: 640px;
+    margin: -320px 0 0 -320px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(rgb(255 226 140 / 22%) 0 9deg, transparent 9deg 18deg);
+    -webkit-mask-image: radial-gradient(circle, #000 12%, transparent 62%);
+    mask-image: radial-gradient(circle, #000 12%, transparent 62%);
+    animation: spin 22s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes slam {
+    0% {
+        transform: scale(2.4) rotate(-10deg);
+        opacity: 0;
+    }
+
+    60% {
+        transform: scale(0.95) rotate(-2deg);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(1) rotate(-1.5deg);
+        opacity: 1;
+    }
+}
+
+@keyframes drop {
+    0% {
+        transform: translateY(-60px);
+        opacity: 0;
+    }
+
+    70% {
+        transform: translateY(6px);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(0) rotate(1deg);
+        opacity: 1;
+    }
+}
+
+@keyframes unfurl {
+    from {
+        transform: scaleX(0.1);
+        opacity: 0;
+    }
+
+    to {
+        transform: scaleX(1);
+        opacity: 1;
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* A phone: a smaller plaque, so it fits between the screen's edges. */
+@media (max-width: 600px) {
+    .plaque {
+        padding: 4px 28px 8px;
+    }
+
+    .title {
+        font-size: 34px;
+    }
+
+    .ribbon {
+        padding: 8px 28px 9px;
+        font-size: 14px;
+    }
+
+    .rays {
+        width: 360px;
+        height: 360px;
+        margin: -180px 0 0 -180px;
+    }
+
+    /* The ribbon and the pets already say who won; the line naming the rival gives its room up. */
+    .caption {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plaque,
+    .ribbon,
+    .rays {
+        animation: none;
+    }
+}

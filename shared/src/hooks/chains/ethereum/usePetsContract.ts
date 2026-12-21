@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { Abi } from 'viem';
 import { useAccount, useReadContract, useReadContracts } from 'wagmi';
 
@@ -94,49 +95,56 @@ export const usePetsContract = ({
      * Batched reads use `allowFailure`, so a single failed call still resolves the query
      * as a success. React Query's retry never sees it, and nothing upstream reports it.
      */
-    const readResults = (petsData as { status: string; result?: unknown }[] | undefined) ?? [];
-    const requestedIds = (petIdsData as bigint[] | undefined) ?? [];
-    const isReadable = (i: number) =>
-        readResults[i]?.status === 'success' && Boolean(readResults[i]?.result);
+    // Derived once per read rather than on every render: `pets` feeds every `usePetList` caller,
+    // and new objects each time defeated every memo downstream of it.
+    const { requestedIds, pets, petIds, unreadableIds } = useMemo(() => {
+        const readResults = (petsData as { status: string; result?: unknown }[] | undefined) ?? [];
+        const requestedIds = (petIdsData as bigint[] | undefined) ?? [];
+        const isReadable = (i: number) =>
+            readResults[i]?.status === 'success' && Boolean(readResults[i]?.result);
 
-    const readable = requestedIds
-        .map((id, i) => ({ id, result: readResults[i] }))
-        .filter((_, i) => isReadable(i));
+        const readable = requestedIds
+            .map((id, i) => ({ id, result: readResults[i] }))
+            .filter((_, i) => isReadable(i));
 
-    const pets: Pet[] =
-        readable
-            .map(({ result }) => {
-                const raw = result!.result as Pet;
-                return {
-                    name: raw.name,
-                    dna: BigInt(raw.dna),
-                    level: Number(raw.level),
-                    readyTime: BigInt(raw.readyTime),
-                    winCount: Number(raw.winCount),
-                    lossCount: Number(raw.lossCount),
-                    rarity: Number(raw.rarity),
-                    xp: raw.xp != null ? Number(raw.xp) : undefined,
-                    generation: raw.generation != null ? Number(raw.generation) : undefined,
-                    breedCount: raw.breedCount != null ? Number(raw.breedCount) : undefined,
-                    breedReadyAt: raw.breedReadyAt != null ? BigInt(raw.breedReadyAt) : undefined,
-                    trainReadyAt: raw.trainReadyAt != null ? BigInt(raw.trainReadyAt) : undefined,
-                    speciesId: raw.speciesId != null ? Number(raw.speciesId) : undefined,
-                    parent1Id: raw.parent1Id != null ? BigInt(raw.parent1Id) : undefined,
-                    parent2Id: raw.parent2Id != null ? BigInt(raw.parent2Id) : undefined,
-                    lastOpponentId: raw.lastOpponentId != null ? BigInt(raw.lastOpponentId) : undefined,
-                    sameOpponentStreak: raw.sameOpponentStreak != null ? Number(raw.sameOpponentStreak) : undefined,
-                };
-            });
+        const pets: Pet[] =
+            readable
+                .map(({ result }) => {
+                    const raw = result!.result as Pet;
+                    return {
+                        name: raw.name,
+                        dna: BigInt(raw.dna),
+                        level: Number(raw.level),
+                        readyTime: BigInt(raw.readyTime),
+                        winCount: Number(raw.winCount),
+                        lossCount: Number(raw.lossCount),
+                        rarity: Number(raw.rarity),
+                        xp: raw.xp != null ? Number(raw.xp) : undefined,
+                        generation: raw.generation != null ? Number(raw.generation) : undefined,
+                        breedCount: raw.breedCount != null ? Number(raw.breedCount) : undefined,
+                        breedReadyAt: raw.breedReadyAt != null ? BigInt(raw.breedReadyAt) : undefined,
+                        trainReadyAt: raw.trainReadyAt != null ? BigInt(raw.trainReadyAt) : undefined,
+                        speciesId: raw.speciesId != null ? Number(raw.speciesId) : undefined,
+                        parent1Id: raw.parent1Id != null ? BigInt(raw.parent1Id) : undefined,
+                        parent2Id: raw.parent2Id != null ? BigInt(raw.parent2Id) : undefined,
+                        lastOpponentId: raw.lastOpponentId != null ? BigInt(raw.lastOpponentId) : undefined,
+                        sameOpponentStreak: raw.sameOpponentStreak != null ? Number(raw.sameOpponentStreak) : undefined,
+                    };
+                });
 
-    // Derived from the same filter as `pets`, so index i names pet i on both.
-    const petIds: bigint[] = readable.map(({ id }) => id);
+        // Derived from the same filter as `pets`, so index i names pet i on both.
+        const petIds: bigint[] = readable.map(({ id }) => id);
 
-    /**
-     * Named rather than dropped. A pet whose record would not load is still owned, and a
-     * list that quietly omits it says the wallet does not have it — which is what sent
-     * someone looking for a pet that had minted perfectly well.
-     */
-    const unreadableIds = requestedIds.filter((_, i) => readResults.length > 0 && !isReadable(i));
+        /**
+         * Named rather than dropped. A pet whose record would not load is still owned, and a
+         * list that quietly omits it says the wallet does not have it — which is what sent
+         * someone looking for a pet that had minted perfectly well.
+         */
+        const unreadableIds = requestedIds.filter((_, i) => readResults.length > 0 && !isReadable(i));
+
+        return { requestedIds, pets, petIds, unreadableIds };
+    }, [petIdsData, petsData]);
+
     const partialReadError =
         unreadableIds.length > 0
             ? new Error(

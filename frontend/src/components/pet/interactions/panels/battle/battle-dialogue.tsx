@@ -14,7 +14,13 @@ type BattleDialogueProps = {
 const CHAR_MS = 18; // per-character typing speed
 const TURN_PAUSE_MS = 450; // pause between turns
 
-/** Plays the battle conversation turn-by-turn with a typewriter effect. */
+/**
+ * Plays the battle conversation turn-by-turn with a typewriter effect.
+ *
+ * The typed lines are not a live region: they change every few milliseconds, and a screen reader
+ * announced each character. Each line is announced once instead, when it has been typed out,
+ * through a region of its own that only a screen reader hears.
+ */
 const BattleDialogue: React.FC<BattleDialogueProps> = ({
     turns,
     isLoading,
@@ -84,6 +90,9 @@ const BattleDialogue: React.FC<BattleDialogueProps> = ({
     const nameFor = (speaker: DialogueTurn['speaker']) =>
         speaker === 'attacker' ? attackerName : defenderName;
 
+    // The last line typed out in full, for the announcer below.
+    const finished = shownTurns > 0 ? turns[Math.min(shownTurns, turns.length) - 1] : undefined;
+
     const renderLine = (turn: DialogueTurn, text: string, key: React.Key) => (
         <div key={key} className={`line is-${turn.speaker} is-${turn.phase}`}>
             <span className="speaker">{nameFor(turn.speaker)}</span>
@@ -103,12 +112,17 @@ const BattleDialogue: React.FC<BattleDialogueProps> = ({
         .reverse();
 
     return (
-        <div className="battle-dialogue" aria-live="polite">
-            {inProgress ? renderLine(inProgress, typed, 'typing') : null}
-            {completedNewestFirst.map(({ turn, chronologicalIndex }) =>
-                renderLine(turn, turn.text, chronologicalIndex),
-            )}
-        </div>
+        <>
+            <div className="battle-dialogue">
+                {inProgress ? renderLine(inProgress, typed, 'typing') : null}
+                {completedNewestFirst.map(({ turn, chronologicalIndex }) =>
+                    renderLine(turn, turn.text, chronologicalIndex),
+                )}
+            </div>
+            <p className="battle-dialogue-announcer" aria-live="polite">
+                {finished ? `${nameFor(finished.speaker)}: ${finished.text}` : ''}
+            </p>
+        </>
     );
 };
 
