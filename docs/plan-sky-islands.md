@@ -266,14 +266,19 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    several seeds is chosen. Its other poses are painted from that picture as the reference, so
    the animal stays itself. A pose whose shared template does not fit the body names a template
    of its own: the front view asks for front legs side by side, which gave the snake feet, so the
-   snake's front view takes `pet-front-coiled`, its neck rising out of its coils. The style
+   snake's front view takes `pet-front-coiled`, its neck rising out of its coils, and the snail's
+   and the shark's take `pet-front-legless`. The style
    reference is a fox, and a seed can copy it, ears, tail and orange coat: the bear came out
    orange and the phoenix with four legs until their looks said what they are not ("a bear cub,
    not a fox", "a bird, not a fox and not a four-legged animal"). Seed 3 copied it for most
-   animals whatever the look said, so an idle pose's candidates are seeds 1, 2 and 4.
+   animals whatever the look said, so an idle pose's candidates are seeds 1, 2 and 4. Birds
+   came out lifelike, with small eyes and feathers like a photograph's (the raven most of all),
+   until their looks began "a round, fluffy chibi bird with a big round head and big round shiny
+   friendly eyes".
 3. **Screen.** A picture that needs transparency is painted on a flat screen colour that appears
    nowhere in it: blue for most pets, magenta for anything with grass, water or blue in it,
-   green for blue or purple pets. The home paintings need none: they are whole scenes, edited
+   green for blue or purple pets and for white feathers or a pale belly, where magenta left a pink
+   rim (the heron's). The home paintings need none: they are whole scenes, edited
    from the approved mockups.
 4. **Key.** The keyer fits the screen's gentle falloff, takes each pixel's transparency from how
    strongly it shows the screen colour, keeps everything the screen cannot reach from the
@@ -288,7 +293,7 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    there is redrawn smoothly from the sky around it), and the distant crystal, which keeps its
    own contrast. A pet's pose is a different picture from its idle one, so it cannot be relit
    pixel for pixel; a species whose redrawn poses drifted from its coat (the lynx painted tan,
-   the husky violet, the wolf brown, the duck cream, the pig orange, the raccoon brown, the panther purple) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
+   the husky violet, the wolf brown, the duck cream, the pig orange, the raccoon brown, the panther purple, the rhino tan) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
    the idle picture's over the animal's own pixels, its lightness left alone (`match.mjs`). It
    is only for a species that drifted: on one that had not, it dulled the poses.
 6. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
@@ -417,7 +422,9 @@ Phoenix archetype, which had only the dove. Then the hedgehog, the crocodile, th
 the deer and the butterfly, so every archetype has at least five, and then the armadillo, the
 horse, the tiger, the bull, the parrot and the flamingo, so every one has six. On 2026-12-20 one
 more joined each archetype (the panda, the ankylosaurus, the squirrel, the raccoon, the bulldog,
-the eagle, the axolotl and the panther): 56 species, seven to every archetype.
+the eagle, the axolotl and the panther): 56 species, seven to every archetype. On 2026-12-21
+the other 64 animals were started, six at a time, so that every one of the 120 has a sheet: first
+the rhino, the tortoise, the cheetah, the raven, the rooster and the coyote, 62 species.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and

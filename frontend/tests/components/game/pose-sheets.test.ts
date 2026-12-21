@@ -30,6 +30,8 @@ describe('poseSheetFor', () => {
             'butterfly',
             'cat',
             'chameleon',
+            'cheetah',
+            'coyote',
             'crab',
             'crane',
             'crocodile',
@@ -67,10 +69,14 @@ describe('poseSheetFor', () => {
             'puma',
             'rabbit',
             'raccoon',
+            'raven',
+            'rhino',
+            'rooster',
             'snake',
             'squirrel',
             'swan',
             'tiger',
+            'tortoise',
             'turtle',
             'velociraptor',
             'walrus',
@@ -98,7 +104,7 @@ describe('poseSheetFor', () => {
             }),
         );
         expect(poseSheetFor(undefined)).toBeNull();
-        // The rhino has no sheet yet.
-        expect(poseSheetFor(traitsOf(0, 2))).toBeNull();
+        // The crow has no sheet yet.
+        expect(poseSheetFor(traitsOf(7, 14))).toBeNull();
     });
 });
