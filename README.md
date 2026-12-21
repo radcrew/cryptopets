@@ -7,7 +7,7 @@ receipts anyone can replay.
 
 **Live Demo:** https://cryptopets.vercel.app
 
-![The CryptoPets gallery: a player's pets with stats, leaderboard, and daily quests](./docs/screenshot.png)
+![The Sky Islands home screen: the Arena, the Nest, the Hall of Champions and the other places on floating islands, with the player's pets walking between them](./docs/screenshot.jpg)
 
 ## 📁 Project Structure
 
