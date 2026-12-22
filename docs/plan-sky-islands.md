@@ -270,7 +270,8 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    and the shark's take `pet-front-legless`. The style
    reference is a fox, and a seed can copy it, ears, tail and orange coat: the bear came out
    orange and the phoenix with four legs until their looks said what they are not ("a bear cub,
-   not a fox", "a bird, not a fox and not a four-legged animal"). Seed 3 copied it for most
+   not a fox", "a bird, not a fox and not a four-legged animal"), and the dingo came out a fox
+   until its look asked for "a wild dog" with "a broad dog muzzle". Seed 3 copied it for most
    animals whatever the look said, so an idle pose's candidates are seeds 1, 2 and 4. Birds
    came out lifelike, with small eyes and feathers like a photograph's (the raven most of all),
    until their looks began "a round, fluffy chibi bird with a big round head and big round shiny
@@ -294,8 +295,8 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    there is redrawn smoothly from the sky around it), and the distant crystal, which keeps its
    own contrast. A pet's pose is a different picture from its idle one, so it cannot be relit
    pixel for pixel; a species whose redrawn poses drifted from its coat (the lynx painted tan,
-   the husky violet, the wolf brown, the duck cream, the pig orange, the raccoon brown, the panther purple, the rhino and the elephant tan, the coyote and the pangolin orange, the boar red, the hippo
-   violet) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
+   the husky violet, the wolf brown, the duck cream, the pig orange, the raccoon brown, the panther purple, the rhino and the elephant tan, the coyote, the dingo and the pangolin orange, the boar red, the hippo
+   violet, the badger tan, the falcon and the chicken warm) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
    the idle picture's over the animal's own pixels, its lightness left alone (`match.mjs`). It
    is only for a species that drifted: on one that had not, it dulled the poses.
 6. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
@@ -428,7 +429,8 @@ the eagle, the axolotl and the panther): 56 species, seven to every archetype. O
 the other 64 animals were started, six at a time, so that every one of the 120 has a sheet: first
 the rhino, the tortoise, the cheetah, the raven, the rooster and the coyote, 62 species, then
 the monkey, the ram, the elephant, the snail, the antelope and the hummingbird, 68, then the
-boar, the jaguar, the heron, the weasel, the hippo and the pangolin, 74.
+boar, the jaguar, the heron, the weasel, the hippo and the pangolin, 74, then the zebra, the
+lemur, the dingo, the badger, the falcon and the chicken, 80.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
