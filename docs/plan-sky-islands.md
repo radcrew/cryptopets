@@ -447,7 +447,8 @@ the grasshopper, the octopus, the ant, the anglerfish, the pufferfish, the bee, 
 the luna moth, the manta ray, the jellyfish, the firefly, the starfish, the koi, the scorpion,
 the piranha and the praying mantis, each in its predecessor's slot. Six of the dropped animals
 had sheets, so 80 species had one, and 40 were still to make. Then the whale, the octopus, the
-jellyfish, the firefly, the shark and the spider, the first of the new shapes, 86.
+jellyfish, the firefly, the shark and the spider, the first of the new shapes, 86. Then the
+manatee, the ladybug, the dolphin, the pufferfish, the narwhal and the scorpion, 92.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
