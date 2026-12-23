@@ -199,6 +199,10 @@
     animation: flop var(--stride) ease-in-out infinite;
 }
 
+.walking .swim .gait {
+    animation: swim var(--stride) ease-in-out infinite;
+}
+
 /* Drawn by a Spine rig instead (development only, `shore/rigs.ts`): its picture is hidden while the
    rig stands in its place, and everything round it (its name, its glow pool, its ring) stays. */
 .pet[data-rig] .gait {
@@ -441,6 +445,17 @@
     }
     50% {
         transform: skewX(6deg);
+    }
+}
+
+/* A sea creature: aloft, drifting up and down with a gentle roll, as if through water. */
+@keyframes swim {
+    0%,
+    100% {
+        transform: translateY(-8%) rotate(-3deg);
+    }
+    50% {
+        transform: translateY(-13%) rotate(3deg);
     }
 }
 

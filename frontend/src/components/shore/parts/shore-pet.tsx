@@ -69,7 +69,7 @@ type ShorePetProps = {
 
 /**
  * One of the player's pets on the islands, or a married pair walking side by side. It strolls the
- * paths at its own gait (a moose lumbers, a meerkat scurries, a swan waddles), moved by the crowd,
+ * paths at its own gait (a moose lumbers, a meerkat scurries, a duck waddles), moved by the crowd,
  * which never lets it meet another pet; between strolls it turns to face the pointer, or a pair
  * with no pointer about turns to face each other. While a pet's battle cooldown runs it sleeps
  * where it lies, with the time left, and its spouse waits beside it. A pet that has levelled up

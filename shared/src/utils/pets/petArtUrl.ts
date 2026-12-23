@@ -29,8 +29,10 @@ export type PetArtIdentity = Pick<Pet, 'id' | 'chain' | 'assetKey'> & Partial<Pi
  * service guarantees by mirroring a picture painted the other way. Version 6 takes away the floor
  * the model paints under a pet's feet and white ground left between its legs. Version 7 gives every
  * pet a persona and a signature feature, so pets are no longer one cute look in many costumes.
+ * Version 8 replaces twenty-one look-alike animals with sea creatures and insects, each in the slot
+ * of the one it replaced, so only the pets in those slots are painted anew.
  */
-export const PET_ART_VERSION = 7;
+export const PET_ART_VERSION = 8;
 
 /**
  * A short digest of a pet's DNA, sent as a second query the service ignores. The service paints

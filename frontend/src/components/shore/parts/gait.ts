@@ -2,22 +2,23 @@ import { PET_ANIMALS, petVisualTraits, type Pet } from '@shared/core';
 
 /**
  * How a pet gets about on the islands, from the shape of its animal (docs/plan-sky-islands.md, Body
- * shapes): a heavy beast lumbers, a small one scurries, a bird waddles, a lizard crawls, and so
- * on. Each gait has its own step, drawn in the stylesheet, and its own pace along the paths.
+ * shapes): a heavy beast lumbers, a small one scurries, a bird waddles, a lizard crawls, a sea
+ * creature swims through the air, and so on. Each gait has its own step, drawn in the stylesheet, and its own pace along the paths.
  */
-export type Gait = 'trot' | 'lumber' | 'scurry' | 'waddle' | 'strut' | 'crawl' | 'scuttle' | 'hop' | 'flutter' | 'slither' | 'flop';
+export type Gait = 'trot' | 'lumber' | 'scurry' | 'waddle' | 'strut' | 'crawl' | 'scuttle' | 'hop' | 'flutter' | 'slither' | 'flop' | 'swim';
 
 const GAITS: Readonly<Record<Exclude<Gait, 'trot'>, readonly string[]>> = {
-    lumber: ['Bear', 'Ox', 'Rhino', 'Elephant', 'Hippo', 'Bison', 'Yak', 'Buffalo', 'Moose', 'Camel', 'Panda', 'Mammoth', 'Polar Bear', 'Bull', 'Gorilla', 'Baboon'],
-    scurry: ['Mouse', 'Meerkat', 'Squirrel', 'Chipmunk', 'Ferret', 'Weasel', 'Stoat', 'Hedgehog', 'Porcupine', 'Armadillo', 'Pangolin', 'Mongoose', 'Monkey', 'Lemur'],
-    waddle: ['Owl', 'Raven', 'Parrot', 'Swan', 'Pelican', 'Toucan', 'Penguin', 'Rooster', 'Duck', 'Chicken', 'Goose', 'Robin', 'Canary', 'Dove', 'Sparrow', 'Vulture', 'Crow'],
-    strut: ['Eagle', 'Crane', 'Heron', 'Falcon', 'Stork', 'Hawk', 'Peacock', 'Ibis', 'Phoenix', 'Flamingo', 'Velociraptor'],
-    crawl: ['Turtle', 'Tortoise', 'Crocodile', 'Alligator', 'Ankylosaurus', 'Iguana', 'Chameleon', 'Gecko', 'Komodo Dragon', 'Axolotl'],
-    scuttle: ['Crab', 'Lobster', 'Hermit Crab', 'Beetle', 'Spider'],
-    hop: ['Rabbit', 'Hare', 'Kangaroo', 'Frog'],
-    flutter: ['Bat', 'Butterfly', 'Dragonfly', 'Hummingbird'],
+    lumber: ['Bear', 'Ox', 'Rhino', 'Elephant', 'Hippo', 'Buffalo', 'Moose', 'Camel', 'Panda', 'Mammoth', 'Polar Bear', 'Bull', 'Gorilla'],
+    scurry: ['Mouse', 'Meerkat', 'Squirrel', 'Chipmunk', 'Weasel', 'Hedgehog', 'Porcupine', 'Armadillo', 'Pangolin', 'Monkey', 'Lemur'],
+    waddle: ['Owl', 'Raven', 'Parrot', 'Pelican', 'Toucan', 'Penguin', 'Rooster', 'Duck', 'Canary', 'Dove', 'Vulture', 'Crow'],
+    strut: ['Eagle', 'Crane', 'Heron', 'Falcon', 'Peacock', 'Ibis', 'Phoenix', 'Flamingo', 'Velociraptor'],
+    crawl: ['Turtle', 'Tortoise', 'Crocodile', 'Ankylosaurus', 'Chameleon', 'Gecko', 'Komodo Dragon', 'Axolotl', 'Octopus', 'Starfish'],
+    scuttle: ['Crab', 'Lobster', 'Hermit Crab', 'Beetle', 'Spider', 'Ladybug', 'Ant', 'Scorpion', 'Praying Mantis'],
+    hop: ['Rabbit', 'Hare', 'Kangaroo', 'Frog', 'Grasshopper'],
+    flutter: ['Bat', 'Butterfly', 'Dragonfly', 'Hummingbird', 'Bee', 'Firefly', 'Luna Moth'],
     slither: ['Snake', 'Snail'],
     flop: ['Walrus', 'Shark'],
+    swim: ['Whale', 'Manatee', 'Nautilus', 'Dolphin', 'Anglerfish', 'Pufferfish', 'Narwhal', 'Manta Ray', 'Jellyfish', 'Koi', 'Piranha'],
 };
 
 const BY_ANIMAL = new Map<string, Gait>(
@@ -37,6 +38,7 @@ export const PACE: Readonly<Record<Gait, number>> = {
     flutter: 52,
     slither: 26,
     flop: 22,
+    swim: 30,
 };
 
 /** How long one stride of each gait takes, in seconds: its body's step keeps this time, and so
@@ -53,6 +55,7 @@ export const STRIDE: Readonly<Record<Gait, number>> = {
     flutter: 0.4,
     slither: 0.9,
     flop: 0.9,
+    swim: 1.4,
 };
 
 /** A pet's gait, from its animal; every four-legged animal not named above trots. */

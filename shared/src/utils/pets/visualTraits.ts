@@ -58,14 +58,14 @@ export const PET_FEATURES = [
 /** The animals of each body archetype, indexed [body][animal], named as the image service
  *  names them (its ANIMAL_NAMES). */
 export const PET_ANIMALS = [
-    ['Bear', 'Ox', 'Rhino', 'Elephant', 'Hippo', 'Bison', 'Yak', 'Buffalo', 'Gorilla', 'Walrus', 'Moose', 'Camel', 'Panda', 'Mammoth', 'Polar Bear'],
-    ['Turtle', 'Crocodile', 'Armadillo', 'Tortoise', 'Crab', 'Snail', 'Pangolin', 'Hedgehog', 'Lobster', 'Beetle', 'Alligator', 'Porcupine', 'Ankylosaurus', 'Hermit Crab', 'Iguana'],
-    ['Fox', 'Horse', 'Rabbit', 'Deer', 'Cheetah', 'Squirrel', 'Antelope', 'Greyhound', 'Hare', 'Zebra', 'Kangaroo', 'Gazelle', 'Otter', 'Ferret', 'Chipmunk'],
-    ['Cat', 'Tiger', 'Monkey', 'Raccoon', 'Lynx', 'Weasel', 'Lemur', 'Leopard', 'Mouse', 'Chameleon', 'Meerkat', 'Mongoose', 'Red Panda', 'Jackal', 'Gecko'],
-    ['Bull', 'Pig', 'Ram', 'Boar', 'Goat', 'Lion', 'Badger', 'Wolverine', 'Tasmanian Devil', 'Hyena', 'Bulldog', 'Warthog', 'Baboon', 'Komodo Dragon', 'Donkey'],
-    ['Owl', 'Eagle', 'Crane', 'Raven', 'Parrot', 'Heron', 'Falcon', 'Swan', 'Stork', 'Pelican', 'Hawk', 'Toucan', 'Penguin', 'Peacock', 'Ibis'],
-    ['Phoenix', 'Rooster', 'Duck', 'Butterfly', 'Frog', 'Hummingbird', 'Chicken', 'Goose', 'Robin', 'Canary', 'Flamingo', 'Dove', 'Sparrow', 'Axolotl', 'Dragonfly'],
-    ['Wolf', 'Panther', 'Bat', 'Husky', 'Coyote', 'Jaguar', 'Snake', 'Vulture', 'Dingo', 'Puma', 'Velociraptor', 'Stoat', 'Spider', 'Shark', 'Crow'],
+    ['Bear', 'Ox', 'Rhino', 'Elephant', 'Hippo', 'Whale', 'Manatee', 'Buffalo', 'Gorilla', 'Walrus', 'Moose', 'Camel', 'Panda', 'Mammoth', 'Polar Bear'],
+    ['Turtle', 'Crocodile', 'Armadillo', 'Tortoise', 'Crab', 'Snail', 'Pangolin', 'Hedgehog', 'Lobster', 'Beetle', 'Ladybug', 'Porcupine', 'Ankylosaurus', 'Hermit Crab', 'Nautilus'],
+    ['Fox', 'Horse', 'Rabbit', 'Deer', 'Cheetah', 'Squirrel', 'Antelope', 'Greyhound', 'Hare', 'Zebra', 'Kangaroo', 'Dolphin', 'Otter', 'Grasshopper', 'Chipmunk'],
+    ['Cat', 'Tiger', 'Monkey', 'Raccoon', 'Lynx', 'Weasel', 'Lemur', 'Octopus', 'Mouse', 'Chameleon', 'Meerkat', 'Ant', 'Red Panda', 'Anglerfish', 'Gecko'],
+    ['Bull', 'Pig', 'Ram', 'Pufferfish', 'Goat', 'Lion', 'Badger', 'Wolverine', 'Tasmanian Devil', 'Hyena', 'Bulldog', 'Warthog', 'Bee', 'Komodo Dragon', 'Donkey'],
+    ['Owl', 'Eagle', 'Crane', 'Raven', 'Parrot', 'Heron', 'Falcon', 'Narwhal', 'Luna Moth', 'Pelican', 'Manta Ray', 'Toucan', 'Penguin', 'Peacock', 'Ibis'],
+    ['Phoenix', 'Rooster', 'Duck', 'Butterfly', 'Frog', 'Hummingbird', 'Jellyfish', 'Firefly', 'Starfish', 'Canary', 'Flamingo', 'Dove', 'Koi', 'Axolotl', 'Dragonfly'],
+    ['Wolf', 'Panther', 'Bat', 'Husky', 'Coyote', 'Jaguar', 'Snake', 'Vulture', 'Scorpion', 'Piranha', 'Velociraptor', 'Praying Mantis', 'Spider', 'Shark', 'Crow'],
 ] as const;
 
 export interface PetVisualInput {

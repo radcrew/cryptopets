@@ -17,10 +17,19 @@ import {
     petUncutManifestKey,
 } from './store.js';
 import { alphaAt, blankPainting, paintedPet } from './testing/pictures.js';
+import { animalChangedSince, derivePetVisualTraits } from './traits.js';
 import { WorkersAiError } from './workersAi.js';
 
 const DNA = 79_34_05_61_88_13_42_07n;
 const PET = { dna: DNA, rarity: 3 };
+
+/** A pet in a slot whose animal version 8 replaced. */
+const SWAPPED = (() => {
+    for (let dna = 1n; ; dna += 7_919n) {
+        const input = { dna, rarity: 3 };
+        if (animalChangedSince(derivePetVisualTraits(input), 7)) return input;
+    }
+})();
 
 const CONFIG: WorkersAiConfig = {
     accountId: 'acct',
@@ -444,12 +453,20 @@ describe('failures that concern every pet', () => {
         await store.put(petImageKeyAt(PET, ART_VERSION - 1), { bytes: paintedPet(1), contentType: 'image/png' });
         const generate = vi.fn() as unknown as Generate;
 
-        const result = await getOrCreatePetImage(deps(store, generate, { gate }), PET);
+        const result = await getOrCreatePetImage(deps(store, generate, { gate, carryFrom: null }), PET);
 
         expect(result).toMatchObject({ staleFrom: ART_VERSION - 1, key: petImageKeyAt(PET, ART_VERSION - 1), cutOut: true });
         expect(result.bytes.equals(paintedPet(1))).toBe(true);
         expect(generate).not.toHaveBeenCalled();
         expect(await store.get(petImageKey(PET))).toBeNull();
+    });
+
+    it('lets no picture from before stand in for a pet whose slot holds another animal now', async () => {
+        const gate = createGenerationGate(() => START);
+        gate.record(new WorkersAiError('429', { kind: 'quota', status: 429 }));
+        const store = new MemoryImageStore();
+        await store.put(petImageKeyAt(SWAPPED, 7), { bytes: paintedPet(1), contentType: 'image/png' });
+        await expect(getOrCreatePetImage(deps(store, vi.fn() as unknown as Generate, { gate, carryFrom: null }), SWAPPED)).rejects.toBeInstanceOf(GenerationPausedError);
     });
 
     it('still says paused when the pet has no earlier picture either', async () => {
@@ -488,7 +505,7 @@ describe('two instances painting one pet', () => {
 });
 
 describe("carrying an earlier version's picture forward", () => {
-    it('carries nothing at version 7, which paints every pet anew', async () => {
+    it('carries nothing from a version older than the one it names', async () => {
         const store = new MemoryImageStore();
         await store.put(petImageKeyAt(PET, 6), { bytes: paintedPet(1), contentType: 'image/png' });
         const { generate, calls } = fakeGenerator();
@@ -538,6 +555,33 @@ describe("carrying an earlier version's picture forward", () => {
         // Asked again, it is this version's own picture now.
         expect(await getOrCreatePetImage(deps(store, generate, { carryFrom: 5 }), PET)).toMatchObject({ cached: true });
         expect(calls()).toBe(0);
+    });
+
+    it('stores a picture cleaned before as it is, rather than cleaning it twice', async () => {
+        const store = new MemoryImageStore();
+        const bytes = storedCutOut();
+        await store.put(petImageKeyAt(PET, 7), { bytes, contentType: 'image/png' });
+        const earlier = { artVersion: 7, prompt: 'the version 7 prompt', seed: 7, floor: 0, ground: 0 };
+        await store.put(petManifestKeyAt(PET, 7), { bytes: Buffer.from(JSON.stringify(earlier)), contentType: 'application/json' });
+        const { generate, calls } = fakeGenerator();
+
+        const result = await getOrCreatePetImage(deps(store, generate, { carryFrom: 7 }), PET);
+
+        expect(calls()).toBe(0);
+        expect(result.bytes.equals(bytes)).toBe(true);
+        expect(await manifestAt(store, petManifestKey(PET))).toMatchObject({ artVersion: ART_VERSION, carriedFrom: 7, prompt: 'the version 7 prompt', floor: 0 });
+    });
+
+    it('paints anew a pet whose slot holds another animal since, rather than carry the old one', async () => {
+        const store = new MemoryImageStore();
+        await store.put(petImageKeyAt(SWAPPED, 7), { bytes: storedCutOut(), contentType: 'image/png' });
+        await store.put(petManifestKeyAt(SWAPPED, 7), { bytes: Buffer.from(JSON.stringify({ artVersion: 7, floor: 0, ground: 0 })), contentType: 'application/json' });
+        const { generate, calls } = fakeGenerator();
+
+        await getOrCreatePetImage(deps(store, generate, { carryFrom: 7 }), SWAPPED);
+
+        expect(calls()).toBe(1);
+        expect((await manifestAt(store, petManifestKey(SWAPPED))).carriedFrom).toBeUndefined();
     });
 
     it('paints the pet as usual when the earlier version never painted it', async () => {

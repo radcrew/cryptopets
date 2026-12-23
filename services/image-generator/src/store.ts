@@ -60,16 +60,22 @@ import { clampRarity } from './traits.js';
  * formidable, unsettling, regal, wild, mechanical, mischievous or ancient rather than one cute
  * collectible in a hundred and twenty animal costumes. It paints pets differently, so nothing is
  * carried forward: every pet is painted anew. Clients ask for it under `?v=7`.
+ *
+ * 8: twenty-one animals replaced by sea creatures and insects, each in the slot of the one it
+ * replaced (`ANIMALS_REPLACED_AT` in traits.ts), so a pet in such a slot is now another animal and
+ * is painted anew. Every other pet is painted as at version 7, so its version 7 picture is
+ * carried forward as it is (`CARRIED_FROM_VERSION`). Clients ask for it under `?v=8`.
  */
-export const ART_VERSION = 7;
+export const ART_VERSION = 8;
 
 /**
  * The earlier version whose stored pictures this one reuses: a pet with a picture there but none
  * here has that picture cleaned by this version's cut-out steps and stored here, with nothing
- * painted (pipeline.ts). Only for a version that changes nothing about what is painted, only what
- * is done with it afterwards; null when a version paints pets differently.
+ * painted (pipeline.ts). Only for a version that paints a pet as the earlier one did, or changes
+ * only what is done with a painting afterwards; null when a version paints pets differently. A
+ * pet whose slot holds another animal since then is never carried (`animalChangedSince`).
  */
-export const CARRIED_FROM_VERSION: number | null = null;
+export const CARRIED_FROM_VERSION: number | null = 7;
 
 export interface StoredObject {
     bytes: Buffer;

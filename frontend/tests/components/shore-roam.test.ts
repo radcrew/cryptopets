@@ -119,10 +119,11 @@ describe('gaitOf', () => {
     it('lets each animal move the way its body does', () => {
         expect(gaitOf(pet(0, 10))).toBe('lumber'); // moose
         expect(gaitOf(pet(3, 10))).toBe('scurry'); // meerkat
-        expect(gaitOf(pet(5, 7))).toBe('waddle'); // swan
+        expect(gaitOf(pet(6, 2))).toBe('waddle'); // duck
         expect(gaitOf(pet(7, 10))).toBe('strut'); // velociraptor
         expect(gaitOf(pet(4, 13))).toBe('crawl'); // komodo dragon
         expect(gaitOf(pet(0, 9))).toBe('flop'); // walrus
+        expect(gaitOf(pet(0, 5))).toBe('swim'); // whale
         expect(gaitOf(pet(2, 0))).toBe('trot'); // fox
     });
 });

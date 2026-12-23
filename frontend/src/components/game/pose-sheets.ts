@@ -97,11 +97,6 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         portrait: { x: 0.532, y: 0.513, zoom: 1.1 },
         legs: { hip: 0.69, split: 0.47, from: 0.24, to: 0.65 },
     }),
-    swan: sheet([5, 7], 'swan', {
-        cry: { eyes: [[0.33, 0.28], [0.38, 0.29]], halo: { x: 0.36, y: 0.2, rx: 0.11, ry: 0.035 } },
-        portrait: { x: 0.542, y: 0.51, zoom: 1.06 },
-        legs: { hip: 0.82, split: 0.47, from: 0.29, to: 0.6 },
-    }),
     gorilla: sheet([0, 8], 'gorilla', {
         cry: { eyes: [[0.3, 0.37], [0.42, 0.38]], halo: { x: 0.45, y: 0.12, rx: 0.17, ry: 0.045 } },
         portrait: { x: 0.527, y: 0.52, zoom: 1.13 },
@@ -121,11 +116,6 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         cry: { eyes: [[0.2, 0.67], [0.36, 0.66]], halo: { x: 0.28, y: 0.55, rx: 0.14, ry: 0.04 } },
         portrait: { x: 0.553, y: 0.525, zoom: 1.19 },
         legs: null,
-    }),
-    puma: sheet([7, 9], 'puma', {
-        cry: { eyes: [[0.29, 0.46], [0.44, 0.46]], halo: { x: 0.41, y: 0.27, rx: 0.17, ry: 0.045 } },
-        portrait: { x: 0.506, y: 0.5, zoom: 1.28 },
-        legs: { hip: 0.69, split: 0.5, from: 0.26, to: 0.68 },
     }),
     lynx: sheet([3, 4], 'lynx', {
         cry: { eyes: [[0.3, 0.46], [0.46, 0.46]], halo: { x: 0.43, y: 0.3, rx: 0.16, ry: 0.045 } },
@@ -397,11 +387,6 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         portrait: { x: 0.511, y: 0.51, zoom: 1.11 },
         legs: { hip: 0.77, split: 0.49, from: 0.37, to: 0.63 },
     }),
-    boar: sheet([4, 3], 'boar', {
-        cry: { eyes: [[0.28, 0.43], [0.44, 0.43]], halo: { x: 0.38, y: 0.27, rx: 0.16, ry: 0.045 } },
-        portrait: { x: 0.514, y: 0.505, zoom: 1.3 },
-        legs: { hip: 0.69, split: 0.55, from: 0.36, to: 0.75 },
-    }),
     jaguar: sheet([7, 5], 'jaguar', {
         cry: { eyes: [[0.27, 0.41], [0.43, 0.42]], halo: { x: 0.38, y: 0.22, rx: 0.17, ry: 0.045 } },
         portrait: { x: 0.54, y: 0.524, zoom: 1.2 },
@@ -437,11 +422,6 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         portrait: { x: 0.565, y: 0.509, zoom: 1.22 },
         legs: { hip: 0.78, split: 0.45, from: 0.34, to: 0.58 },
     }),
-    dingo: sheet([7, 8], 'dingo', {
-        cry: { eyes: [[0.29, 0.43], [0.42, 0.44]], halo: { x: 0.38, y: 0.3, rx: 0.16, ry: 0.045 } },
-        portrait: { x: 0.533, y: 0.511, zoom: 1.18 },
-        legs: { hip: 0.71, split: 0.54, from: 0.34, to: 0.69 },
-    }),
     badger: sheet([4, 6], 'badger', {
         cry: { eyes: [[0.28, 0.4], [0.42, 0.41]], halo: { x: 0.38, y: 0.25, rx: 0.16, ry: 0.045 } },
         portrait: { x: 0.523, y: 0.531, zoom: 1.26 },
@@ -451,16 +431,6 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         cry: { eyes: [[0.27, 0.39], [0.41, 0.4]], halo: { x: 0.37, y: 0.23, rx: 0.16, ry: 0.045 } },
         portrait: { x: 0.571, y: 0.531, zoom: 1.18 },
         legs: { hip: 0.78, split: 0.47, from: 0.33, to: 0.62 },
-    }),
-    chicken: sheet([6, 6], 'chicken', {
-        cry: { eyes: [[0.3, 0.4], [0.45, 0.41]], halo: { x: 0.4, y: 0.26, rx: 0.16, ry: 0.045 } },
-        portrait: { x: 0.533, y: 0.493, zoom: 1.07 },
-        legs: { hip: 0.79, split: 0.51, from: 0.37, to: 0.63 },
-    }),
-    bison: sheet([0, 5], 'bison', {
-        cry: { eyes: [[0.24, 0.4], [0.37, 0.42]], halo: { x: 0.32, y: 0.24, rx: 0.15, ry: 0.04 } },
-        portrait: { x: 0.52, y: 0.49, zoom: 1.18 },
-        legs: { hip: 0.68, split: 0.62, from: 0.37, to: 0.8 },
     }),
     beetle: sheet([1, 9], 'beetle', {
         cry: { eyes: [[0.27, 0.56], [0.36, 0.57]], halo: { x: 0.33, y: 0.46, rx: 0.13, ry: 0.035 } },

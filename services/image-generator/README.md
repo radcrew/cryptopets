@@ -418,6 +418,18 @@ shadow under the feet, and still removes every gap between the legs. The swan's
 white head feathers, which fade into the backdrop with no outline, are still lost,
 as they were before.
 
+### Twenty-one animals replaced (version 8)
+
+Version 8 swaps twenty-one look-alikes (the bison and yak, the boar, the swan, the
+puma and so on) for sea creatures and insects: the whale, manatee, pufferfish,
+narwhal, octopus, ladybug, firefly, scorpion and more. Each new animal takes the slot
+of the one it replaces (`ANIMALS_REPLACED_AT` in traits.ts), so the fifteen animals of
+each body and every pet's DNA stay as they were, and a pet in a replaced slot is now
+the new animal. Only those pets are painted anew. Every other pet is painted exactly
+as at version 7, so its version 7 picture is carried forward as it is, with nothing
+painted (`CARRIED_FROM_VERSION`). No picture from before version 8 stands in for a pet
+in a replaced slot while painting is paused, since it shows the old animal.
+
 ### Personas and signature features (version 7)
 
 Every pet has a persona and a signature feature, from its DNA (traits.ts): Adorable,

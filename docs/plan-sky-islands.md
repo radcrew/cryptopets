@@ -187,19 +187,23 @@ With every pose come two things made from it:
 ### Body shapes
 
 The eight archetypes mix very different bodies (Bloodlust has a wolf, a bat, a snake, a spider
-and a shark), so poses are framed by body shape, not archetype. Nine shapes cover all 120
+and a shark), so poses are framed by body shape, not archetype. Eleven shapes cover all 120
 animals. A shape fixes a pose template: how the animal is framed, where its feet stand, which
-anchors it has and how each pose is described to the image model.
+anchors it has and how each pose is described to the image model. A floating sea creature swims
+through the air with no legs, which suits islands in the sky; the octopus stands on its
+tentacles and the starfish on two of its arms.
 
 | Shape | Animals | Count |
 |---|---|---|
-| Four-legged | Bear, Ox, Rhino, Elephant, Hippo, Bison, Yak, Buffalo, Moose, Camel, Panda, Mammoth, Polar Bear, Armadillo, Pangolin, Hedgehog, Porcupine, Fox, Horse, Deer, Cheetah, Squirrel, Antelope, Greyhound, Zebra, Gazelle, Otter, Ferret, Chipmunk, Cat, Tiger, Raccoon, Lynx, Weasel, Leopard, Mouse, Meerkat, Mongoose, Red Panda, Jackal, Bull, Pig, Ram, Boar, Goat, Lion, Badger, Wolverine, Tasmanian Devil, Hyena, Bulldog, Warthog, Donkey, Wolf, Panther, Husky, Coyote, Jaguar, Dingo, Puma, Stoat | 61 |
-| Bird | Owl, Eagle, Crane, Raven, Parrot, Heron, Falcon, Swan, Stork, Pelican, Hawk, Toucan, Penguin, Peacock, Ibis, Phoenix, Rooster, Duck, Hummingbird, Chicken, Goose, Robin, Canary, Flamingo, Dove, Sparrow, Vulture, Crow, Velociraptor | 29 |
-| Low crawler | Turtle, Tortoise, Crocodile, Alligator, Ankylosaurus, Iguana, Chameleon, Gecko, Komodo Dragon, Axolotl | 10 |
-| Many-legged | Crab, Lobster, Hermit Crab, Beetle, Spider | 5 |
-| Ape | Gorilla, Monkey, Lemur, Baboon | 4 |
+| Four-legged | Bear, Ox, Rhino, Elephant, Hippo, Buffalo, Moose, Camel, Panda, Mammoth, Polar Bear, Armadillo, Pangolin, Hedgehog, Porcupine, Fox, Horse, Deer, Cheetah, Squirrel, Antelope, Greyhound, Zebra, Otter, Chipmunk, Cat, Tiger, Raccoon, Lynx, Weasel, Mouse, Meerkat, Red Panda, Bull, Pig, Ram, Goat, Lion, Badger, Wolverine, Tasmanian Devil, Hyena, Bulldog, Warthog, Donkey, Wolf, Panther, Husky, Coyote, Jaguar | 50 |
+| Bird | Owl, Eagle, Crane, Raven, Parrot, Heron, Falcon, Pelican, Toucan, Penguin, Peacock, Ibis, Phoenix, Rooster, Duck, Hummingbird, Canary, Flamingo, Dove, Vulture, Crow, Velociraptor | 22 |
+| Low crawler | Turtle, Tortoise, Crocodile, Ankylosaurus, Chameleon, Gecko, Komodo Dragon, Axolotl | 8 |
+| Many-legged | Crab, Lobster, Hermit Crab, Beetle, Spider, Ladybug, Ant, Scorpion, Grasshopper, Praying Mantis | 10 |
+| Floating | Whale, Manatee, Nautilus, Dolphin, Anglerfish, Pufferfish, Narwhal, Manta Ray, Jellyfish, Koi, Piranha | 11 |
+| Flyer | Bat, Butterfly, Dragonfly, Bee, Firefly, Luna Moth | 6 |
 | Hopper | Rabbit, Hare, Kangaroo, Frog | 4 |
-| Flyer | Bat, Butterfly, Dragonfly | 3 |
+| Ape | Gorilla, Monkey, Lemur | 3 |
+| Arms | Octopus, Starfish | 2 |
 | Legless | Snake, Snail | 2 |
 | Finned | Walrus, Shark | 2 |
 
@@ -219,7 +223,10 @@ anchors it has and how each pose is described to the image model.
 
 The DNA and the derivation of traits do not change: `petVisualTraits` and
 `contracts/test-vectors/pet-visual-traits.json` stay as they are, so every existing pet keeps
-its identity (a fiery, spotted fox with a lantern tail stays one).
+its identity (a fiery, spotted fox with a lantern tail stays one). The one exception is a slot
+whose animal was replaced: on 2026-12-23 twenty-one look-alikes gave way to sea creatures and
+insects, each new animal in the slot of the one it replaced, so the pets in those slots became
+the new animal (art version 8).
 
 ### On the stage
 
@@ -270,8 +277,7 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    and the shark's take `pet-front-legless`. The style
    reference is a fox, and a seed can copy it, ears, tail and orange coat: the bear came out
    orange and the phoenix with four legs until their looks said what they are not ("a bear cub,
-   not a fox", "a bird, not a fox and not a four-legged animal"), and the dingo came out a fox
-   until its look asked for "a wild dog" with "a broad dog muzzle". Seed 3 copied it for most
+   not a fox", "a bird, not a fox and not a four-legged animal"). Seed 3 copied it for most
    animals whatever the look said, so an idle pose's candidates are seeds 1, 2 and 4. Birds
    came out lifelike, with small eyes and feathers like a photograph's (the raven most of all),
    until their looks began "a round, fluffy chibi bird with a big round head and big round shiny
@@ -295,8 +301,8 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    there is redrawn smoothly from the sky around it), and the distant crystal, which keeps its
    own contrast. A pet's pose is a different picture from its idle one, so it cannot be relit
    pixel for pixel; a species whose redrawn poses drifted from its coat (the lynx painted tan,
-   the husky violet, the wolf brown, the duck cream, the pig orange, the raccoon brown, the panther purple, the rhino and the elephant tan, the coyote, the dingo and the pangolin orange, the boar red, the hippo
-   violet, the badger and the bison tan, the hyena yellow, the falcon and the chicken warm) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
+   the husky violet, the wolf brown, the duck cream, the pig orange, the raccoon brown, the panther purple, the rhino and the elephant tan, the coyote and the pangolin orange, the hippo
+   violet, the badger tan, the hyena yellow, the falcon warm) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
    the idle picture's over the animal's own pixels, its lightness left alone (`match.mjs`). It
    is only for a species that drifted: on one that had not, it dulled the poses.
 6. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
@@ -431,7 +437,15 @@ the rhino, the tortoise, the cheetah, the raven, the rooster and the coyote, 62 
 the monkey, the ram, the elephant, the snail, the antelope and the hummingbird, 68, then the
 boar, the jaguar, the heron, the weasel, the hippo and the pangolin, 74, then the zebra, the
 lemur, the dingo, the badger, the falcon and the chicken, 80, then the bison, the beetle, the
-hare, the red panda, the hyena and the toucan, 86.
+hare, the red panda, the hyena and the toucan, 86. On 2026-12-23 a map of every animal showed
+too many look-alikes, so twenty-one were replaced: the bison, the yak, the alligator, the
+iguana, the ferret, the gazelle, the jackal, the mongoose, the leopard, the boar, the baboon,
+the swan, the stork, the hawk, the chicken, the robin, the goose, the sparrow, the puma, the
+dingo and the stoat gave way to the whale, the manatee, the ladybug, the nautilus, the dolphin,
+the grasshopper, the octopus, the ant, the anglerfish, the pufferfish, the bee, the narwhal,
+the luna moth, the manta ray, the jellyfish, the firefly, the starfish, the koi, the scorpion,
+the piranha and the praying mantis, each in its predecessor's slot. Six of the dropped animals
+had sheets, so 80 species have one now, and 40 are still to make.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
