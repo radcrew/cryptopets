@@ -517,6 +517,36 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         portrait: { x: 0.5, y: 0.508, zoom: 1.17 },
         legs: { hip: 0.76, split: 0.5, from: 0.28, to: 0.83 },
     }),
+    nautilus: sheet([1, 14], 'nautilus', {
+        cry: { eyes: [[0.28, 0.58], [0.47, 0.61]], halo: { x: 0.35, y: 0.49, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.518, y: 0.498, zoom: 1.38 },
+        legs: null,
+    }),
+    'manta-ray': sheet([5, 10], 'manta-ray', {
+        cry: { eyes: [[0.26, 0.59], [0.45, 0.57]], halo: { x: 0.36, y: 0.44, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.574, y: 0.441, zoom: 1.11 },
+        legs: null,
+    }),
+    koi: sheet([6, 12], 'koi', {
+        cry: { eyes: [[0.25, 0.56], [0.41, 0.57]], halo: { x: 0.33, y: 0.45, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.499, y: 0.494, zoom: 1.26 },
+        legs: null,
+    }),
+    anglerfish: sheet([3, 13], 'anglerfish', {
+        cry: { eyes: [[0.29, 0.53], [0.47, 0.57]], halo: { x: 0.4, y: 0.37, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.501, y: 0.469, zoom: 1.21 },
+        legs: null,
+    }),
+    piranha: sheet([7, 9], 'piranha', {
+        cry: { eyes: [[0.28, 0.52], [0.46, 0.53]], halo: { x: 0.38, y: 0.38, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.538, y: 0.462, zoom: 1.31 },
+        legs: null,
+    }),
+    starfish: sheet([6, 8], 'starfish', {
+        cry: { eyes: [[0.45, 0.42], [0.6, 0.43]], halo: { x: 0.53, y: 0.33, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.516, y: 0.5, zoom: 1.15 },
+        legs: { hip: 0.66, split: 0.47, from: 0.34, to: 0.69 },
+    }),
 };
 
 /** A species' pose sheet by its name (`fox`, `komodo-dragon`), or null. */

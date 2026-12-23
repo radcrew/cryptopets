@@ -274,8 +274,8 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    the animal stays itself. A pose whose shared template does not fit the body names a template
    of its own: the front view asks for front legs side by side, which gave the snake feet, so the
    snake's front view takes `pet-front-coiled`, its neck rising out of its coils, the snail's
-   and the sea creatures' take `pet-front-legless`, and the octopus's takes `pet-front-tentacles`,
-   since "no legs" took its tentacles away too. The style
+   and the sea creatures' take `pet-front-legless`, and the octopus's and the nautilus's take
+   `pet-front-tentacles`, since "no legs" took their tentacles away too. The style
    reference is a fox, and a seed can copy it, ears, tail and orange coat: the bear came out
    orange and the phoenix with four legs until their looks said what they are not ("a bear cub,
    not a fox", "a bird, not a fox and not a four-legged animal"). Seed 3 copied it for most
@@ -448,7 +448,11 @@ the luna moth, the manta ray, the jellyfish, the firefly, the starfish, the koi,
 the piranha and the praying mantis, each in its predecessor's slot. Six of the dropped animals
 had sheets, so 80 species had one, and 40 were still to make. Then the whale, the octopus, the
 jellyfish, the firefly, the shark and the spider, the first of the new shapes, 86. Then the
-manatee, the ladybug, the dolphin, the pufferfish, the narwhal and the scorpion, 92.
+manatee, the ladybug, the dolphin, the pufferfish, the narwhal and the scorpion, 92. Then the
+nautilus, the anglerfish, the manta ray, the koi, the piranha and the starfish, 98: the
+anglerfish's lantern was first painted glowing, and its glow over the green screen keyed out as
+a lime halo, so its look asks for a lantern lit inside its glass with no glow around it, and
+the poses that came out without the lantern name it.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
