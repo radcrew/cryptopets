@@ -296,7 +296,7 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    own contrast. A pet's pose is a different picture from its idle one, so it cannot be relit
    pixel for pixel; a species whose redrawn poses drifted from its coat (the lynx painted tan,
    the husky violet, the wolf brown, the duck cream, the pig orange, the raccoon brown, the panther purple, the rhino and the elephant tan, the coyote, the dingo and the pangolin orange, the boar red, the hippo
-   violet, the badger tan, the falcon and the chicken warm) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
+   violet, the badger and the bison tan, the hyena yellow, the falcon and the chicken warm) has `"match": "idle"`, and each pose's colour axes in CIELAB are moved onto
    the idle picture's over the animal's own pixels, its lightness left alone (`match.mjs`). It
    is only for a species that drifted: on one that had not, it dulled the poses.
 6. **Normalise and export.** Facing, trim, scale and baseline to the template, then WebP within
@@ -430,7 +430,8 @@ the other 64 animals were started, six at a time, so that every one of the 120 h
 the rhino, the tortoise, the cheetah, the raven, the rooster and the coyote, 62 species, then
 the monkey, the ram, the elephant, the snail, the antelope and the hummingbird, 68, then the
 boar, the jaguar, the heron, the weasel, the hippo and the pangolin, 74, then the zebra, the
-lemur, the dingo, the badger, the falcon and the chicken, 80.
+lemur, the dingo, the badger, the falcon and the chicken, 80, then the bison, the beetle, the
+hare, the red panda, the hyena and the toucan, 86.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
