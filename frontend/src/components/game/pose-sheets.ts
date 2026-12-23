@@ -547,6 +547,36 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         portrait: { x: 0.516, y: 0.5, zoom: 1.15 },
         legs: { hip: 0.66, split: 0.47, from: 0.34, to: 0.69 },
     }),
+    ant: sheet([3, 11], 'ant', {
+        cry: { eyes: [[0.24, 0.52], [0.44, 0.53]], halo: { x: 0.4, y: 0.31, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.482, y: 0.529, zoom: 1.18 },
+        legs: { hip: 0.66, split: 0.5, from: 0.28, to: 0.72 },
+    }),
+    grasshopper: sheet([2, 13], 'grasshopper', {
+        cry: { eyes: [[0.22, 0.49], [0.36, 0.5]], halo: { x: 0.31, y: 0.35, rx: 0.13, ry: 0.04 } },
+        portrait: { x: 0.531, y: 0.5, zoom: 1.14 },
+        legs: { hip: 0.73, split: 0.56, from: 0.28, to: 0.82 },
+    }),
+    bee: sheet([4, 12], 'bee', {
+        cry: { eyes: [[0.28, 0.49], [0.43, 0.49]], halo: { x: 0.4, y: 0.3, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.546, y: 0.505, zoom: 1.21 },
+        legs: { hip: 0.78, split: 0.48, from: 0.34, to: 0.62 },
+    }),
+    'luna-moth': sheet([5, 8], 'luna-moth', {
+        cry: { eyes: [[0.31, 0.58], [0.47, 0.58]], halo: { x: 0.4, y: 0.4, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.512, y: 0.504, zoom: 1.13 },
+        legs: { hip: 0.78, split: 0.41, from: 0.32, to: 0.52 },
+    }),
+    dragonfly: sheet([6, 14], 'dragonfly', {
+        cry: { eyes: [[0.29, 0.57], [0.43, 0.58]], halo: { x: 0.37, y: 0.49, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.566, y: 0.497, zoom: 1.16 },
+        legs: { hip: 0.6, split: 0.4, from: 0.29, to: 0.58 },
+    }),
+    'praying-mantis': sheet([7, 11], 'praying-mantis', {
+        cry: { eyes: [[0.33, 0.31], [0.46, 0.32]], halo: { x: 0.4, y: 0.25, rx: 0.12, ry: 0.035 } },
+        portrait: { x: 0.516, y: 0.492, zoom: 1.1 },
+        legs: { hip: 0.7, split: 0.5, from: 0.29, to: 0.8 },
+    }),
 };
 
 /** A species' pose sheet by its name (`fox`, `komodo-dragon`), or null. */

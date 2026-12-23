@@ -287,8 +287,10 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
 3. **Screen.** A picture that needs transparency is painted on a flat screen colour that appears
    nowhere in it: blue for most pets, magenta for anything with grass, water or blue in it,
    green for blue or purple pets and for white feathers or a pale belly, where magenta left a pink
-   rim (the heron's). The home paintings need none: they are whole scenes, edited
-   from the approved mockups.
+   rim (the heron's). A green or teal insect goes on blue too: on magenta the model painted the
+   screen's pink into thin wings, feathery antennae and the gap between two wings, where no
+   keying can tell it from the insect's own colour, and leaf green and teal key as solid on
+   blue. The home paintings need none: they are whole scenes, edited from the approved mockups.
 4. **Key.** The keyer fits the screen's gentle falloff, takes each pixel's transparency from how
    strongly it shows the screen colour, keeps everything the screen cannot reach from the
    picture's edge solid, takes the screen's colour back out of the edge pixels, and keeps only
@@ -452,7 +454,9 @@ manatee, the ladybug, the dolphin, the pufferfish, the narwhal and the scorpion,
 nautilus, the anglerfish, the manta ray, the koi, the piranha and the starfish, 98: the
 anglerfish's lantern was first painted glowing, and its glow over the green screen keyed out as
 a lime halo, so its look asks for a lantern lit inside its glass with no glow around it, and
-the poses that came out without the lantern name it.
+the poses that came out without the lantern name it. Then the grasshopper, the ant, the bee, the
+luna moth, the dragonfly and the praying mantis, 104: the grasshopper, the luna moth, the
+dragonfly and the mantis moved from magenta to blue (see Screen, above).
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
