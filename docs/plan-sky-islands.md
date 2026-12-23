@@ -273,8 +273,9 @@ screen); the script builds every pet picture's entry from it, `pet-<species>-<po
    several seeds is chosen. Its other poses are painted from that picture as the reference, so
    the animal stays itself. A pose whose shared template does not fit the body names a template
    of its own: the front view asks for front legs side by side, which gave the snake feet, so the
-   snake's front view takes `pet-front-coiled`, its neck rising out of its coils, and the snail's
-   and the shark's take `pet-front-legless`. The style
+   snake's front view takes `pet-front-coiled`, its neck rising out of its coils, the snail's
+   and the sea creatures' take `pet-front-legless`, and the octopus's takes `pet-front-tentacles`,
+   since "no legs" took its tentacles away too. The style
    reference is a fox, and a seed can copy it, ears, tail and orange coat: the bear came out
    orange and the phoenix with four legs until their looks said what they are not ("a bear cub,
    not a fox", "a bird, not a fox and not a four-legged animal"). Seed 3 copied it for most
@@ -445,7 +446,8 @@ dingo and the stoat gave way to the whale, the manatee, the ladybug, the nautilu
 the grasshopper, the octopus, the ant, the anglerfish, the pufferfish, the bee, the narwhal,
 the luna moth, the manta ray, the jellyfish, the firefly, the starfish, the koi, the scorpion,
 the piranha and the praying mantis, each in its predecessor's slot. Six of the dropped animals
-had sheets, so 80 species have one now, and 40 are still to make.
+had sheets, so 80 species had one, and 40 were still to make. Then the whale, the octopus, the
+jellyfish, the firefly, the shark and the spider, the first of the new shapes, 86.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
