@@ -97,11 +97,6 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         portrait: { x: 0.532, y: 0.513, zoom: 1.1 },
         legs: { hip: 0.69, split: 0.47, from: 0.24, to: 0.65 },
     }),
-    swan: sheet([5, 7], 'swan', {
-        cry: { eyes: [[0.33, 0.28], [0.38, 0.29]], halo: { x: 0.36, y: 0.2, rx: 0.11, ry: 0.035 } },
-        portrait: { x: 0.542, y: 0.51, zoom: 1.06 },
-        legs: { hip: 0.82, split: 0.47, from: 0.29, to: 0.6 },
-    }),
     gorilla: sheet([0, 8], 'gorilla', {
         cry: { eyes: [[0.3, 0.37], [0.42, 0.38]], halo: { x: 0.45, y: 0.12, rx: 0.17, ry: 0.045 } },
         portrait: { x: 0.527, y: 0.52, zoom: 1.13 },
@@ -121,11 +116,6 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         cry: { eyes: [[0.2, 0.67], [0.36, 0.66]], halo: { x: 0.28, y: 0.55, rx: 0.14, ry: 0.04 } },
         portrait: { x: 0.553, y: 0.525, zoom: 1.19 },
         legs: null,
-    }),
-    puma: sheet([7, 9], 'puma', {
-        cry: { eyes: [[0.29, 0.46], [0.44, 0.46]], halo: { x: 0.41, y: 0.27, rx: 0.17, ry: 0.045 } },
-        portrait: { x: 0.506, y: 0.5, zoom: 1.28 },
-        legs: { hip: 0.69, split: 0.5, from: 0.26, to: 0.68 },
     }),
     lynx: sheet([3, 4], 'lynx', {
         cry: { eyes: [[0.3, 0.46], [0.46, 0.46]], halo: { x: 0.43, y: 0.3, rx: 0.16, ry: 0.045 } },
@@ -336,6 +326,336 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         cry: { eyes: [[0.29, 0.44], [0.43, 0.44]], halo: { x: 0.44, y: 0.22, rx: 0.17, ry: 0.045 } },
         portrait: { x: 0.563, y: 0.514, zoom: 1.21 },
         legs: { hip: 0.72, split: 0.555, from: 0.32, to: 0.76 },
+    }),
+    rhino: sheet([0, 2], 'rhino', {
+        cry: { eyes: [[0.24, 0.47], [0.36, 0.44]], halo: { x: 0.33, y: 0.25, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.514, y: 0.51, zoom: 1.24 },
+        legs: { hip: 0.71, split: 0.54, from: 0.33, to: 0.78 },
+    }),
+    tortoise: sheet([1, 3], 'tortoise', {
+        cry: { eyes: [[0.27, 0.51], [0.36, 0.52]], halo: { x: 0.31, y: 0.42, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.576, y: 0.512, zoom: 1.3 },
+        legs: { hip: 0.62, split: 0.69, from: 0.24, to: 0.9 },
+    }),
+    raven: sheet([5, 3], 'raven', {
+        cry: { eyes: [[0.3, 0.38], [0.45, 0.37]], halo: { x: 0.43, y: 0.21, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.551, y: 0.497, zoom: 1.19 },
+        legs: { hip: 0.73, split: 0.46, from: 0.31, to: 0.62 },
+    }),
+    cheetah: sheet([2, 4], 'cheetah', {
+        cry: { eyes: [[0.29, 0.43], [0.43, 0.44]], halo: { x: 0.39, y: 0.23, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.545, y: 0.514, zoom: 1.34 },
+        legs: { hip: 0.64, split: 0.52, from: 0.33, to: 0.71 },
+    }),
+    rooster: sheet([6, 1], 'rooster', {
+        cry: { eyes: [[0.25, 0.4], [0.38, 0.4]], halo: { x: 0.33, y: 0.28, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.555, y: 0.503, zoom: 1.11 },
+        legs: { hip: 0.75, split: 0.46, from: 0.35, to: 0.58 },
+    }),
+    coyote: sheet([7, 4], 'coyote', {
+        cry: { eyes: [[0.28, 0.44], [0.43, 0.45]], halo: { x: 0.37, y: 0.3, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.553, y: 0.495, zoom: 1.14 },
+        legs: { hip: 0.68, split: 0.51, from: 0.31, to: 0.69 },
+    }),
+    monkey: sheet([3, 2], 'monkey', {
+        cry: { eyes: [[0.3, 0.32], [0.46, 0.33]], halo: { x: 0.42, y: 0.12, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.52, y: 0.494, zoom: 1.07 },
+        legs: { hip: 0.76, split: 0.5, from: 0.37, to: 0.64 },
+    }),
+    ram: sheet([4, 2], 'ram', {
+        cry: { eyes: [[0.26, 0.42], [0.42, 0.42]], halo: { x: 0.36, y: 0.2, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.516, y: 0.508, zoom: 1.26 },
+        legs: { hip: 0.68, split: 0.6, from: 0.38, to: 0.79 },
+    }),
+    elephant: sheet([0, 3], 'elephant', {
+        cry: { eyes: [[0.29, 0.42], [0.44, 0.42]], halo: { x: 0.4, y: 0.26, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.498, y: 0.51, zoom: 1.24 },
+        legs: { hip: 0.72, split: 0.6, from: 0.35, to: 0.75 },
+    }),
+    snail: sheet([1, 5], 'snail', {
+        cry: { eyes: [[0.23, 0.4], [0.43, 0.4]], halo: { x: 0.33, y: 0.35, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.499, y: 0.51, zoom: 1.36 },
+        legs: null,
+    }),
+    antelope: sheet([2, 6], 'antelope', {
+        cry: { eyes: [[0.3, 0.43], [0.45, 0.43]], halo: { x: 0.38, y: 0.33, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.467, y: 0.481, zoom: 1 },
+        legs: { hip: 0.66, split: 0.57, from: 0.39, to: 0.75 },
+    }),
+    hummingbird: sheet([6, 5], 'hummingbird', {
+        cry: { eyes: [[0.3, 0.34], [0.47, 0.36]], halo: { x: 0.43, y: 0.17, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.511, y: 0.51, zoom: 1.11 },
+        legs: { hip: 0.77, split: 0.49, from: 0.37, to: 0.63 },
+    }),
+    jaguar: sheet([7, 5], 'jaguar', {
+        cry: { eyes: [[0.27, 0.41], [0.43, 0.42]], halo: { x: 0.38, y: 0.22, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.54, y: 0.524, zoom: 1.2 },
+        legs: { hip: 0.66, split: 0.53, from: 0.3, to: 0.72 },
+    }),
+    heron: sheet([5, 5], 'heron', {
+        cry: { eyes: [[0.37, 0.36], [0.47, 0.35]], halo: { x: 0.44, y: 0.22, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.493, y: 0.503, zoom: 1.15 },
+        legs: { hip: 0.7, split: 0.53, from: 0.41, to: 0.68 },
+    }),
+    weasel: sheet([3, 5], 'weasel', {
+        cry: { eyes: [[0.27, 0.38], [0.42, 0.38]], halo: { x: 0.36, y: 0.24, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.555, y: 0.507, zoom: 1.24 },
+        legs: { hip: 0.65, split: 0.52, from: 0.34, to: 0.68 },
+    }),
+    hippo: sheet([0, 4], 'hippo', {
+        cry: { eyes: [[0.29, 0.36], [0.44, 0.37]], halo: { x: 0.38, y: 0.26, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.518, y: 0.52, zoom: 1.26 },
+        legs: { hip: 0.68, split: 0.57, from: 0.31, to: 0.8 },
+    }),
+    pangolin: sheet([1, 6], 'pangolin', {
+        cry: { eyes: [[0.26, 0.49], [0.37, 0.48]], halo: { x: 0.32, y: 0.36, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.562, y: 0.522, zoom: 1.28 },
+        legs: { hip: 0.7, split: 0.48, from: 0.25, to: 0.7 },
+    }),
+    zebra: sheet([2, 9], 'zebra', {
+        cry: { eyes: [[0.28, 0.42], [0.42, 0.42]], halo: { x: 0.36, y: 0.22, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.517, y: 0.522, zoom: 1.12 },
+        legs: { hip: 0.66, split: 0.53, from: 0.35, to: 0.69 },
+    }),
+    lemur: sheet([3, 6], 'lemur', {
+        cry: { eyes: [[0.3, 0.41], [0.44, 0.42]], halo: { x: 0.38, y: 0.25, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.565, y: 0.509, zoom: 1.22 },
+        legs: { hip: 0.78, split: 0.45, from: 0.34, to: 0.58 },
+    }),
+    badger: sheet([4, 6], 'badger', {
+        cry: { eyes: [[0.28, 0.4], [0.42, 0.41]], halo: { x: 0.38, y: 0.25, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.523, y: 0.531, zoom: 1.26 },
+        legs: { hip: 0.73, split: 0.52, from: 0.31, to: 0.7 },
+    }),
+    falcon: sheet([5, 6], 'falcon', {
+        cry: { eyes: [[0.27, 0.39], [0.41, 0.4]], halo: { x: 0.37, y: 0.23, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.571, y: 0.531, zoom: 1.18 },
+        legs: { hip: 0.78, split: 0.47, from: 0.33, to: 0.62 },
+    }),
+    beetle: sheet([1, 9], 'beetle', {
+        cry: { eyes: [[0.27, 0.56], [0.36, 0.57]], halo: { x: 0.33, y: 0.46, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.527, y: 0.501, zoom: 1.12 },
+        legs: { hip: 0.73, split: 0.5, from: 0.3, to: 0.79 },
+    }),
+    hare: sheet([2, 8], 'hare', {
+        cry: { eyes: [[0.3, 0.48], [0.44, 0.48]], halo: { x: 0.38, y: 0.34, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.508, y: 0.512, zoom: 1.07 },
+        legs: { hip: 0.72, split: 0.5, from: 0.33, to: 0.72 },
+    }),
+    'red-panda': sheet([3, 12], 'red-panda', {
+        cry: { eyes: [[0.28, 0.45], [0.43, 0.45]], halo: { x: 0.38, y: 0.24, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.538, y: 0.518, zoom: 1.21 },
+        legs: { hip: 0.63, split: 0.54, from: 0.3, to: 0.69 },
+    }),
+    hyena: sheet([4, 9], 'hyena', {
+        cry: { eyes: [[0.27, 0.4], [0.41, 0.41]], halo: { x: 0.37, y: 0.22, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.51, y: 0.493, zoom: 1.22 },
+        legs: { hip: 0.66, split: 0.54, from: 0.32, to: 0.77 },
+    }),
+    toucan: sheet([5, 11], 'toucan', {
+        cry: { eyes: [[0.4, 0.31], [0.53, 0.3]], halo: { x: 0.5, y: 0.2, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.485, y: 0.549, zoom: 1.24 },
+        legs: { hip: 0.79, split: 0.52, from: 0.42, to: 0.65 },
+    }),
+    whale: sheet([0, 5], 'whale', {
+        cry: { eyes: [[0.18, 0.48], [0.35, 0.49]], halo: { x: 0.28, y: 0.4, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.521, y: 0.49, zoom: 1.16 },
+        legs: null,
+    }),
+    octopus: sheet([3, 7], 'octopus', {
+        cry: { eyes: [[0.3, 0.37], [0.43, 0.37]], halo: { x: 0.47, y: 0.16, rx: 0.18, ry: 0.045 } },
+        portrait: { x: 0.507, y: 0.524, zoom: 1.1 },
+        legs: null,
+    }),
+    jellyfish: sheet([6, 6], 'jellyfish', {
+        cry: { eyes: [[0.25, 0.52], [0.39, 0.52]], halo: { x: 0.42, y: 0.3, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.514, y: 0.514, zoom: 1.11 },
+        legs: null,
+    }),
+    firefly: sheet([6, 7], 'firefly', {
+        cry: { eyes: [[0.29, 0.42], [0.41, 0.42]], halo: { x: 0.37, y: 0.27, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.498, y: 0.496, zoom: 1.31 },
+        legs: { hip: 0.71, split: 0.48, from: 0.37, to: 0.59 },
+    }),
+    shark: sheet([7, 13], 'shark', {
+        cry: { eyes: [[0.17, 0.56], [0.3, 0.57]], halo: { x: 0.26, y: 0.48, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.552, y: 0.492, zoom: 1.23 },
+        legs: null,
+    }),
+    spider: sheet([7, 12], 'spider', {
+        cry: { eyes: [[0.3, 0.43], [0.46, 0.43]], halo: { x: 0.45, y: 0.32, rx: 0.17, ry: 0.045 } },
+        portrait: { x: 0.504, y: 0.503, zoom: 1.22 },
+        legs: { hip: 0.6, split: 0.52, from: 0.15, to: 0.86 },
+    }),
+    manatee: sheet([0, 6], 'manatee', {
+        cry: { eyes: [[0.27, 0.51], [0.43, 0.52]], halo: { x: 0.37, y: 0.4, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.521, y: 0.507, zoom: 1.2 },
+        legs: null,
+    }),
+    ladybug: sheet([1, 10], 'ladybug', {
+        cry: { eyes: [[0.29, 0.6], [0.41, 0.61]], halo: { x: 0.34, y: 0.5, rx: 0.12, ry: 0.035 } },
+        portrait: { x: 0.522, y: 0.616, zoom: 1.52 },
+        legs: { hip: 0.74, split: 0.53, from: 0.31, to: 0.77 },
+    }),
+    dolphin: sheet([2, 11], 'dolphin', {
+        cry: { eyes: [[0.22, 0.6], [0.37, 0.61]], halo: { x: 0.3, y: 0.48, rx: 0.13, ry: 0.04 } },
+        portrait: { x: 0.535, y: 0.496, zoom: 1.35 },
+        legs: null,
+    }),
+    pufferfish: sheet([4, 3], 'pufferfish', {
+        cry: { eyes: [[0.24, 0.51], [0.45, 0.52]], halo: { x: 0.4, y: 0.26, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.497, y: 0.492, zoom: 1.43 },
+        legs: null,
+    }),
+    narwhal: sheet([5, 7], 'narwhal', {
+        cry: { eyes: [[0.29, 0.57], [0.47, 0.58]], halo: { x: 0.42, y: 0.42, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.535, y: 0.436, zoom: 1.04 },
+        legs: null,
+    }),
+    scorpion: sheet([7, 8], 'scorpion', {
+        cry: { eyes: [[0.3, 0.58], [0.47, 0.6]], halo: { x: 0.39, y: 0.43, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.5, y: 0.508, zoom: 1.17 },
+        legs: { hip: 0.76, split: 0.5, from: 0.28, to: 0.83 },
+    }),
+    nautilus: sheet([1, 14], 'nautilus', {
+        cry: { eyes: [[0.28, 0.58], [0.47, 0.61]], halo: { x: 0.35, y: 0.49, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.518, y: 0.498, zoom: 1.38 },
+        legs: null,
+    }),
+    'manta-ray': sheet([5, 10], 'manta-ray', {
+        cry: { eyes: [[0.26, 0.59], [0.45, 0.57]], halo: { x: 0.36, y: 0.44, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.574, y: 0.441, zoom: 1.11 },
+        legs: null,
+    }),
+    koi: sheet([6, 12], 'koi', {
+        cry: { eyes: [[0.25, 0.56], [0.41, 0.57]], halo: { x: 0.33, y: 0.45, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.499, y: 0.494, zoom: 1.26 },
+        legs: null,
+    }),
+    anglerfish: sheet([3, 13], 'anglerfish', {
+        cry: { eyes: [[0.29, 0.53], [0.47, 0.57]], halo: { x: 0.4, y: 0.37, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.501, y: 0.469, zoom: 1.21 },
+        legs: null,
+    }),
+    piranha: sheet([7, 9], 'piranha', {
+        cry: { eyes: [[0.28, 0.52], [0.46, 0.53]], halo: { x: 0.38, y: 0.38, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.538, y: 0.462, zoom: 1.31 },
+        legs: null,
+    }),
+    starfish: sheet([6, 8], 'starfish', {
+        cry: { eyes: [[0.45, 0.42], [0.6, 0.43]], halo: { x: 0.53, y: 0.33, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.516, y: 0.5, zoom: 1.15 },
+        legs: { hip: 0.66, split: 0.47, from: 0.34, to: 0.69 },
+    }),
+    ant: sheet([3, 11], 'ant', {
+        cry: { eyes: [[0.24, 0.52], [0.44, 0.53]], halo: { x: 0.4, y: 0.31, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.482, y: 0.529, zoom: 1.18 },
+        legs: { hip: 0.66, split: 0.5, from: 0.28, to: 0.72 },
+    }),
+    grasshopper: sheet([2, 13], 'grasshopper', {
+        cry: { eyes: [[0.22, 0.49], [0.36, 0.5]], halo: { x: 0.31, y: 0.35, rx: 0.13, ry: 0.04 } },
+        portrait: { x: 0.531, y: 0.5, zoom: 1.14 },
+        legs: { hip: 0.73, split: 0.56, from: 0.28, to: 0.82 },
+    }),
+    bee: sheet([4, 12], 'bee', {
+        cry: { eyes: [[0.28, 0.49], [0.43, 0.49]], halo: { x: 0.4, y: 0.3, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.546, y: 0.505, zoom: 1.21 },
+        legs: { hip: 0.78, split: 0.48, from: 0.34, to: 0.62 },
+    }),
+    'luna-moth': sheet([5, 8], 'luna-moth', {
+        cry: { eyes: [[0.31, 0.58], [0.47, 0.58]], halo: { x: 0.4, y: 0.4, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.512, y: 0.504, zoom: 1.13 },
+        legs: { hip: 0.78, split: 0.41, from: 0.32, to: 0.52 },
+    }),
+    dragonfly: sheet([6, 14], 'dragonfly', {
+        cry: { eyes: [[0.29, 0.57], [0.43, 0.58]], halo: { x: 0.37, y: 0.49, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.566, y: 0.497, zoom: 1.16 },
+        legs: { hip: 0.6, split: 0.4, from: 0.29, to: 0.58 },
+    }),
+    'praying-mantis': sheet([7, 11], 'praying-mantis', {
+        cry: { eyes: [[0.33, 0.31], [0.46, 0.32]], halo: { x: 0.4, y: 0.25, rx: 0.12, ry: 0.035 } },
+        portrait: { x: 0.516, y: 0.492, zoom: 1.1 },
+        legs: { hip: 0.7, split: 0.5, from: 0.29, to: 0.8 },
+    }),
+    buffalo: sheet([0, 7], 'buffalo', {
+        cry: { eyes: [[0.28, 0.45], [0.43, 0.46]], halo: { x: 0.43, y: 0.25, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.501, y: 0.514, zoom: 1.12 },
+        legs: { hip: 0.73, split: 0.65, from: 0.37, to: 0.81 },
+    }),
+    camel: sheet([0, 11], 'camel', {
+        cry: { eyes: [[0.23, 0.28], [0.38, 0.29]], halo: { x: 0.35, y: 0.15, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.496, y: 0.524, zoom: 1.11 },
+        legs: { hip: 0.68, split: 0.61, from: 0.39, to: 0.8 },
+    }),
+    wolverine: sheet([4, 7], 'wolverine', {
+        cry: { eyes: [[0.27, 0.41], [0.4, 0.41]], halo: { x: 0.37, y: 0.15, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.534, y: 0.525, zoom: 1.2 },
+        legs: { hip: 0.73, split: 0.58, from: 0.24, to: 0.76 },
+    }),
+    'tasmanian-devil': sheet([4, 8], 'tasmanian-devil', {
+        cry: { eyes: [[0.28, 0.42], [0.42, 0.42]], halo: { x: 0.4, y: 0.28, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.509, y: 0.5, zoom: 1.21 },
+        legs: { hip: 0.7, split: 0.57, from: 0.33, to: 0.72 },
+    }),
+    donkey: sheet([4, 14], 'donkey', {
+        cry: { eyes: [[0.32, 0.43], [0.47, 0.45]], halo: { x: 0.43, y: 0.26, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.533, y: 0.501, zoom: 1.12 },
+        legs: { hip: 0.68, split: 0.56, from: 0.39, to: 0.73 },
+    }),
+    'polar-bear': sheet([0, 14], 'polar-bear', {
+        cry: { eyes: [[0.29, 0.42], [0.43, 0.42]], halo: { x: 0.4, y: 0.18, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.486, y: 0.52, zoom: 1.2 },
+        legs: { hip: 0.73, split: 0.6, from: 0.25, to: 0.77 },
+    }),
+    pelican: sheet([5, 9], 'pelican', {
+        cry: { eyes: [[0.38, 0.31], [0.52, 0.33]], halo: { x: 0.5, y: 0.14, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.531, y: 0.499, zoom: 1.07 },
+        legs: { hip: 0.78, split: 0.52, from: 0.4, to: 0.66 },
+    }),
+    ibis: sheet([5, 14], 'ibis', {
+        cry: { eyes: [[0.34, 0.28], [0.46, 0.3]], halo: { x: 0.45, y: 0.13, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.529, y: 0.51, zoom: 1.04 },
+        legs: { hip: 0.74, split: 0.55, from: 0.39, to: 0.67 },
+    }),
+    canary: sheet([6, 9], 'canary', {
+        cry: { eyes: [[0.3, 0.4], [0.46, 0.41]], halo: { x: 0.45, y: 0.17, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.57, y: 0.516, zoom: 1.11 },
+        legs: { hip: 0.77, split: 0.46, from: 0.32, to: 0.62 },
+    }),
+    vulture: sheet([7, 7], 'vulture', {
+        cry: { eyes: [[0.3, 0.37], [0.45, 0.37]], halo: { x: 0.42, y: 0.17, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.543, y: 0.519, zoom: 1.06 },
+        legs: { hip: 0.8, split: 0.49, from: 0.36, to: 0.64 },
+    }),
+    crow: sheet([7, 14], 'crow', {
+        cry: { eyes: [[0.31, 0.39], [0.5, 0.4]], halo: { x: 0.47, y: 0.2, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.569, y: 0.501, zoom: 1.14 },
+        legs: { hip: 0.71, split: 0.5, from: 0.37, to: 0.65 },
+    }),
+    'hermit-crab': sheet([1, 13], 'hermit-crab', {
+        cry: { eyes: [[0.38, 0.52], [0.48, 0.53]], halo: { x: 0.45, y: 0.45, rx: 0.12, ry: 0.035 } },
+        portrait: { x: 0.505, y: 0.52, zoom: 1.46 },
+        legs: { hip: 0.64, split: 0.49, from: 0.32, to: 0.76 },
+    }),
+    porcupine: sheet([1, 11], 'porcupine', {
+        cry: { eyes: [[0.28, 0.48], [0.43, 0.5]], halo: { x: 0.35, y: 0.37, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.544, y: 0.477, zoom: 1.33 },
+        legs: { hip: 0.7, split: 0.53, from: 0.31, to: 0.7 },
+    }),
+    greyhound: sheet([2, 7], 'greyhound', {
+        cry: { eyes: [[0.29, 0.32], [0.41, 0.33]], halo: { x: 0.38, y: 0.16, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.525, y: 0.526, zoom: 1.22 },
+        legs: { hip: 0.63, split: 0.51, from: 0.29, to: 0.77 },
+    }),
+    chipmunk: sheet([2, 14], 'chipmunk', {
+        cry: { eyes: [[0.29, 0.42], [0.47, 0.42]], halo: { x: 0.43, y: 0.21, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.566, y: 0.507, zoom: 1.15 },
+        legs: { hip: 0.78, split: 0.47, from: 0.31, to: 0.62 },
+    }),
+    mouse: sheet([3, 8], 'mouse', {
+        cry: { eyes: [[0.3, 0.48], [0.47, 0.52]], halo: { x: 0.44, y: 0.24, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.527, y: 0.491, zoom: 1.15 },
+        legs: { hip: 0.79, split: 0.43, from: 0.32, to: 0.57 },
     }),
 };
 

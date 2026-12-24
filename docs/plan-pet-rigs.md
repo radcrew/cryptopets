@@ -357,6 +357,11 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   picture stands in, served for minutes with `x-art-stale-from`, so a roster keeps its art during
   the days a new look takes to reach it. Clients ask under `?v=7`. Not yet seen generated: the
   day's allowance was spent when it landed.
+- Art version 8: twenty-one look-alike animals replaced by sea creatures and insects, each in
+  the slot of the one it replaced (`ANIMALS_REPLACED_AT` in the service's `traits.ts`), so the
+  pets in those slots are now the new animal and are painted anew. Every other pet is painted as
+  at version 7, so its version 7 picture is carried forward as it is, with nothing painted, and
+  no picture from before stands in for a pet whose animal changed. Clients ask under `?v=8`.
 - Islands rigs, development only: on the Sky Islands every walking pet whose species has a pose
   sheet with legs is drawn by a Spine rig built in code from that sheet (`shore/rig-data.ts`),
   not in the editor. The species' idle picture is laid over a 24 by 24 mesh, weighted to a bone

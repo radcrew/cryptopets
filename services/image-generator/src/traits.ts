@@ -42,22 +42,42 @@ export const BODY_NAMES = [
  * The animals of each body archetype, indexed [body][animal]. A body is a pet's skill archetype,
  * so there can only be eight; which animal of its archetype a pet is comes from its DNA, which
  * widens the collection without touching the skill: 120 animals in all. Each row keeps its
- * archetype's character (sturdy, armoured, quick, clever, headstrong, wise birds, bright and
- * changing, hunters). A name appears once, so an animal always means one skill.
+ * archetype's character (sturdy, armoured, quick, clever, headstrong, wise and mystic, bright and
+ * changing, hunters). A name appears once, so an animal always means one skill. A slot's animal
+ * can be replaced, never moved: the pets in it become the new animal (`ANIMALS_REPLACED_AT`).
  */
 export const ANIMAL_NAMES = [
-    ['Bear', 'Ox', 'Rhino', 'Elephant', 'Hippo', 'Bison', 'Yak', 'Buffalo', 'Gorilla', 'Walrus', 'Moose', 'Camel', 'Panda', 'Mammoth', 'Polar Bear'],
-    ['Turtle', 'Crocodile', 'Armadillo', 'Tortoise', 'Crab', 'Snail', 'Pangolin', 'Hedgehog', 'Lobster', 'Beetle', 'Alligator', 'Porcupine', 'Ankylosaurus', 'Hermit Crab', 'Iguana'],
-    ['Fox', 'Horse', 'Rabbit', 'Deer', 'Cheetah', 'Squirrel', 'Antelope', 'Greyhound', 'Hare', 'Zebra', 'Kangaroo', 'Gazelle', 'Otter', 'Ferret', 'Chipmunk'],
-    ['Cat', 'Tiger', 'Monkey', 'Raccoon', 'Lynx', 'Weasel', 'Lemur', 'Leopard', 'Mouse', 'Chameleon', 'Meerkat', 'Mongoose', 'Red Panda', 'Jackal', 'Gecko'],
-    ['Bull', 'Pig', 'Ram', 'Boar', 'Goat', 'Lion', 'Badger', 'Wolverine', 'Tasmanian Devil', 'Hyena', 'Bulldog', 'Warthog', 'Baboon', 'Komodo Dragon', 'Donkey'],
-    ['Owl', 'Eagle', 'Crane', 'Raven', 'Parrot', 'Heron', 'Falcon', 'Swan', 'Stork', 'Pelican', 'Hawk', 'Toucan', 'Penguin', 'Peacock', 'Ibis'],
-    ['Phoenix', 'Rooster', 'Duck', 'Butterfly', 'Frog', 'Hummingbird', 'Chicken', 'Goose', 'Robin', 'Canary', 'Flamingo', 'Dove', 'Sparrow', 'Axolotl', 'Dragonfly'],
-    ['Wolf', 'Panther', 'Bat', 'Husky', 'Coyote', 'Jaguar', 'Snake', 'Vulture', 'Dingo', 'Puma', 'Velociraptor', 'Stoat', 'Spider', 'Shark', 'Crow'],
+    ['Bear', 'Ox', 'Rhino', 'Elephant', 'Hippo', 'Whale', 'Manatee', 'Buffalo', 'Gorilla', 'Walrus', 'Moose', 'Camel', 'Panda', 'Mammoth', 'Polar Bear'],
+    ['Turtle', 'Crocodile', 'Armadillo', 'Tortoise', 'Crab', 'Snail', 'Pangolin', 'Hedgehog', 'Lobster', 'Beetle', 'Ladybug', 'Porcupine', 'Ankylosaurus', 'Hermit Crab', 'Nautilus'],
+    ['Fox', 'Horse', 'Rabbit', 'Deer', 'Cheetah', 'Squirrel', 'Antelope', 'Greyhound', 'Hare', 'Zebra', 'Kangaroo', 'Dolphin', 'Otter', 'Grasshopper', 'Chipmunk'],
+    ['Cat', 'Tiger', 'Monkey', 'Raccoon', 'Lynx', 'Weasel', 'Lemur', 'Octopus', 'Mouse', 'Chameleon', 'Meerkat', 'Ant', 'Red Panda', 'Anglerfish', 'Gecko'],
+    ['Bull', 'Pig', 'Ram', 'Pufferfish', 'Goat', 'Lion', 'Badger', 'Wolverine', 'Tasmanian Devil', 'Hyena', 'Bulldog', 'Warthog', 'Bee', 'Komodo Dragon', 'Donkey'],
+    ['Owl', 'Eagle', 'Crane', 'Raven', 'Parrot', 'Heron', 'Falcon', 'Narwhal', 'Luna Moth', 'Pelican', 'Manta Ray', 'Toucan', 'Penguin', 'Peacock', 'Ibis'],
+    ['Phoenix', 'Rooster', 'Duck', 'Butterfly', 'Frog', 'Hummingbird', 'Jellyfish', 'Firefly', 'Starfish', 'Canary', 'Flamingo', 'Dove', 'Koi', 'Axolotl', 'Dragonfly'],
+    ['Wolf', 'Panther', 'Bat', 'Husky', 'Coyote', 'Jaguar', 'Snake', 'Vulture', 'Scorpion', 'Piranha', 'Velociraptor', 'Praying Mantis', 'Spider', 'Shark', 'Crow'],
 ] as const;
 
 /** Animals per archetype. */
 export const ANIMALS_PER_BODY = 15;
+
+/**
+ * The slots, [body, animal], whose animal an art version replaced: version 8 swapped twenty-one
+ * look-alikes for sea creatures and insects (the bison and yak for the whale and manatee, the boar
+ * for the pufferfish, the swan for the narwhal, and so on). A pet in such a slot is now another
+ * animal, so no picture from before is carried forward or stands in for it (pipeline.ts).
+ */
+export const ANIMALS_REPLACED_AT: Readonly<Record<number, readonly (readonly [body: number, animal: number])[]>> = {
+    8: [
+        [0, 5], [0, 6], [1, 10], [1, 14], [2, 11], [2, 13], [3, 7], [3, 11], [3, 13], [4, 3], [4, 12],
+        [5, 7], [5, 8], [5, 10], [6, 6], [6, 7], [6, 8], [6, 12], [7, 8], [7, 9], [7, 11],
+    ],
+};
+
+/** Whether a pet's slot held another animal at `version` than it holds now. */
+export const animalChangedSince = (traits: { body: number; animal: number }, version: number): boolean =>
+    Object.entries(ANIMALS_REPLACED_AT).some(
+        ([at, slots]) => Number(at) > version && slots.some(([body, animal]) => body === traits.body && animal === traits.animal),
+    );
 
 export const PATTERN_NAMES = ['Solid', 'Spotted', 'Striped', 'Patched', 'Dappled'] as const;
 

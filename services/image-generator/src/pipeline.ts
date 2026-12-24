@@ -53,7 +53,7 @@ import {
     petUncutManifestKey,
     sniffImageType,
 } from './store.js';
-import { derivePetVisualTraits, type PetArtInput, type PetVisualTraits } from './traits.js';
+import { animalChangedSince, derivePetVisualTraits, type PetArtInput, type PetVisualTraits } from './traits.js';
 import { generateImage, WorkersAiError } from './workersAi.js';
 
 export interface PipelineDeps {
@@ -215,9 +215,11 @@ const resolvePetImage = async (deps: PipelineDeps, input: PetArtInput, key: stri
 const EARLIEST_STAND_IN = 2;
 
 /** The pet's newest picture from an earlier version, to stand in while this version's cannot be
- *  painted; null when it has none. */
+ *  painted; null when it has none, or only pictures from before its slot held its animal. */
 const readEarlier = async (deps: PipelineDeps, input: PetArtInput): Promise<PetImageResult | null> => {
+    const traits = derivePetVisualTraits(input);
     for (let version = ART_VERSION - 1; version >= EARLIEST_STAND_IN; version--) {
+        if (animalChangedSince(traits, version)) return null;
         const key = petImageKeyAt(input, version);
         const object = await deps.store.get(key);
         if (!object) continue;
@@ -227,22 +229,26 @@ const readEarlier = async (deps: PipelineDeps, input: PetArtInput): Promise<PetI
             cached: true,
             cutOut: true,
             staleFrom: version,
-            summary: summarisePet(derivePetVisualTraits(input)),
+            summary: summarisePet(traits),
         };
     }
     return null;
 };
 
 /**
- * A pet painted at `CARRIED_FROM_VERSION` and not yet at this version: its stored picture, cleaned
- * by this version's cut-out steps (floor.ts), stored as this version's, with nothing painted, so a
- * version that only changes what is done with a painting costs no generation for pets already
- * painted. Null when there is nothing to carry: no earlier version named, no picture there, or
- * bytes there that are not a picture.
+ * A pet painted at `CARRIED_FROM_VERSION` and not yet at this version: its stored picture, stored
+ * as this version's with nothing painted, so a version that paints pets as the earlier one did, or
+ * changes only what is done with a painting, costs no generation for pets already painted. A
+ * picture cleaned before (its manifest records what the cleaning took, from version 6 on) is
+ * stored as it is; an older one is cleaned by this version's cut-out steps first (floor.ts). Null
+ * when there is nothing to carry: no earlier version named, a pet whose slot holds another animal
+ * since then, no picture there, or bytes there that are not a picture.
  */
 const carryForward = async (deps: PipelineDeps, input: PetArtInput, key: string): Promise<PetImageResult | null> => {
     const from = deps.carryFrom === undefined ? CARRIED_FROM_VERSION : deps.carryFrom;
     if (from === null) return null;
+    const traits = derivePetVisualTraits(input);
+    if (animalChangedSince(traits, from)) return null;
     const earlier = await deps.store.get(petImageKeyAt(input, from));
     if (!earlier) return null;
     let picture: ReturnType<typeof decodePicture>;
@@ -251,15 +257,21 @@ const carryForward = async (deps: PipelineDeps, input: PetArtInput, key: string)
     } catch {
         return null;
     }
-    const underneath = cleanUnderneath(picture.data, picture.width, picture.height);
-    const png = new PNG({ width: picture.width, height: picture.height });
-    png.data = Buffer.from(picture.data.buffer, picture.data.byteOffset, picture.data.byteLength);
-    const object: StoredObject = { bytes: PNG.sync.write(png, { colorType: 6 }), contentType: 'image/png' };
+    const before = await readJson<ArtManifest>(deps.store, petManifestKeyAt(input, from));
+    let underneath: { floor: number; ground: number };
+    let object: StoredObject;
+    if (before?.floor !== undefined) {
+        underneath = { floor: before.floor, ground: before.ground ?? 0 };
+        object = { bytes: earlier.bytes, contentType: 'image/png' };
+    } else {
+        underneath = cleanUnderneath(picture.data, picture.width, picture.height);
+        const png = new PNG({ width: picture.width, height: picture.height });
+        png.data = Buffer.from(picture.data.buffer, picture.data.byteOffset, picture.data.byteLength);
+        object = { bytes: PNG.sync.write(png, { colorType: 6 }), contentType: 'image/png' };
+    }
     const stored = (await deps.store.put(key, object)) ?? object;
     if (stored !== object) return describe(deps, key, stored, true, input);
 
-    const before = await readJson<ArtManifest>(deps.store, petManifestKeyAt(input, from));
-    const traits = derivePetVisualTraits(input);
     const manifest: ArtManifest = {
         // What painted it is the earlier manifest's to say; with none, only the pet is known.
         ...(before ?? {
