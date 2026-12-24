@@ -637,6 +637,26 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         portrait: { x: 0.505, y: 0.52, zoom: 1.46 },
         legs: { hip: 0.64, split: 0.49, from: 0.32, to: 0.76 },
     }),
+    porcupine: sheet([1, 11], 'porcupine', {
+        cry: { eyes: [[0.28, 0.48], [0.43, 0.5]], halo: { x: 0.35, y: 0.37, rx: 0.13, ry: 0.035 } },
+        portrait: { x: 0.544, y: 0.477, zoom: 1.33 },
+        legs: { hip: 0.7, split: 0.53, from: 0.31, to: 0.7 },
+    }),
+    greyhound: sheet([2, 7], 'greyhound', {
+        cry: { eyes: [[0.29, 0.32], [0.41, 0.33]], halo: { x: 0.38, y: 0.16, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.525, y: 0.526, zoom: 1.22 },
+        legs: { hip: 0.63, split: 0.51, from: 0.29, to: 0.77 },
+    }),
+    chipmunk: sheet([2, 14], 'chipmunk', {
+        cry: { eyes: [[0.29, 0.42], [0.47, 0.42]], halo: { x: 0.43, y: 0.21, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.566, y: 0.507, zoom: 1.15 },
+        legs: { hip: 0.78, split: 0.47, from: 0.31, to: 0.62 },
+    }),
+    mouse: sheet([3, 8], 'mouse', {
+        cry: { eyes: [[0.3, 0.48], [0.47, 0.52]], halo: { x: 0.44, y: 0.24, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.527, y: 0.491, zoom: 1.15 },
+        legs: { hip: 0.79, split: 0.43, from: 0.32, to: 0.57 },
+    }),
 };
 
 /** A species' pose sheet by its name (`fox`, `komodo-dragon`), or null. */

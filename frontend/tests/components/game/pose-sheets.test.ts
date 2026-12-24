@@ -40,6 +40,7 @@ describe('poseSheetFor', () => {
             'cat',
             'chameleon',
             'cheetah',
+            'chipmunk',
             'coyote',
             'crab',
             'crane',
@@ -62,6 +63,7 @@ describe('poseSheetFor', () => {
             'goat',
             'gorilla',
             'grasshopper',
+            'greyhound',
             'hare',
             'hedgehog',
             'hermit-crab',
@@ -89,6 +91,7 @@ describe('poseSheetFor', () => {
             'meerkat',
             'monkey',
             'moose',
+            'mouse',
             'narwhal',
             'nautilus',
             'octopus',
@@ -106,6 +109,7 @@ describe('poseSheetFor', () => {
             'pig',
             'piranha',
             'polar-bear',
+            'porcupine',
             'praying-mantis',
             'pufferfish',
             'rabbit',
@@ -158,7 +162,5 @@ describe('poseSheetFor', () => {
             }),
         );
         expect(poseSheetFor(undefined)).toBeNull();
-        // The mouse has no sheet yet.
-        expect(poseSheetFor(traitsOf(3, 8))).toBeNull();
     });
 });

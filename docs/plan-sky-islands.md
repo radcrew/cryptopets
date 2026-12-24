@@ -459,7 +459,10 @@ luna moth, the dragonfly and the praying mantis, 104: the grasshopper, the luna 
 dragonfly and the mantis moved from magenta to blue (see Screen, above). Then the buffalo, the
 camel, the wolverine, the Tasmanian devil, the donkey and the polar bear, 110. Then the pelican,
 the ibis, the canary, the vulture, the crow and the hermit crab, 116: the vulture's attack first
-spread its wings past the edges of the picture, so it raises them half open.
+spread its wings past the edges of the picture, so it raises them half open. Then the
+porcupine, the greyhound, the chipmunk and the mouse, 120, so every animal has its sheet: the
+porcupine's fine quills did not fit the usual size budget at 768 pixels, so each of its
+pictures may take 96 KB.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and
