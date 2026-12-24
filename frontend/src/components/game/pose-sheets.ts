@@ -577,6 +577,36 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         portrait: { x: 0.516, y: 0.492, zoom: 1.1 },
         legs: { hip: 0.7, split: 0.5, from: 0.29, to: 0.8 },
     }),
+    buffalo: sheet([0, 7], 'buffalo', {
+        cry: { eyes: [[0.28, 0.45], [0.43, 0.46]], halo: { x: 0.43, y: 0.25, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.501, y: 0.514, zoom: 1.12 },
+        legs: { hip: 0.73, split: 0.65, from: 0.37, to: 0.81 },
+    }),
+    camel: sheet([0, 11], 'camel', {
+        cry: { eyes: [[0.23, 0.28], [0.38, 0.29]], halo: { x: 0.35, y: 0.15, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.496, y: 0.524, zoom: 1.11 },
+        legs: { hip: 0.68, split: 0.61, from: 0.39, to: 0.8 },
+    }),
+    wolverine: sheet([4, 7], 'wolverine', {
+        cry: { eyes: [[0.27, 0.41], [0.4, 0.41]], halo: { x: 0.37, y: 0.15, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.534, y: 0.525, zoom: 1.2 },
+        legs: { hip: 0.73, split: 0.58, from: 0.24, to: 0.76 },
+    }),
+    'tasmanian-devil': sheet([4, 8], 'tasmanian-devil', {
+        cry: { eyes: [[0.28, 0.42], [0.42, 0.42]], halo: { x: 0.4, y: 0.28, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.509, y: 0.5, zoom: 1.21 },
+        legs: { hip: 0.7, split: 0.57, from: 0.33, to: 0.72 },
+    }),
+    donkey: sheet([4, 14], 'donkey', {
+        cry: { eyes: [[0.32, 0.43], [0.47, 0.45]], halo: { x: 0.43, y: 0.26, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.533, y: 0.501, zoom: 1.12 },
+        legs: { hip: 0.68, split: 0.56, from: 0.39, to: 0.73 },
+    }),
+    'polar-bear': sheet([0, 14], 'polar-bear', {
+        cry: { eyes: [[0.29, 0.42], [0.43, 0.42]], halo: { x: 0.4, y: 0.18, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.486, y: 0.52, zoom: 1.2 },
+        legs: { hip: 0.73, split: 0.6, from: 0.25, to: 0.77 },
+    }),
 };
 
 /** A species' pose sheet by its name (`fox`, `komodo-dragon`), or null. */
