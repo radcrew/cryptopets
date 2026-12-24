@@ -57,6 +57,12 @@ contract SeasonRewardDistributor is Ownable, Pausable {
     mapping(uint32 => Season) private _seasons;
     /// @notice nullifier => claimed. `keccak256(seasonId, wallet)`, so one claim per wallet.
     mapping(bytes32 => bool) public claimed;
+    /// @notice Per token, the most that seasons not yet swept could still pay out: each
+    ///         one's cap less what it has paid. Seasons are funded by plain transfers into one
+    ///         balance, so this is what a sweep must leave behind for the others.
+    mapping(IERC20 => uint256) public reserved;
+    /// @notice Whether a season's unclaimed tokens have been swept. A season sweeps once.
+    mapping(uint32 => bool) public swept;
 
     event SeasonOpened(
         uint32 indexed seasonId,
@@ -81,6 +87,7 @@ contract SeasonRewardDistributor is Ownable, Pausable {
     error ExceedsWalletCap(uint256 cap, uint256 amount);
     error ExceedsSeasonCap(uint256 remaining, uint256 amount);
     error BadClaimWindow();
+    error AlreadySwept();
 
     constructor(address initialOwner) Ownable(initialOwner) {}
 
@@ -118,6 +125,7 @@ contract SeasonRewardDistributor is Ownable, Pausable {
             claimsOpenAt: claimsOpenAt,
             claimsCloseAt: claimsCloseAt
         });
+        reserved[token] += seasonCap;
 
         emit SeasonOpened(seasonId, merkleRoot, address(token), perWalletCap, seasonCap, claimsOpenAt, claimsCloseAt);
     }
@@ -155,24 +163,40 @@ contract SeasonRewardDistributor is Ownable, Pausable {
 
         claimed[nullifier] = true;
         season.totalClaimed += amount;
+        reserved[season.token] -= amount;
 
         emit RewardClaimed(seasonId, wallet, amount, nullifier);
         season.token.safeTransfer(wallet, amount);
     }
 
     /**
-     * @notice Recovers whatever a closed season never paid out.
+     * @notice Recovers what a closed season never paid out, once.
      * @dev Only after the window shuts, so this cannot be used to pull the funds out from
-     *      under people who are still entitled to them.
+     *      under people who are still entitled to them. It sends at most the season's own
+     *      unclaimed share (its cap less what it paid), and never what the balance must keep
+     *      for other seasons not yet swept. Seasons share one balance per token, so before
+     *      this a sweep sent all of it, including what open seasons still owed. A season
+     *      funded below its cap may sweep less than its share; what it leaves stays for a
+     *      later season's sweep.
      */
     function sweepUnclaimed(uint32 seasonId, address to) external onlyOwner {
         Season storage season = _seasons[seasonId];
         if (season.merkleRoot == bytes32(0)) revert SeasonUnknown();
         if (block.timestamp < season.claimsCloseAt) revert ClaimsStillOpen();
+        if (swept[seasonId]) revert AlreadySwept();
+        swept[seasonId] = true;
+
+        // The season is closed, so nothing more is owed from its share.
+        uint256 unclaimed = season.seasonCap - season.totalClaimed;
+        reserved[season.token] -= unclaimed;
 
         uint256 balance = season.token.balanceOf(address(this));
-        emit UnclaimedSwept(seasonId, to, balance);
-        season.token.safeTransfer(to, balance);
+        uint256 kept = reserved[season.token];
+        uint256 free = balance > kept ? balance - kept : 0;
+        uint256 amount = unclaimed < free ? unclaimed : free;
+
+        emit UnclaimedSwept(seasonId, to, amount);
+        season.token.safeTransfer(to, amount);
     }
 
     function pause() external onlyOwner {

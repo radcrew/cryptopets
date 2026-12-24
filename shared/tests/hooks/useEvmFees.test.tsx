@@ -9,11 +9,16 @@ const reads: Record<string, bigint | undefined> = {
     trainFee: 3n,
     studFee: 9n,
     walletMintCount: 2n,
+    // GameLogic.mintFeeFor: the contract's own quote, which also counts pending mints.
+    mintFeeFor: 400n,
 };
+/** Reads that fail, as mintFeeFor does on a GameLogic older than 2.1.0. */
+const failing = new Set<string>();
 const account = { address: '0xabc' as `0x${string}` | undefined };
 vi.mock('wagmi', () => ({
     useAccount: () => account,
-    useReadContract: ({ functionName }: { functionName: string }) => ({ data: reads[functionName] }),
+    useReadContract: ({ functionName }: { functionName: string }) =>
+        failing.has(functionName) ? { data: undefined, isError: true } : { data: reads[functionName], isError: false },
 }));
 
 const config: { evm: unknown } = {
@@ -28,7 +33,8 @@ import { useEvmFees } from '../../src/hooks/chains/ethereum/useEvmFees';
 
 beforeEach(() => {
     account.address = '0xabc';
-    Object.assign(reads, { baseMintFee: 100n, levelUpFee: 5n, breedFee: 7n, trainFee: 3n, studFee: 9n, walletMintCount: 2n });
+    failing.clear();
+    Object.assign(reads, { baseMintFee: 100n, levelUpFee: 5n, breedFee: 7n, trainFee: 3n, studFee: 9n, walletMintCount: 2n, mintFeeFor: 400n });
 });
 
 describe('useEvmFees', () => {
@@ -43,14 +49,22 @@ describe('useEvmFees', () => {
         expect(result.current.walletMintCount).toBe(2n);
     });
 
-    it('escalates the next mint fee by the wallet mint count', () => {
-        // base * (1 + mintCount) = 100 * 3
+    it('takes the next mint fee from GameLogic.mintFeeFor rather than working it out', () => {
+        // base * (1 + settled count) would be 100 * 3 = 300, but the contract also counts a
+        // pending mint, so its quote of 400 is the one a mint must pay.
+        const { result } = renderHook(() => useEvmFees(true));
+        expect(result.current.nextMintFee).toBe(400n);
+    });
+
+    it('falls back to the old formula on a GameLogic that has no mintFeeFor', () => {
+        // Before 2.1.0 the contract charges base * (1 + settled count) = 100 * 3.
+        failing.add('mintFeeFor');
         const { result } = renderHook(() => useEvmFees(true));
         expect(result.current.nextMintFee).toBe(300n);
     });
 
-    it('leaves nextMintFee undefined when the base or count is missing', () => {
-        reads.walletMintCount = undefined;
+    it('leaves nextMintFee undefined until the contract has quoted it', () => {
+        reads.mintFeeFor = undefined;
         const { result } = renderHook(() => useEvmFees(true));
         expect(result.current.nextMintFee).toBeUndefined();
     });

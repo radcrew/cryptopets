@@ -325,6 +325,76 @@ describe("SeasonRewardDistributor", async function () {
         });
     });
 
+    describe("a sweep takes only its own season's tokens", () => {
+        // Seasons share one token balance, funded by plain transfers, so a sweep that sent
+        // the whole balance took what other seasons' claimants were still owed.
+
+        /** Two seasons on one token: season 1 closes soon and season 2 stays open. */
+        async function twoSeasons(funding: bigint, seasonOneCap: bigint) {
+            const [owner, alice, bob] = await viem.getWalletClients();
+            const token = await viem.deployContract("MockERC20", ["Reward", "RWD"]);
+            const distributor = await viem.deployContract("SeasonRewardDistributor", [owner.account.address]);
+            await token.write.mint([distributor.address, funding]);
+            const publicClient = await viem.getPublicClient();
+            const testClient = await viem.getTestClient();
+            const chainId = await publicClient.getChainId();
+            const now = (await publicClient.getBlock()).timestamp;
+
+            const treeFor = (seasonId: number, wallet: `0x${string}`) =>
+                buildMerkleTree([
+                    rewardMerkleLeaf({ chainId, distributor: distributor.address, seasonId, wallet, token: token.address, amount: 1000n }),
+                ]);
+            const one = treeFor(1, alice.account.address);
+            const two = treeFor(2, bob.account.address);
+            await distributor.write.openSeason([1, one.root, token.address, 1000n, seasonOneCap, 0n, now + 100n]);
+            await distributor.write.openSeason([2, two.root, token.address, 1000n, 1000n, 0n, FAR_FUTURE]);
+
+            return {
+                distributor,
+                token,
+                owner,
+                closeSeasonOne: async () => {
+                    await testClient.increaseTime({ seconds: 200 });
+                    await testClient.mine({ blocks: 1 });
+                },
+                claimSeasonTwo: () => distributor.write.claim([2, bob.account.address, 1000n, merkleProof(two, 0)]),
+                bob,
+            };
+        }
+
+        it("sweeps the closed season's unclaimed share and leaves an open season's in place", async () => {
+            // 5000 held: 1000 set aside for each season and 3000 more than either needs.
+            const { distributor, token, owner, bob, closeSeasonOne, claimSeasonTwo } = await twoSeasons(5000n, 1000n);
+            await closeSeasonOne();
+
+            await distributor.write.sweepUnclaimed([1, owner.account.address]);
+
+            assert.equal(await token.read.balanceOf([owner.account.address]), 1000n);
+            await claimSeasonTwo();
+            assert.equal(await token.read.balanceOf([bob.account.address]), 1000n);
+        });
+
+        it("keeps an open season's share even when the swept season's cap is above its funding", async () => {
+            // 2000 held, 1000 for each season, but season 1's cap says it could pay 2500.
+            const { distributor, token, owner, bob, closeSeasonOne, claimSeasonTwo } = await twoSeasons(2000n, 2500n);
+            await closeSeasonOne();
+
+            await distributor.write.sweepUnclaimed([1, owner.account.address]);
+
+            assert.equal(await token.read.balanceOf([owner.account.address]), 1000n);
+            await claimSeasonTwo();
+            assert.equal(await token.read.balanceOf([bob.account.address]), 1000n);
+        });
+
+        it("sweeps a season once", async () => {
+            const { distributor, owner, closeSeasonOne } = await twoSeasons(5000n, 1000n);
+            await closeSeasonOne();
+            await distributor.write.sweepUnclaimed([1, owner.account.address]);
+
+            await rejectsWithError(distributor.write.sweepUnclaimed([1, owner.account.address]), "AlreadySwept()");
+        });
+    });
+
     describe("emergency pause", () => {
         it("stops claims while paused", async () => {
             const [, alice] = await viem.getWalletClients();

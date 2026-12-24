@@ -31,7 +31,7 @@ import "./DnaLib.sol";
  */
 contract GameLogic is UUPSUpgradeable, OwnableUpgradeable, PausableUpgradeable, IEntropyConsumer {
 
-    string public constant VERSION = "2.0.0";
+    string public constant VERSION = "2.1.0";
 
     // ─── events ───────────────────────────────────────────────────────────────
 
@@ -64,6 +64,9 @@ contract GameLogic is UUPSUpgradeable, OwnableUpgradeable, PausableUpgradeable, 
         uint256 mintFee;    // escrowed mint fee; refunded on cancel, kept as revenue on settle
         uint256 randomness;
         bool    fulfilled;
+        // Counted in pendingMintCount (2.1.0). A request made before 2.1.0 was not, so its
+        // settle or cancel must not take one off.
+        bool    countedInPrice;
     }
 
     struct BreedRequest {
@@ -102,8 +105,21 @@ contract GameLogic is UUPSUpgradeable, OwnableUpgradeable, PausableUpgradeable, 
     // Pending starter mints (plan §4.3): DNA is fixed by the Entropy reveal, not at request.
     mapping(uint256 => MintRequest)    private _mintRequests;
 
-    // Reserve 42 slots: 8 declared above (through _mintRequests) + 42 gap = 50 total.
-    uint256[42] private __gap;
+    // What the owner may withdraw (2.1.0). Only money that has become the game's is added:
+    // breed and training fees, a mint fee once its mint settles, and anything paid above a
+    // price. Escrowed mint and stud fees, and stud fees credited to other owners, are never
+    // added, so withdraw() cannot reach money owed to players, and a payment this misses
+    // stays in the contract rather than going to the owner. Revenue from before 2.1.0 is
+    // not counted.
+    uint256                            public  withdrawableRevenue;
+
+    // Starter mints each wallet has requested and not yet settled or cancelled (2.1.0).
+    // They count in the rising mint price, or a wallet could queue any number of mints at
+    // its first price before one of them settled.
+    mapping(address => uint256)        public  pendingMintCount;
+
+    // Reserve 40 slots: 10 declared above (through pendingMintCount) + 40 gap = 50 total.
+    uint256[40] private __gap;
 
     // ─── modifiers ────────────────────────────────────────────────────────────
 
@@ -190,6 +206,8 @@ contract GameLogic is UUPSUpgradeable, OwnableUpgradeable, PausableUpgradeable, 
         );
 
         requestId = _requestRandomness(entropyFee);
+        // The breed fee and any overpayment are the game's now; the stud fee is escrowed.
+        withdrawableRevenue += msg.value - entropyFee - studFeeAmount;
 
         _requestTypes[requestId]  = RequestType.Breed;
         petBreedRequestId[petId1]  = requestId;
@@ -314,8 +332,8 @@ contract GameLogic is UUPSUpgradeable, OwnableUpgradeable, PausableUpgradeable, 
 
     /// @notice Request a starter (gen-0) pet; DNA is derived from a future Entropy reveal so the
     ///         rarity outcome can't be ground out by retrying or reverting on a bad result.
-    /// @dev Escalating mint fee = baseMintFee × (1 + walletMintCount), plus the Entropy fee.
-    ///      The pet is minted by settleMint once randomness is fulfilled; the count is bumped then.
+    /// @dev Escalating mint fee (mintFeeFor) plus the Entropy fee. The pet is minted by
+    ///      settleMint once randomness is fulfilled; the wallet's mint count is bumped then.
     /// @param name_ The pet's name (1..maxNameLength bytes).
     /// @return requestId The Entropy sequence number identifying this pending mint.
     function requestMintStarter(
@@ -324,23 +342,32 @@ contract GameLogic is UUPSUpgradeable, OwnableUpgradeable, PausableUpgradeable, 
         uint256 nameLen = bytes(name_).length;
         require(nameLen > 0 && nameLen <= gameConfig.maxNameLength(), "Invalid name length");
 
-        uint256 mintCount  = petCore.walletMintCount(msg.sender);
-        uint256 mintFee    = gameConfig.baseMintFee() * (1 + mintCount);
+        uint256 mintFee    = mintFeeFor(msg.sender);
         uint256 entropyFee = entropy.getFeeV2();
         require(msg.value >= mintFee + entropyFee, "Insufficient mint/entropy fee");
 
         requestId = _requestRandomness(entropyFee);
+        pendingMintCount[msg.sender] += 1;
+        // Only an overpayment is the game's now; the mint fee is escrowed until settle.
+        withdrawableRevenue += msg.value - mintFee - entropyFee;
 
         _requestTypes[requestId] = RequestType.Mint;
         _mintRequests[requestId] = MintRequest({
-            owner:      msg.sender,
-            name:       name_,
-            mintFee:    mintFee,
-            randomness: 0,
-            fulfilled:  false
+            owner:          msg.sender,
+            name:           name_,
+            mintFee:        mintFee,
+            randomness:     0,
+            fulfilled:      false,
+            countedInPrice: true
         });
 
         emit MintRequested(msg.sender, requestId);
+    }
+
+    /// @notice The mint fee `wallet` pays for its next starter pet, before the Entropy fee:
+    ///         baseMintFee × (1 + its settled mints + its pending mints).
+    function mintFeeFor(address wallet) public view returns (uint256) {
+        return gameConfig.baseMintFee() * (1 + petCore.walletMintCount(wallet) + pendingMintCount[wallet]);
     }
 
     /// @notice Mint the starter pet for a fulfilled mint request using the revealed randomness.
@@ -352,6 +379,9 @@ contract GameLogic is UUPSUpgradeable, OwnableUpgradeable, PausableUpgradeable, 
         require(m.fulfilled, "Entropy not yet fulfilled");
 
         delete _mintRequests[requestId];
+        // The mint now counts through walletMintCount instead, and its fee is the game's.
+        if (m.countedInPrice) pendingMintCount[m.owner] -= 1;
+        withdrawableRevenue += m.mintFee;
 
         // DNA fixed by the reveal: domain-separated hash → 16-digit DNA (DnaLib.DNA_MODULUS).
         uint256 dna    = uint256(keccak256(abi.encodePacked(m.randomness, "starter"))) % DnaLib.DNA_MODULUS;
@@ -380,6 +410,7 @@ contract GameLogic is UUPSUpgradeable, OwnableUpgradeable, PausableUpgradeable, 
 
         delete _requestTypes[requestId];
         delete _mintRequests[requestId];
+        if (m.countedInPrice) pendingMintCount[m.owner] -= 1;
 
         if (m.mintFee > 0) {
             (bool ok, ) = payable(m.owner).call{value: m.mintFee}("");
@@ -399,6 +430,8 @@ contract GameLogic is UUPSUpgradeable, OwnableUpgradeable, PausableUpgradeable, 
         uint256 scaledFee = gameConfig.trainFee() * (100 + 2 * uint256(p.level)) / 100;
         require(msg.value >= scaledFee, "Insufficient train fee");
 
+        withdrawableRevenue += msg.value;
+
         uint32 trainXp = gameConfig.trainXp();
         petCore.triggerTrainCooldown(petId);
         petCore.addXp(petId, trainXp);
@@ -413,8 +446,12 @@ contract GameLogic is UUPSUpgradeable, OwnableUpgradeable, PausableUpgradeable, 
     function pause()   external onlyOwner { _pause(); }
     function unpause() external onlyOwner { _unpause(); }
 
+    /// @notice Send the owner what the game has earned (withdrawableRevenue), never the
+    ///         escrowed or credited fees that belong to players.
     function withdraw() external onlyOwner {
-        (bool ok, ) = payable(owner()).call{value: address(this).balance}("");
+        uint256 amount = withdrawableRevenue;
+        withdrawableRevenue = 0;
+        (bool ok, ) = payable(owner()).call{value: amount}("");
         require(ok, "Withdraw failed");
     }
 

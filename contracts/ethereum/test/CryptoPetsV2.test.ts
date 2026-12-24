@@ -1319,6 +1319,122 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         }
     });
 
+    // ─── business logic review findings (Phase 0) ─────────────────────────────
+
+    // Two pets of different owners, married and past the marriage lockout, ready to breed.
+    async function marriedPair(petCore: any, gameLogic: any, entropy: any, config: any, a: any, b: any) {
+        const testClient = await viem.getTestClient();
+        await mintStarter(petCore, gameLogic, entropy, config, a, "Alice"); // pet 1
+        await mintStarter(petCore, gameLogic, entropy, config, b, "Bob");   // pet 2
+        await petCore.write.proposeMarriage([1n, 2n], { account: a.account });
+        await petCore.write.acceptMarriage([1n, 2n], { account: b.account });
+        await testClient.increaseTime({ seconds: 30 });
+        await testClient.mine({ blocks: 1 });
+    }
+
+    // Sends a request and returns the request id from the event it emits.
+    async function requestIdOf(gameLogic: any, hash: `0x${string}`, eventName: string): Promise<bigint> {
+        const publicClient = await viem.getPublicClient();
+        const receipt = await publicClient.waitForTransactionReceipt({ hash });
+        return parseEventLogs({ abi: gameLogic.abi, logs: receipt.logs, eventName, strict: false })[0].args.requestId;
+    }
+
+    it("Should keep escrowed stud and mint fees out of the owner's withdrawal", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const publicClient = await viem.getPublicClient();
+        const [deployer, addr1, addr2, addr3] = await viem.getWalletClients();
+        await marriedPair(petCore, gameLogic, entropy, config, addr1, addr2);
+
+        const breedFee    = await config.read.breedFee();
+        const studFee     = await config.read.studFee();
+        const baseMintFee = await config.read.baseMintFee();
+        const entropyFee  = await entropy.read.getFeeV2();
+
+        // A cross-owner breed holds its stud fee, and a pending mint holds its mint fee,
+        // until each settles or is cancelled.
+        const breedId = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
+            [1n, 2n, "Offspring"], { account: addr1.account, value: breedFee + studFee + entropyFee }
+        ), "BreedRandomnessRequested");
+        const mintId = await requestIdOf(gameLogic, await gameLogic.write.requestMintStarter(
+            ["Waiting"], { account: addr3.account, value: baseMintFee + entropyFee }
+        ), "MintRequested");
+
+        // The game has earned the two settled mint fees and the breed fee, and nothing else.
+        assert.equal(await gameLogic.read.withdrawableRevenue(), 2n * baseMintFee + breedFee);
+        const before = await publicClient.getBalance({ address: gameLogic.address });
+        await gameLogic.write.withdraw({ account: deployer.account });
+        const after = await publicClient.getBalance({ address: gameLogic.address });
+        assert.equal(before - after, 2n * baseMintFee + breedFee);
+        assert.equal(await gameLogic.read.withdrawableRevenue(), 0n);
+
+        // Both players can still have their money back.
+        await gameLogic.write.cancelBreed([breedId], { account: addr1.account });
+        await gameLogic.write.cancelMint([mintId], { account: addr3.account });
+        assert.equal(await publicClient.getBalance({ address: gameLogic.address }), 0n);
+    });
+
+    it("Should keep stud fees credited to another owner out of the owner's withdrawal", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const publicClient = await viem.getPublicClient();
+        const [deployer, addr1, addr2] = await viem.getWalletClients();
+        await marriedPair(petCore, gameLogic, entropy, config, addr1, addr2);
+
+        const breedFee   = await config.read.breedFee();
+        const studFee    = await config.read.studFee();
+        const entropyFee = await entropy.read.getFeeV2();
+
+        const breedId = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
+            [1n, 2n, "Offspring"], { account: addr1.account, value: breedFee + studFee + entropyFee }
+        ), "BreedRandomnessRequested");
+        await revealEntropy(entropy, breedId, addr1.account);
+        await gameLogic.write.settleBreed([breedId], { account: addr1.account });
+
+        await gameLogic.write.withdraw({ account: deployer.account });
+
+        // What remains is exactly the stud fee, and its owner can take it.
+        assert.equal(await publicClient.getBalance({ address: gameLogic.address }), studFee);
+        await gameLogic.write.withdrawStudFees({ account: addr2.account });
+        assert.equal(await publicClient.getBalance({ address: gameLogic.address }), 0n);
+    });
+
+    it("Should count pending mints in the rising mint price", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const [, addr1] = await viem.getWalletClients();
+        const wallet = addr1.account.address;
+
+        const base       = await config.read.baseMintFee();
+        const entropyFee = await entropy.read.getFeeV2();
+        assert.equal(await gameLogic.read.mintFeeFor([wallet]), base);
+
+        const first = await requestIdOf(gameLogic, await gameLogic.write.requestMintStarter(
+            ["First"], { account: addr1.account, value: base + entropyFee }
+        ), "MintRequested");
+
+        // The first mint is still pending, so the next one already costs twice the base.
+        assert.equal(await gameLogic.read.mintFeeFor([wallet]), 2n * base);
+        try {
+            await gameLogic.write.requestMintStarter(["Second"], { account: addr1.account, value: base + entropyFee });
+            assert.fail("Expected revert");
+        } catch (error: unknown) {
+            assert((error as Error).message.includes("Insufficient mint/entropy fee"));
+        }
+        const second = await requestIdOf(gameLogic, await gameLogic.write.requestMintStarter(
+            ["Second"], { account: addr1.account, value: 2n * base + entropyFee }
+        ), "MintRequested");
+        assert.equal(await gameLogic.read.mintFeeFor([wallet]), 3n * base);
+
+        // A settled mint counts the same as a pending one, so settling keeps the price.
+        await revealEntropy(entropy, first, addr1.account);
+        await gameLogic.write.settleMint([first], { account: addr1.account });
+        assert.equal(await petCore.read.walletMintCount([wallet]), 1n);
+        assert.equal(await gameLogic.read.mintFeeFor([wallet]), 3n * base);
+
+        // A cancelled mint gives its place back.
+        await gameLogic.write.cancelMint([second], { account: addr1.account });
+        assert.equal(await gameLogic.read.pendingMintCount([wallet]), 0n);
+        assert.equal(await gameLogic.read.mintFeeFor([wallet]), 2n * base);
+    });
+
     // ─── tokenURI base (image-generator service) ──────────────────────────────
 
     it("Should default tokenURI to the pre-upgrade base until an owner sets one", async function () {
