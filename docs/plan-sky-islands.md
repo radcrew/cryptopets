@@ -457,7 +457,9 @@ a lime halo, so its look asks for a lantern lit inside its glass with no glow ar
 the poses that came out without the lantern name it. Then the grasshopper, the ant, the bee, the
 luna moth, the dragonfly and the praying mantis, 104: the grasshopper, the luna moth, the
 dragonfly and the mantis moved from magenta to blue (see Screen, above). Then the buffalo, the
-camel, the wolverine, the Tasmanian devil, the donkey and the polar bear, 110.
+camel, the wolverine, the Tasmanian devil, the donkey and the polar bear, 110. Then the pelican,
+the ibis, the canary, the vulture, the crow and the hermit crab, 116: the vulture's attack first
+spread its wings past the edges of the picture, so it raises them half open.
 
 Phase 7 started on 2026-12-13: every page has its island's backdrop and the wood and brass
 interface, and the fight and result screens play on the arena's island with wooden plates and

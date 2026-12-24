@@ -36,6 +36,7 @@ describe('poseSheetFor', () => {
             'bulldog',
             'butterfly',
             'camel',
+            'canary',
             'cat',
             'chameleon',
             'cheetah',
@@ -43,6 +44,7 @@ describe('poseSheetFor', () => {
             'crab',
             'crane',
             'crocodile',
+            'crow',
             'deer',
             'dolphin',
             'donkey',
@@ -62,12 +64,14 @@ describe('poseSheetFor', () => {
             'grasshopper',
             'hare',
             'hedgehog',
+            'hermit-crab',
             'heron',
             'hippo',
             'horse',
             'hummingbird',
             'husky',
             'hyena',
+            'ibis',
             'jaguar',
             'jellyfish',
             'kangaroo',
@@ -96,6 +100,7 @@ describe('poseSheetFor', () => {
             'panther',
             'parrot',
             'peacock',
+            'pelican',
             'penguin',
             'phoenix',
             'pig',
@@ -123,6 +128,7 @@ describe('poseSheetFor', () => {
             'toucan',
             'turtle',
             'velociraptor',
+            'vulture',
             'walrus',
             'warthog',
             'weasel',
@@ -152,7 +158,7 @@ describe('poseSheetFor', () => {
             }),
         );
         expect(poseSheetFor(undefined)).toBeNull();
-        // The crow has no sheet yet.
-        expect(poseSheetFor(traitsOf(7, 14))).toBeNull();
+        // The mouse has no sheet yet.
+        expect(poseSheetFor(traitsOf(3, 8))).toBeNull();
     });
 });

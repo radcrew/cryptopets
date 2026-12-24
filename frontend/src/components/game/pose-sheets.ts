@@ -607,6 +607,36 @@ const SHEETS: Readonly<Record<string, PoseSheet>> = {
         portrait: { x: 0.486, y: 0.52, zoom: 1.2 },
         legs: { hip: 0.73, split: 0.6, from: 0.25, to: 0.77 },
     }),
+    pelican: sheet([5, 9], 'pelican', {
+        cry: { eyes: [[0.38, 0.31], [0.52, 0.33]], halo: { x: 0.5, y: 0.14, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.531, y: 0.499, zoom: 1.07 },
+        legs: { hip: 0.78, split: 0.52, from: 0.4, to: 0.66 },
+    }),
+    ibis: sheet([5, 14], 'ibis', {
+        cry: { eyes: [[0.34, 0.28], [0.46, 0.3]], halo: { x: 0.45, y: 0.13, rx: 0.14, ry: 0.04 } },
+        portrait: { x: 0.529, y: 0.51, zoom: 1.04 },
+        legs: { hip: 0.74, split: 0.55, from: 0.39, to: 0.67 },
+    }),
+    canary: sheet([6, 9], 'canary', {
+        cry: { eyes: [[0.3, 0.4], [0.46, 0.41]], halo: { x: 0.45, y: 0.17, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.57, y: 0.516, zoom: 1.11 },
+        legs: { hip: 0.77, split: 0.46, from: 0.32, to: 0.62 },
+    }),
+    vulture: sheet([7, 7], 'vulture', {
+        cry: { eyes: [[0.3, 0.37], [0.45, 0.37]], halo: { x: 0.42, y: 0.17, rx: 0.15, ry: 0.04 } },
+        portrait: { x: 0.543, y: 0.519, zoom: 1.06 },
+        legs: { hip: 0.8, split: 0.49, from: 0.36, to: 0.64 },
+    }),
+    crow: sheet([7, 14], 'crow', {
+        cry: { eyes: [[0.31, 0.39], [0.5, 0.4]], halo: { x: 0.47, y: 0.2, rx: 0.16, ry: 0.045 } },
+        portrait: { x: 0.569, y: 0.501, zoom: 1.14 },
+        legs: { hip: 0.71, split: 0.5, from: 0.37, to: 0.65 },
+    }),
+    'hermit-crab': sheet([1, 13], 'hermit-crab', {
+        cry: { eyes: [[0.38, 0.52], [0.48, 0.53]], halo: { x: 0.45, y: 0.45, rx: 0.12, ry: 0.035 } },
+        portrait: { x: 0.505, y: 0.52, zoom: 1.46 },
+        legs: { hip: 0.64, split: 0.49, from: 0.32, to: 0.76 },
+    }),
 };
 
 /** A species' pose sheet by its name (`fox`, `komodo-dragon`), or null. */
