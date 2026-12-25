@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import {
+    battleStats,
     describeMechanicalLogEntry,
     extract,
     useAuth,
@@ -155,7 +156,14 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
         speciesId: skillOf(p),
     });
     const art = (p: typeof mine, name: string, mirror = false) => <PetArt pet={{ ...pet(p), name }} mirror={mirror} />;
-    const attrs = (pet: typeof mine) => extract(BigInt(pet.dna), pet.rarity, pet.level);
+    // The stats the fight started from. A layout 4 snapshot (a 3.0 pet) carries its trained
+    // points and Bond, and its stats follow the Attributes 2.0 rules; an older one used extract.
+    const attrs = (p: typeof mine) => {
+        const frozen = String(receipt.snapshot.attacker.petId) === p.petId ? receipt.snapshot.attacker : receipt.snapshot.defender;
+        return frozen.trained
+            ? battleStats({ chain: 'evm', dna: p.dna, rarity: p.rarity, level: p.level, trained: frozen.trained, bond: frozen.bond })
+            : extract(BigInt(p.dna), p.rarity, p.level);
+    };
     const lines = animation.history.map((entry) => ({
         text: describeMechanicalLogEntry(entry, mineName, theirName),
         isFighter: entry.attacker === 1,

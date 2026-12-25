@@ -178,6 +178,11 @@ export const schema = buildSchema(`
         effect: String
         name: String!
         description: String!
+        """
+        Sold in ItemShop for ETH and limited per pet per day by GameConfig's
+        shopTonicDailyLimit. False for every item that is not a shop tonic.
+        """
+        shopTonic: Boolean!
     }
 
     "One stack a wallet holds."

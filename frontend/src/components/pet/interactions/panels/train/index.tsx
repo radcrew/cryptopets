@@ -9,10 +9,12 @@ import {
     getRarityColor,
     getXpNumbers,
     getXpPercent,
+    MAX_PET_LEVEL,
     trainPrice,
     useChainCapabilities,
     useFees,
     usePetCooldowns,
+    usePetGrowth,
     useTrainPet,
     usePetList,
     type Pet,
@@ -25,6 +27,7 @@ import Celebration from '@components/game/celebration';
 import FeeCoins from '@components/game/fee-coins';
 import PetStage, { StageBar, StageKicker } from '@components/game/pet-stage';
 import Dummy from './dummy';
+import GenePoints from './gene-points';
 import XpGain from './xp-gain';
 
 const TrainPanel: React.FC = () => {
@@ -64,6 +67,15 @@ const TrainPanel: React.FC = () => {
     const selectedXp = selectedPetObj ? getXpNumbers(selectedPetObj) : null;
     const cooldown = selectedPetObj ? statusFor(selectedPetObj) : null;
     const resting = cooldown?.trainOnCooldown ? `Can train again in ${cooldown.trainLabel}.` : null;
+    // At the level cap the chain still takes the fee but adds no XP (PetCore.addXp returns 0), so
+    // the session is not offered at all.
+    const capped =
+        selectedPetObj && chainLevelOf(selectedPetObj) >= MAX_PET_LEVEL
+            ? `${selectedPetObj.name} is level ${MAX_PET_LEVEL} on chain, the most training reaches, so a session would add no XP.`
+            : null;
+    // A 3.0 pet's gene points: every level earns 3 to spend on its six stat genes.
+    const { growth } = usePetGrowth(selectedPetObj);
+    const [genesOpen, setGenesOpen] = useState(false);
 
     // The fee as the transaction will send it: one flat price on EVM, and on Solana scaled by the
     // level the chain holds, which its `train` reads.
@@ -76,7 +88,7 @@ const TrainPanel: React.FC = () => {
 
     const handleTrain = async () => {
         // The key is disabled for each of these; this only stops a double tap racing a re-render.
-        if (!selectedPetObj || resting) return;
+        if (!selectedPetObj || resting || capped) return;
 
         reset();
         sent.current = selectedPetObj;
@@ -113,7 +125,11 @@ const TrainPanel: React.FC = () => {
                                     value={`${selectedXp.xpCurrent} / ${selectedXp.xpMax}`}
                                     percent={getXpPercent(selectedPetObj)}
                                 />
-                                {resting ? (
+                                {capped ? (
+                                    <p className={clsx(styles.note, styles.resting)} role="status">
+                                        {capped}
+                                    </p>
+                                ) : resting ? (
                                     <p className={clsx(styles.note, styles.resting)} role="status">
                                         {selectedPetObj.name} is resting from its last session. {resting}
                                     </p>
@@ -125,15 +141,20 @@ const TrainPanel: React.FC = () => {
                             <p className={styles.note}>Choose a pet from your roster to see its XP and the fee.</p>
                         )}
                     </div>
-                    {selectedPetObj && !resting && trainCost && <FeeCoins amount={trainCost} spending={isPending} />}
-                    <div className="action-controls">
+                    {selectedPetObj && !resting && !capped && trainCost && <FeeCoins amount={trainCost} spending={isPending} />}
+                    <div className={clsx('action-controls', styles.keys)}>
                         <NeonButton
                             tone="azure"
                             onClick={handleTrain}
-                            disabled={isPending || !selectedPetObj || Boolean(resting) || !isConnected}
+                            disabled={isPending || !selectedPetObj || Boolean(resting) || Boolean(capped) || !isConnected}
                         >
                             {isPending ? 'Training…' : 'Train'}
                         </NeonButton>
+                        {growth && (
+                            <NeonButton tone="violet" size="sm" onClick={() => setGenesOpen(true)} disabled={isPending}>
+                                {growth.unspent > 0 ? `Genes · ${growth.unspent} to spend` : 'Genes'}
+                            </NeonButton>
+                        )}
                     </div>
                 </PetStage>
 
@@ -165,6 +186,10 @@ const TrainPanel: React.FC = () => {
                 >
                     <XpGain before={trained} />
                 </Celebration>
+            )}
+
+            {selectedPetObj && growth && (
+                <GenePoints pet={selectedPetObj} growth={growth} isOpen={genesOpen} onClose={() => setGenesOpen(false)} />
             )}
 
             <TransactionStatus lifecycle={lifecycle} />

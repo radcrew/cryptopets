@@ -30,7 +30,7 @@ import NeonButton from '@components/ui/neon-button';
 import Pager from '@components/ui/pager';
 import TabSwitch from '@components/ui/tab-switch';
 import ItemDetailModal from './item-detail-modal';
-import { HOME_PATH } from '@constants/routes';
+import { HOME_PATH, MARKET_PATH } from '@constants/routes';
 import { usePageFit } from '@hooks/usePageFit';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 import { friendlyError } from '@components/ui/toast/friendly-error';
@@ -306,7 +306,7 @@ const Inventory: React.FC = () => {
         if (entry.item.category === 'consumable' && chain) {
             if (pets.length === 0) {
                 return (
-                    <NeonButton tone="amber" size="sm" onClick={openSummon}>
+                    <NeonButton tone="amber" size="sm" onClick={() => openSummon()}>
                         Summon a pet to use it on
                     </NeonButton>
                 );
@@ -367,8 +367,13 @@ const Inventory: React.FC = () => {
                 back={back}
                 className={styles.page}
                 actions={
-                    // The round key every screen uses, its arrow turning while a refresh runs.
-                    // It reads the drops again too, which share the screen with the bag.
+                    <span className={styles.headerKeys}>
+                    {/* More tonics and gear are sold at the Sky Market's game stall. */}
+                    <NeonButton tone="ghost" size="sm" onClick={() => navigate(MARKET_PATH)}>
+                        Buy more
+                    </NeonButton>
+                    {/* The round key every screen uses, its arrow turning while a refresh runs.
+                        It reads the drops again too, which share the screen with the bag. */}
                     <RoundKey
                         icon="refresh"
                         onClick={() => {
@@ -380,6 +385,7 @@ const Inventory: React.FC = () => {
                         aria-label={isLoading ? 'Refreshing items' : 'Refresh items'}
                         title="Refresh"
                     />
+                    </span>
                 }
             >
                 {/* One scrolling region for the whole body. `.panel-body` clips, so without

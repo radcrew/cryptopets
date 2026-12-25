@@ -32,6 +32,24 @@ export {
     type OwnPet,
 } from './actions';
 export { NoActiveChainError } from './errors';
+export { battleStats, usesAttributes, type BattleStats, type StatPet } from './battleStats';
+export {
+    BOND_MAX,
+    BOND_MAX_PERMILLE,
+    bondBonusPercent,
+    emptyGenes,
+    GENE_MAX,
+    STAT_GENES,
+    type GeneSet,
+    type StatGene,
+    nextTierCut,
+    petGrowth,
+    planGeneSpend,
+    roomFor,
+    type GrowthRow,
+    type PetGrowth,
+    type SpendPlan,
+} from './growth';
 /**
  * Canonical wallet-address normalization, re-exported from the MIT protocol package so
  * clients compare accounts the same way the backend groups and hashes them.

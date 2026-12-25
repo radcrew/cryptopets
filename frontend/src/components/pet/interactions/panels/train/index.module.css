@@ -7,6 +7,12 @@
     gap: 12px;
 }
 
+/* Train stays the page's one big key; the smaller Genes key wraps to its own line under it
+   rather than pushing the pair wider than the training card. */
+.keys {
+    flex-wrap: wrap;
+}
+
 .sessionBody {
     flex: 1 1 auto;
     min-width: 0;

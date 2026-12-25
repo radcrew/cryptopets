@@ -267,7 +267,7 @@ const TeamPlan: React.FC = () => {
                     {tooFewPets && (
                         <>
                             <p className={clsx(styles.startHint, styles.startHintBlocked)}>A team needs three pets.</p>
-                            <NeonButton tone="amber" size="sm" onClick={openSummon}>
+                            <NeonButton tone="amber" size="sm" onClick={() => openSummon()}>
                                 Summon a pet
                             </NeonButton>
                         </>

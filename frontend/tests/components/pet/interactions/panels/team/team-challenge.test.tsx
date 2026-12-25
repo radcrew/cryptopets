@@ -23,6 +23,8 @@ vi.mock('@components/common', () => ({
 // Names for the defenders a result reveals. Only pet 70 is known, so 71 shows its fallback.
 vi.mock('@shared/core', async () => ({
     ...(await vi.importActual<object>('@shared/core')),
+    // Species ids come from the backend's roster, which these tests do not run.
+    usePetSpecies: () => new Map(),
     useChainCapabilities: () => ({ activeKind: 'evm', isConnected: true }),
     usePetNames: () => new Map([['70', 'Fang']]),
 }));

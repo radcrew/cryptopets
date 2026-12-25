@@ -6,6 +6,7 @@ import BreedTabBar from './parts/breed-tab-bar';
 import OwnPetsTab from './parts/own-pets-tab';
 import WithSpouseTab from './parts/with-spouse-tab';
 import StudFeeBalance from './parts/stud-fee-balance';
+import StudFeeSetter from './parts/stud-fee-setter';
 import { useBreedPanel } from '@hooks/breed/useBreedPanel';
 import Celebration from '@components/game/celebration';
 import PetArt from '@components/pet/pet-art';
@@ -47,6 +48,7 @@ const BreedPanel: React.FC = () => {
             {tab === 'spouse' && <WithSpouseTab {...withSpouseTab} breedAction={breedButton} />}
 
             <StudFeeBalance />
+            <StudFeeSetter />
 
             {isAwaitingFulfillment && <p className="pending-hint">{AWAITING_HINT}</p>}
 

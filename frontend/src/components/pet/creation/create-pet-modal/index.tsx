@@ -1,6 +1,14 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { PET_NAME_MAX_CHARS, petNameProblem, useChainCapabilities, useCreatePet, useFees, usePetList } from '@shared/core';
+import {
+    PET_NAME_MAX_CHARS,
+    petNameProblem,
+    useChainCapabilities,
+    useCreatePet,
+    useFees,
+    usePetList,
+    useStarterPack,
+} from '@shared/core';
 import { Tones } from '@constants/tones';
 import Icon, { CheckIcon, PawIcon } from '@components/ui/icon';
 import NeonButton from '@components/ui/neon-button';
@@ -10,15 +18,24 @@ import FeeCoins from '@components/game/fee-coins';
 import PetArt from '@components/pet/pet-art';
 import { useToastIfAny } from '@components/ui/toast';
 import { useErrorAlert } from '@hooks/useErrorAlert';
+import TabSwitch from '@components/ui/tab-switch';
 import MintedPetArt from './parts/minted-pet-art';
+import StarterPack from './parts/starter-pack';
 import styles from './index.module.css';
+
+/** One pet, or the starter pack's three for a new wallet. */
+export type SummonMode = 'one' | 'pack';
 
 interface CreatePetModalProps {
     isOpen: boolean;
     onClose: () => void;
+    /** Which view to open on; the starter pack shows only to a wallet that may still buy it. */
+    mode?: SummonMode;
 }
 
-const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
+const PACK_VIEWS = ['eligible', 'requesting', 'pending', 'settled'];
+
+const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose, mode }) => {
     const { isConnected, kind } = useChainCapabilities();
     const queryClient = useQueryClient();
     const { pets, refetch } = usePetList();
@@ -32,6 +49,17 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
     const fees = useFees();
     const feesLoading = fees.nextMintFee == null || (isEvm && fees.entropyFee == null);
     const mintCost = feesLoading ? null : fees.formatAmount((fees.nextMintFee ?? 0n) + (isEvm ? (fees.entropyFee ?? 0n) : 0n));
+
+    // The starter pack: offered to a wallet that has never minted, and followed here until its
+    // three pets hatch.
+    const pack = useStarterPack({ onSettled: () => refetch() });
+    const packOffered = PACK_VIEWS.includes(pack.status);
+    const [view, setView] = useState<SummonMode>('one');
+    useEffect(() => {
+        if (isOpen) setView(mode ?? (pack.status === 'pending' ? 'pack' : 'one'));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen, mode]);
+    const showPack = packOffered && view === 'pack';
 
     const [petName, setPetName] = useState('');
     const [success, setSuccess] = useState<string | null>(null);
@@ -148,6 +176,24 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
             }
             contentClassName={styles.createPetBody}
         >
+            {packOffered && !isInProgress && !success && (
+                <TabSwitch
+                    className={styles.modes}
+                    label="What to summon"
+                    tone="amber"
+                    value={view}
+                    onChange={setView}
+                    options={[
+                        { id: 'one', label: 'One pet' },
+                        { id: 'pack', label: 'Starter pack (3)' },
+                    ]}
+                />
+            )}
+
+            {showPack ? (
+                <StarterPack pack={pack} onDone={handleClose} />
+            ) : (
+            <>
             <p>
                 Name your new pet and summon it. Each pet you summon costs a little more than the
                 last; breeding is the other way to grow your party.
@@ -223,6 +269,8 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
                     <Icon as={CheckIcon} tone={Tones.Emerald} />
                     {success}
                 </div>
+            )}
+            </>
             )}
 
             <TransactionStatus lifecycle={lifecycle} />

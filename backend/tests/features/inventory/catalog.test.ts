@@ -50,6 +50,18 @@ describe('the shipped catalog', () => {
         const slots = new Set(ITEM_CATALOG.filter((i) => i.slot).map((i) => SLOT[i.slot!]));
         expect(slots).toEqual(new Set([SLOT.weapon, SLOT.armor, SLOT.trinket]));
     });
+
+    // The shop's two tonics, at training's rate. Their own token ids, apart from the drop
+    // tonics, because only shop tonics count toward the daily limit.
+    it('sells the two shop tonics as their own XP consumables', () => {
+        const tonics = ITEM_CATALOG.filter((item) => item.shopTonic);
+        expect(tonics.map((t) => [t.itemType, t.key, t.effect])).toEqual([
+            ['102', 'sky_tonic', { kind: 'grant_xp', amount: 100 }],
+            ['103', 'grand_sky_tonic', { kind: 'grant_xp', amount: 400 }],
+        ]);
+        expect(tonics.every((t) => t.category === 'consumable')).toBe(true);
+        expect(ITEM_CATALOG.find((i) => i.key === 'xp_potion_i')?.shopTonic).toBeUndefined();
+    });
 });
 
 describe('assertCatalog', () => {

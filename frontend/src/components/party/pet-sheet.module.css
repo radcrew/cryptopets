@@ -539,3 +539,72 @@
         transition: none;
     }
 }
+
+/* A 3.0 pet's portrait wears its tier's painted frame (components/game/tier-frame), so the
+   face drops its own rounded ring and glow for the frame's square corners. */
+.framed {
+    border-width: 0;
+    border-radius: 6px;
+    box-shadow: 0 0 24px -8px var(--rc);
+}
+
+/* The ribbon and level stand on the frame, inside its border. */
+.framed .ribbon {
+    top: 9%;
+    right: 9%;
+    z-index: 3;
+}
+
+.framed .level {
+    bottom: 9%;
+    z-index: 3;
+}
+
+/* Bond with the current owner, on a parchment slip under the XP: its count, what it adds to
+   every stat, and that a sale resets it. */
+.bond {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--cp-field-bg);
+    box-shadow: var(--cp-soft-rim);
+    color: var(--cp-field-text);
+    font-size: 12.5px;
+
+    & b {
+        font: 400 13px var(--cp-display-font);
+        letter-spacing: 0.04em;
+    }
+
+    & small {
+        flex-basis: 100%;
+        font-size: 11px;
+        opacity: 0.75;
+    }
+}
+
+/* Unspent gene points, as a gold token on the Train key's corner. */
+.train {
+    position: relative;
+}
+
+.badge {
+    position: absolute;
+    top: -7px;
+    right: -5px;
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffe08a, #f6b434);
+    box-shadow: 0 0 0 2px #6e3b0c, 0 2px 4px rgb(0 0 0 / 35%);
+    color: #3e1f05;
+    font: 400 11px var(--cp-display-font);
+    letter-spacing: 0;
+    text-shadow: none;
+}

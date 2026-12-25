@@ -37,6 +37,8 @@ export interface ItemView {
     effect: ItemEffect | null;
     name: string;
     description: string;
+    /** Sold in ItemShop and limited per pet per day (`GameConfig.shopTonicDailyLimit`). */
+    shopTonic: boolean;
 }
 
 /** One stack in a wallet. */
@@ -375,5 +377,6 @@ function toItemView(row: ItemDefinitionRow): ItemView {
         effect: asItemEffect(row.effect),
         name: row.name,
         description: row.description,
+        shopTonic: row.shopTonic,
     };
 }

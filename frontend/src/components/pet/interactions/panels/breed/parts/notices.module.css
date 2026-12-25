@@ -34,3 +34,72 @@
     flex: none;
     gap: 8px;
 }
+
+/* The stud fee dialog: which pet, its fee now, and the new one, on the dialog's wood. */
+/* The modal's padded body: no width of its own, which on top of the padding ran the fee field
+   and the Save key past the dialog's right edge. */
+.feeBody {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.feeNote {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #f6e7c8;
+
+    & strong {
+        color: var(--cp-gold);
+    }
+}
+
+.feeField {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: #f6e7c8;
+
+    & input {
+        border: 0;
+        border-radius: 10px;
+        padding: 8px 12px;
+        background: var(--cp-field-bg);
+        box-shadow: var(--cp-soft-rim);
+        color: var(--cp-field-text);
+        font: inherit;
+        font-size: 14px;
+    }
+
+    & select {
+        border: 0;
+        border-radius: var(--cp-select-radius);
+        padding: 8px 12px;
+        background: var(--cp-select-bg);
+        box-shadow: var(--cp-select-ring);
+        color: var(--cp-select-text);
+        font: inherit;
+        font-size: 14px;
+    }
+}
+
+.feeProblem {
+    font-size: 12px;
+    color: #ffb3a0;
+}
+
+.feeKeys {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.feeSaved {
+    margin-right: auto;
+    font-size: 13px;
+    color: #b7f08a;
+}

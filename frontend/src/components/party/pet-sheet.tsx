@@ -15,6 +15,7 @@ import {
     useChainCapabilities,
     usePetCooldowns,
     usePetEquipmentForPets,
+    usePetGrowth,
     usePetList,
     type EquippedItem,
     type Pet,
@@ -22,6 +23,7 @@ import {
 } from '@shared/core';
 
 import ItemArt from '@components/item/item-art';
+import TierFrame from '@components/game/tier-frame';
 import CompanionPreview from '@components/pet/companion-preview';
 import PetArt from '@components/pet/pet-art';
 import StoryPreview from '@components/pet/story-preview';
@@ -166,6 +168,9 @@ const SheetBody: React.FC<{
 }> = ({ pet, cooldown, equipped, go, onOverlay }) => {
     const skill = getPetSkill(pet.speciesId);
     const xp = getXpNumbers(pet);
+    // A 3.0 pet's current tier, Bond and unspent gene points; null for a Solana pet.
+    const { growth } = usePetGrowth(pet);
+    const tier = growth?.tier ?? pet.rarity;
     const fought = pet.winCount + pet.lossCount;
     const winRate = fought === 0 ? null : Math.round((pet.winCount / fought) * 100);
     const gear = [0, 1, 2].map((slot) => ({ slot, name: SLOT_NAMES[slot] ?? 'gear', worn: equipped?.find((e) => e.slot === slot) }));
@@ -178,9 +183,16 @@ const SheetBody: React.FC<{
                 <div className={styles.portrait}>
                     <div className={clsx(styles.card, flipped && styles.flipped)}>
                         {/* The face turned away is inert, so neither keys nor readers reach it. */}
-                        <div className={clsx(styles.face, styles.front)} data-rarity={pet.rarity} inert={flipped}>
+                        <div
+                            className={clsx(styles.face, styles.front, growth && styles.framed)}
+                            data-rarity={pet.rarity}
+                            inert={flipped}
+                        >
                             <PetArt pet={pet} fill emojiClassName={styles.emoji} pose="happy" />
-                            <span className={styles.ribbon}>{getRarityName(pet.rarity, pet.chain)}</span>
+                            {/* The painted frame of its current tier, which rises as it trains; a pet
+                                born Fable also carries the seal. */}
+                            {growth && <TierFrame tier={tier} bornFable={growth.birthTier === 7} />}
+                            <span className={styles.ribbon}>{getRarityName(tier, pet.chain)}</span>
                             <span className={styles.level}>Lv {pet.level}</span>
                         </div>
                         <div className={clsx(styles.face, styles.back)} data-rarity={pet.rarity} inert={!flipped}>
@@ -223,6 +235,7 @@ const SheetBody: React.FC<{
                 <h2 className={styles.name}>{pet.name}</h2>
                 <p className={styles.kind}>
                     {petKindName(pet)} · Gen {pet.generation ?? getGeneration(pet.dna)}
+                    {growth && growth.birthTier !== tier && ` · Born ${getRarityName(growth.birthTier, pet.chain)}`}
                 </p>
                 {skill && (
                     <span className={styles.skill} title={skill.description}>
@@ -235,6 +248,16 @@ const SheetBody: React.FC<{
                 <div className={styles.bars}>
                     <Bar label="XP" value={`${xp.xpCurrent} / ${xp.xpMax}`} percent={getXpPercent(pet)} tone="xp" />
                 </div>
+
+                {growth && (
+                    <div className={styles.bond} title="Bond grows by one with every battle (two for a Loyal pet), up to 1000.">
+                        <span>
+                            <b>Bond</b> {growth.bond} / 1000
+                        </span>
+                        <span>+{growth.bondPercent.toFixed(1)}% to every stat</span>
+                        <small>Resets to zero if the pet is sold.</small>
+                    </div>
+                )}
 
                 <div className={styles.record}>
                     <span className={styles.wins}>{pet.winCount}W</span>
@@ -264,9 +287,19 @@ const SheetBody: React.FC<{
                         <Icon as={BattleIcon} glow="none" />
                         Battle
                     </button>
-                    <button type="button" className={clsx(styles.key, styles.train)} onClick={() => go(TRAIN_PATH)}>
+                    <button
+                        type="button"
+                        className={clsx(styles.key, styles.train)}
+                        onClick={() => go(TRAIN_PATH)}
+                        aria-label={growth?.unspent ? `Train: ${growth.unspent} gene points to spend` : undefined}
+                    >
                         <Icon as={MuscleIcon} glow="none" />
                         Train
+                        {growth != null && growth.unspent > 0 && (
+                            <span className={styles.badge} aria-hidden>
+                                {growth.unspent}
+                            </span>
+                        )}
                     </button>
                     <button type="button" className={clsx(styles.key, styles.breed)} onClick={() => go(BREED_PATH)}>
                         <Icon as={EggIcon} glow="none" />

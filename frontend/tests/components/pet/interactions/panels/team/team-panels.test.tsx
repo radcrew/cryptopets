@@ -6,6 +6,8 @@ const save = vi.fn();
 const revoke = vi.fn();
 vi.mock('@shared/core', async () => ({
     ...(await vi.importActual<object>('@shared/core')),
+    // Species ids come from the backend's roster, which these tests do not run.
+    usePetSpecies: () => new Map(),
     usePetList: () => ({
         pets: ['1', '2', '3', '4', '5', '6'].map((id) => ({ id, name: `Pet ${id}`, level: 10, dna: 1n, rarity: 1, readyAt: 0 })),
     }),

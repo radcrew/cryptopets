@@ -72,6 +72,7 @@ vi.mock('@shared/core', async () => ({
     }),
     useApiClient: () => ({ defaults: { baseURL: '' }, post: vi.fn() }),
     useStudFeeFor: (petId?: string | null) => studFeeFor(petId),
+    useSetStudFee: () => ({ setFee: vi.fn(), isPending: false, error: null, reset: vi.fn() }),
     useSpousePet: () => ({ name: undefined, level: undefined }),
     // Married by the pet's own spouseId, as Solana reads it.
     useMarriageStatuses: (pets: { id: string; spouseId?: number }[]) => ({

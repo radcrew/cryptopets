@@ -25,6 +25,11 @@ export interface PetsEvmConfig {
      * backend, so the app degrades to "gear is read-only" rather than to a blank screen.
      */
     itemCore?: EvmContractRef;
+    /**
+     * ItemShop, which sells catalog items for ETH and mints them through ItemCore. Optional:
+     * without it the Sky Market's game stall says the shop is closed on this deployment.
+     */
+    itemShop?: EvmContractRef;
     enabled?: boolean;
     /** EVM chain ID the contracts are deployed on. Passed to read hooks so they
      *  use the right RPC regardless of which chain the wallet is connected to. */

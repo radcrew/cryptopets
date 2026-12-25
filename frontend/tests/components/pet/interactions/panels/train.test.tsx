@@ -62,6 +62,8 @@ vi.mock('@shared/core', async () => ({
         formatAmount: (v: bigint) => `${v} ETH`,
         formatAmountOnly: (v: bigint) => String(v),
     }),
+    // Gene points come from the backend; these cases are about a training session.
+    usePetGrowth: () => ({ growth: null, isLoading: false }),
     useTrainPet: (opts: { onSuccess?: () => void }) => {
         capturedOnSuccess = opts?.onSuccess;
         return train;
@@ -117,6 +119,23 @@ describe('TrainPanel', () => {
         expect(screen.getByRole('radio', { name: /Rex/ })).toBeChecked();
         expect(screen.getByRole('status')).toHaveTextContent('Can train again in 3h 10m');
         expect(screen.getByRole('button', { name: 'Train' })).toBeDisabled();
+    });
+
+    it('does not offer a session to a pet at the level cap on chain, which would pay for no XP', () => {
+        // Its battle level does not matter: the chain's `addXp` reads the chain level.
+        petList.pets = [{ id: '1', name: 'Rex', chain: 'evm', level: 100, chainLevel: 100, readyAt: 0 }];
+        location.state = { petId: '1' };
+        render(<TrainPanel />);
+
+        expect(screen.getByRole('status')).toHaveTextContent('Rex is level 100 on chain');
+        expect(screen.getByRole('button', { name: 'Train' })).toBeDisabled();
+    });
+
+    it('still trains a pet one level below the cap', () => {
+        petList.pets = [{ id: '1', name: 'Rex', chain: 'evm', level: 99, chainLevel: 99, readyAt: 0 }];
+        location.state = { petId: '1' };
+        render(<TrainPanel />);
+        expect(screen.getByRole('button', { name: 'Train' })).toBeEnabled();
     });
 
     it('does not hold back a pet resting from a battle, which training does not wait for', async () => {

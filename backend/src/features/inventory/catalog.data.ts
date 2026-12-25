@@ -127,6 +127,30 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         name: 'Greater Tonic',
         description: 'Tastes worse, works better. Grants 200 XP.',
     },
+    // Sold in ItemShop for ETH, priced from daily training's rate (100 XP for 0.001 ETH), and
+    // limited per pet per day by GameConfig.shopTonicDailyLimit. Separate token ids from the
+    // drop tonics above, because an ERC-1155 balance cannot say where a token came from and
+    // the limit applies to shop tonics only.
+    {
+        itemType: '102',
+        key: 'sky_tonic',
+        category: 'consumable',
+        rarity: 2,
+        effect: { kind: 'grant_xp', amount: 100 },
+        name: 'Sky Tonic',
+        description: 'Bottled at the Sky Market. Grants 100 XP; a pet may drink three shop tonics a day.',
+        shopTonic: true,
+    },
+    {
+        itemType: '103',
+        key: 'grand_sky_tonic',
+        category: 'consumable',
+        rarity: 3,
+        effect: { kind: 'grant_xp', amount: 400 },
+        name: 'Grand Sky Tonic',
+        description: 'The Sky Market’s strongest brew. Grants 400 XP; a pet may drink three shop tonics a day.',
+        shopTonic: true,
+    },
     {
         itemType: '110',
         key: 'cooldown_draught',

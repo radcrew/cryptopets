@@ -1,0 +1,32 @@
+/* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
+   A pet's painted tier frame laid over its portrait, and a born Fable's star seal on its foot. */
+.frame {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.picture {
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+}
+
+/* The born-Fable seal: a pearl star on a round token at the middle of the frame's foot. */
+.seal {
+    position: absolute;
+    bottom: 1%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 13%;
+    aspect-ratio: 1;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #fffdf6, #e9e2f6 60%, #c9bde4);
+    box-shadow: 0 0 0 2px #8f7fb8, 0 2px 6px rgb(40 20 70 / 45%);
+    color: #8f6fc9;
+    font-size: clamp(9px, 3.2cqi, 16px);
+    line-height: 1;
+}

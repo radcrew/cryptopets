@@ -263,7 +263,7 @@ const TeamChallenge: React.FC<{
                             {hint}
                         </p>
                         {tooFewPets && !inFlight && (
-                            <NeonButton tone="amber" size="sm" onClick={openSummon}>
+                            <NeonButton tone="amber" size="sm" onClick={() => openSummon()}>
                                 Summon a pet
                             </NeonButton>
                         )}

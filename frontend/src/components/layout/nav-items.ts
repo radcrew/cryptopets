@@ -94,5 +94,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     { id: 'ledger', label: 'Ledger Stones', iconSrc: ledgerIcon, tone: 'violet', path: LEDGER_PATH },
     { id: 'lodge', label: "Trainer's Lodge", iconSrc: lodgeIcon, tone: 'amber', path: TRAINER_PATH },
     { id: 'tower', label: 'The Tower', iconSrc: towerIcon, tone: 'cyan', path: TOWER_PATH, soon: true },
-    { id: 'market', label: 'Sky Market', iconSrc: marketIcon, tone: 'amber', path: MARKET_PATH, soon: true },
+    // Open: its game stall sells for ETH; only trading between trainers is still to come.
+    { id: 'market', label: 'Sky Market', iconSrc: marketIcon, tone: 'amber', path: MARKET_PATH },
 ];

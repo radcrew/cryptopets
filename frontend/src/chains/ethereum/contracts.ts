@@ -3,6 +3,7 @@ import petCoreAbi from '@chains/ethereum/petCoreAbi.json';
 import gameLogicAbi from '@chains/ethereum/gameLogicAbi.json';
 import gameConfigAbi from '@chains/ethereum/gameConfigAbi.json';
 import itemCoreAbi from '@chains/ethereum/itemCoreAbi.json';
+import itemShopAbi from '@chains/ethereum/itemShopAbi.json';
 
 /**
  * v2 EVM contract surface. The monolithic v1 contract is split into three units, with a
@@ -57,9 +58,19 @@ const itemCoreContract: EvmContract | undefined = itemCoreAddress
     ? { address: itemCoreAddress, abi: itemCoreAbi.abi as Abi }
     : undefined;
 
+/**
+ * ItemShop, which sells catalog items for ETH and mints them through ItemCore. Like ItemCore it
+ * has no fallback address: without its env var the Sky Market's game stall says it is closed.
+ */
+const itemShopAddress = import.meta.env.VITE_ITEMSHOP_ADDRESS as `0x${string}` | undefined;
+const itemShopContract: EvmContract | undefined = itemShopAddress
+    ? { address: itemShopAddress, abi: itemShopAbi.abi as Abi }
+    : undefined;
+
 export const evmContracts = {
     petCore: petCoreContract,
     gameLogic: gameLogicContract,
     gameConfig: gameConfigContract,
     itemCore: itemCoreContract,
+    itemShop: itemShopContract,
 } as const;

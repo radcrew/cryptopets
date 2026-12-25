@@ -10,6 +10,7 @@ const petList = { pets: [] as { id: string }[], isLoading: false, error: null as
 vi.mock('@shared/core', () => ({
     useChainCapabilities: () => capabilities,
     usePetList: () => petList,
+    useStarterPack: () => ({ status: 'unavailable', cost: undefined, packFee: undefined, entropyFee: undefined, request: vi.fn(), settle: vi.fn(), cancel: vi.fn(), cancelAt: null, knowsRequest: false, busy: null, error: null, reset: vi.fn() }),
 }));
 vi.mock('@constants/routes', () => ({
     STANDALONE_INTERACTION_HEADERS: {

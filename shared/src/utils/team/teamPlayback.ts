@@ -2,14 +2,16 @@ import {
     type AttrBonus,
     applyBonus,
     bonusFromEquipment,
-    extract,
     hashTeamCombatLog,
     SKILL_SHELL,
     SKILL_SWIFT,
     type Tactic,
     type TeamBattleReceipt,
     type TeamOutcome,
+    type GeneSet,
 } from '@cryptopets/protocol';
+import type { PetChain } from '../../types/pet';
+import { battleStats } from '../pets/battleStats';
 
 /** Re-exported so screens can name a tactic, and size a team, without depending on the protocol package. */
 export type { Tactic } from '@cryptopets/protocol';
@@ -178,29 +180,38 @@ export function describeStrike(strike: TeamStrikeView, name: (side: 0 | 1, slot:
 
 /** A pet as the squad builder knows it, before any battle exists. */
 export interface SquadPreviewPet {
+    /** EVM pets fight under the Attributes 2.0 rules (SPD first); absent reads as Solana's. */
+    chain?: PetChain | null;
     dna: bigint;
     rarity: number;
     level: number;
     skill: number;
     equipment?: readonly AttrBonus[];
+    trained?: GeneSet | null;
+    bond?: number | null;
 }
 
 /**
- * The order a squad acts in among itself, by today's team rules: pets without Shell before
- * Shell pets, then higher INT, then Swift, then the lower slot. Returns slot indices. It
- * orders one squad, which is the part of the order the attacker controls.
+ * The order a squad acts in among itself. Under the Attributes 2.0 rules (an EVM pet) the
+ * higher SPD acts first; then, as before, pets without Shell before Shell pets, then higher
+ * INT, then Swift, then the lower slot. Returns slot indices. It orders one squad, which is
+ * the part of the order the attacker controls.
  */
 export function previewSquadTurnOrder(pets: readonly SquadPreviewPet[]): number[] {
-    const ints = pets.map((pet) => {
-        const attrs = extract(pet.dna, pet.rarity, pet.level);
+    const stats = pets.map((pet) => {
+        const attrs = battleStats(pet);
         applyBonus(attrs, bonusFromEquipment(pet.equipment));
-        return attrs.int;
+        return attrs;
     });
+    const ints = stats.map((s) => s.int);
     return pets
         .map((_pet, slot) => slot)
         .sort((a, b) => {
             const pa = pets[a]!;
             const pb = pets[b]!;
+            const sa = stats[a]!.spd;
+            const sb = stats[b]!.spd;
+            if (sa !== null && sb !== null && sa !== sb) return sa > sb ? -1 : 1;
             const shell = Number(pa.skill === SKILL_SHELL) - Number(pb.skill === SKILL_SHELL);
             if (shell !== 0) return shell;
             const ia = ints[a]!;

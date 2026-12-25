@@ -17,6 +17,8 @@ const pet = (id: string, name: string, level: number, over: Record<string, unkno
     ...over,
 });
 const petList = { pets: [pet('1', 'Yasu', 2), pet('2', 'Sparring', 5)], isLoading: false, error: null, refetch: vi.fn() };
+/** A 3.0 pet's growth, when a case gives the sheet one; null reads as a Solana pet. */
+const growthHolder = vi.hoisted(() => ({ growth: null as null | Record<string, unknown> }));
 const resting = { onCooldown: false, battleOnCooldown: false, breedOnCooldown: false, trainOnCooldown: false, battleLabel: '', breedLabel: '', trainLabel: '', battleReady: true };
 
 vi.mock('@shared/core', () => ({
@@ -32,6 +34,7 @@ vi.mock('@shared/core', () => ({
     useChainCapabilities: () => ({ isConnected: true, activeKind: 'evm' }),
     usePetList: () => petList,
     usePetCooldowns: () => ({ statusFor: () => resting }),
+    usePetGrowth: () => ({ growth: growthHolder.growth, isLoading: false }),
     usePetEquipmentForPets: () => ({
         byPet: new Map([['2', [{ slot: 0, item: { itemType: '3', name: 'Sunder Maul' } }]]]),
     }),
@@ -192,5 +195,18 @@ describe("A pet's sheet", () => {
 
         await userEvent.keyboard('{Escape}');
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it("shows a 3.0 pet's Bond, its birth tier when it has risen, and its unspent gene points on the Train key", async () => {
+        growthHolder.growth = { tier: 3, birthTier: 2, bond: 430, bondPercent: 2.1, unspent: 6 };
+        renderParty();
+        await userEvent.click(screen.getByRole('button', { name: 'open Sparring' }));
+
+        expect(screen.getByText('430 / 1000')).toBeInTheDocument();
+        expect(screen.getByText('+2.1% to every stat')).toBeInTheDocument();
+        expect(screen.getByText(/Resets to zero if the pet is sold/)).toBeInTheDocument();
+        expect(screen.getByText(/Born Rare/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Train: 6 gene points to spend' })).toBeInTheDocument();
+        growthHolder.growth = null;
     });
 });

@@ -237,7 +237,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
             {isConnected && !isLoading && !error && pets.length === 0 && (
                 <div className={clsx(styles.sign, noticeAt && styles.placed)} style={noticeAt}>
                     <span>The islands are empty. Summon your first pet!</span>
-                    <NeonButton tone="amber" size="sm" onClick={openSummon}>
+                    <NeonButton tone="amber" size="sm" onClick={() => openSummon()}>
                         Summon a pet
                     </NeonButton>
                 </div>

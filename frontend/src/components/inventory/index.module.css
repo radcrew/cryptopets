@@ -477,3 +477,10 @@
         gap: 4px;
     }
 }
+
+/* The header's keys side by side: the Sky Market's stall, then refresh. */
+.headerKeys {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}

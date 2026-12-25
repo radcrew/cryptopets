@@ -156,3 +156,9 @@
         animation: none;
     }
 }
+
+/* The switch between one pet and the starter pack, above both. */
+.modes {
+    align-self: center;
+    margin-bottom: var(--cp-spacing-lg);
+}

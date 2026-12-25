@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import React from 'react';
 
 import PetArt from '@components/pet/pet-art';
-import { extract, getPetSkill, getRarityColor, getRarityName, type Tactic } from '@shared/core';
+import { battleStats, getPetSkill, getRarityColor, getRarityName, type Tactic } from '@shared/core';
 
 import type { ArtPet } from './art';
 import { TACTIC_OPTIONS } from './tactics';
@@ -52,7 +52,7 @@ const STATS = [
  *
  * Exactly as tall as the zone beside it: the body is taken out of the flow, so its content
  * can never make the row taller than the board, and it is kept short enough to fit. Stats
- * come from the combat engine's own `extract`, so they are the numbers a fight starts from,
+ * come from the combat engine's own rules (`battleStats`), so they are the numbers a fight starts from,
  * before gear and the skill's multipliers.
  */
 const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChange }) => {
@@ -67,7 +67,7 @@ const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChan
     }
 
     const { pet, side, col, row, tactic, facts = [] } = selection;
-    const stats = extract(pet.dna, pet.rarity, pet.level);
+    const stats = battleStats({ chain: pet.art.chain, dna: pet.dna, rarity: pet.rarity, level: pet.level });
     const skill = getPetSkill(pet.speciesId);
     const resting = pet.readyAt > Math.floor(Date.now() / 1000);
     const position = positionLabel(col, row);

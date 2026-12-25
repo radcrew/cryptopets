@@ -13,7 +13,7 @@ import StrikePop from '@components/game/strike-pop';
 import { strikeLabel } from '@components/game/strike-pop/label';
 import NeonButton from '@components/ui/neon-button';
 import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
-import { describeStrike, getPetAvatar, petVisualTraits, type TeamBattleResult } from '@shared/core';
+import { describeStrike, getPetAvatar, petVisualTraits, usePetSpecies, type TeamBattleResult } from '@shared/core';
 
 import { teamFinishTail } from '../battle/battle-timing';
 import duel from '../battle/index.module.css';
@@ -86,6 +86,14 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
     doneLabel = 'New Challenge',
 }) => {
     const frames = useMemo(() => result?.playback.frames ?? [], [result]);
+    // Each fighter's species from the roster: the snapshot freezes only its skill (speciesId % 8),
+    // and a 3.0 pet's animal is its species id, so the skill alone draws the wrong animal.
+    const fighterIds = useMemo(
+        () => [...(result?.playback.fighters.flat().map((f) => f.petId) ?? []), ...lineup.map((f) => String(f.art.id))],
+        [lineup, result],
+    );
+    const species = usePetSpecies('evm', fighterIds);
+    const speciesOf = useCallback((f: { petId: string; skill: number }) => species.get(f.petId) ?? f.skill, [species]);
     const [index, setIndex] = useState(0);
     const [playing, setPlaying] = useState(true);
     // One step past the last strike: the time it stays on screen, for the blow, its damage and
@@ -136,13 +144,13 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
         () =>
             result?.playback.fighters.flat().map((f) => ({
                 key: `${f.side}-${f.slot}`,
-                art: petPictureUrl(teamPetArt(f.petId, f.dna, '', f.skill)),
+                art: petPictureUrl(teamPetArt(f.petId, f.dna, '', speciesOf(f))),
                 emoji: getPetAvatar(BigInt(f.dna)),
                 team: f.side,
-                // A fighter's skill is its species' archetype (speciesId % 8), which is its body.
-                traits: petVisualTraits({ dna: BigInt(f.dna), rarity: f.rarity, speciesId: f.skill }),
+                // Its species from the roster, or its skill (speciesId % 8, its body) until that loads.
+                traits: petVisualTraits({ chain: 'evm', dna: BigInt(f.dna), rarity: f.rarity, speciesId: speciesOf(f) }),
             })) ?? null,
-        [result],
+        [result, speciesOf],
     );
     const staged = useMemo(
         () =>
@@ -202,12 +210,12 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
             slot: f.slot,
             x: f.x,
             row: f.row,
-            art: teamPetArt(f.petId, f.dna, name(f.side, f.slot), f.skill),
+            art: teamPetArt(f.petId, f.dna, name(f.side, f.slot), speciesOf(f)),
             name: name(f.side, f.slot),
             startHp: f.startHp,
             hp: hitFrame ? hitFrame.hp[f.side][f.slot] ?? f.startHp : f.startHp,
         }));
-    }, [hitFrame, lineup, name, result]);
+    }, [hitFrame, lineup, name, result, speciesOf]);
     const log = frames.slice(0, hits).map((f) => ({
         side: f.strike.side,
         round: f.strike.round,
@@ -305,7 +313,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                             <span className={styles.resultRing} aria-hidden />
                                             <span className={styles.resultArt} aria-hidden>
                                                 <PetArt
-                                                    pet={teamPetArt(f.petId, f.dna, name(f.side, f.slot), f.skill)}
+                                                    pet={teamPetArt(f.petId, f.dna, name(f.side, f.slot), speciesOf(f))}
                                                     whole
                                                     mirror={mine === 0}
                                                     pose={won ? 'victory' : 'defeated'}
@@ -365,7 +373,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                             <tr key={`${f.side}-${f.slot}`} className={f.side !== mine ? styles.sceneRowRival : undefined}>
                                                 <td>
                                                     <span className={styles.miniArt} aria-hidden>
-                                                        <PetArt pet={teamPetArt(f.petId, f.dna, name(f.side, f.slot), f.skill)} />
+                                                        <PetArt pet={teamPetArt(f.petId, f.dna, name(f.side, f.slot), speciesOf(f))} />
                                                     </span>{' '}
                                                     {name(f.side, f.slot)}
                                                     {isMvp && (

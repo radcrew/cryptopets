@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import clsx from 'clsx';
 import { getItemRarityColor, getItemRarityName, getRarityColor, getRarityName, useChainCapabilities } from '@shared/core';
 
@@ -7,6 +7,8 @@ import ComingSoon from '@components/game/coming-soon';
 import { poseSheetNamed } from '@components/game/pose-sheets';
 import ItemArt from '@components/item/item-art';
 import NeonButton from '@components/ui/neon-button';
+import TabSwitch from '@components/ui/tab-switch';
+import GameStall from './game-stall';
 import { HOME_PATH } from '@constants/routes';
 import styles from './index.module.css';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
@@ -39,27 +41,44 @@ const STEPS = [
     ['Settle', 'The trade settles on chain, and it changes hands.'],
 ] as const;
 
+type MarketTab = 'stall' | 'trainers';
+
 /**
- * The Sky Market, a planned mode (roadmap §7): pets and items listed by trainers, bought
- * by others, every trade settled on chain. As its mockup lays it out, the stalls are cream
- * cards on a parchment board, and the trainer's own stall and the steps of a trade are
- * wooden boards beside it.
+ * The Sky Market. Its game stall is open: the items ItemShop sells for ETH (game-stall.tsx).
+ * Trading between trainers (roadmap §7: pets and items listed by trainers, bought by others,
+ * every trade settled on chain) is still a preview on the other tab. As its mockup lays it
+ * out, the stalls are cream cards on a parchment board, with wooden boards beside it.
  *
- * A preview only. The listings, sellers and prices are sample content inside a Coming soon
- * frame; nothing here reads a listing or moves an asset. Prices show in the active chain's
- * coin, so the sample does not read as a different network's market.
+ * The trainers' tab is sample content inside a Coming soon frame; nothing there reads a
+ * listing or moves an asset. Its prices show in the active chain's coin, so the sample does
+ * not read as a different network's market.
  */
 const Market: React.FC = () => {
     const navigate = useIsleNavigate();
     const { activeKind } = useChainCapabilities();
     const coin = activeKind === 'solana' ? 'SOL' : 'ETH';
+    const [tab, setTab] = useState<MarketTab>('stall');
 
     return (
         <DashboardPanel
             title="Sky Market"
-            description="Trade pets and gear with other trainers."
+            description="Buy from the game's stall, and soon trade with other trainers."
             back={() => navigate(HOME_PATH)}
         >
+            <TabSwitch
+                className={styles.tabsTop}
+                label="Market"
+                tone="amber"
+                value={tab}
+                onChange={setTab}
+                options={[
+                    { id: 'stall', label: "Game's stall" },
+                    { id: 'trainers', label: 'Trainers' },
+                ]}
+            />
+            {tab === 'stall' ? (
+                <GameStall />
+            ) : (
             <ComingSoon
                 className={styles.soon}
                 note="You will list your pets and items at your own price and buy from other trainers. Every trade will settle on chain."
@@ -146,6 +165,7 @@ const Market: React.FC = () => {
                     </aside>
                 </div>
             </ComingSoon>
+            )}
         </DashboardPanel>
     );
 };

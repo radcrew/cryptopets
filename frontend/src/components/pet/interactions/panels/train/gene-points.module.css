@@ -1,0 +1,188 @@
+/* CSS Module — class names are local; reference via `import styles from './gene-points.module.css'`.
+   The gene board in the Training Ground: the points to spend and the tier on top, a row for
+   each stat gene with its bar (born, trained and staged in three colours) and its keys, and the
+   spend key with its confirm step at the foot, on the islands' parchment and wood. */
+/* No width of its own: it is the modal's padded body, and a width of 100% on top of that
+   padding pushed the keys past the dialog's right edge. */
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 14px;
+}
+
+.points {
+    font-size: 14px;
+    color: #f6e7c8;
+
+    & b {
+        font: 400 22px var(--cp-display-font);
+        color: var(--cp-gold);
+    }
+}
+
+.tier {
+    font-size: 12.5px;
+    color: rgb(246 231 200 / 80%);
+}
+
+.rows {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--cp-field-bg);
+    box-shadow: var(--cp-soft-rim);
+    list-style: none;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 46px auto;
+    align-items: center;
+    gap: 10px;
+    color: var(--cp-field-text);
+}
+
+.label {
+    font: 400 13px var(--cp-display-font);
+    letter-spacing: 0.04em;
+}
+
+/* The gene's bar in a dark groove, out of 99: born, then trained, then the points staged. */
+.track {
+    display: flex;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #5d3618;
+    box-shadow: inset 0 2px 3px rgb(0 0 0 / 45%), 0 0 0 2px #c9a46c;
+}
+
+.birth {
+    background: linear-gradient(180deg, #c9b38a, #8d7448);
+}
+
+.trained {
+    background: linear-gradient(180deg, #9be85a, #3f9a1e);
+}
+
+.staged {
+    background: linear-gradient(180deg, #ffe08a, #f6b434);
+}
+
+.value {
+    font: 400 15px var(--cp-display-font);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+
+    & small {
+        font-size: 11px;
+        color: #9a6a12;
+    }
+}
+
+.keys {
+    display: flex;
+    gap: 4px;
+}
+
+/* Round wooden keys for one point less and one point more. */
+.step {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #a06a38, #6e4020);
+    box-shadow: inset 0 0 0 1.5px #e2b65c, 0 2px 0 #3a1d0a;
+    color: #ffe7a8;
+    font: 400 17px / 1 var(--cp-display-font);
+    cursor: var(--cp-cursor-pointer);
+    transition: transform 0.12s var(--cp-ease-spring);
+
+    &:hover:not(:disabled) {
+        transform: translateY(var(--cp-lift));
+    }
+
+    &:focus-visible {
+        outline: none;
+        box-shadow: var(--cp-focus-ring), inset 0 0 0 1.5px #e2b65c;
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: var(--cp-cursor);
+    }
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin: 0;
+    font-size: 11.5px;
+    color: rgb(246 231 200 / 80%);
+}
+
+.swatch {
+    display: inline-block;
+    width: 12px;
+    height: 8px;
+    margin-left: 6px;
+    border-radius: 3px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.done {
+    margin-right: auto;
+    font-size: 13px;
+    color: #b7f08a;
+}
+
+.confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim);
+
+    & p {
+        margin: 0;
+        font-size: 13.5px;
+        color: #f6e7c8;
+    }
+}
+
+.note {
+    margin: 0;
+    font-size: 12px;
+    color: rgb(246 231 200 / 70%);
+}
+
+@media (max-width: 480px) {
+    .row {
+        grid-template-columns: 38px minmax(0, 1fr) 40px auto;
+        gap: 7px;
+    }
+}

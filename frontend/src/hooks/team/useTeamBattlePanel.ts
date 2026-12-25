@@ -183,6 +183,7 @@ export function useTeamBattlePanel() {
                 squad.map((m) => {
                     const pet = petsById.get(m.petId) as Pet | undefined;
                     return {
+                        chain: pet?.chain,
                         dna: pet?.dna ?? 0n,
                         rarity: pet?.rarity ?? 1,
                         level: pet?.level ?? 1,

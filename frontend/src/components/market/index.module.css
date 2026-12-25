@@ -294,3 +294,35 @@
         font-size: 12px;
     }
 }
+
+/* The market's two tabs, centred over whichever board is open. */
+.tabsTop {
+    align-self: center;
+    margin: 0 auto 12px;
+}
+
+/* The game's stall stands as the trainers' market does: no wider than its mockup. */
+.stall {
+    width: min(1180px, 100%);
+    margin: 0 auto;
+}
+
+/* A shop tonic's daily limit, as a small tag under its effect. */
+.limit {
+    align-self: flex-start;
+    border-radius: 999px;
+    padding: 1px 8px;
+    background: rgb(122 74 34 / 14%);
+    font-size: 11px;
+    font-weight: 700;
+    color: #7a4a22;
+}
+
+/* What the stall says when there is nothing to sell, or no shop to sell from. */
+.empty {
+    margin: 0;
+    padding: 24px 12px;
+    font-size: 14px;
+    text-align: center;
+    color: #7a5a34;
+}

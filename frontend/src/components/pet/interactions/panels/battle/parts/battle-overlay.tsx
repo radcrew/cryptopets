@@ -1,11 +1,12 @@
 import React from 'react';
 import clsx from 'clsx';
 import {
-    extract,
+    battleStats,
     getPetSkill,
     getItemRarityColor,
     getRarityColor,
     getRarityName,
+    usePetGrowth,
     type Attrs,
     type BattleOutcome,
     type DialogueTurn,
@@ -321,8 +322,12 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     const enemyHp = liveHp2Percent ?? 100;
     const fighterAvatar = fighter ? <PetArt pet={fighter} mirror /> : <Icon as={UnknownIcon} glow="none" noGap />;
     const enemyAvatar = opponent ? <PetArt pet={opponent} /> : <Icon as={UnknownIcon} glow="none" noGap />;
-    const fighterAttrs = fighter ? extract(fighter.dna, fighter.rarity, fighter.level) : null;
-    const enemyAttrs = opponent ? extract(opponent.dna, opponent.rarity, opponent.level) : null;
+    // The stats each pet starts the fight from: a 3.0 pet's by the Attributes 2.0 rules, with
+    // the trained points and Bond the backend holds for it.
+    const fighterGrowth = usePetGrowth(fighter ?? null).growth;
+    const enemyGrowth = usePetGrowth(opponent ?? null).growth;
+    const fighterAttrs = fighter ? battleStats({ ...fighter, trained: fighterGrowth?.trained, bond: fighterGrowth?.bond }) : null;
+    const enemyAttrs = opponent ? battleStats({ ...opponent, trained: enemyGrowth?.trained, bond: enemyGrowth?.bond }) : null;
 
     // ── Fighting scene (taunts / battle underway) ──────────────────────────────
     if (!showResult) {

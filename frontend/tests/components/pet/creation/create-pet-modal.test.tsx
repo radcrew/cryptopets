@@ -35,6 +35,9 @@ vi.mock('@shared/core', async () => ({
     }),
     useChainCapabilities: () => capabilities,
     usePetList: () => petList,
+    // The starter pack is offered only to a wallet that may still buy it; these cases are about
+    // summoning one pet, so the pack stays out of the way.
+    useStarterPack: () => ({ status: 'unavailable', cost: undefined, packFee: undefined, entropyFee: undefined, request: vi.fn(), settle: vi.fn(), cancel: vi.fn(), cancelAt: null, knowsRequest: false, busy: null, error: null, reset: vi.fn() }),
     useFees: () => ({
         ...fees,
         symbol: capabilities.kind === 'evm' ? 'ETH' : 'SOL',

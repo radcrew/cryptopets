@@ -1,0 +1,15 @@
+{
+  "note": "ItemShop prices in ether, by ItemCore token id. Testnet placeholders, to revisit before mainnet: the two shop tonics at daily training's rate (100 XP for 0.001 ETH), and every gear item by rarity (Common 0.0005, Uncommon 0.001, Rare 0.002, Epic 0.004, Legendary 0.008). An item missing here is not changed; a price of 0 takes an item off sale. Applied by set-shop-prices.ts.",
+  "prices": {
+    "102": "0.001",
+    "103": "0.0035",
+    "1": "0.0005",
+    "2": "0.002",
+    "3": "0.008",
+    "10": "0.0005",
+    "11": "0.002",
+    "12": "0.004",
+    "20": "0.001",
+    "21": "0.004"
+  }
+}
