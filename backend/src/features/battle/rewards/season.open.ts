@@ -28,6 +28,11 @@ import { prisma } from '@config/prisma';
  * may still pay as `reserved(token)`, and only the rest is available. The contract also
  * reserves this season's full cap when it opens, and refuses to open unless the available
  * balance covers it, so funding is checked against the cap as well as the total.
+ *
+ * One more refusal comes from the contract rather than the arithmetic: the distributor pays
+ * only tokens its owner has allowed (`rewardTokenAllowed`), and `openSeason` reverts with
+ * `TokenNotAllowed` for any other. Checked here too, so the operator reads why in plain words
+ * alongside every other reason instead of decoding a revert.
  */
 
 const ERC20_BALANCE_ABI = [
@@ -47,6 +52,13 @@ const DISTRIBUTOR_ABI = [
         stateMutability: 'view',
         inputs: [{ name: 'token', type: 'address' }],
         outputs: [{ type: 'uint256' }],
+    },
+    {
+        type: 'function',
+        name: 'rewardTokenAllowed',
+        stateMutability: 'view',
+        inputs: [{ name: 'token', type: 'address' }],
+        outputs: [{ type: 'bool' }],
     },
     {
         type: 'function',
@@ -120,6 +132,13 @@ export async function openSeasonOnChain(
         args: [season.token as Address],
     })) as bigint;
 
+    const tokenAllowed = (await context.publicClient.readContract({
+        address: context.distributor,
+        abi: DISTRIBUTOR_ABI,
+        functionName: 'rewardTokenAllowed',
+        args: [season.token as Address],
+    })) as boolean;
+
     const reasons = boundsViolations({
         entitlements: season.entitlements.map((entitlement) => ({
             wallet: entitlement.wallet,
@@ -131,6 +150,12 @@ export async function openSeasonOnChain(
         perWalletCap: request.perWalletCap,
         seasonCap: request.seasonCap,
     });
+    if (tokenAllowed !== true) {
+        reasons.unshift(
+            `reward token ${season.token} is not allowed by the distributor; its owner must call ` +
+                'setRewardToken(token, true) first, or openSeason reverts with TokenNotAllowed',
+        );
+    }
     if (reasons.length > 0) {
         return { status: 'refused', reasons };
     }

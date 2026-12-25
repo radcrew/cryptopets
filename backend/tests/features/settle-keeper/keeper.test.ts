@@ -231,6 +231,42 @@ describe('startKeeper', () => {
         handle.stop();
     });
 
+    it('settles a starter pack with settleStarterPack once its randomness is revealed', async () => {
+        const handle = await startKeeper(baseConfig);
+        await flush();
+        submit.mockClear();
+
+        currentBlock = 101n;
+        gameLogicLiveLogs = [{ eventName: 'StarterPackRequested', args: { requestId: 13n } }];
+        entropyLiveLogs = [
+            { eventName: 'Revealed', args: { caller: GAME_LOGIC, sequenceNumber: 13n, callbackFailed: false, randomNumber: '0x01' } },
+        ];
+        await vi.advanceTimersByTimeAsync(4_000);
+
+        expect(submit).toHaveBeenCalledWith('settleStarterPack', 13n);
+        handle.stop();
+    });
+
+    it('untracks a cancelled request, so a later reveal is a no-op', async () => {
+        backfillLogs = [{ eventName: 'MintRequested', args: { requestId: 15n } }];
+        const handle = await startKeeper(baseConfig);
+        await flush();
+        submit.mockClear();
+
+        currentBlock = 101n;
+        gameLogicLiveLogs = [{ eventName: 'MintCancelled', args: { requestId: 15n } }];
+        await vi.advanceTimersByTimeAsync(4_000);
+
+        currentBlock = 102n;
+        entropyLiveLogs = [
+            { eventName: 'Revealed', args: { caller: GAME_LOGIC, sequenceNumber: 15n, callbackFailed: false, randomNumber: '0x01' } },
+        ];
+        await vi.advanceTimersByTimeAsync(4_000);
+
+        expect(submit).not.toHaveBeenCalled();
+        handle.stop();
+    });
+
     it('stop() halts both watchers so no further polling occurs', async () => {
         const handle = await startKeeper(baseConfig);
         await flush();

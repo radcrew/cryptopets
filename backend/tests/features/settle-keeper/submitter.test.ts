@@ -61,6 +61,17 @@ describe('createSubmitter', () => {
         );
     });
 
+    it('gives a starter pack settle the larger three-pet gas limit', async () => {
+        const { publicClient, walletClient } = makeClients();
+        const submitter = createSubmitter(publicClient as any, walletClient as any, GAME_LOGIC);
+
+        await submitter.submit('settleStarterPack', 3n);
+
+        expect(walletClient.writeContract).toHaveBeenCalledWith(
+            expect.objectContaining({ functionName: 'settleStarterPack', args: [3n], gas: 1_200_000n }),
+        );
+    });
+
     it('processes submissions strictly in call order (one in flight at a time)', async () => {
         const order: bigint[] = [];
         let releaseFirst!: () => void;

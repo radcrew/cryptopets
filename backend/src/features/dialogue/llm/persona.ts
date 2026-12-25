@@ -1,4 +1,5 @@
 import { positiveMod } from '@utils';
+import type { Chain } from '@typings/chain';
 import type { PetPersonaInput } from '../dialogue.types';
 
 /**
@@ -14,7 +15,19 @@ import type { PetPersonaInput } from '../dialogue.types';
 // Keep these arrays in lockstep with petCard.ts.
 const ELEMENTS = ['fire', 'water', 'electric', 'nature', 'shadow', 'cosmic'] as const;
 const CLASSES = ['Fire Fox', 'Water Dragon', 'Electric Cat', 'Nature Beast', 'Shadow Hound', 'Cosmic Owl'] as const;
-const RARITY_NAMES: Record<number, string> = {
+// Keep these two in lockstep with shared/src/utils/pets/cosmetics.ts. EVM pets have seven
+// tiers since GameLogic 3.0, with Mythic between Epic and Legendary, so an EVM 5 is Mythic.
+// Solana pets keep the frozen program's five, where 5 is Legendary.
+const EVM_TIER_NAMES: Record<number, string> = {
+    1: 'Common',
+    2: 'Uncommon',
+    3: 'Rare',
+    4: 'Epic',
+    5: 'Mythic',
+    6: 'Legendary',
+    7: 'Fable',
+};
+const SOLANA_TIER_NAMES: Record<number, string> = {
     1: 'Common',
     2: 'Uncommon',
     3: 'Rare',
@@ -64,7 +77,8 @@ function recordSwagger(winCount: number, lossCount: number): string {
     return 'an underdog with a chip on its shoulder';
 }
 
-export function buildPersona(pet: PetPersonaInput): Persona {
+/** `chain` is required because the same tier number names a different tier on each chain. */
+export function buildPersona(pet: PetPersonaInput, chain: Chain): Persona {
     const element = ELEMENTS[dnaIndex(pet.dna, ELEMENTS.length)] ?? ELEMENTS[0];
     const petClass = CLASSES[dnaIndex(pet.dna, CLASSES.length)] ?? CLASSES[0];
     const tone = ELEMENT_TONE[element] ?? 'spirited';
@@ -73,7 +87,7 @@ export function buildPersona(pet: PetPersonaInput): Persona {
         petId: pet.petId,
         element,
         petClass,
-        rarity: RARITY_NAMES[pet.rarity] ?? 'Unknown',
+        rarity: (chain === 'solana' ? SOLANA_TIER_NAMES : EVM_TIER_NAMES)[pet.rarity] ?? 'Unknown',
         level: pet.level,
         record: `${pet.winCount}W/${pet.lossCount}L`,
         temperament: `${tone}; ${recordSwagger(pet.winCount, pet.lossCount)} ${levelTier(pet.level)}`,

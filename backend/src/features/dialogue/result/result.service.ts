@@ -16,8 +16,8 @@ export async function getOrGenerateDialogue(input: GenerateDialogueInput): Promi
     await verifyAgainstRecordedResult(input);
 
     // Build personas before the cache check so we can supplement cached turns too.
-    const attacker = buildPersona(input.attacker);
-    const defender = buildPersona(input.defender);
+    const attacker = buildPersona(input.attacker, input.chain);
+    const defender = buildPersona(input.defender, input.chain);
 
     // Fast path: if this matchup was pre-generated at taunt time, pick the
     // variant matching the real winner instead of generating now.

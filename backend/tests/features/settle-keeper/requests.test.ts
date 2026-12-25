@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     buildPendingMap,
-    isSettledEvent,
+    isEndedEvent,
     requestTypeForEvent,
     settleFunctionFor,
     type DecodedGameLogicLog,
@@ -15,6 +15,7 @@ describe('requestTypeForEvent', () => {
     it('maps each request event to its tracked type', () => {
         expect(requestTypeForEvent('BreedRandomnessRequested')).toBe('breed');
         expect(requestTypeForEvent('MintRequested')).toBe('mint');
+        expect(requestTypeForEvent('StarterPackRequested')).toBe('pack');
     });
 
     it('returns undefined for settlement or unknown events', () => {
@@ -27,18 +28,28 @@ describe('settleFunctionFor', () => {
     it('maps each tracked type to its settle function', () => {
         expect(settleFunctionFor('breed')).toBe('settleBreed');
         expect(settleFunctionFor('mint')).toBe('settleMint');
+        expect(settleFunctionFor('pack')).toBe('settleStarterPack');
     });
 });
 
-describe('isSettledEvent', () => {
-    it('recognizes both settlement events', () => {
-        expect(isSettledEvent('BreedSettled')).toBe(true);
-        expect(isSettledEvent('MintSettled')).toBe(true);
+describe('isEndedEvent', () => {
+    it('recognizes every settlement event', () => {
+        expect(isEndedEvent('BreedSettled')).toBe(true);
+        expect(isEndedEvent('MintSettled')).toBe(true);
+        expect(isEndedEvent('StarterPackSettled')).toBe(true);
+    });
+
+    it('recognizes cancels and abandoned breeds, which also end a request', () => {
+        expect(isEndedEvent('BreedCancelled')).toBe(true);
+        expect(isEndedEvent('BreedAbandoned')).toBe(true);
+        expect(isEndedEvent('MintCancelled')).toBe(true);
+        expect(isEndedEvent('StarterPackCancelled')).toBe(true);
     });
 
     it('rejects request and unrelated events', () => {
-        expect(isSettledEvent('BreedRandomnessRequested')).toBe(false);
-        expect(isSettledEvent('SomeUnrelatedEvent')).toBe(false);
+        expect(isEndedEvent('BreedRandomnessRequested')).toBe(false);
+        expect(isEndedEvent('StarterPackRequested')).toBe(false);
+        expect(isEndedEvent('SomeUnrelatedEvent')).toBe(false);
     });
 });
 
@@ -68,6 +79,19 @@ describe('buildPendingMap', () => {
         expect(pending.has(2n)).toBe(false);
         expect(pending.get(3n)).toBe('mint');
         expect(pending.size).toBe(1);
+    });
+
+    it('drops a request that was cancelled or abandoned in the same window', () => {
+        const pending = buildPendingMap(
+            [
+                log('MintRequested', 4n),
+                log('BreedRandomnessRequested', 5n),
+                log('StarterPackRequested', 6n),
+                log('StarterPackRequested', 7n),
+            ],
+            [log('MintCancelled', 4n), log('BreedAbandoned', 5n), log('StarterPackCancelled', 6n)],
+        );
+        expect([...pending.entries()]).toEqual([[7n, 'pack']]);
     });
 
     it('ignores logs with no requestId (defensive — should not happen in practice)', () => {

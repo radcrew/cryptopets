@@ -1,28 +1,36 @@
 /**
  * Seeds the item catalog (roadmap §4) into `item_definition`, and optionally registers
- * every equipment item's slot on ItemCore.
+ * every equipment item's slot and every consumable on ItemCore.
  *
  * The two halves belong in one command because they are one fact stored twice. The
- * contract is authoritative for slots (only it can reject a wrong-slot equip) and the
- * table is what the UI and the snapshot builder read, so a run that updated one and not
- * the other would leave an equip the app offers and the chain refuses.
+ * contract is authoritative for slots (only it can reject a wrong-slot equip) and for
+ * which types are consumable (only those can be burned, since ItemCore 1.2.0), and the
+ * table is what the UI, the snapshot builder and the item-use route read. A run that
+ * updated one and not the other would leave an equip the app offers and the chain
+ * refuses, or a potion the app lets a player drink whose burn then reverts.
  *
  * Usage (from backend/):
  *   pnpm tsx scripts/seed-item-catalog.ts                 # database only
- *   pnpm tsx scripts/seed-item-catalog.ts --with-chain    # database + slot registration
+ *   pnpm tsx scripts/seed-item-catalog.ts --with-chain    # database + slots + consumables
  *   pnpm tsx scripts/seed-item-catalog.ts --dry-run       # print the plan, write nothing
  *
  * Chain registration needs, in backend/.env:
- *   ITEM_CORE_ADDRESS=0x...              the ItemCore proxy (deploy.ts prints it)
+ *   ITEM_CORE_ADDRESS=0x...                    the ItemCore proxy (deploy.ts prints it)
  *   ITEM_CORE_RPC_URL=http://...
- *   ITEM_CORE_OWNER_PRIVATE_KEY=0x...    ItemCore's owner
+ *   ITEM_CATALOG_MANAGER_PRIVATE_KEY=0x...     ItemCore's catalog manager
  *
- * Its own key, not the runtime ITEM_CORE_PRIVATE_KEY, because the two roles differ:
- * registerItemSlot is onlyOwner, while the server's wallet only needs authorizeCaller.
- * Sharing one key would hand the always-on service the ability to reshape the catalog.
+ * Its own key, not the runtime ITEM_CORE_PRIVATE_KEY, because the roles differ:
+ * registerItemSlot and setConsumable need the catalog manager (`setCatalogManager`), while
+ * the server's wallet needs only the minter and burner grants. Sharing one key would hand
+ * the always-on service the ability to reshape the catalog, including marking gear burnable.
  *
- * Safe to re-run. Definitions upsert by token id, and registerItemSlot is idempotent for
- * an unchanged slot, so this is the way a catalog edit ships rather than a one-shot.
+ * ITEM_CORE_OWNER_PRIVATE_KEY, the name before ItemCore 1.2.0, is still read when the new
+ * name is unset. That is safe because ItemCore lets its owner do anything the catalog
+ * manager can, so the old key gains nothing; it only saves renaming a working setup. Prefer
+ * the manager key, since the owner key is meant to move to a Safe.
+ *
+ * Safe to re-run. Definitions upsert by token id, and each chain write is skipped when the
+ * chain already agrees, so this is the way a catalog edit ships rather than a one-shot.
  */
 import 'dotenv/config';
 
@@ -51,6 +59,23 @@ const ITEM_CORE_ABI = [
             { name: 'isEquipment', type: 'bool' },
             { name: 'slot', type: 'uint8' },
         ],
+    },
+    {
+        type: 'function',
+        name: 'setConsumable',
+        stateMutability: 'nonpayable',
+        inputs: [
+            { name: 'itemType', type: 'uint256' },
+            { name: 'consumable', type: 'bool' },
+        ],
+        outputs: [],
+    },
+    {
+        type: 'function',
+        name: 'isConsumable',
+        stateMutability: 'view',
+        inputs: [{ name: 'itemType', type: 'uint256' }],
+        outputs: [{ type: 'bool' }],
     },
 ] as const;
 
@@ -105,14 +130,18 @@ async function seedDatabase(dryRun: boolean): Promise<void> {
     }
 }
 
-async function registerSlots(dryRun: boolean): Promise<void> {
+async function registerOnChain(dryRun: boolean): Promise<void> {
     const address = process.env.ITEM_CORE_ADDRESS;
     const rpcUrl = process.env.ITEM_CORE_RPC_URL;
-    const privateKey = process.env.ITEM_CORE_OWNER_PRIVATE_KEY;
+    const privateKey =
+        process.env.ITEM_CATALOG_MANAGER_PRIVATE_KEY || process.env.ITEM_CORE_OWNER_PRIVATE_KEY;
     if (!address || !rpcUrl || !privateKey) {
         throw new Error(
-            '--with-chain needs ITEM_CORE_ADDRESS, ITEM_CORE_RPC_URL and ITEM_CORE_OWNER_PRIVATE_KEY',
+            '--with-chain needs ITEM_CORE_ADDRESS, ITEM_CORE_RPC_URL and ITEM_CATALOG_MANAGER_PRIVATE_KEY',
         );
+    }
+    if (!process.env.ITEM_CATALOG_MANAGER_PRIVATE_KEY) {
+        console.warn('[chain] signing with ITEM_CORE_OWNER_PRIVATE_KEY; set ITEM_CATALOG_MANAGER_PRIVATE_KEY instead');
     }
 
     const { createPublicClient, createWalletClient, http } = await import('viem');
@@ -157,6 +186,39 @@ async function registerSlots(dryRun: boolean): Promise<void> {
         await publicClient.waitForTransactionReceipt({ hash });
         console.log(`  registered ${item.key} -> slot ${want} (${hash})`);
     }
+
+    // Only consumables are marked, never unmarked. Turning a type off would strand every
+    // copy players hold as an item that can no longer be used, which is a content decision
+    // to make by hand rather than a side effect of a catalog edit.
+    const consumables = ITEM_CATALOG.filter((item) => item.category === 'consumable');
+    console.log(`[chain] ${consumables.length} consumable items`);
+
+    for (const item of consumables) {
+        const marked = await publicClient.readContract({
+            address: address as `0x${string}`,
+            abi: ITEM_CORE_ABI,
+            functionName: 'isConsumable',
+            args: [BigInt(item.itemType)],
+        });
+        if (marked) {
+            console.log(`  ${item.key} already consumable`);
+            continue;
+        }
+        if (dryRun) {
+            console.log(`  would mark ${item.key} consumable`);
+            continue;
+        }
+
+        const hash = await walletClient.writeContract({
+            address: address as `0x${string}`,
+            abi: ITEM_CORE_ABI,
+            functionName: 'setConsumable',
+            args: [BigInt(item.itemType), true],
+            chain: null,
+        });
+        await publicClient.waitForTransactionReceipt({ hash });
+        console.log(`  marked ${item.key} consumable (${hash})`);
+    }
 }
 
 async function main(): Promise<void> {
@@ -165,9 +227,9 @@ async function main(): Promise<void> {
 
     await seedDatabase(dryRun);
     if (withChain) {
-        await registerSlots(dryRun);
+        await registerOnChain(dryRun);
     } else {
-        console.log('[chain] skipped; pass --with-chain to register equipment slots on ItemCore');
+        console.log('[chain] skipped; pass --with-chain to register equipment slots and consumables on ItemCore');
     }
 }
 

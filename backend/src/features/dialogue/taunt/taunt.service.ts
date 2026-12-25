@@ -70,8 +70,8 @@ async function prepareTauntContext(input: GenerateTauntsInput): Promise<TauntCon
     ]);
 
     return {
-        attacker: buildPersona(input.attacker),
-        defender: buildPersona(input.defender),
+        attacker: buildPersona(input.attacker, input.chain),
+        defender: buildPersona(input.defender, input.chain),
         attackerName: input.attacker.name,
         defenderName: input.defender.name,
         rivalry,

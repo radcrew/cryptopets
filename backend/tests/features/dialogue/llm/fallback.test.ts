@@ -21,8 +21,8 @@ const input = (winner: 'attacker' | 'defender'): GenerateDialogueInput => ({
     winner,
 });
 
-const fire = buildPersona(petInput('0'));
-const water = buildPersona(petInput('1'));
+const fire = buildPersona(petInput('0'), 'evm');
+const water = buildPersona(petInput('1'), 'evm');
 
 describe('fallbackDialogue', () => {
     it('produces a 4-turn taunt/taunt/result/result conversation', () => {
