@@ -15,7 +15,8 @@ import "@openzeppelin/contracts/access/Ownable2Step.sol";
  *      that forgets ends up with the safe values rather than the testing ones.
  */
 contract GameConfig is Ownable2Step {
-    uint256 public levelUpFee          = 0.004 ether; // level-scaled: baseFee * (100 + (L-1)^2) / 100, capped at maxLevel; 1->99 total > train's 1->99 total
+    // Paid level-ups were removed (3.0.0), and with them `levelUpFee`. Levels come from
+    // battles, the daily training and XP tonics.
     uint256 public breedFee            = 0.0005 ether;
     uint256 public baseMintFee         = 0.001 ether;
     // `battleFee` and `battleCooldown` were removed with the on-chain battle path (§L Phase
@@ -28,18 +29,40 @@ contract GameConfig is Ownable2Step {
     uint256 public maxNameLength       = 32;
     uint8   public generationCap       = 20;          // max child generation (§4.1)
 
-    uint256 public trainFee            = 0.001 ether; // level-scaled: baseFee * (100 + 2*L) / 100 (§3.4)
+    // One flat price for a training session, whatever the pet's level. The contract cannot
+    // see a pet's battle level, which the backend keeps, so it cannot fairly price by it.
+    uint256 public trainFee            = 0.001 ether;
     uint256 public trainCooldown       = 24 hours;    // per-pet train lockout (§5 prod: 24h, dev: 60s)
     uint32  public trainXp             = 100;         // flat XP per train (§3.4)
 
     uint32  public maxLevel            = 100;         // hard cap; no XP/level-up beyond this (§3.4)
 
+    // The stud fee for a pet whose owner has not set one of their own in GameLogic.
     uint256 public studFee             = 0.001 ether; // cross-owner breed: payer → other parent's owner (§4.4)
     uint256 public marriageCooldown    = 24 hours;    // lockout after divorce (§5 prod: 24h, dev: 60s)
     uint256 public proposalTTL         = 7 days;      // marriage proposal expiry (§5 prod: 7 days, dev: 60s)
 
-    // Species pool sizes per rarity tier (1-5); speciesId = digitPair % poolSizes[rarity] (§3.7).
-    mapping(uint8 => uint8) public poolSizes;
+    /// @dev Where each tier above Common starts, as a gene total (the six stat genes, 0 to
+    ///      594). Index 0 is where Uncommon starts and index 5 where Fable starts. The
+    ///      defaults give new starter pets 50, 25, 15, 7, 2, 0.8 and 0.2 per cent. A change
+    ///      applies to pets born from then on; stored tiers never change.
+    uint16[6] private _tierCuts = [uint16(298), 347, 390, 430, 459, 492];
+
+    /// @notice The species that can be born, as a bitmask: bit i set means species id i may
+    ///         be born. A species id is its skill plus 8 times its animal number, so its skill
+    ///         is the id modulo 8. All 120 drawn species start on the roster, and adding one
+    ///         later is a single call to setSpeciesRoster.
+    uint256 public speciesRoster = (uint256(1) << 120) - 1;
+
+    /// @notice How many XP tonics bought from the shop one pet may use in a day. The backend
+    ///         applies tonics, because XP lives off chain, so it enforces this; it sits here so
+    ///         anyone can read it.
+    uint16  public shopTonicDailyLimit = 3;
+
+    /// @notice The price of the starter pack (three pets from one randomness request), before
+    ///         the Entropy fee. Below the 0.006 ether three single mints cost at the default
+    ///         base mint fee.
+    uint256 public starterPackFee      = 0.004 ether;
 
     // Skill archetype balance values (§3.7). Owner-tunable, but nothing reads them: they
     // parameterized the on-chain simulator, and the live values now travel in the backend's
@@ -54,7 +77,6 @@ contract GameConfig is Ownable2Step {
     uint16 public sageMdefMult     = 125;  // Sage: ×/100 MDEF
     uint16 public bloodlustBps     = 150;  // Bloodlust: bps of physical dmg healed
 
-    event LevelUpFeeUpdated(uint256 fee);
     event BreedFeeUpdated(uint256 fee);
     event BaseMintFeeUpdated(uint256 fee);
     event BreedCooldownBaseUpdated(uint256 cooldown);
@@ -67,7 +89,10 @@ contract GameConfig is Ownable2Step {
     event StudFeeUpdated(uint256 fee);
     event MarriageCooldownUpdated(uint256 cooldown);
     event ProposalTTLUpdated(uint256 ttl);
-    event PoolSizeUpdated(uint8 tier, uint8 size);
+    event TierCutsUpdated(uint16[6] cuts);
+    event SpeciesRosterUpdated(uint256 roster);
+    event ShopTonicDailyLimitUpdated(uint16 limit);
+    event StarterPackFeeUpdated(uint256 fee);
     event TankHpMultUpdated(uint16 value);
     event ShellDefMultUpdated(uint16 value);
     event SwiftCritBonusUpdated(uint16 value);
@@ -77,20 +102,46 @@ contract GameConfig is Ownable2Step {
     event SageMdefMultUpdated(uint16 value);
     event BloodlustBpsUpdated(uint16 value);
 
-    constructor(address initialOwner) Ownable(initialOwner) {
-        for (uint8 t = 1; t <= 5; t++) {
-            poolSizes[t] = 8;
-        }
-    }
+    constructor(address initialOwner) Ownable(initialOwner) {}
 
     /// @notice Always reverts. Without an owner no fee or cooldown could ever be changed again.
     function renounceOwnership() public pure override {
         revert("Renouncing ownership is disabled");
     }
 
-    function setLevelUpFee(uint256 fee) external onlyOwner {
-        levelUpFee = fee;
-        emit LevelUpFeeUpdated(fee);
+    /// @notice The six gene totals where the tiers above Common start, Uncommon first.
+    function tierCuts() external view returns (uint16[6] memory) {
+        return _tierCuts;
+    }
+
+    /// @notice Set where each tier above Common starts. The totals must rise strictly, the
+    ///         first must leave room for Common, and the last cannot pass the highest gene
+    ///         total, or a tier would be empty or the order of tiers would break.
+    function setTierCuts(uint16[6] calldata cuts) external onlyOwner {
+        require(cuts[0] > 0, "Common needs room");
+        for (uint256 i = 1; i < 6; i++) {
+            require(cuts[i] > cuts[i - 1], "Cuts must rise");
+        }
+        require(cuts[5] <= 594, "Cut above the highest total");
+        _tierCuts = cuts;
+        emit TierCutsUpdated(cuts);
+    }
+
+    /// @notice Set which species can be born. An empty roster would leave nothing to mint.
+    function setSpeciesRoster(uint256 roster) external onlyOwner {
+        require(roster != 0, "Roster is empty");
+        speciesRoster = roster;
+        emit SpeciesRosterUpdated(roster);
+    }
+
+    function setShopTonicDailyLimit(uint16 limit) external onlyOwner {
+        shopTonicDailyLimit = limit;
+        emit ShopTonicDailyLimitUpdated(limit);
+    }
+
+    function setStarterPackFee(uint256 fee) external onlyOwner {
+        starterPackFee = fee;
+        emit StarterPackFeeUpdated(fee);
     }
 
     function setBreedFee(uint256 fee) external onlyOwner {
@@ -157,12 +208,6 @@ contract GameConfig is Ownable2Step {
     function setProposalTTL(uint256 ttl) external onlyOwner {
         proposalTTL = ttl;
         emit ProposalTTLUpdated(ttl);
-    }
-
-    function setPoolSize(uint8 tier, uint8 size) external onlyOwner {
-        require(tier >= 1 && tier <= 5, "Invalid tier");
-        poolSizes[tier] = size;
-        emit PoolSizeUpdated(tier, size);
     }
 
     function setTankHpMult(uint16 value) external onlyOwner {

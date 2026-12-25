@@ -152,6 +152,7 @@ async function injectContractAddresses(network: NetworkSpec, deploymentId?: stri
         const gameLogicAddress  = deployedAddresses['CryptoPetsV2Live#GameLogicProxy'] as string | undefined;
         const gameConfigAddress = deployedAddresses['CryptoPetsV2Live#GameConfig']     as string | undefined;
         const itemCoreAddress   = deployedAddresses['CryptoPetsV2Live#ItemCoreProxy']  as string | undefined;
+        const itemShopAddress   = deployedAddresses['CryptoPetsV2Live#ItemShop']       as string | undefined;
         const batchRegistryAddress = deployedAddresses['CryptoPetsV2Live#BattleBatchRegistry']    as string | undefined;
         const rewardDistributorAddress = deployedAddresses['CryptoPetsV2Live#SeasonRewardDistributor'] as string | undefined;
 
@@ -164,6 +165,7 @@ async function injectContractAddresses(network: NetworkSpec, deploymentId?: stri
         console.log(`📝 GameLogic:  ${gameLogicAddress  ?? '(not found)'}`);
         console.log(`📝 GameConfig: ${gameConfigAddress ?? '(not found)'}`);
         console.log(`📝 ItemCore:   ${itemCoreAddress   ?? '(not found)'}`);
+        console.log(`📝 ItemShop:   ${itemShopAddress   ?? '(not found)'}`);
         console.log(`📝 BattleBatchRegistry:     ${batchRegistryAddress      ?? '(not found)'}`);
         console.log(`📝 SeasonRewardDistributor: ${rewardDistributorAddress  ?? '(not found)'}`);
 

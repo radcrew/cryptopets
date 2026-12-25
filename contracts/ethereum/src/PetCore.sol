@@ -26,14 +26,26 @@ interface IGameLogicBreeding {
  * @title PetCore
  * @dev UUPS-upgradeable ERC-721 that owns all pet data (DNA, stats, lineage, cooldowns).
  *      Exposes mutator methods callable only by the authorized GameLogic proxy (or owner).
- *      Storage layout is append-only from 2.0.0 forward. 2.0.0 itself is not: it drops the
- *      retired battle members from `Pet`, which re-lays out every entry in the `_pets`
- *      mapping, so an existing proxy cannot be upgraded onto it. It is a fresh deployment.
+ *      3.0.0 is a fresh deployment, not an upgrade of 2.x: DNA grows to 24 digits, tiers run
+ *      from 1 to 7 and come from the gene total, species are chosen by GameLogic, and paid
+ *      level-ups are gone. Storage is append-only from 3.0.0 forward.
+ *
+ *      It implements ERC-4906, so marketplaces refresh a pet's picture when told it changed:
+ *      on a rename here, and when the backend's metadata wallet reports that a pet's current
+ *      tier or level look has moved (both are worked out off chain from battle receipts).
  */
 contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgradeable {
-    string public constant VERSION = "2.1.0";
+    string public constant VERSION = "3.0.0";
+
+    /// @dev ERC-4906's interface id.
+    bytes4 private constant ERC4906_INTERFACE_ID = 0x49064906;
 
     event NewPet(uint256 indexed petId, string name, uint256 dna, uint8 rarity);
+    /// @dev ERC-4906: the metadata of one token changed.
+    event MetadataUpdate(uint256 _tokenId);
+    /// @dev ERC-4906: the metadata of a range of tokens changed.
+    event BatchMetadataUpdate(uint256 _fromTokenId, uint256 _toTokenId);
+    event MetadataUpdaterUpdated(address indexed updater);
     event PetLevelUp(uint256 indexed petId, uint32 newLevel);
     event PetNameChanged(uint256 indexed petId, string newName);
     event PetTransferred(uint256 indexed tokenId, address from, address to);
@@ -67,7 +79,7 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgra
         uint8  breedCount;   // how many times this pet has been used for breeding
         uint32 breedReadyAt; // breed-specific cooldown (separate from battle, plan §4.1)
         uint32 trainReadyAt; // train-specific cooldown (plan §3.4)
-        uint16 speciesId;    // resolved at mint from DNA + rarity tier (plan §3.7)
+        uint16 speciesId;    // skill + 8 * animal, chosen by GameLogic at birth; skill = speciesId % 8
         uint256 parent1Id;   // 0 for gen-0 pets
         uint256 parent2Id;   // 0 for gen-0 pets
     }
@@ -87,7 +99,7 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgra
         uint256 expiry;
     }
 
-    uint256 public constant DNA_DIGITS  = 16;
+    uint256 public constant DNA_DIGITS  = 24;
     uint256 public constant DNA_MODULUS = 10 ** DNA_DIGITS;
     uint256 public constant NAME_CHANGE_LEVEL = 2;
 
@@ -119,10 +131,15 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgra
     ///      (2.1.0). Zero disables the check, for the same reason itemCore's zero does.
     address public gameLogic;
 
-    // Reserve 39 slots: 11 declared above (through gameLogic) + 39 gap = 50 for PetCore's scope.
+    /// @dev The only address allowed to report that pets' metadata changed (3.0.0), in
+    ///      practice the backend's metadata wallet. It can emit ERC-4906 events and nothing
+    ///      else, so granting it costs no control over pets. Zero means nobody can.
+    address public metadataUpdater;
+
+    // Reserve 38 slots: 12 declared above (through metadataUpdater) + 38 gap = 50 for PetCore's scope.
     // A new variable takes one slot off the gap rather than being appended after it,
     // which is what keeps every later contract's layout unchanged.
-    uint256[39] private __gap;
+    uint256[38] private __gap;
 
     // ─── modifiers ────────────────────────────────────────────────────────────
 
@@ -214,6 +231,37 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgra
         return bytes(_baseTokenUri).length == 0 ? DEFAULT_BASE_TOKEN_URI : _baseTokenUri;
     }
 
+    // ─── metadata refresh (ERC-4906) ─────────────────────────────────────────
+
+    /// @notice Choose who may report metadata changes. Zero disables reporting.
+    function setMetadataUpdater(address updater) external onlyOwner {
+        metadataUpdater = updater;
+        emit MetadataUpdaterUpdated(updater);
+    }
+
+    /// @notice Tell marketplaces that these pets' pictures or details changed, for example
+    ///         because a pet climbed a tier through trained genes.
+    function refreshMetadata(uint256[] calldata ids) external {
+        require(msg.sender == metadataUpdater, "Not the metadata updater");
+        for (uint256 i = 0; i < ids.length; i++) {
+            require(ids[i] > 0 && ids[i] <= _petCount, "Pet doesn't exist");
+            emit MetadataUpdate(ids[i]);
+        }
+    }
+
+    /// @notice Tell marketplaces that every pet's metadata changed, for example after the
+    ///         picture style changes.
+    function refreshAllMetadata() external {
+        require(msg.sender == metadataUpdater, "Not the metadata updater");
+        require(_petCount > 0, "No pets yet");
+        emit BatchMetadataUpdate(1, _petCount);
+    }
+
+    /// @dev Adds ERC-4906 to what ERC-721 already reports.
+    function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
+        return interfaceId == ERC4906_INTERFACE_ID || super.supportsInterface(interfaceId);
+    }
+
     // ─── caller authorization ─────────────────────────────────────────────────
 
     function authorizeCaller(address caller) external onlyOwner {
@@ -228,15 +276,19 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgra
 
     // ─── authorized mutators (called by GameLogic) ─────────────────────────
 
+    /// @dev GameLogic works out the tier from the DNA and chooses the species (from the
+    ///      roster for a starter, by inheritance for a child), so both arrive here decided.
     function createPet(
         string memory name_,
         uint256 dna,
         uint8 rarity,
         uint8 generation,
+        uint16 speciesId,
         uint256 parent1Id,
         uint256 parent2Id
     ) external onlyAuthorized returns (uint256) {
-        return _createPet(name_, dna, rarity, generation, parent1Id, parent2Id);
+        require(rarity >= 1 && rarity <= DnaLib.TIER_COUNT, "Invalid rarity");
+        return _createPet(name_, dna, rarity, generation, speciesId, parent1Id, parent2Id);
     }
 
     function mintTo(address to, uint256 tokenId) external onlyAuthorized {
@@ -294,21 +346,8 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgra
     //      derived from a future Pyth Entropy reveal so rarity can't be ground out by
     //      retrying or reverting (plan §4.3). GameLogic calls createPet/mintTo here.
 
-    /// @notice Pay a level-scaled fee to raise a pet one level (no XP path), capped at maxLevel.
-    /// @dev fee = levelUpFee * (100 + (level-1)^2) / 100 — a level-1 pet pays exactly
-    ///      levelUpFee, and the cost grows quadratically as the pet levels up.
-    /// @param tokenId The caller's pet to level up.
-    function levelUp(uint256 tokenId) external payable whenNotPaused onlyPetOwner(tokenId) {
-        uint32 level = _pets[tokenId].level;
-        require(level < gameConfig.maxLevel(), "Already at max level");
-
-        uint256 diff = level - 1;
-        uint256 fee = gameConfig.levelUpFee() * (100 + diff * diff) / 100;
-        require(msg.value >= fee, "Insufficient level-up fee");
-
-        _pets[tokenId].level = level + 1;
-        emit PetLevelUp(tokenId, _pets[tokenId].level);
-    }
+    // @dev Paid level-ups were removed (3.0.0). Levels come from battles, the daily
+    //      training and XP tonics, never from a single payment.
 
     /// @notice Rename a pet the caller owns; requires the pet to be at least NAME_CHANGE_LEVEL.
     /// @param tokenId The caller's pet.
@@ -325,6 +364,7 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgra
         _requireValidName(newName_);
         _pets[tokenId].name = newName_;
         emit PetNameChanged(tokenId, newName_);
+        emit MetadataUpdate(tokenId);
     }
 
     // ─── marriage system (plan §4.4) ─────────────────────────────────────────
@@ -597,6 +637,7 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgra
         uint256 dna,
         uint8 rarity,
         uint8 generation,
+        uint16 speciesId,
         uint256 parent1Id,
         uint256 parent2Id
     ) private returns (uint256) {
@@ -613,20 +654,12 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgra
             breedCount:   0,
             breedReadyAt: 0,  // breed-ready immediately; updated by triggerBreedCooldown
             trainReadyAt: 0,  // train-ready immediately
-            speciesId:    _resolveSpecies(dna, rarity),
+            speciesId:    speciesId,
             parent1Id:    parent1Id,
             parent2Id:    parent2Id
         });
         emit NewPet(newId, name_, dna, rarity);
         return newId;
-    }
-
-    // Resolves a pet's species from its DNA digit pair 6 and rarity-tier pool size (plan §3.7).
-    // Stored once at mint so later pool growth doesn't re-species existing pets.
-    function _resolveSpecies(uint256 dna, uint8 rarity) private view returns (uint16) {
-        uint8 poolSize = gameConfig.poolSizes(rarity);
-        if (poolSize == 0) return 0;
-        return uint16(DnaLib.digitPair(dna, 6) % poolSize);
     }
 
     // Compute a cooldown deadline, reverting rather than silently wrapping the uint32 the

@@ -14,9 +14,10 @@
  * Only fields the CURRENT GameConfig still declares are replayed. The artifact ABI is used
  * to read the old instance as well as write the new one, so a field dropped from source
  * (`battleFee`, `battleCooldown`, `combatSim`, all retired with the on-chain battle path in
- * §L Phase 6) is simply not read — adding it back here would fail on the ABI, not on chain.
- * Anything without a setter is likewise unreplayable: the new instance carries whatever its
- * constructor defines.
+ * §L Phase 6, and `levelUpFee` and `poolSizes`, removed in 3.0.0) is simply not read; adding
+ * it back here would fail on the ABI, not on chain. Anything without a setter is likewise
+ * unreplayable: the new instance carries whatever its constructor defines. A field the old
+ * instance predates (it cannot be read there) keeps the new instance's default.
  *
  * Usage:
  *   pnpm --prefix contracts/ethereum exec tsx scripts/upgrade-game-config.ts --network=base-sepolia
@@ -103,6 +104,17 @@ async function read<T>(address: `0x${string}`, abi: unknown[], functionName: str
     return publicClient.readContract({ address, abi, functionName, args } as never) as Promise<T>;
 }
 
+// A field added after the old instance was deployed cannot be read from it; the new
+// instance then keeps its own default for that field.
+async function readIfPresent<T>(address: `0x${string}`, abi: unknown[], functionName: string): Promise<T | undefined> {
+    try {
+        return await read<T>(address, abi, functionName);
+    } catch {
+        console.log(`  - ${functionName}: not on the old GameConfig, keeping the new default`);
+        return undefined;
+    }
+}
+
 async function main() {
     console.log(`Deploying fresh GameConfig on ${network!.name} as ${account.address}...`);
     const newConfigAddress = await deploy(gameConfigArtifact, [account.address]);
@@ -112,7 +124,6 @@ async function main() {
     const oldAbi = gameConfigArtifact.abi;
 
     const singleFieldSetters: [string, string][] = [
-        ['levelUpFee', 'setLevelUpFee'],
         ['breedFee', 'setBreedFee'],
         ['baseMintFee', 'setBaseMintFee'],
         ['breedCooldownBase', 'setBreedCooldownBase'],
@@ -133,16 +144,18 @@ async function main() {
         ['furyHpThreshold', 'setFuryHpThreshold'],
         ['sageMdefMult', 'setSageMdefMult'],
         ['bloodlustBps', 'setBloodlustBps'],
+        ['speciesRoster', 'setSpeciesRoster'],
+        ['shopTonicDailyLimit', 'setShopTonicDailyLimit'],
+        ['starterPackFee', 'setStarterPackFee'],
     ];
     for (const [getter, setter] of singleFieldSetters) {
-        const value = await read<bigint | number>(oldConfigAddress!, oldAbi, getter);
+        const value = await readIfPresent<bigint | number>(oldConfigAddress!, oldAbi, getter);
+        if (value === undefined) continue;
         await write(newConfigAddress, oldAbi, setter, [value]);
     }
 
-    for (let tier = 1; tier <= 5; tier++) {
-        const size = await read<number>(oldConfigAddress!, oldAbi, 'poolSizes', [tier]);
-        await write(newConfigAddress, oldAbi, 'setPoolSize', [tier, size]);
-    }
+    const cuts = await readIfPresent<readonly number[]>(oldConfigAddress!, oldAbi, 'tierCuts');
+    if (cuts !== undefined) await write(newConfigAddress, oldAbi, 'setTierCuts', [cuts]);
 
     console.log(`\nDeploying fresh GameLogic + PetCore implementations (both need setGameConfig)...`);
     const newGameLogicImpl = await deploy(gameLogicArtifact);

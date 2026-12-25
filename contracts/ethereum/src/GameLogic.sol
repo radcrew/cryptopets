@@ -16,11 +16,19 @@ import "./SafeOwnableUpgradeable.sol";
  * @dev UUPS-upgradeable contract holding the on-chain game mechanics: breeding, starter
  *      minting, training, and randomness handling.
  *
- *      Breed and mint use the store-then-settle pattern (plan §3.5):
- *        requestCreateFromDNA / requestMintStarter → Pyth Entropy request, store pending record
- *        entropyCallback                           → store randomness only (provider's default callback gas)
- *        settleBreed / settleMint                  → mix DNA, apply results
+ *      Breed, mint and the starter pack use the store-then-settle pattern (plan §3.5):
+ *        requestCreateFromDNA / requestMintStarter / requestStarterPack
+ *                                → Pyth Entropy request, store pending record
+ *        entropyCallback         → store randomness only (provider's default callback gas)
+ *        settleBreed / settleMint / settleStarterPack
+ *                                → build DNA, apply results
  *      This makes a failed settle retryable.
+ *
+ *      3.0.0 is a fresh deployment, not an upgrade of 2.x. DNA has 24 digits, a pet's tier
+ *      comes from its six stat genes against GameConfig's cut points, starters draw their
+ *      species from GameConfig's roster and children inherit one, the breed fee is held
+ *      until the breed settles, each owner may set their pet's stud fee, and training costs
+ *      one flat price.
  *
  *      **Battles are no longer settled here** (§L Phase 6). They run through the
  *      backend-authoritative path — signed intent, committed drand round, signed receipt,
@@ -31,7 +39,15 @@ import "./SafeOwnableUpgradeable.sol";
  */
 contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeable, IEntropyConsumer {
 
-    string public constant VERSION = "2.2.0";
+    string public constant VERSION = "3.0.0";
+
+    /// @notice How many pets a starter pack mints.
+    uint256 public constant STARTER_PACK_SIZE = 3;
+
+    /// @dev Bit i set for every i that is a multiple of 8. Shifted left by a skill (0 to 7),
+    ///      it selects every species id with that skill, since a species' skill is its id
+    ///      modulo 8.
+    uint256 private constant EVERY_EIGHTH_BIT = type(uint256).max / 0xff;
 
     /// @notice How long a player waits after a request before they may cancel it (2.2.0).
     /// @dev Without a wait, a player could watch for Pyth's reveal transaction, see a result
@@ -63,9 +79,16 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
 
     event BreedCancelled(uint256 indexed requestId, address indexed cancelledBy);
     /// @dev A settle that found the child over a generation cap lowered after the request:
-    ///      the parents were freed and the stud fee credited back to the requester.
+    ///      the parents were freed and the breed and stud fees credited back to the requester.
     event BreedAbandoned(uint256 indexed requestId, address indexed owner);
     event MintCancelled(uint256 indexed requestId, address indexed cancelledBy);
+
+    event StarterPackRequested(address indexed owner, uint256 indexed requestId);
+    event StarterPackSettled(address indexed owner, uint256 indexed requestId, uint256[3] petIds);
+    event StarterPackCancelled(uint256 indexed requestId, address indexed cancelledBy);
+
+    /// @dev An owner set the stud fee for breeding with their pet across owners.
+    event StudFeeSet(uint256 indexed petId, address indexed owner, uint256 fee);
     /// @dev A refund the recipient's wallet refused, credited to pendingStudFees instead.
     event RefundCredited(address indexed to, uint256 amount);
     event RevenueWithdrawn(address indexed to, uint256 amount);
@@ -99,16 +122,32 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         uint256 studFee;    // escrowed at request time; 0 for same-owner breeds (plan §4.4)
         address otherOwner; // recipient of studFee at settle; address(0) for same-owner breeds
         uint64  requestedAt; // as on MintRequest (2.2.0)
+        uint256 breedFee;   // escrowed at request time; the game's at settle, refunded otherwise
     }
 
-    enum RequestType { None, Breed, Mint }
+    /// @dev A pending starter pack: three pets from one randomness request.
+    struct PackRequest {
+        address   owner;
+        string[3] names;
+        uint256   fee;      // escrowed pack fee; refunded on cancel, kept as revenue on settle
+        uint256   randomness;
+        bool      fulfilled;
+        uint64    requestedAt;
+    }
+
+    /// @dev A stud fee an owner chose. It applies only while `setBy` still owns the pet, so
+    ///      a buyer starts from GameConfig's default rather than the seller's price.
+    struct StudFeeChoice {
+        address setBy;
+        uint256 fee;
+    }
+
+    enum RequestType { None, Breed, Mint, Pack }
 
     // ─── storage ─────────────────────────────────────────────────────────────
     //
-    // Append-only from here on. The 2.0.0 layout dropped the retired battle slots outright
-    // rather than parking them, which is a BREAKING change. Every slot after the removed
-    // pair shifts, so upgrading an existing proxy onto this would reinterpret live breed
-    // and mint state. 2.0.0 is a fresh deployment, not an upgrade target.
+    // Append-only from 3.0.0 on. 3.0.0 adds a member to BreedRequest, which re-lays out
+    // every pending breed, so it is a fresh deployment rather than an upgrade target.
 
     PetCore                public petCore;
     GameConfig               public gameConfig;
@@ -144,8 +183,14 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
     // made before 2.2.0, whose callback is accepted from any provider as it was then.
     mapping(uint256 => address)        private _requestProvider;
 
-    // Reserve 39 slots: 11 declared above (through _requestProvider) + 39 gap = 50 total.
-    uint256[39] private __gap;
+    // Pending starter packs (3.0.0).
+    mapping(uint256 => PackRequest)    private _packRequests;
+
+    // Stud fees owners chose for their pets (3.0.0). See studFeeFor.
+    mapping(uint256 => StudFeeChoice)  private _studFees;
+
+    // Reserve 37 slots: 13 declared above (through _studFees) + 37 gap = 50 total.
+    uint256[37] private __gap;
 
     // ─── modifiers ────────────────────────────────────────────────────────────
 
@@ -193,15 +238,21 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
     // ─── breeding ─────────────────────────────────────────────────────────────
 
     /// @notice Request to breed two pets into a named child, paying breed (+ stud) + Entropy fees.
-    /// @dev Same-owner pays breedFee; cross-owner requires a valid marriage and escrows studFee.
+    /// @dev Same-owner pays breedFee; cross-owner requires a valid marriage and escrows the
+    ///      other pet's stud fee (studFeeFor). Both fees are held until the breed settles.
     /// @param petId1 First parent.
     /// @param petId2 Second parent.
     /// @param name_ Child name (1..maxNameLength bytes).
+    /// @param maxStudFee The most the caller agrees to pay as a stud fee. The other owner sets
+    ///        their pet's fee and could raise it just before this request lands, so a fee
+    ///        above this refuses the request instead of taking more than the caller expected.
+    ///        Ignored for a breed of two pets the caller owns.
     /// @return requestId The Entropy sequence number identifying this pending breed.
     function requestCreateFromDNA(
         uint256 petId1,
         uint256 petId2,
-        string calldata name_
+        string calldata name_,
+        uint256 maxStudFee
     ) external payable whenNotPaused returns (uint256 requestId) {
         uint256 nameLen = bytes(name_).length;
         require(nameLen > 0 && nameLen <= gameConfig.maxNameLength(), "Invalid name length");
@@ -210,19 +261,21 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         address owner2 = petCore.ownerOf(petId2);
 
         uint256 entropyFee = entropy.getFeeV2();
+        uint256 breedFee   = gameConfig.breedFee();
         uint256 studFeeAmount;
         address otherOwner;
 
         if (owner1 == owner2) {
             require(owner1 == msg.sender, "Not owner of both pets");
-            require(msg.value >= gameConfig.breedFee() + entropyFee, "Insufficient breed/entropy fee");
+            require(msg.value >= breedFee + entropyFee, "Insufficient breed/entropy fee");
         } else {
             // Cross-owner breeding requires an active marriage (plan §4.4).
             require(owner1 == msg.sender || owner2 == msg.sender, "Caller must own one of the pets");
             require(petCore.isMarriageValid(petId1, petId2), "Pets are not married");
-            studFeeAmount = gameConfig.studFee();
+            studFeeAmount = studFeeFor(owner1 == msg.sender ? petId2 : petId1);
+            require(studFeeAmount <= maxStudFee, "Stud fee above your limit");
             otherOwner    = (owner1 == msg.sender) ? owner2 : owner1;
-            require(msg.value >= gameConfig.breedFee() + studFeeAmount + entropyFee, "Insufficient breed/stud/entropy fee");
+            require(msg.value >= breedFee + studFeeAmount + entropyFee, "Insufficient breed/stud/entropy fee");
         }
 
         _validateBreedPair(petId1, petId2);
@@ -232,8 +285,9 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         );
 
         requestId = _requestRandomness(entropyFee);
-        // The breed fee and any overpayment are the game's now; the stud fee is escrowed.
-        withdrawableRevenue += msg.value - entropyFee - studFeeAmount;
+        // Only an overpayment is the game's now. The breed and stud fees are held until the
+        // breed settles, and go back to the requester if it is cancelled or abandoned.
+        withdrawableRevenue += msg.value - entropyFee - studFeeAmount - breedFee;
 
         _requestTypes[requestId]  = RequestType.Breed;
         petBreedRequestId[petId1]  = requestId;
@@ -247,10 +301,29 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
             fulfilled:  false,
             studFee:    studFeeAmount,
             otherOwner: otherOwner,
-            requestedAt: uint64(block.timestamp)
+            requestedAt: uint64(block.timestamp),
+            breedFee:   breedFee
         });
 
         emit BreedRandomnessRequested(msg.sender, requestId, petId1, petId2);
+    }
+
+    /// @notice Set the stud fee another owner pays to breed with your pet across owners.
+    /// @dev The choice lasts while you own the pet. After a sale the new owner pays and
+    ///      charges GameConfig's default until they set their own.
+    function setStudFee(uint256 petId, uint256 fee) external onlyPetOwner(petId) {
+        _studFees[petId] = StudFeeChoice({ setBy: msg.sender, fee: fee });
+        emit StudFeeSet(petId, msg.sender, fee);
+    }
+
+    /// @notice The stud fee for breeding with `petId` across owners: the fee its current
+    ///         owner set, or GameConfig's default when they have not set one.
+    function studFeeFor(uint256 petId) public view returns (uint256) {
+        StudFeeChoice memory choice = _studFees[petId];
+        if (choice.setBy != address(0) && choice.setBy == petCore.ownerOf(petId)) {
+            return choice.fee;
+        }
+        return gameConfig.studFee();
     }
 
     /// @notice Mint the child for a fulfilled breed request and apply cooldowns/stud fee.
@@ -258,8 +331,11 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
     ///      breed is requested; if the owner has lowered it since, the breed is dropped rather
     ///      than reverting, because a settle that can never succeed would hold both parents
     ///      (one of them possibly another player's) for good. The parents are freed and the
-    ///      stud fee is credited back to the requester, as a cancel would; the breed fee is
-    ///      kept, also as a cancel would.
+    ///      breed and stud fees are credited back to the requester, as a cancel would.
+    ///
+    ///      The child's tier comes from its own six stat genes, never from its parents' tiers.
+    ///      Its species is parent 1's 45% of the time, parent 2's 45%, and otherwise a cousin:
+    ///      another roster species with one parent's skill.
     /// @param requestId The pending breed's Entropy sequence number.
     function settleBreed(uint256 requestId) external whenNotPaused {
         BreedRequest memory p = _breedRequests[requestId];
@@ -275,16 +351,21 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         if (gen > gameConfig.generationCap()) {
             // Credited, not sent: settle is usually sent by the keeper, and a requester whose
             // wallet refused the payment would otherwise make the breed unsettleable again.
-            if (p.studFee > 0) pendingStudFees[p.owner] += p.studFee;
+            uint256 owed = p.breedFee + p.studFee;
+            if (owed > 0) pendingStudFees[p.owner] += owed;
             emit BreedAbandoned(requestId, p.owner);
             return;
         }
 
+        // The breed went ahead, so its fee is the game's now.
+        withdrawableRevenue += p.breedFee;
+
         uint256 childDna = _mixDna(p1.dna, p2.dna, p.randomness);
-        uint8   rarity   = _inheritRarity(p1.rarity, p2.rarity, childDna, p.randomness);
+        uint8   rarity   = _tierOf(childDna);
+        uint16  species  = _inheritSpecies(p1.speciesId, p2.speciesId, p.randomness);
 
         // gen is at most generationCap, a uint8, so the cast cannot truncate.
-        uint256 childId = petCore.createPet(p.name, childDna, rarity, uint8(gen), p.petId1, p.petId2);
+        uint256 childId = petCore.createPet(p.name, childDna, rarity, uint8(gen), species, p.petId1, p.petId2);
         petCore.mintTo(p.owner, childId);
         // Override the default battle cooldown with the newborn lockout (plan §4.2).
         petCore.setCooldown(childId, gameConfig.newbornCooldown());
@@ -305,7 +386,8 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         emit BreedSettled(p.owner, childId, requestId, p.otherOwner);
     }
 
-    /// @notice Cancel a breed request, freeing the parents and refunding any escrowed stud fee.
+    /// @notice Cancel a breed request, freeing the parents and refunding the escrowed breed and
+    ///         stud fees to the requester. Only the Entropy fee, already paid to Pyth, is lost.
     /// @dev Either parent's owner may cancel once CANCEL_DELAY has passed without randomness,
     ///      so a player whose pet is in another player's request is never left waiting on
     ///      them. Once the randomness has arrived only settleBreed is open to players, or the
@@ -327,8 +409,9 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         delete _requestProvider[requestId];
         emit BreedCancelled(requestId, msg.sender);
 
-        // No breed, no stud fee — refund the escrowed amount (plan §4.4).
-        if (p.studFee > 0) _refund(p.owner, p.studFee);
+        // No breed, no fees: refund what was escrowed (plan §4.4).
+        uint256 owed = p.breedFee + p.studFee;
+        if (owed > 0) _refund(p.owner, owed);
     }
 
     /// @notice Withdraw stud fees credited to the caller by cross-owner breed settlements
@@ -370,6 +453,9 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         } else if (type_ == RequestType.Mint) {
             _mintRequests[requestId].randomness   = word;
             _mintRequests[requestId].fulfilled    = true;
+        } else if (type_ == RequestType.Pack) {
+            _packRequests[requestId].randomness   = word;
+            _packRequests[requestId].fulfilled    = true;
         }
         // Unknown requestId → ignore (defensive; should not happen for entropy-issued sequence numbers)
     }
@@ -430,12 +516,12 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         if (m.countedInPrice) pendingMintCount[m.owner] -= 1;
         withdrawableRevenue += m.mintFee;
 
-        // DNA fixed by the reveal: domain-separated hash → 16-digit DNA (DnaLib.DNA_MODULUS).
-        uint256 dna    = uint256(keccak256(abi.encodePacked(m.randomness, "starter"))) % DnaLib.DNA_MODULUS;
-        uint8   rarity = DnaLib.rarityFromDna(dna);
+        // DNA fixed by the reveal: a domain-separated hash cut to 24 digits.
+        uint256 dna     = uint256(keccak256(abi.encodePacked(m.randomness, "starter"))) % DnaLib.DNA_MODULUS;
+        uint16  species = _rosterPick(gameConfig.speciesRoster(), uint256(keccak256(abi.encodePacked(m.randomness, "species"))));
 
         petCore.incrementWalletMintCount(m.owner);
-        uint256 petId = petCore.createPet(m.name, dna, rarity, 0, 0, 0);
+        uint256 petId = petCore.createPet(m.name, dna, _tierOf(dna), 0, species, 0, 0);
         petCore.mintTo(m.owner, petId);
 
         emit MintSettled(m.owner, petId, requestId);
@@ -466,17 +552,109 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         if (m.mintFee > 0) _refund(m.owner, m.mintFee);
     }
 
+    // ─── starter pack ─────────────────────────────────────────────────────────
+
+    /// @notice Request three starter pets from one Entropy request, for new players.
+    /// @dev Only a wallet that has never minted and has no mint pending may buy it, once:
+    ///      it is a welcome offer, not a cheaper way to mint in bulk. It counts as three
+    ///      mints toward the rising mint price, so the wallet's next single mint is priced as
+    ///      its fourth. The pack fee is held until the pack settles.
+    /// @param names The three pets' names (each 1..maxNameLength bytes).
+    /// @return requestId The Entropy sequence number identifying this pending pack.
+    function requestStarterPack(
+        string[3] calldata names
+    ) external payable whenNotPaused returns (uint256 requestId) {
+        uint256 maxLen = gameConfig.maxNameLength();
+        for (uint256 i = 0; i < STARTER_PACK_SIZE; i++) {
+            uint256 nameLen = bytes(names[i]).length;
+            require(nameLen > 0 && nameLen <= maxLen, "Invalid name length");
+        }
+        require(
+            petCore.walletMintCount(msg.sender) == 0 && pendingMintCount[msg.sender] == 0,
+            "Starter pack is for new wallets"
+        );
+
+        uint256 packFee    = gameConfig.starterPackFee();
+        uint256 entropyFee = entropy.getFeeV2();
+        require(msg.value >= packFee + entropyFee, "Insufficient pack/entropy fee");
+
+        requestId = _requestRandomness(entropyFee);
+        pendingMintCount[msg.sender] += STARTER_PACK_SIZE;
+        // Only an overpayment is the game's now; the pack fee is escrowed until settle.
+        withdrawableRevenue += msg.value - packFee - entropyFee;
+
+        _requestTypes[requestId] = RequestType.Pack;
+        _packRequests[requestId] = PackRequest({
+            owner:       msg.sender,
+            names:       names,
+            fee:         packFee,
+            randomness:  0,
+            fulfilled:   false,
+            requestedAt: uint64(block.timestamp)
+        });
+
+        emit StarterPackRequested(msg.sender, requestId);
+    }
+
+    /// @notice Mint the three pets of a fulfilled starter pack.
+    /// @dev Permissionless once entropy is fulfilled, like settleMint. Each pet's DNA and
+    ///      species come from the one revealed number and the pet's place in the pack.
+    /// @param requestId The pending pack's Entropy sequence number.
+    function settleStarterPack(uint256 requestId) external whenNotPaused {
+        PackRequest memory k = _packRequests[requestId];
+        require(k.owner != address(0), "No pending starter pack");
+        require(k.fulfilled, "Entropy not yet fulfilled");
+
+        delete _packRequests[requestId];
+        // The three mints now count through walletMintCount, and the fee is the game's.
+        pendingMintCount[k.owner] -= STARTER_PACK_SIZE;
+        withdrawableRevenue += k.fee;
+
+        uint256 roster = gameConfig.speciesRoster();
+        uint256[3] memory petIds;
+        for (uint256 i = 0; i < STARTER_PACK_SIZE; i++) {
+            uint256 dna     = uint256(keccak256(abi.encodePacked(k.randomness, "starter", i))) % DnaLib.DNA_MODULUS;
+            uint16  species = _rosterPick(roster, uint256(keccak256(abi.encodePacked(k.randomness, "species", i))));
+            petCore.incrementWalletMintCount(k.owner);
+            petIds[i] = petCore.createPet(k.names[i], dna, _tierOf(dna), 0, species, 0, 0);
+            petCore.mintTo(k.owner, petIds[i]);
+        }
+
+        emit StarterPackSettled(k.owner, requestId, petIds);
+    }
+
+    /// @notice Cancel a starter pack request, refunding the escrowed pack fee.
+    /// @dev The same rules as cancelMint: the requester may cancel once CANCEL_DELAY has
+    ///      passed without randomness, and the contract owner may cancel at any time.
+    /// @param requestId The pending pack's Entropy sequence number.
+    function cancelStarterPack(uint256 requestId) external {
+        PackRequest memory k = _packRequests[requestId];
+        require(k.owner != address(0), "No pending starter pack");
+        if (msg.sender != owner()) {
+            require(msg.sender == k.owner, "Not requester or owner");
+            require(!k.fulfilled, "Already fulfilled - call settleStarterPack");
+            require(block.timestamp >= uint256(k.requestedAt) + CANCEL_DELAY, "Too early to cancel");
+        }
+
+        delete _requestTypes[requestId];
+        delete _requestProvider[requestId];
+        delete _packRequests[requestId];
+        pendingMintCount[k.owner] -= STARTER_PACK_SIZE;
+        emit StarterPackCancelled(requestId, msg.sender);
+
+        if (k.fee > 0) _refund(k.owner, k.fee);
+    }
+
     // ─── training ─────────────────────────────────────────────────────────────
 
-    /// @notice Pay a level-scaled fee for a flat XP grant; once per trainCooldown (plan §3.4).
-    /// @dev trainFee(L) = baseFee × (100 + 2·L) / 100 → 1× at L1, ~3× at L100.
+    /// @notice Pay the flat training fee for a flat XP grant; once per trainCooldown (plan §3.4).
+    /// @dev One price whatever the pet's level: the contract cannot see the battle level the
+    ///      backend keeps, so it cannot fairly price by it. The backend reads the Trained
+    ///      event to add the XP to the battle level.
     /// @param petId The caller's pet to train.
     function train(uint256 petId) external payable whenNotPaused onlyPetOwner(petId) {
         require(petCore.isTrainReady(petId), "Train cooldown active");
-
-        PetCore.Pet memory p = petCore.getPet(petId);
-        uint256 scaledFee = gameConfig.trainFee() * (100 + 2 * uint256(p.level)) / 100;
-        require(msg.value >= scaledFee, "Insufficient train fee");
+        require(msg.value >= gameConfig.trainFee(), "Insufficient train fee");
 
         withdrawableRevenue += msg.value;
 
@@ -516,7 +694,8 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         require(
             _requestTypes[requestId] == RequestType.None &&
             _breedRequests[requestId].owner == address(0) &&
-            _mintRequests[requestId].owner == address(0),
+            _mintRequests[requestId].owner == address(0) &&
+            _packRequests[requestId].owner == address(0),
             "Request id in use"
         );
         _requestProvider[requestId] = provider;
@@ -568,13 +747,14 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         );
     }
 
-    // Per-pair DNA mixing (plan §4.2): 45% parent-1, 45% parent-2, 10% mutation.
+    // Per-pair DNA mixing (plan §4.2): 45% parent-1, 45% parent-2, 10% mutation, over all
+    // 12 digit pairs, so the Speed, Range, Potential and Temperament genes are inherited too.
     function _mixDna(
         uint256 dna1,
         uint256 dna2,
         uint256 seed
     ) internal pure returns (uint256 child) {
-        for (uint256 i = 0; i < 8; i++) {
+        for (uint256 i = 0; i < 12; i++) {
             uint256 pairRand = uint256(keccak256(abi.encodePacked(seed, i)));
             uint256 pick = pairRand % 100;
             uint256 pair;
@@ -589,18 +769,46 @@ contract GameLogic is UUPSUpgradeable, SafeOwnableUpgradeable, PausableUpgradeab
         }
     }
 
-    // Rarity inheritance (plan §4.2): recompute from child DNA; +1 (5% chance) if both parents ≥4.
-    function _inheritRarity(
-        uint8 r1, uint8 r2,
-        uint256 childDna,
-        uint256 seed
-    ) internal pure returns (uint8) {
-        uint8 base = DnaLib.rarityFromDna(childDna);
-        if (r1 >= 4 && r2 >= 4 && base < 5) {
-            uint256 bumpRand = uint256(keccak256(abi.encodePacked(seed, "rarity"))) % 100;
-            if (bumpRand < 5) return base + 1;
+    /// @dev A pet's tier at birth, from its six stat genes against GameConfig's cut points.
+    ///      There is no bonus tier from the parents: a tier always matches the genes.
+    function _tierOf(uint256 dna) private view returns (uint8) {
+        return DnaLib.tierFor(DnaLib.geneTotal(dna), gameConfig.tierCuts());
+    }
+
+    /// @dev A child's species: parent 1's 45% of the time, parent 2's 45%, and otherwise a
+    ///      cousin. A cousin is a roster species with the skill of one parent, chosen at
+    ///      random, and other than that parent's own species when the roster has another.
+    ///      Because a cousin shares a parent's skill, the child's skill is always a parent's.
+    ///      If the roster has no species with that skill, the child takes that parent's.
+    function _inheritSpecies(uint16 s1, uint16 s2, uint256 seed) private view returns (uint16) {
+        uint256 roll = uint256(keccak256(abi.encodePacked(seed, "species")));
+        uint256 pick = roll % 100;
+        if (pick < 45) return s1;
+        if (pick < 90) return s2;
+
+        uint16 parentSpecies = ((roll >> 128) % 2 == 0) ? s1 : s2;
+        uint256 cousins = gameConfig.speciesRoster() & (EVERY_EIGHTH_BIT << (parentSpecies % 8));
+        uint256 others  = cousins & ~(uint256(1) << parentSpecies);
+        if (others != 0) cousins = others;
+        if (cousins == 0) return parentSpecies;
+        return _rosterPick(cousins, uint256(keccak256(abi.encodePacked(seed, "cousin"))));
+    }
+
+    /// @dev One set bit of `roster`, chosen uniformly by `seed`, as a species id. GameConfig
+    ///      refuses an empty roster, and the cousin path never passes one.
+    function _rosterPick(uint256 roster, uint256 seed) private pure returns (uint16) {
+        uint256 count;
+        for (uint256 bits = roster; bits != 0; bits &= bits - 1) count++;
+        require(count > 0, "Empty species roster");
+
+        uint256 target = seed % count;
+        for (uint256 id = 0; id < 256; id++) {
+            if (roster & (uint256(1) << id) != 0) {
+                if (target == 0) return uint16(id);
+                target--;
+            }
         }
-        return base;
+        revert("Empty species roster"); // unreachable: target < count
     }
 
     // Breed cooldown: breedCooldownBase * 2^breedCount, capped at 30 days (plan §4.1).

@@ -6,14 +6,25 @@ pragma solidity ^0.8.24;
  * @dev Canonical DNA → attribute derivation (plan §3.1).  All functions are internal so the
  *      library is inlined into each consumer rather than deployed as a linked library.
  *
- *      Digit-pair layout (pair index, digits, LSB-first):
+ *      Digit-pair layout (pair index, digits, LSB-first). DNA has 24 digits, so 12 pairs:
  *        0        element gene  → element = pair0 % 6
  *        1        hpGene        (0-99)
  *        2        atkGene       (0-99)
  *        3        defGene       (0-99)
- *        4        intGene       (0-99; also drives initiative, crits)
+ *        4        intGene       (0-99; magic and crits)
  *        5        mdefGene      (0-99)
- *        6-7      cosmetic      (appearance, species index — unused by combat)
+ *        6-7      look          (appearance and pose; unused by combat)
+ *        8        speedGene     (0-99; the sixth battle stat, which sets turn order)
+ *        9        rangeGene     (0-99; Melee, Reach or Ranged on the team map)
+ *        10       potentialGene (0-99; growth per level)
+ *        11       temperamentGene (0-99; temperament = pair11 % 5)
+ *
+ *      Tier (rarity) comes from the gene total: the sum of the six stat genes, pairs 1 to 5
+ *      and pair 8, from 0 to 594. GameConfig holds the six totals where the tiers above
+ *      Common start, so a pet's tier is 1 (Common) to 7 (Fable).
+ *
+ *      The extract() below predates the six-stat layout and has no on-chain caller: battles
+ *      are worked out by the backend's engines, not here. It is left as it was.
  *
  *      Effective stats (integer math, must be bit-identical cross-chain, plan §3.1):
  *        HP   = 100 + 4*hpGene  + 6*level
@@ -23,15 +34,16 @@ pragma solidity ^0.8.24;
  *        MDEF = 10  + mdefGene  + 2*level
  *      All multiplied by rarity bonus ×(100 + 5*(rarity−1)) / 100.
  *
- *      Rarity from DNA: pair 0 is the rarity-score pair (50/25/15/8/2 split, plan §4.3).
- *      This matches the legacy Utils.calculateRarity (dna % 100) exactly.
- *
  *      Element wheel (plan §3.2): 0→1→2→3→4→5→0.
  *      Striking the *next* element in the cycle: ×115/100.
  *      Striking the *previous*: ×85/100.  All other matchups: ×100/100.
  */
 library DnaLib {
-    uint256 internal constant DNA_MODULUS = 10 ** 16;
+    uint256 internal constant DNA_MODULUS = 10 ** 24;
+    /// @dev The highest possible gene total: six stat genes of 99 each.
+    uint256 internal constant GENE_TOTAL_MAX = 594;
+    /// @dev Tiers run from 1 (Common) to 7 (Fable).
+    uint8 internal constant TIER_COUNT = 7;
 
     struct Attrs {
         uint16 hp;
@@ -66,14 +78,22 @@ library DnaLib {
         a.element = uint8(elem);
     }
 
-    // Rarity from DNA: uses digit pair 0 (= dna % 100), matching legacy Utils.calculateRarity.
-    function rarityFromDna(uint256 dna) internal pure returns (uint8) {
-        uint256 score = digitPair(dna, 0);
-        if (score < 50) return 1;
-        if (score < 75) return 2;
-        if (score < 90) return 3;
-        if (score < 98) return 4;
-        return 5;
+    /// @dev The sum of the six stat genes: HP, ATK, DEF, INT and MDEF (pairs 1 to 5) and
+    ///      Speed (pair 8). From 0 to GENE_TOTAL_MAX.
+    function geneTotal(uint256 dna) internal pure returns (uint256) {
+        return digitPair(dna, 1) + digitPair(dna, 2) + digitPair(dna, 3) +
+            digitPair(dna, 4) + digitPair(dna, 5) + digitPair(dna, 8);
+    }
+
+    /// @dev The tier a gene total falls in. cuts[i] is the lowest total of tier i + 2, so
+    ///      cuts[0] is where Uncommon starts and cuts[5] where Fable starts. A total below
+    ///      cuts[0] is Common (1). Cuts must be ascending, which GameConfig enforces.
+    function tierFor(uint256 total, uint16[6] memory cuts) internal pure returns (uint8 tier) {
+        tier = 1;
+        for (uint256 i = 0; i < 6; i++) {
+            if (total < cuts[i]) break;
+            tier = uint8(i + 2);
+        }
     }
 
     // Element advantage for a strike (attacker element vs defender element).

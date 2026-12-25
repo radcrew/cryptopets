@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { network } from "hardhat";
-import { decodeAbiParameters, pad, parseEventLogs } from "viem";
+import { decodeAbiParameters, encodePacked, keccak256, pad, parseEventLogs, toHex } from "viem";
 
 describe("CryptoPetsV2 (UUPS proxies)", async function () {
     const { viem } = await network.connect();
@@ -10,6 +10,9 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
     // Fixed test randomness fed back via MockEntropy.mockReveal — the exact value
     // doesn't matter for the combat-sim/breed determinism checks below.
     const TEST_RANDOMNESS = `0x${"ab".repeat(32)}` as const;
+
+    // The breed request's maxStudFee for tests that are not about it: accepts any stud fee.
+    const ANY_STUD_FEE = 2n ** 256n - 1n;
 
     async function deployV2() {
         const [deployerWallet] = await viem.getWalletClients();
@@ -220,76 +223,11 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         assert.equal((await petCore.read.ownerOf([1n])).toLowerCase(), addr1.account.address.toLowerCase());
     });
 
-    it("Should level up pet with correct fee", async function () {
-        const { petCore, gameLogic, entropy, config } = await deployV2();
-        const [, addr1] = await viem.getWalletClients();
-
-        await mintStarter(petCore, gameLogic, entropy, config, addr1, "TestPet");
-
-        const levelUpFee = await config.read.levelUpFee();
-        await petCore.write.levelUp([1n], { account: addr1.account, value: levelUpFee });
-
-        const [level] = await petCore.read.getPetStats([1n]);
-        assert.equal(level, 2);
-    });
-
-    it("Should reject level up with insufficient fee", async function () {
-        const { petCore, gameLogic, entropy, config } = await deployV2();
-        const [, addr1] = await viem.getWalletClients();
-
-        await mintStarter(petCore, gameLogic, entropy, config, addr1, "TestPet");
-
-        const levelUpFee = await config.read.levelUpFee();
-        try {
-            await petCore.write.levelUp([1n], { account: addr1.account, value: levelUpFee - 1n });
-            assert.fail("Expected revert");
-        } catch (error: unknown) {
-            assert((error as Error).message.includes("Insufficient level-up fee"));
-        }
-    });
-
-    it("Should scale the level-up fee quadratically with the pet's level", async function () {
-        const { petCore, gameLogic, entropy, config } = await deployV2();
-        const [, addr1] = await viem.getWalletClients();
-
-        await mintStarter(petCore, gameLogic, entropy, config, addr1, "Scaler");
-
-        const levelUpFee = await config.read.levelUpFee();
-
-        // Level 1 -> 2: fee = levelUpFee * (100 + (1-1)^2) / 100 = levelUpFee.
-        await petCore.write.levelUp([1n], { account: addr1.account, value: levelUpFee });
-
-        // Level 2 -> 3: fee = levelUpFee * (100 + (2-1)^2) / 100 = levelUpFee * 101 / 100.
-        try {
-            await petCore.write.levelUp([1n], { account: addr1.account, value: levelUpFee });
-            assert.fail("Expected revert");
-        } catch (error: unknown) {
-            assert((error as Error).message.includes("Insufficient level-up fee"));
-        }
-
-        const scaledFee = levelUpFee * 101n / 100n;
-        await petCore.write.levelUp([1n], { account: addr1.account, value: scaledFee });
-
-        const [level] = await petCore.read.getPetStats([1n]);
-        assert.equal(level, 3);
-    });
-
-    it("Should cap levelUp at maxLevel", async function () {
-        const { petCore, gameLogic, entropy, config } = await deployV2();
-        const [deployer, addr1] = await viem.getWalletClients();
-
-        // Set maxLevel = 1 so a freshly minted (level-1) pet is already at the cap.
-        await config.write.setMaxLevel([1], { account: deployer.account });
-
-        await mintStarter(petCore, gameLogic, entropy, config, addr1, "Capped");
-
-        const levelUpFee = await config.read.levelUpFee();
-        try {
-            await petCore.write.levelUp([1n], { account: addr1.account, value: levelUpFee });
-            assert.fail("Expected revert");
-        } catch (error: unknown) {
-            assert((error as Error).message.includes("Already at max level"));
-        }
+    it("Should no longer sell level-ups", async function () {
+        const { petCore, config } = await deployV2();
+        // Paid level-ups were removed (3.0.0), together with their fee.
+        assert(!petCore.abi.some((item: any) => item.name === "levelUp"));
+        assert(!config.abi.some((item: any) => item.name === "levelUpFee"));
     });
 
     it("Should pause and block actions", async function () {
@@ -334,7 +272,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         }
 
         try {
-            await gameLogic.write.requestCreateFromDNA([1n, 2n, "X"], { account: addr1.account });
+            await gameLogic.write.requestCreateFromDNA([1n, 2n, "X", ANY_STUD_FEE], { account: addr1.account });
             assert.fail("Expected revert while paused");
         } catch (error: unknown) {
             assert((error as Error).message.includes("Pausable: paused"));
@@ -355,7 +293,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         await gameLogic.write.unpause({ account: deployer.account });
     });
 
-    it("Pause drill (PetCore): blocks mint/levelUp/marriage/transfers but leaves withdraw callable", async function () {
+    it("Pause drill (PetCore): blocks mint/rename/marriage/transfers but leaves withdraw callable", async function () {
         const { petCore, gameLogic, entropy, config } = await deployV2();
         const publicClient = await viem.getPublicClient();
         const [deployer, addr1, addr2] = await viem.getWalletClients();
@@ -388,9 +326,8 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
                    (error as Error).message.includes("paused"));
         }
 
-        const levelUpFee = await config.read.levelUpFee();
         try {
-            await petCore.write.levelUp([1n], { account: addr1.account, value: levelUpFee });
+            await petCore.write.changeName([1n, "Renamed"], { account: addr1.account });
             assert.fail("Expected revert while paused");
         } catch (error: unknown) {
             assert((error as Error).message.includes("Pausable: paused"));
@@ -429,7 +366,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const [, addr1] = await viem.getWalletClients();
 
         try {
-            await petCore.write.createPet(["Hacked", 12345n, 5, 0, 0n, 0n], { account: addr1.account });
+            await petCore.write.createPet(["Hacked", 12345n, 5, 0, 0, 0n, 0n], { account: addr1.account });
             assert.fail("Expected revert");
         } catch (error: unknown) {
             assert((error as Error).message.includes("Not authorized"));
@@ -482,7 +419,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
 
         const breedFee = await config.read.breedFee();
         const reqHash = await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Offspring"],
+            [1n, 2n, "Offspring", ANY_STUD_FEE],
             { account: addr1.account, value: breedFee }
         );
         const reqReceipt = await publicClient.waitForTransactionReceipt({ hash: reqHash });
@@ -543,7 +480,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
 
         try {
             await gameLogic.write.requestCreateFromDNA(
-                [1n, 2n, "Offspring"],
+                [1n, 2n, "Offspring", ANY_STUD_FEE],
                 { account: addr1.account, value: breedFee - 1n }
             );
             assert.fail("Expected revert");
@@ -566,7 +503,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
 
         const breedFee = await config.read.breedFee();
         const reqHash = await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Offspring"],
+            [1n, 2n, "Offspring", ANY_STUD_FEE],
             { account: addr1.account, value: breedFee }
         );
         const reqReceipt = await publicClient.waitForTransactionReceipt({ hash: reqHash });
@@ -588,33 +525,34 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
 
         // Can re-request immediately
         const reqHash2 = await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Retry"],
+            [1n, 2n, "Retry", ANY_STUD_FEE],
             { account: addr1.account, value: breedFee }
         );
         const rec2 = await publicClient.waitForTransactionReceipt({ hash: reqHash2 });
         assert.equal(rec2.status, "success");
     });
 
-    it("Should train a pet: pay level-scaled fee, receive XP, trigger train cooldown", async function () {
+    it("Should train a pet: pay the flat fee, receive XP, trigger train cooldown", async function () {
         const { petCore, gameLogic, entropy, config } = await deployV2();
         const testClient = await viem.getTestClient();
-        const [, addr1] = await viem.getWalletClients();
+        const [deployer, addr1] = await viem.getWalletClients();
 
         await mintStarter(petCore, gameLogic, entropy, config, addr1, "Trainee");
 
-        const pet = await petCore.read.getPet([1n]);
-        const level = BigInt(pet.level);
-        const baseFee = await config.read.trainFee();
-        const scaledFee = baseFee * (100n + 2n * level) / 100n;
+        // One price whatever the level, so a higher on-chain level costs no more (3.0.0).
+        await petCore.write.addXp([1n, 100], { account: deployer.account });
+        assert.equal((await petCore.read.getPet([1n])).level, 2);
+        const trainFee = await config.read.trainFee();
 
         // Should be train-ready immediately
         assert.equal(await petCore.read.isTrainReady([1n]), true);
 
-        await gameLogic.write.train([1n], { account: addr1.account, value: scaledFee });
+        await gameLogic.write.train([1n], { account: addr1.account, value: trainFee });
 
         const after = await petCore.read.getPet([1n]);
-        // trainXp = 100; threshold = 100 * 1 = 100, so auto-levels up
-        assert(after.xp === 0 && after.level === 2 || after.xp === 100, "XP or level wrong after train");
+        // trainXp = 100; at level 2 the threshold is 200, so the XP is held toward level 3.
+        assert.equal(after.level, 2);
+        assert.equal(after.xp, 100);
 
         // Train cooldown must now be active
         assert.equal(await petCore.read.isTrainReady([1n]), false);
@@ -633,7 +571,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         await mintStarter(petCore, gameLogic, entropy, config, addr1, "Trainee");
 
         try {
-            await gameLogic.write.train([1n], { account: addr1.account, value: 0n });
+            await gameLogic.write.train([1n], { account: addr1.account, value: (await config.read.trainFee()) - 1n });
             assert.fail("Expected revert");
         } catch (error: unknown) {
             assert((error as Error).message.includes("Insufficient train fee"));
@@ -646,15 +584,12 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
 
         await mintStarter(petCore, gameLogic, entropy, config, addr1, "Trainee");
 
-        const pet = await petCore.read.getPet([1n]);
-        const level = BigInt(pet.level);
-        const baseFee = await config.read.trainFee();
-        const scaledFee = baseFee * (100n + 2n * level) / 100n;
+        const trainFee = await config.read.trainFee();
 
-        await gameLogic.write.train([1n], { account: addr1.account, value: scaledFee });
+        await gameLogic.write.train([1n], { account: addr1.account, value: trainFee });
 
         try {
-            await gameLogic.write.train([1n], { account: addr1.account, value: scaledFee });
+            await gameLogic.write.train([1n], { account: addr1.account, value: trainFee });
             assert.fail("Expected revert");
         } catch (error: unknown) {
             assert((error as Error).message.includes("Train cooldown active"));
@@ -675,7 +610,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
 
         const breedFee = await config.read.breedFee();
         const reqHash = await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "NewbornPet"],
+            [1n, 2n, "NewbornPet", ANY_STUD_FEE],
             { account: addr1.account, value: breedFee }
         );
         const reqReceipt = await publicClient.waitForTransactionReceipt({ hash: reqHash });
@@ -729,7 +664,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
 
         // First breed: gen-0 + gen-0 → gen-1 (ok, gen-1 == cap)
         const req1Hash = await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "GenOne"],
+            [1n, 2n, "GenOne", ANY_STUD_FEE],
             { account: addr1.account, value: breedFee }
         );
         const req1Receipt = await publicClient.waitForTransactionReceipt({ hash: req1Hash });
@@ -759,7 +694,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         // requested, before any fee is taken or either parent is locked.
         try {
             await gameLogic.write.requestCreateFromDNA(
-                [3n, 4n, "GenTwo"],
+                [3n, 4n, "GenTwo", ANY_STUD_FEE],
                 { account: addr1.account, value: breedFee }
             );
             assert.fail("Expected revert for generation cap");
@@ -784,7 +719,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const breedFee = await config.read.breedFee();
         try {
             await gameLogic.write.requestCreateFromDNA(
-                [1n, 2n, "Offspring"],
+                [1n, 2n, "Offspring", ANY_STUD_FEE],
                 { account: addr1.account, value: breedFee }
             );
             assert.fail("Expected revert");
@@ -808,7 +743,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
 
         const breedFee = await config.read.breedFee();
         const reqHash = await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Child"],
+            [1n, 2n, "Child", ANY_STUD_FEE],
             { account: addr1.account, value: breedFee }
         );
         const reqReceipt = await publicClient.waitForTransactionReceipt({ hash: reqHash });
@@ -830,7 +765,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         // Attempt to breed parent (pet 1) with its offspring (pet 3) — should be rejected
         try {
             await gameLogic.write.requestCreateFromDNA(
-                [1n, 3n, "Incest"],
+                [1n, 3n, "Incest", ANY_STUD_FEE],
                 { account: addr1.account, value: breedFee }
             );
             assert.fail("Expected incest guard revert");
@@ -859,30 +794,19 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         assert.equal(still.xp, 0, "XP should not accumulate past cap");
     });
 
-    it("Should resolve and store speciesId at mint from DNA digit-pair 6 and the rarity pool size", async function () {
-        const { petCore, gameLogic, entropy, config } = await deployV2();
-        const [, addr1] = await viem.getWalletClients();
-
-        await mintStarter(petCore, gameLogic, entropy, config, addr1, "Speciesy");
-        const pet = await petCore.read.getPet([1n]);
-
-        const poolSize = await config.read.poolSizes([pet.rarity]);
-        const expected = ((pet.dna / (10n ** 12n)) % 100n) % BigInt(poolSize);
-        assert.equal(pet.speciesId, Number(expected));
-    });
-
-    it("Should default poolSizes to 8 for tiers 1-5 and store speciesId as 0 when a pool size is 0", async function () {
+    it("Should give a starter a species from the roster", async function () {
         const { petCore, gameLogic, entropy, config } = await deployV2();
         const [deployer, addr1] = await viem.getWalletClients();
 
-        for (let tier = 1; tier <= 5; tier++) {
-            assert.equal(await config.read.poolSizes([tier]), 8, `tier ${tier} should default to 8`);
-            await config.write.setPoolSize([tier, 0], { account: deployer.account });
-        }
+        // All 120 drawn species start on the roster.
+        assert.equal(await config.read.speciesRoster(), (1n << 120n) - 1n);
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "Anyone");
+        assert((await petCore.read.getPet([1n])).speciesId < 120);
 
-        await mintStarter(petCore, gameLogic, entropy, config, addr1, "NoSpecies");
-        const pet = await petCore.read.getPet([1n]);
-        assert.equal(pet.speciesId, 0, "speciesId should be 0 when the rarity tier's pool size is 0");
+        // With one species left on the roster, every starter is that species.
+        await config.write.setSpeciesRoster([1n << 77n], { account: deployer.account });
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "Only");
+        assert.equal((await petCore.read.getPet([2n])).speciesId, 77);
     });
 
     it("Should expose the default skill balance values", async function () {
@@ -1001,7 +925,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
 
         const breedFee = await config.read.breedFee();
         const reqHash = await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Child"],
+            [1n, 2n, "Child", ANY_STUD_FEE],
             { account: addr1.account, value: breedFee }
         );
         const reqReceipt = await publicClient.waitForTransactionReceipt({ hash: reqHash });
@@ -1157,7 +1081,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const studFee  = await config.read.studFee();
 
         const reqHash = await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Offspring"],
+            [1n, 2n, "Offspring", ANY_STUD_FEE],
             { account: addr1.account, value: breedFee + studFee }
         );
         const reqReceipt = await publicClient.waitForTransactionReceipt({ hash: reqHash });
@@ -1213,7 +1137,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
 
         try {
             await gameLogic.write.requestCreateFromDNA(
-                [1n, 2n, "Offspring"],
+                [1n, 2n, "Offspring", ANY_STUD_FEE],
                 { account: addr1.account, value: breedFee } // missing studFee
             );
             assert.fail("Expected revert");
@@ -1241,7 +1165,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const studFee  = await config.read.studFee();
 
         const reqHash = await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Offspring"],
+            [1n, 2n, "Offspring", ANY_STUD_FEE],
             { account: addr1.account, value: breedFee + studFee }
         );
         const reqReceipt = await publicClient.waitForTransactionReceipt({ hash: reqHash });
@@ -1259,7 +1183,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         await gameLogic.write.cancelBreed([requestId], { account: addr1.account });
 
         const contractBalanceAfter = await publicClient.getBalance({ address: gameLogic.address });
-        assert.equal(contractBalanceBefore - contractBalanceAfter, studFee);
+        assert.equal(contractBalanceBefore - contractBalanceAfter, studFee + breedFee, "breed and stud fees both refunded");
 
         // No breed, no stud fee — nothing credited to the other owner
         assert.equal(await gameLogic.read.pendingStudFees([addr2.account.address]), 0n);
@@ -1288,7 +1212,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const studFee  = await config.read.studFee();
 
         const reqHash = await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Offspring"],
+            [1n, 2n, "Offspring", ANY_STUD_FEE],
             { account: addr1.account, value: breedFee + studFee }
         );
         const reqReceipt = await publicClient.waitForTransactionReceipt({ hash: reqHash });
@@ -1357,21 +1281,21 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const baseMintFee = await config.read.baseMintFee();
         const entropyFee  = await entropy.read.getFeeV2();
 
-        // A cross-owner breed holds its stud fee, and a pending mint holds its mint fee,
+        // A cross-owner breed holds its breed and stud fees, and a pending mint its mint fee,
         // until each settles or is cancelled.
         const breedId = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Offspring"], { account: addr1.account, value: breedFee + studFee + entropyFee }
+            [1n, 2n, "Offspring", ANY_STUD_FEE], { account: addr1.account, value: breedFee + studFee + entropyFee }
         ), "BreedRandomnessRequested");
         const mintId = await requestIdOf(gameLogic, await gameLogic.write.requestMintStarter(
             ["Waiting"], { account: addr3.account, value: baseMintFee + entropyFee }
         ), "MintRequested");
 
-        // The game has earned the two settled mint fees and the breed fee, and nothing else.
-        assert.equal(await gameLogic.read.withdrawableRevenue(), 2n * baseMintFee + breedFee);
+        // The game has earned the two settled mint fees and nothing else: the breed fee is held too.
+        assert.equal(await gameLogic.read.withdrawableRevenue(), 2n * baseMintFee, "the breed fee is held until the breed settles");
         const before = await publicClient.getBalance({ address: gameLogic.address });
         await gameLogic.write.withdraw({ account: deployer.account });
         const after = await publicClient.getBalance({ address: gameLogic.address });
-        assert.equal(before - after, 2n * baseMintFee + breedFee);
+        assert.equal(before - after, 2n * baseMintFee);
         assert.equal(await gameLogic.read.withdrawableRevenue(), 0n);
 
         // Both players can still have their money back.
@@ -1392,7 +1316,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const entropyFee = await entropy.read.getFeeV2();
 
         const breedId = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Offspring"], { account: addr1.account, value: breedFee + studFee + entropyFee }
+            [1n, 2n, "Offspring", ANY_STUD_FEE], { account: addr1.account, value: breedFee + studFee + entropyFee }
         ), "BreedRandomnessRequested");
         await revealEntropy(entropy, breedId, addr1.account);
         await gameLogic.write.settleBreed([breedId], { account: addr1.account });
@@ -1476,7 +1400,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         await mintStarter(petCore, gameLogic, entropy, config, addr1, "A"); // pet 1
         await mintStarter(petCore, gameLogic, entropy, config, addr1, "B"); // pet 2
         const first = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "GenOne"], { account: addr1.account, value: breedFee + entropyFee }
+            [1n, 2n, "GenOne", ANY_STUD_FEE], { account: addr1.account, value: breedFee + entropyFee }
         ), "BreedRandomnessRequested");
         await revealEntropy(entropy, first, addr1.account);
         await gameLogic.write.settleBreed([first], { account: addr1.account }); // pet 3
@@ -1485,7 +1409,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         await petCore.write.acceptMarriage([3n, 4n], { account: addr2.account });
 
         const id = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
-            [3n, 4n, "GenTwo"], { account: addr1.account, value: breedFee + studFee + entropyFee }
+            [3n, 4n, "GenTwo", ANY_STUD_FEE], { account: addr1.account, value: breedFee + studFee + entropyFee }
         ), "BreedRandomnessRequested");
 
         // The cap drops below the child's generation while the breed waits for randomness.
@@ -1500,7 +1424,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         assert.equal(await petCore.read.totalPets(), 4n, "no child is minted");
         assert.equal(await gameLogic.read.petBreedRequestId([3n]), 0n);
         assert.equal(await gameLogic.read.petBreedRequestId([4n]), 0n);
-        assert.equal(await gameLogic.read.pendingStudFees([addr1.account.address]), studFee, "stud fee back to the requester");
+        assert.equal(await gameLogic.read.pendingStudFees([addr1.account.address]), breedFee + studFee, "breed and stud fees back to the requester");
         assert.equal(await gameLogic.read.pendingStudFees([addr2.account.address]), 0n);
 
         // The other owner's pet is free to move again.
@@ -1516,7 +1440,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         await mintStarter(petCore, gameLogic, entropy, config, addr1, "A");
         await mintStarter(petCore, gameLogic, entropy, config, addr1, "B");
         const id = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Kit"], { account: addr1.account, value: breedFee + entropyFee }
+            [1n, 2n, "Kit", ANY_STUD_FEE], { account: addr1.account, value: breedFee + entropyFee }
         ), "BreedRandomnessRequested");
         await revealEntropy(entropy, id, addr1.account);
 
@@ -1559,7 +1483,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const entropyFee = await entropy.read.getFeeV2();
 
         const id = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Offspring"], { account: addr1.account, value: breedFee + studFee + entropyFee }
+            [1n, 2n, "Offspring", ANY_STUD_FEE], { account: addr1.account, value: breedFee + studFee + entropyFee }
         ), "BreedRandomnessRequested");
 
         await rejectsWith(gameLogic.write.cancelBreed([id], { account: addr2.account }), "Too early to cancel");
@@ -1569,8 +1493,8 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const before = await publicClient.getBalance({ address: gameLogic.address });
         const cancelled = await eventsOf(gameLogic, await gameLogic.write.cancelBreed([id], { account: addr2.account }), "BreedCancelled");
         assert(same(cancelled[0].args.cancelledBy, addr2.account.address));
-        // The requester's escrowed stud fee goes back to the requester.
-        assert.equal(before - await publicClient.getBalance({ address: gameLogic.address }), studFee);
+        // The requester's escrowed breed and stud fees go back to the requester.
+        assert.equal(before - await publicClient.getBalance({ address: gameLogic.address }), studFee + breedFee);
         assert.equal(await gameLogic.read.petBreedRequestId([2n]), 0n);
     });
 
@@ -1583,7 +1507,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         await mintStarter(petCore, gameLogic, entropy, config, addr1, "A");
         await mintStarter(petCore, gameLogic, entropy, config, addr1, "B");
         const id = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Kit"], { account: addr1.account, value: breedFee + entropyFee }
+            [1n, 2n, "Kit", ANY_STUD_FEE], { account: addr1.account, value: breedFee + entropyFee }
         ), "BreedRandomnessRequested");
 
         // A buyer would get a pet bound to a breed they could not cancel, whose child went
@@ -1670,7 +1594,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         assert.equal((await petCore.read.getPet([1n])).breedCount, 255);
 
         const id = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
-            [1n, 2n, "Late"], { account: addr1.account, value: breedFee + entropyFee }
+            [1n, 2n, "Late", ANY_STUD_FEE], { account: addr1.account, value: breedFee + entropyFee }
         ), "BreedRandomnessRequested");
         await revealEntropy(entropy, id, addr1.account);
         // This used to revert on the uint8 counter, and the cooldown shift wrapped to zero.
@@ -1765,7 +1689,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const { petCore } = await deployV2();
         const [deployer] = await viem.getWalletClients();
 
-        await petCore.write.createPet(["Pet", 1234567890123456n, 1, 0, 0n, 0n], { account: deployer.account });
+        await petCore.write.createPet(["Pet", 1234567890123456n, 1, 0, 0, 0n, 0n], { account: deployer.account });
         await petCore.write.mintTo([deployer.account.address, 1n], { account: deployer.account });
 
         // An upgrade alone must not change what marketplaces already read.
@@ -1777,7 +1701,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const { petCore } = await deployV2();
         const [deployer, addr1] = await viem.getWalletClients();
 
-        await petCore.write.createPet(["Pet", 1234567890123456n, 1, 0, 0n, 0n], { account: deployer.account });
+        await petCore.write.createPet(["Pet", 1234567890123456n, 1, 0, 0, 0n, 0n], { account: deployer.account });
         await petCore.write.mintTo([deployer.account.address, 1n], { account: deployer.account });
 
         const base = "https://art.cryptopets.io/metadata/evm/";
@@ -1802,7 +1726,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const { petCore } = await deployV2();
         const [deployer] = await viem.getWalletClients();
 
-        await petCore.write.createPet(["Pet", 1234567890123456n, 1, 0, 0n, 0n], { account: deployer.account });
+        await petCore.write.createPet(["Pet", 1234567890123456n, 1, 0, 0, 0n, 0n], { account: deployer.account });
         await petCore.write.mintTo([deployer.account.address, 1n], { account: deployer.account });
 
         await petCore.write.setBaseTokenUri(["https://art.example/meta?id="], { account: deployer.account });
@@ -1834,7 +1758,7 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         const { petCore, gameLogic, config } = await deployV2();
         const [deployer] = await viem.getWalletClients();
 
-        await petCore.write.createPet(["Pet", 1234567890123456n, 3, 0, 0n, 0n], { account: deployer.account });
+        await petCore.write.createPet(["Pet", 1234567890123456n, 3, 0, 0, 0n, 0n], { account: deployer.account });
         await petCore.write.mintTo([deployer.account.address, 1n], { account: deployer.account });
 
         const before = await petCore.read.getPet([1n]);
@@ -1858,5 +1782,428 @@ describe("CryptoPetsV2 (UUPS proxies)", async function () {
         assert.equal((await petCore.read.gameConfig()).toLowerCase(), config.address.toLowerCase());
         assert.equal(await petCore.read.marriageCooldownUntil([1n]), 0n);
         assert.equal((await petCore.read.owner()).toLowerCase(), deployer.account.address.toLowerCase());
+    });
+
+    // ─── attributes v2 (GameLogic 3.0.0, PetCore 3.0.0) ──────────────────────
+
+    const DNA_MODULUS = 10n ** 24n;
+    const DEFAULT_CUTS = [298, 347, 390, 430, 459, 492] as const;
+
+    const pairOf = (dna: bigint, i: number) => (dna / 100n ** BigInt(i)) % 100n;
+    // The six stat genes: HP, ATK, DEF, INT and MDEF (pairs 1 to 5) and Speed (pair 8).
+    const geneTotalOf = (dna: bigint) => [1, 2, 3, 4, 5, 8].reduce((sum, i) => sum + pairOf(dna, i), 0n);
+    function tierOf(total: bigint, cuts: readonly number[] = DEFAULT_CUTS) {
+        let tier = 1;
+        for (let i = 0; i < 6; i++) {
+            if (total < BigInt(cuts[i])) break;
+            tier = i + 2;
+        }
+        return tier;
+    }
+    // A DNA whose 12 pairs are `pairs` (pair 0 first).
+    const dnaOf = (pairs: number[]) => pairs.reduce((dna, p, i) => dna + BigInt(p) * 100n ** BigInt(i), 0n);
+
+    // GameLogic's breeding mix, written out again so a test can predict a child exactly.
+    function mixDna(dna1: bigint, dna2: bigint, seed: bigint) {
+        let child = 0n;
+        for (let i = 0; i < 12; i++) {
+            const pairRand = BigInt(keccak256(encodePacked(["uint256", "uint256"], [seed, BigInt(i)])));
+            const pick = pairRand % 100n;
+            const pair = pick < 10n ? pairRand % 100n : pick < 55n ? pairOf(dna1, i) : pairOf(dna2, i);
+            child += pair * 100n ** BigInt(i);
+        }
+        return child;
+    }
+
+    const speciesRoll = (seed: bigint) => BigInt(keccak256(encodePacked(["uint256", "string"], [seed, "species"])));
+
+    // A randomness value whose species roll lands in [low, high) out of 100, so a test can
+    // pick which branch of the inheritance rule a breed takes.
+    function randomnessWithRoll(low: bigint, high: bigint): `0x${string}` {
+        for (let k = 1n; ; k++) {
+            const roll = speciesRoll(k) % 100n;
+            if (roll >= low && roll < high) return pad(toHex(k));
+        }
+    }
+
+    // Breeds pets 1 and 2 (both the caller's) with the given randomness; returns the child.
+    async function breedWith(gameLogic: any, entropy: any, config: any, wallet: any, randomness: `0x${string}`) {
+        const breedFee   = await config.read.breedFee();
+        const entropyFee = await entropy.read.getFeeV2();
+        const id = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
+            [1n, 2n, "Kit", ANY_STUD_FEE], { account: wallet.account, value: breedFee + entropyFee }
+        ), "BreedRandomnessRequested");
+        await entropy.write.mockReveal([await entropy.read.getDefaultProvider(), id, randomness]);
+        const settled = await eventsOf(gameLogic, await gameLogic.write.settleBreed([id], { account: wallet.account }), "BreedSettled");
+        return settled[0].args.childId as bigint;
+    }
+
+    // Mints a starter that is sure to be `species`, by narrowing the roster to it first.
+    async function mintSpecies(petCore: any, gameLogic: any, entropy: any, config: any, wallet: any, species: number) {
+        const [deployer] = await viem.getWalletClients();
+        await config.write.setSpeciesRoster([1n << BigInt(species)], { account: deployer.account });
+        await mintStarter(petCore, gameLogic, entropy, config, wallet, `S${species}`);
+    }
+
+    it("Should total the six stat genes and find the tier at every cut point", async function () {
+        const harness = await viem.deployContract("DnaLibHarness");
+
+        // Pairs 0, 6, 7, 9, 10 and 11 are not stat genes, so 99s there must not count.
+        const dna = dnaOf([99, 10, 20, 30, 40, 50, 99, 99, 60, 99, 99, 99]);
+        assert.equal(await harness.read.geneTotal([dna]), 210n);
+        assert.equal(await harness.read.geneTotal([DNA_MODULUS - 1n]), 594n);
+        assert.equal(await harness.read.geneTotal([0n]), 0n);
+
+        assert.equal(await harness.read.tierFor([0n, DEFAULT_CUTS]), 1);
+        for (let i = 0; i < 6; i++) {
+            const cut = BigInt(DEFAULT_CUTS[i]);
+            assert.equal(await harness.read.tierFor([cut - 1n, DEFAULT_CUTS]), i + 1, `just below cut ${i}`);
+            assert.equal(await harness.read.tierFor([cut, DEFAULT_CUTS]), i + 2, `at cut ${i}`);
+        }
+        assert.equal(await harness.read.tierFor([594n, DEFAULT_CUTS]), 7);
+    });
+
+    it("Should give a starter 24-digit DNA and the tier its gene total falls in", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const [, addr1] = await viem.getWalletClients();
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "Starter");
+
+        const pet = await petCore.read.getPet([1n]);
+        const expectedDna = BigInt(keccak256(encodePacked(["uint256", "string"], [BigInt(TEST_RANDOMNESS), "starter"]))) % DNA_MODULUS;
+        assert.equal(pet.dna, expectedDna);
+        assert(pet.dna >= 10n ** 16n, "uses the digits past the old 16");
+        assert.equal(pet.rarity, tierOf(geneTotalOf(pet.dna)));
+        assert.equal(await petCore.read.DNA_DIGITS(), 24n);
+    });
+
+    it("Should take the tier from GameConfig's cut points, for pets born after a change", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const [deployer, addr1] = await viem.getWalletClients();
+
+        // Every starter reaches a total of 6, so with these cuts every new pet is a Fable.
+        await config.write.setTierCuts([[1, 2, 3, 4, 5, 6]], { account: deployer.account });
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "Lucky");
+        assert.equal((await petCore.read.getPet([1n])).rarity, 7);
+    });
+
+    it("Should mix all 12 pairs when breeding and give the child its own tier", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const [, addr1] = await viem.getWalletClients();
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "A");
+        // A different reveal for the second parent, so the two parents differ.
+        const id = await requestIdOf(gameLogic, await gameLogic.write.requestMintStarter(
+            ["B"], { account: addr1.account, value: await gameLogic.read.mintFeeFor([addr1.account.address]) + await entropy.read.getFeeV2() }
+        ), "MintRequested");
+        await entropy.write.mockReveal([await entropy.read.getDefaultProvider(), id, pad(toHex(12345n))]);
+        await gameLogic.write.settleMint([id], { account: addr1.account });
+
+        const seed = randomnessWithRoll(0n, 100n);
+        const childId = await breedWith(gameLogic, entropy, config, addr1, seed);
+        const [p1, p2, child] = await Promise.all([1n, 2n, childId].map((petId) => petCore.read.getPet([petId])));
+
+        assert.notEqual(p1.dna, p2.dna);
+        assert.equal(child.dna, mixDna(p1.dna, p2.dna, BigInt(seed)));
+        assert.equal(child.rarity, tierOf(geneTotalOf(child.dna)));
+    });
+
+    it("Should give a child parent 1's species, parent 2's, or a cousin with a parent's skill", async function () {
+        // Species ids: skill + 8 * animal. 3 and 13 are different skills (3 and 5).
+        for (const [low, high, expected] of [[0n, 45n, 3], [45n, 90n, 13]] as const) {
+            const { petCore, gameLogic, entropy, config } = await deployV2();
+            const [, addr1] = await viem.getWalletClients();
+            await mintSpecies(petCore, gameLogic, entropy, config, addr1, 3);
+            await mintSpecies(petCore, gameLogic, entropy, config, addr1, 13);
+            const childId = await breedWith(gameLogic, entropy, config, addr1, randomnessWithRoll(low, high));
+            assert.equal((await petCore.read.getPet([childId])).speciesId, expected, `roll in [${low}, ${high})`);
+        }
+
+        // A cousin: the roster holds one other species for each skill (ids 8 to 15, animal 1).
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const [deployer, addr1] = await viem.getWalletClients();
+        await mintSpecies(petCore, gameLogic, entropy, config, addr1, 3);
+        await mintSpecies(petCore, gameLogic, entropy, config, addr1, 13);
+        await config.write.setSpeciesRoster([0xff00n], { account: deployer.account });
+        const seed = randomnessWithRoll(90n, 100n);
+        const childId = await breedWith(gameLogic, entropy, config, addr1, seed);
+
+        // Which parent's skill the cousin shares comes from the same roll.
+        const parentSpecies = ((speciesRoll(BigInt(seed)) >> 128n) % 2n === 0n) ? 3 : 13;
+        const child = await petCore.read.getPet([childId]);
+        assert.equal(child.speciesId, 8 + (parentSpecies % 8), "the one roster species with that skill");
+        assert.equal(child.speciesId % 8, parentSpecies % 8, "the child keeps a parent's skill");
+    });
+
+    it("Should fall back to the parent's species when the roster has no cousin, and avoid the parent's own species when it has one", async function () {
+        const seed = randomnessWithRoll(90n, 100n);
+        const parentSpecies = ((speciesRoll(BigInt(seed)) >> 128n) % 2n === 0n) ? 3 : 13;
+
+        // No species with that skill on the roster: the child takes the parent's species.
+        {
+            const { petCore, gameLogic, entropy, config } = await deployV2();
+            const [deployer, addr1] = await viem.getWalletClients();
+            await mintSpecies(petCore, gameLogic, entropy, config, addr1, 3);
+            await mintSpecies(petCore, gameLogic, entropy, config, addr1, 13);
+            const otherSkills = 0xffn & ~(1n << BigInt(parentSpecies % 8));
+            await config.write.setSpeciesRoster([otherSkills], { account: deployer.account });
+            const childId = await breedWith(gameLogic, entropy, config, addr1, seed);
+            assert.equal((await petCore.read.getPet([childId])).speciesId, parentSpecies);
+        }
+
+        // The parent's own species and one other with its skill: the other is chosen.
+        {
+            const { petCore, gameLogic, entropy, config } = await deployV2();
+            const [deployer, addr1] = await viem.getWalletClients();
+            await mintSpecies(petCore, gameLogic, entropy, config, addr1, 3);
+            await mintSpecies(petCore, gameLogic, entropy, config, addr1, 13);
+            const cousin = parentSpecies + 16;
+            await config.write.setSpeciesRoster([(1n << BigInt(parentSpecies)) | (1n << BigInt(cousin))], { account: deployer.account });
+            const childId = await breedWith(gameLogic, entropy, config, addr1, seed);
+            assert.equal((await petCore.read.getPet([childId])).speciesId, cousin);
+        }
+    });
+
+    it("Should refund the breed fee too when a same-owner breed is cancelled", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const publicClient = await viem.getPublicClient();
+        const [, addr1] = await viem.getWalletClients();
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "A");
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "B");
+        const breedFee   = await config.read.breedFee();
+        const entropyFee = await entropy.read.getFeeV2();
+
+        const revenueBefore = await gameLogic.read.withdrawableRevenue();
+        const id = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
+            [1n, 2n, "Kit", ANY_STUD_FEE], { account: addr1.account, value: breedFee + entropyFee }
+        ), "BreedRandomnessRequested");
+        assert.equal(await gameLogic.read.withdrawableRevenue(), revenueBefore, "the breed fee is held, not earned");
+
+        await passCancelDelay(gameLogic);
+        const before = await publicClient.getBalance({ address: gameLogic.address });
+        await gameLogic.write.cancelBreed([id], { account: addr1.account });
+        assert.equal(before - await publicClient.getBalance({ address: gameLogic.address }), breedFee);
+        assert.equal(await gameLogic.read.withdrawableRevenue(), revenueBefore);
+    });
+
+    it("Should count the breed fee as revenue once the breed settles", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const [, addr1] = await viem.getWalletClients();
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "A");
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "B");
+        const revenueBefore = await gameLogic.read.withdrawableRevenue();
+        await breedWith(gameLogic, entropy, config, addr1, TEST_RANDOMNESS);
+        assert.equal(await gameLogic.read.withdrawableRevenue(), revenueBefore + await config.read.breedFee());
+    });
+
+    it("Should let an owner set their pet's stud fee, and hold a breed to the caller's limit", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const [, addr1, addr2, addr3] = await viem.getWalletClients();
+        await marriedPair(petCore, gameLogic, entropy, config, addr1, addr2);
+        const breedFee   = await config.read.breedFee();
+        const entropyFee = await entropy.read.getFeeV2();
+
+        // Unset, a pet charges GameConfig's default.
+        assert.equal(await gameLogic.read.studFeeFor([2n]), await config.read.studFee());
+
+        await rejectsWith(gameLogic.write.setStudFee([2n, 5n], { account: addr1.account }), "Not the owner of this pet");
+        const myFee = 3_000_000_000_000_000n;
+        const set = await eventsOf(gameLogic, await gameLogic.write.setStudFee([2n, myFee], { account: addr2.account }), "StudFeeSet");
+        assert.equal(set[0].args.petId, 2n);
+        assert.equal(set[0].args.fee, myFee);
+        assert.equal(await gameLogic.read.studFeeFor([2n]), myFee);
+
+        // The fee rose above what the caller agreed to pay, so the request is refused.
+        await rejectsWith(
+            gameLogic.write.requestCreateFromDNA([1n, 2n, "Kit", myFee - 1n], { account: addr1.account, value: breedFee + myFee + entropyFee }),
+            "Stud fee above your limit",
+        );
+
+        const id = await requestIdOf(gameLogic, await gameLogic.write.requestCreateFromDNA(
+            [1n, 2n, "Kit", myFee], { account: addr1.account, value: breedFee + myFee + entropyFee }
+        ), "BreedRandomnessRequested");
+        await revealEntropy(entropy, id, addr1.account);
+        await gameLogic.write.settleBreed([id], { account: addr1.account });
+        assert.equal(await gameLogic.read.pendingStudFees([addr2.account.address]), myFee);
+
+        // A buyer of the pet starts from the default rather than the seller's price.
+        await petCore.write.transferFrom([addr2.account.address, addr3.account.address, 2n], { account: addr2.account });
+        assert.equal(await gameLogic.read.studFeeFor([2n]), await config.read.studFee());
+    });
+
+    it("Should sell a starter pack of three pets to a new wallet, counting as three mints", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const publicClient = await viem.getPublicClient();
+        const [, addr1] = await viem.getWalletClients();
+        const wallet     = addr1.account.address;
+        const base       = await config.read.baseMintFee();
+        const packFee    = await config.read.starterPackFee();
+        const entropyFee = await entropy.read.getFeeV2();
+        assert.equal(packFee, 4_000_000_000_000_000n);
+        assert(packFee < base * 6n, "cheaper than the first three single mints");
+
+        await rejectsWith(
+            gameLogic.write.requestStarterPack([["A", "B", "C"]], { account: addr1.account, value: packFee + entropyFee - 1n }),
+            "Insufficient pack/entropy fee",
+        );
+        await rejectsWith(
+            gameLogic.write.requestStarterPack([["A", "", "C"]], { account: addr1.account, value: packFee + entropyFee }),
+            "Invalid name length",
+        );
+
+        const id = await requestIdOf(gameLogic, await gameLogic.write.requestStarterPack(
+            [["Ash", "Birch", "Cedar"]], { account: addr1.account, value: packFee + entropyFee }
+        ), "StarterPackRequested");
+        assert.equal(await gameLogic.read.pendingMintCount([wallet]), 3n);
+        assert.equal(await gameLogic.read.mintFeeFor([wallet]), base * 4n);
+        await rejectsWith(
+            gameLogic.write.requestStarterPack([["D", "E", "F"]], { account: addr1.account, value: packFee + entropyFee }),
+            "Starter pack is for new wallets",
+        );
+
+        await revealEntropy(entropy, id, addr1.account);
+        const revenueBefore = await gameLogic.read.withdrawableRevenue();
+        const hash = await gameLogic.write.settleStarterPack([id], { account: addr1.account });
+        const settled = await eventsOf(gameLogic, hash, "StarterPackSettled");
+        const receipt = await publicClient.waitForTransactionReceipt({ hash });
+        assert(receipt.gasUsed < 1_500_000n, `settling a pack used ${receipt.gasUsed} gas`);
+
+        assert.deepEqual([...settled[0].args.petIds], [1n, 2n, 3n]);
+        assert.equal(await petCore.read.balanceOf([wallet]), 3n);
+        assert.equal(await petCore.read.walletMintCount([wallet]), 3n);
+        assert.equal(await gameLogic.read.pendingMintCount([wallet]), 0n);
+        assert.equal(await gameLogic.read.mintFeeFor([wallet]), base * 4n, "the next single mint is priced as the fourth");
+        assert.equal(await gameLogic.read.withdrawableRevenue(), revenueBefore + packFee);
+
+        const names = ["Ash", "Birch", "Cedar"];
+        const dnas = new Set<bigint>();
+        for (let i = 0; i < 3; i++) {
+            const pet = await petCore.read.getPet([BigInt(i + 1)]);
+            const expected = BigInt(keccak256(encodePacked(["uint256", "string", "uint256"], [BigInt(TEST_RANDOMNESS), "starter", BigInt(i)]))) % DNA_MODULUS;
+            assert.equal(pet.name, names[i]);
+            assert.equal(pet.dna, expected);
+            assert.equal(pet.rarity, tierOf(geneTotalOf(pet.dna)));
+            assert.equal(pet.generation, 0);
+            dnas.add(pet.dna);
+        }
+        assert.equal(dnas.size, 3);
+
+        // Once a wallet has minted, the pack is no longer on offer to it.
+        await rejectsWith(
+            gameLogic.write.requestStarterPack([["D", "E", "F"]], { account: addr1.account, value: packFee + entropyFee }),
+            "Starter pack is for new wallets",
+        );
+    });
+
+    it("Should refuse the starter pack to a wallet that already minted a single pet", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const [, addr1] = await viem.getWalletClients();
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "Solo");
+        await rejectsWith(
+            gameLogic.write.requestStarterPack([["A", "B", "C"]], {
+                account: addr1.account,
+                value: await config.read.starterPackFee() + await entropy.read.getFeeV2(),
+            }),
+            "Starter pack is for new wallets",
+        );
+    });
+
+    it("Should refund a cancelled starter pack after the cancel delay and offer it again", async function () {
+        const { gameLogic, entropy, config } = await deployV2();
+        const publicClient = await viem.getPublicClient();
+        const [deployer, addr1, addr2] = await viem.getWalletClients();
+        const value = await config.read.starterPackFee() + await entropy.read.getFeeV2();
+
+        const id = await requestIdOf(gameLogic, await gameLogic.write.requestStarterPack(
+            [["A", "B", "C"]], { account: addr1.account, value }
+        ), "StarterPackRequested");
+        await rejectsWith(gameLogic.write.cancelStarterPack([id], { account: addr1.account }), "Too early to cancel");
+        await passCancelDelay(gameLogic);
+        await rejectsWith(gameLogic.write.cancelStarterPack([id], { account: addr2.account }), "Not requester or owner");
+
+        const before = await publicClient.getBalance({ address: gameLogic.address });
+        const cancelled = await eventsOf(gameLogic, await gameLogic.write.cancelStarterPack([id], { account: addr1.account }), "StarterPackCancelled");
+        assert.equal(cancelled[0].args.requestId, id);
+        assert.equal(before - await publicClient.getBalance({ address: gameLogic.address }), await config.read.starterPackFee());
+        assert.equal(await gameLogic.read.pendingMintCount([addr1.account.address]), 0n);
+
+        // The wallet never minted, so it may buy the pack again.
+        const again = await requestIdOf(gameLogic, await gameLogic.write.requestStarterPack(
+            [["A", "B", "C"]], { account: addr1.account, value }
+        ), "StarterPackRequested");
+
+        // Once the randomness is in, only the contract owner may still cancel.
+        await revealEntropy(entropy, again, addr1.account);
+        await passCancelDelay(gameLogic);
+        await rejectsWith(gameLogic.write.cancelStarterPack([again], { account: addr1.account }), "Already fulfilled - call settleStarterPack");
+        await gameLogic.write.cancelStarterPack([again], { account: deployer.account });
+    });
+
+    it("Should report metadata changes through ERC-4906, from the metadata updater only", async function () {
+        const { petCore, gameLogic, entropy, config } = await deployV2();
+        const [deployer, addr1, updater] = await viem.getWalletClients();
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "Shiny");
+        await mintStarter(petCore, gameLogic, entropy, config, addr1, "Glossy");
+
+        assert.equal(await petCore.read.supportsInterface(["0x49064906"]), true, "ERC-4906");
+        assert.equal(await petCore.read.supportsInterface(["0x80ac58cd"]), true, "ERC-721");
+        assert.equal(await petCore.read.supportsInterface(["0x12345678"]), false);
+
+        // Nobody may report until the owner names an updater.
+        await rejectsWith(petCore.write.refreshMetadata([[1n]], { account: updater.account }), "Not the metadata updater");
+        await rejectsWith(petCore.write.setMetadataUpdater([updater.account.address], { account: addr1.account }), "Ownable: caller is not the owner");
+        await petCore.write.setMetadataUpdater([updater.account.address], { account: deployer.account });
+        assert(same(await petCore.read.metadataUpdater(), updater.account.address));
+
+        const one = await eventsOf(petCore, await petCore.write.refreshMetadata([[1n, 2n]], { account: updater.account }), "MetadataUpdate");
+        assert.deepEqual(one.map((e: any) => e.args._tokenId), [1n, 2n]);
+        await rejectsWith(petCore.write.refreshMetadata([[3n]], { account: updater.account }), "Pet doesn't exist");
+        await rejectsWith(petCore.write.refreshMetadata([[1n]], { account: addr1.account }), "Not the metadata updater");
+
+        const all = await eventsOf(petCore, await petCore.write.refreshAllMetadata({ account: updater.account }), "BatchMetadataUpdate");
+        assert.equal(all[0].args._fromTokenId, 1n);
+        assert.equal(all[0].args._toTokenId, 2n);
+
+        // A rename changes the metadata too, so it reports itself.
+        await petCore.write.addXp([1n, 100], { account: deployer.account }); // level 2, enough to rename
+        const renamed = await eventsOf(petCore, await petCore.write.changeName([1n, "Shinier"], { account: addr1.account }), "MetadataUpdate");
+        assert.equal(renamed[0].args._tokenId, 1n);
+    });
+
+    it("Should refuse a tier outside 1 to 7 when creating a pet", async function () {
+        const { petCore } = await deployV2();
+        const [deployer] = await viem.getWalletClients();
+        for (const rarity of [0, 8]) {
+            await rejectsWith(petCore.write.createPet(["Bad", 1n, rarity, 0, 0, 0n, 0n], { account: deployer.account }), "Invalid rarity");
+        }
+        await petCore.write.createPet(["Fable", 1n, 7, 0, 119, 0n, 0n], { account: deployer.account });
+        const pet = await petCore.read.getPet([1n]);
+        assert.equal(pet.rarity, 7);
+        assert.equal(pet.speciesId, 119);
+    });
+
+    it("Should default and validate GameConfig's new settings", async function () {
+        const [deployer, addr1] = await viem.getWalletClients();
+        const fresh = await viem.deployContract("GameConfig", [deployer.account.address]);
+
+        assert.deepEqual([...await fresh.read.tierCuts()], [...DEFAULT_CUTS]);
+        assert.equal(await fresh.read.shopTonicDailyLimit(), 3);
+        assert.equal(await fresh.read.starterPackFee(), 4_000_000_000_000_000n);
+        assert(!fresh.abi.some((item: any) => item.name === "poolSizes"));
+
+        await rejectsWith(fresh.write.setTierCuts([[300, 300, 390, 430, 459, 492]]), "Cuts must rise");
+        await rejectsWith(fresh.write.setTierCuts([[300, 299, 390, 430, 459, 492]]), "Cuts must rise");
+        await rejectsWith(fresh.write.setTierCuts([[0, 347, 390, 430, 459, 492]]), "Common needs room");
+        await rejectsWith(fresh.write.setTierCuts([[298, 347, 390, 430, 459, 595]]), "Cut above the highest total");
+        await rejectsWith(fresh.write.setTierCuts([[1, 2, 3, 4, 5, 6]], { account: addr1.account }), "OwnableUnauthorizedAccount");
+        const cuts = await eventsOf(fresh, await fresh.write.setTierCuts([[1, 2, 3, 4, 5, 594]]), "TierCutsUpdated");
+        assert.deepEqual([...cuts[0].args.cuts], [1, 2, 3, 4, 5, 594]);
+
+        await rejectsWith(fresh.write.setSpeciesRoster([0n]), "Roster is empty");
+        const roster = await eventsOf(fresh, await fresh.write.setSpeciesRoster([5n]), "SpeciesRosterUpdated");
+        assert.equal(roster[0].args.roster, 5n);
+
+        const limit = await eventsOf(fresh, await fresh.write.setShopTonicDailyLimit([7]), "ShopTonicDailyLimitUpdated");
+        assert.equal(limit[0].args.limit, 7);
+        const pack = await eventsOf(fresh, await fresh.write.setStarterPackFee([1n]), "StarterPackFeeUpdated");
+        assert.equal(pack[0].args.fee, 1n);
     });
 });

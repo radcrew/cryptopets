@@ -28,7 +28,7 @@ describe('evmContracts', () => {
 
     it('carries the PetCore surface the pet hooks read', () => {
         expect(fnNames(evmContracts.petCore.abi)).toEqual(
-            expect.arrayContaining(['getByOwner', 'getPet', 'totalPets', 'levelUp', 'changeName']),
+            expect.arrayContaining(['getByOwner', 'getPet', 'totalPets', 'changeName']),
         );
     });
 
@@ -45,7 +45,7 @@ describe('evmContracts', () => {
         // Its return would mean the ABI came from a pre-retirement build.
         expect(fnNames(evmContracts.gameConfig.abi)).not.toContain('battleFee');
         expect(fnNames(evmContracts.gameConfig.abi)).toEqual(
-            expect.arrayContaining(['breedFee', 'levelUpFee', 'trainFee', 'baseMintFee']),
+            expect.arrayContaining(['breedFee', 'trainFee', 'baseMintFee']),
         );
     });
 });

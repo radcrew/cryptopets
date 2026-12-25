@@ -65,7 +65,7 @@ describe("ItemCore", async function () {
         // Pets 1 and 2 to alice, pet 3 to bob. createPet only writes the entry; mintTo is
         // what gives it an ERC-721 owner, which is the half ItemCore reads.
         for (let i = 0; i < 3; i++) {
-            await petCore.write.createPet([`pet${i + 1}`, 1234567890123456n, 3, 0, 0n, 0n]);
+            await petCore.write.createPet([`pet${i + 1}`, 1234567890123456n, 3, 0, 0, 0n, 0n]);
         }
         await petCore.write.mintTo([alice.account.address, 1n]);
         await petCore.write.mintTo([alice.account.address, 2n]);
@@ -517,7 +517,7 @@ describe("ItemCore", async function () {
         // token that has no owner.
         it("leaves minting alone", async function () {
             const ctx = await deploy();
-            await ctx.petCore.write.createPet(["pet4", 1234567890123456n, 3, 0, 0n, 0n]);
+            await ctx.petCore.write.createPet(["pet4", 1234567890123456n, 3, 0, 0, 0n, 0n]);
             await ctx.petCore.write.mintTo([ctx.alice.account.address, 4n]);
             assert.equal(
                 (await ctx.petCore.read.ownerOf([4n])).toLowerCase(),

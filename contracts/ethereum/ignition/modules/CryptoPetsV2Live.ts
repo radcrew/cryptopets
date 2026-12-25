@@ -24,6 +24,13 @@ const CryptoPetsV2LiveModule = buildModule("CryptoPetsV2Live", (m) => {
     const trainCooldown = m.getParameter("trainCooldown", 24 * 60 * 60);
     const marriageCooldown = m.getParameter("marriageCooldown", 24 * 60 * 60);
     const proposalTTL = m.getParameter("proposalTTL", 7 * 24 * 60 * 60);
+    // The backend wallet allowed to tell marketplaces a pet's picture changed (ERC-4906).
+    // Ignition cannot skip a call based on a parameter's value, so the call always runs, and
+    // the zero default is PetCore's own "nobody may report" setting.
+    const metadataUpdater = m.getParameter(
+        "metadataUpdater",
+        "0x0000000000000000000000000000000000000000",
+    );
 
     const deployer = m.getAccount(0);
 
@@ -77,6 +84,12 @@ const CryptoPetsV2LiveModule = buildModule("CryptoPetsV2Live", (m) => {
     );
     const itemCore = m.contractAt("ItemCore", itemCoreProxy, { id: "ItemCore" });
 
+    // ── ItemShop ─────────────────────────────────────────────────────────────
+    // Sells items for ETH at owner-set prices and mints through ItemCore, which authorizes
+    // it below. Not a proxy: it holds no player money and no state worth migrating, so a
+    // change is a fresh shop and a new authorization.
+    const itemShop = m.contract("ItemShop", [itemCoreProxy, deployer], { id: "ItemShop" });
+
     // ── backend-battle contracts (§I) ────────────────────────────────────────
     // Neither is a proxy, and neither is upgradeable, on purpose: the registry records
     // history, so being able to rewrite the thing that records it would defeat the point.
@@ -112,19 +125,22 @@ const CryptoPetsV2LiveModule = buildModule("CryptoPetsV2Live", (m) => {
     // setItemCore, so the upgrade lands before the reconcile, not after. It reverts loudly
     // rather than quietly if that order is missed.
     m.call(petCore, "setItemCore", [itemCoreProxy]);
+    m.call(petCore, "setMetadataUpdater", [metadataUpdater]);
+    // The shop mints what it sells, so ItemCore must accept it as a caller.
+    m.call(itemCore, "authorizeCaller", [itemShop]);
     // Publishing rights for the deployer, so a local stack can anchor immediately. This
     // grants nothing the owner did not already have (it can call setPublisher at will).
     // A real deployment should rotate this to the backend's own anchor wallet — the key
     // in BATTLE_ANCHOR_PRIVATE_KEY — and revoke the deployer.
     m.call(batchRegistry, "setPublisher", [deployer, true]);
-    // No authorizeCaller for ItemCore here. Unlike the registry's publisher list, its
-    // onlyAuthorized already accepts owner(), so the deployer can mint from the start and a
-    // call granting the deployer what it holds anyway would be a no-op. A real deployment
-    // authorizes the backend's item wallet instead, and the item catalog's slot
+    // No authorizeCaller for the deployer on ItemCore here (the shop's is above). Unlike the
+    // registry's publisher list, its onlyAuthorized already accepts owner(), so the deployer
+    // can mint from the start and a call granting the deployer what it holds anyway would be
+    // a no-op. A real deployment authorizes the backend's item wallet too, and the item catalog's slot
     // registrations are seeded alongside the backend catalog rather than from here, since
     // they are content rather than deployment shape.
 
-    return { config, petCore, gameLogic, itemCore, batchRegistry, rewardDistributor };
+    return { config, petCore, gameLogic, itemCore, itemShop, batchRegistry, rewardDistributor };
 });
 
 export default CryptoPetsV2LiveModule;
