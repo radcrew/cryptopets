@@ -37,7 +37,13 @@ vi.mock('@config/prisma', () => ({
         petBattleProgress: { findUnique: vi.fn(), upsert: vi.fn() },
         petBattleLock: { findUnique: vi.fn() },
         itemEntitlement: { findUnique: vi.fn(), updateMany: vi.fn(), update: vi.fn(), create: vi.fn() },
+        petItemUseDaily: { createMany: vi.fn(), updateMany: vi.fn() },
     },
+}));
+
+const tonicLimit = { get: vi.fn(async (): Promise<number | null> => 3) };
+vi.mock('@features/inventory/tonicLimit', () => ({
+    getShopTonicDailyLimit: () => tonicLimit.get(),
 }));
 
 import { UnconfirmedTxError } from '@features/inventory/inventory.chain';
@@ -169,6 +175,78 @@ describe('useItem', () => {
 
         await expect(useItem('evm', OWNER, '7', '100')).rejects.toThrow('db down');
         expect(console.error).toHaveBeenCalledWith(expect.stringContaining('is owed this effect'), expect.anything());
+    });
+});
+
+describe('useItem with a shop tonic', () => {
+    const TONIC = { ...POTION, itemType: '102', shopTonic: true };
+    const useKey = { chainId: 'eip155:31337', deploymentId: 'local', petId: '7', day: expect.any(Date) };
+
+    beforeEach(() => {
+        tonicLimit.get.mockResolvedValue(3);
+        vi.mocked(prisma.petItemUseDaily.createMany).mockResolvedValue({ count: 1 } as never);
+        vi.mocked(prisma.petItemUseDaily.updateMany).mockResolvedValue({ count: 1 } as never);
+    });
+
+    it('takes one of today’s uses against the on-chain limit before burning', async () => {
+        happyPath(TONIC);
+
+        const result = await useItem('evm', OWNER, '7', '102');
+
+        expect(result).toMatchObject({ burnTxHash: '0xburn', xp: 50 });
+        expect(prisma.petItemUseDaily.updateMany).toHaveBeenCalledTimes(1);
+        expect(prisma.petItemUseDaily.updateMany).toHaveBeenCalledWith({
+            where: { ...useKey, shopTonics: { lt: 3 } },
+            data: { shopTonics: { increment: 1 } },
+        });
+        const reserveOrder = vi.mocked(prisma.petItemUseDaily.updateMany).mock.invocationCallOrder[0]!;
+        expect(reserveOrder).toBeLessThan(client.burnFrom.mock.invocationCallOrder[0]!);
+    });
+
+    it('refuses once the day’s uses are gone, without burning', async () => {
+        happyPath(TONIC);
+        vi.mocked(prisma.petItemUseDaily.updateMany).mockResolvedValue({ count: 0 } as never);
+
+        expect(await useItem('evm', OWNER, '7', '102')).toBe('daily-limit-reached');
+        expect(client.burnFrom).not.toHaveBeenCalled();
+    });
+
+    it('refuses rather than guessing when the limit cannot be read', async () => {
+        happyPath(TONIC);
+        tonicLimit.get.mockResolvedValue(null);
+
+        expect(await useItem('evm', OWNER, '7', '102')).toBe('tonic-limit-unavailable');
+        expect(prisma.petItemUseDaily.updateMany).not.toHaveBeenCalled();
+        expect(client.burnFrom).not.toHaveBeenCalled();
+    });
+
+    it('gives the use back when the burn definitely failed', async () => {
+        happyPath(TONIC);
+        client.burnFrom.mockRejectedValue(new Error('ItemCore.burnFrom reverted on chain (0xdead)'));
+
+        await expect(useItem('evm', OWNER, '7', '102')).rejects.toThrow('reverted');
+        expect(prisma.petItemUseDaily.updateMany).toHaveBeenLastCalledWith({
+            where: { ...useKey, shopTonics: { gt: 0 } },
+            data: { shopTonics: { decrement: 1 } },
+        });
+    });
+
+    // The tonic very likely burned, so giving the use back would let a slow RPC buy an extra one.
+    it('keeps the use when the burn was broadcast but not confirmed', async () => {
+        happyPath(TONIC);
+        client.burnFrom.mockRejectedValue(new UnconfirmedTxError('0xmaybe', 'unconfirmed', new Error('timeout')));
+
+        await expect(useItem('evm', OWNER, '7', '102')).rejects.toBeInstanceOf(UnconfirmedTxError);
+        expect(prisma.petItemUseDaily.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the counter alone for a tonic that is not from the shop', async () => {
+        happyPath(POTION);
+
+        await useItem('evm', OWNER, '7', '100');
+
+        expect(tonicLimit.get).not.toHaveBeenCalled();
+        expect(prisma.petItemUseDaily.updateMany).not.toHaveBeenCalled();
     });
 });
 

@@ -81,6 +81,14 @@ describe('assertCatalog', () => {
         ).toThrow(/needs a stat_bonus/);
     });
 
+    it('takes an XP consumable as a shop tonic, and nothing else', () => {
+        expect(() => assertCatalog(variant(CONSUMABLE, { shopTonic: true }))).not.toThrow();
+        expect(() => assertCatalog(variant(EQUIPMENT, { shopTonic: true }))).toThrow(/shop tonic/);
+        expect(() =>
+            assertCatalog(variant(CONSUMABLE, { shopTonic: true, effect: { kind: 'clear_battle_cooldown' } })),
+        ).toThrow(/shop tonic/);
+    });
+
     it('rejects a consumable carrying a stat bonus', () => {
         expect(() =>
             assertCatalog(

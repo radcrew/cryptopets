@@ -18,6 +18,8 @@ export interface ItemDefinitionRow {
     effect: unknown;
     name: string;
     description: string;
+    /** Limited per pet per day; see `item_definition.shop_tonic`. */
+    shopTonic: boolean;
 }
 
 export interface ItemBalanceRow {

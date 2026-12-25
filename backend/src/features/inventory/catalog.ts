@@ -48,6 +48,12 @@ export interface ItemDefinitionSeed {
     effect?: ItemEffect;
     name: string;
     description: string;
+    /**
+     * Sold in ItemShop and limited per pet per day by GameConfig.shopTonicDailyLimit. Only
+     * an XP-granting consumable may be one. A tonic that drops from battles is a separate
+     * item type with this left off, since a balance cannot tell where a unit came from.
+     */
+    shopTonic?: boolean;
 }
 
 /**
@@ -118,6 +124,10 @@ function assertItem(item: ItemDefinitionSeed): void {
     }
     if (!item.name.trim() || !item.description.trim()) {
         throw new Error(`${label}: name and description are required`);
+    }
+
+    if (item.shopTonic && (item.category !== 'consumable' || item.effect?.kind !== 'grant_xp')) {
+        throw new Error(`${label}: only an XP-granting consumable can be a shop tonic`);
     }
 
     if (item.category === 'equipment') {

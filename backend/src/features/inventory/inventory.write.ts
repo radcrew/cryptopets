@@ -8,6 +8,8 @@ import { servedDeploymentId } from '@features/battle/ledger';
 
 import { asItemEffect } from './catalog';
 import { getItemCoreClient, UnconfirmedTxError } from './inventory.chain';
+import { getShopTonicDailyLimit } from './tonicLimit';
+import { releaseShopTonic, reserveShopTonic, type TonicDay, utcDay } from './tonicUses';
 
 /**
  * Inventory writes (roadmap §4): spend a consumable, claim an earned item, grant one.
@@ -33,7 +35,9 @@ export type WriteFailure =
     | 'unknown-entitlement'
     | 'already-claimed'
     | 'not-admin'
-    | 'pet-in-battle';
+    | 'pet-in-battle'
+    | 'daily-limit-reached'
+    | 'tonic-limit-unavailable';
 
 export interface UseItemResult {
     burnTxHash: string;
@@ -110,7 +114,34 @@ export async function useItem(
         return 'pet-in-battle';
     }
 
-    const burnTxHash = await client.burnFrom(owner, itemType, 1);
+    // A shop tonic takes one of today's uses before the burn (see tonicUses.ts for why the
+    // order matters). Any other consumable skips this entirely.
+    let tonicDay: TonicDay | null = null;
+    if (definition.shopTonic) {
+        const limit = await getShopTonicDailyLimit();
+        if (limit === null) {
+            return 'tonic-limit-unavailable';
+        }
+        tonicDay = { chainId, deploymentId: servedDeploymentId(), petId, day: utcDay(Date.now()) };
+        if (!(await reserveShopTonic(tonicDay, limit))) {
+            return 'daily-limit-reached';
+        }
+    }
+
+    let burnTxHash: string;
+    try {
+        burnTxHash = await client.burnFrom(owner, itemType, 1);
+    } catch (error) {
+        // A confirmed failure gives the use back. A broadcast whose outcome is unknown keeps
+        // it, because the tonic has very likely been burned, and handing the use back as
+        // well would let a slow RPC buy an extra tonic a day.
+        if (tonicDay && !(error instanceof UnconfirmedTxError)) {
+            await releaseShopTonic(tonicDay).catch((releaseError: unknown) =>
+                console.error(`[inventory] could not give back a shop tonic use for pet ${petId}`, releaseError),
+            );
+        }
+        throw error;
+    }
 
     try {
         const progress = await applyEffect(chainId, petId, effect, pet);

@@ -120,6 +120,24 @@ export const env = {
     },
 
     /**
+     * Training credit: adds the XP of every on-chain `GameLogic.Trained` event to the pet's
+     * backend battle level, as the contract's own doc says the backend does. Off unless
+     * TRAINING_CREDIT_ENABLED=true. It only reads, so it needs no key: it reuses the
+     * keeper's KEEPER_RPC_URL, KEEPER_CHAIN_ID and KEEPER_GAME_LOGIC_ADDRESS.
+     *
+     * The start block matters only the first time, before a cursor exists. Set it to the
+     * block GameLogic was deployed in, or trainings before the reader first ran are never
+     * credited; left unset, the reader starts KEEPER_BACKFILL_BLOCKS behind the chain head.
+     */
+    trainingCredit: {
+        enabled: process.env.TRAINING_CREDIT_ENABLED?.trim().toLowerCase() === 'true',
+        startBlock: process.env.TRAINING_CREDIT_START_BLOCK?.trim()
+            ? BigInt(process.env.TRAINING_CREDIT_START_BLOCK.trim())
+            : undefined,
+        pollIntervalMs: Number(process.env.TRAINING_CREDIT_POLL_MS?.trim() || '15000'),
+    },
+
+    /**
      * Inventory (roadmap §4): the wallet that mints claimed items and burns spent
      * consumables through ItemCore.
      *
@@ -144,6 +162,12 @@ export const env = {
             : undefined) as `0x${string}` | undefined,
         chainId: process.env.ITEM_CORE_CHAIN_ID ? Number(process.env.ITEM_CORE_CHAIN_ID) : undefined,
         address: process.env.ITEM_CORE_ADDRESS?.trim() as `0x${string}` | undefined,
+        /**
+         * GameConfig, read for `shopTonicDailyLimit` over ITEM_CORE_RPC_URL. Optional: without
+         * it every other item still works, and only shop tonics refuse, because the limit is
+         * the owner's to tune on chain and a guessed number here would quietly disagree.
+         */
+        gameConfigAddress: process.env.ITEM_GAME_CONFIG_ADDRESS?.trim() as `0x${string}` | undefined,
         /**
          * Whether a settled battle pays item drops.
          *

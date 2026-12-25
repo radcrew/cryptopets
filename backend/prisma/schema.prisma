@@ -723,11 +723,77 @@ model PetBattleProgress {
   readyAt        BigInt @default(0) @map("ready_at") // unix seconds
   /// Head of this pet's receipt chain: what the next receipt links back to.
   lastReceiptHash String?  @map("last_receipt_hash")
+
+  /// Gene points the owner has spent on each stat (rule 4 of the 3.0 design): three are
+  /// earned per level after the first, spent freely, add-only. They stay with the pet when it
+  /// is sold, because they are growth the pet earned, not something the seller owns.
+  trainedHp   Int @default(0) @map("trained_hp")
+  trainedAtk  Int @default(0) @map("trained_atk")
+  trainedDef  Int @default(0) @map("trained_def")
+  trainedInt  Int @default(0) @map("trained_int")
+  trainedMdef Int @default(0) @map("trained_mdef")
+  trainedSpd  Int @default(0) @map("trained_spd")
+  /// Bond, 0 to 1000. It belongs to one owner: `bondOwner` records who earned it, and a read
+  /// treats it as 0 whenever the pet's current owner is someone else, so a sale resets it
+  /// without a revocation step that could be forgotten. Nothing raises it yet; battles will,
+  /// through the receipt, once the engines carry it.
+  bond      Int     @default(0)
+  bondOwner String? @map("bond_owner")
+
   updatedAt       DateTime @updatedAt @map("updated_at")
 
   @@id([chainId, deploymentId, petId])
   @@index([chainId, deploymentId, readyAt])
   @@map("pet_battle_progress")
+}
+
+/// Shop tonics a pet has drunk on one UTC day, against GameConfig.shopTonicDailyLimit.
+///
+/// A counter rather than a log of uses, because the only question asked of it is "may this
+/// pet have another today", and a conditional increment answers that atomically under two
+/// concurrent requests where a count over a log would not. Rows for past days are never
+/// read again and are harmless to keep.
+model PetItemUseDaily {
+  chainId      String   @map("chain_id")
+  deploymentId String   @map("deployment_id")
+  petId        String   @map("pet_id")
+  day          DateTime @db.Date
+  shopTonics   Int      @default(0) @map("shop_tonics")
+
+  @@id([chainId, deploymentId, petId, day])
+  @@map("pet_item_use_daily")
+}
+
+/// One on-chain `Trained` event and what this server did with it.
+///
+/// Keyed on the log's position, so reading the same block range twice inserts nothing new
+/// and a training is never credited twice. `outcome` is null until the applier has decided:
+/// 'applied' when the XP was added to the pet's progress row, 'chain' when the pet had no
+/// row and the on-chain level already carries the XP (see the training-credit feature).
+model PetTrainingCredit {
+  chainId      String    @map("chain_id")
+  deploymentId String    @map("deployment_id")
+  txHash       String    @map("tx_hash")
+  logIndex     Int       @map("log_index")
+  petId        String    @map("pet_id")
+  xpGained     Int       @map("xp_gained")
+  outcome      String?
+  appliedAt    DateTime? @map("applied_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@id([chainId, deploymentId, txHash, logIndex])
+  @@index([appliedAt])
+  @@map("pet_training_credit")
+}
+
+/// How far a chain event reader has read, by reader name, so a restart resumes rather than
+/// rescanning or skipping. `block` is the last block fully read.
+model ChainEventCursor {
+  name      String   @id
+  block     BigInt
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("chain_event_cursor")
 }
 
 /// Transactional outbox. Every state transition and its message commit together, so a
@@ -888,6 +954,10 @@ model ItemDefinition {
   effect      Json?
   name        String
   description String
+  /// Sold in ItemShop and limited per pet per day (GameConfig.shopTonicDailyLimit). A drop
+  /// is a different item type from a shop tonic, since an ERC-1155 balance cannot tell
+  /// where a unit came from, so the limit is a property of the type.
+  shopTonic   Boolean @default(false) @map("shop_tonic")
 
   @@map("item_definition")
 }

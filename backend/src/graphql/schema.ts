@@ -52,6 +52,28 @@ export const schema = buildSchema(`
         lossCount: Int!
         "Unix seconds this pet is next battle-ready per the backend cooldown."
         readyAt: Float!
+        """
+        Gene points the owner has spent on each stat. Null on chains whose DNA predates the
+        six-stat layout (Solana) and for a pet the indexer has not recorded yet; the same
+        holds for the three fields below.
+        """
+        trainedGenes: GenePoints
+        "Gene points earned by level and not spent yet: three per level after the first."
+        unspentGenePoints: Int
+        "Bond with the current owner, 0 to 1000. A sale resets it to 0."
+        bond: Int
+        "Current tier, 1 (Common) to 7 (Fable), from birth genes plus trained points."
+        tier: Int
+    }
+
+    "One number per battle stat."
+    type GenePoints {
+        hp: Int!
+        atk: Int!
+        def: Int!
+        int: Int!
+        mdef: Int!
+        spd: Int!
     }
 
     """

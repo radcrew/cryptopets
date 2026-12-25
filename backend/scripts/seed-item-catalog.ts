@@ -85,7 +85,7 @@ async function seedDatabase(dryRun: boolean): Promise<void> {
 
     if (dryRun) {
         for (const item of catalog) {
-            console.log(`  would upsert ${item.itemType.padStart(3)} ${item.key} (${item.category})`);
+            console.log(`  would upsert ${item.itemType.padStart(3)} ${item.key} (${item.category}${item.shopTonic ? ', shop tonic' : ''})`);
         }
         return;
     }
@@ -105,6 +105,7 @@ async function seedDatabase(dryRun: boolean): Promise<void> {
                 effect: item.effect === undefined ? Prisma.DbNull : (item.effect as unknown as Prisma.InputJsonValue),
                 name: item.name,
                 description: item.description,
+                shopTonic: item.shopTonic ?? false,
             };
             await prisma.itemDefinition.upsert({
                 where: { itemType: item.itemType },

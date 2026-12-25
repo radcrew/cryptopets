@@ -14,6 +14,7 @@ import {
     getPetEquipmentForPets,
     type ItemView,
 } from '@features/inventory';
+import { findGrowth } from '@features/progression';
 import { isSupportedChain, SUPPORTED_CHAINS } from '@typings/chain';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -233,12 +234,20 @@ export const rootValue = {
         // far below this; anything larger is not a pet list.
         const petIds = args.petIds.slice(0, MAX_PROGRESS_PET_IDS);
         const rows = await findBattleProgress(args.chain, petIds);
+        const growth = await findGrowth(args.chain, rows.map((row) => row.petId));
 
-        return rows.map(({ petId: id, readyAt, ...rest }) => ({
-            id,
-            ...rest,
-            readyAt: Number(readyAt),
-        }));
+        return rows.map(({ petId: id, readyAt, ...rest }) => {
+            const grown = growth.get(id);
+            return {
+                id,
+                ...rest,
+                readyAt: Number(readyAt),
+                trainedGenes: grown?.trained ?? null,
+                unspentGenePoints: grown?.unspentGenePoints ?? null,
+                bond: grown?.bond ?? null,
+                tier: grown?.tier ?? null,
+            };
+        });
     },
 
     winEstimate: async (args: WinEstimateArgs) => {

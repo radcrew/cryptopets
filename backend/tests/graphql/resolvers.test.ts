@@ -20,6 +20,11 @@ vi.mock('@repositories/battleProgress.overlay', () => ({
 }));
 // The service's own join rule is covered in features/inventory/inventory.service.test.ts;
 // stubbed here so these tests stay about resolver shaping and the session-owner rule.
+// The growth rules are covered in features/progression/genes.test.ts; stubbed to empty here
+// so these tests stay about resolver shaping.
+vi.mock('@features/progression', () => ({
+    findGrowth: vi.fn(async () => new Map()),
+}));
 vi.mock('@features/inventory', () => ({
     getCatalog: vi.fn(),
     getInventory: vi.fn(),

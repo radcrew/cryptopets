@@ -32,6 +32,8 @@ const FAILURES: Record<WriteFailure, { status: number; error: string }> = {
     'already-claimed': { status: 409, error: 'That entitlement has already been claimed' },
     'not-admin': { status: 403, error: 'Not permitted' },
     'pet-in-battle': { status: 409, error: 'That pet is in a battle right now. Use the item once the battle ends.' },
+    'daily-limit-reached': { status: 409, error: 'That pet has had all its shop tonics for today. More at 00:00 UTC.' },
+    'tonic-limit-unavailable': { status: 503, error: 'Shop tonics are unavailable right now' },
 };
 
 function isFailure(value: unknown): value is WriteFailure {

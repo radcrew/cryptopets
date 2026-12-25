@@ -9,6 +9,7 @@ import {
     signerBackendError,
 } from '@features/battle/signer';
 import { startSettleKeeper, stopSettleKeeper } from '@features/settle-keeper';
+import { startTrainingCredit, stopTrainingCredit } from '@features/training-credit';
 import { type BattleWorkerHandle, startBattleWorker } from '@features/battle/worker';
 import { startBatchAnchor, stopBatchAnchor } from '@features/battle/anchor';
 import { startWsChannels, stopWsChannels } from '@ws/channel';
@@ -35,6 +36,9 @@ const server = app.listen(env.port, '0.0.0.0', async () => {
     // Settles GameLogic battle/breed/mint requests once entropy reveals. No-op unless
     // KEEPER_ENABLED is set.
     startSettleKeeper();
+    // Adds on-chain training XP to the backend battle level. No-op unless
+    // TRAINING_CREDIT_ENABLED is set.
+    startTrainingCredit();
 
     // Backend-authoritative battles (docs/battle-protocol.md §L Phase 3).
     // Selects the signing backend (refuses an in-process key in production; see
@@ -118,6 +122,7 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
     forceExit.unref(); // don't let the failsafe itself keep the process alive
 
     stopSettleKeeper();
+    stopTrainingCredit();
     battleWorker?.stop();
     stopBatchAnchor();
     stopWsChannels();
