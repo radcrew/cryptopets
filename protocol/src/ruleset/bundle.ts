@@ -1,7 +1,7 @@
 import type { Hex } from '../encoding/bytes';
 
 import { assertRulesetHash, hashRuleset } from './hash';
-import { assertRuleset, type Ruleset, SKILL_CONFIG_FIELDS, TEAM_CONFIG_FIELDS } from './types';
+import { assertRuleset, ATTRIBUTES_CONFIG_FIELDS, type Ruleset, SKILL_CONFIG_FIELDS, TEAM_CONFIG_FIELDS } from './types';
 
 /**
  * The published, content-addressed ruleset artifact (§H item 2).
@@ -57,6 +57,14 @@ export function serializeRuleset(ruleset: Ruleset): string {
         }
         document.teamConfig = teamConfig;
     }
+    // Likewise only from version 4.
+    if (checked.attributes) {
+        const attributes: Record<string, unknown> = { tierCuts: [...checked.attributes.tierCuts] };
+        for (const [field] of ATTRIBUTES_CONFIG_FIELDS) {
+            attributes[field] = checked.attributes[field];
+        }
+        document.attributes = attributes;
+    }
 
     return `${JSON.stringify(document, null, 2)}\n`;
 }
@@ -70,6 +78,7 @@ const RULESET_KEYS = [
     'skillConfig',
     'itemCatalog',
     'teamConfig',
+    'attributes',
     'schemaVersion',
 ] as const;
 
@@ -138,6 +147,15 @@ export function parseRulesetBundle(json: string): Ruleset {
         const unexpectedTeam = Object.keys(teamConfig).filter((key) => !known.includes(key));
         if (unexpectedTeam.length > 0) {
             throw new Error(`ruleset bundle teamConfig has unexpected keys: ${unexpectedTeam.join(', ')}`);
+        }
+    }
+
+    const attributes = record.attributes;
+    if (typeof attributes === 'object' && attributes !== null) {
+        const known: readonly string[] = ['tierCuts', ...ATTRIBUTES_CONFIG_FIELDS.map(([field]) => field)];
+        const unexpectedAttributes = Object.keys(attributes).filter((key) => !known.includes(key));
+        if (unexpectedAttributes.length > 0) {
+            throw new Error(`ruleset bundle attributes has unexpected keys: ${unexpectedAttributes.join(', ')}`);
         }
     }
 

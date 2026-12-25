@@ -4,6 +4,10 @@ export { assertRulesetHash, encodeRuleset, hashRuleset } from './hash';
 export {
     type ItemModifier,
     assertRuleset,
+    ATTRIBUTES_CONFIG_FIELDS,
+    ATTRIBUTES_ENGINE_VERSION,
+    ATTRIBUTES_RULESET_SCHEMA_VERSION,
+    ATTRIBUTES_SOURCE_DEFAULT_RULESET,
     ENGINE_ID,
     ENGINE_VERSION,
     type Ruleset,

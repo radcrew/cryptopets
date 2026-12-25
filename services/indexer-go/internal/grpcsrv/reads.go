@@ -2,8 +2,6 @@ package grpcsrv
 
 import (
 	"context"
-	"fmt"
-	"strconv"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -73,12 +71,16 @@ func (s *Server) EstimateWin(_ context.Context, req *pb.WinRequest) (*pb.WinResp
 	return &pb.WinResponse{WinProbability: p, Samples: uint32(samples)}, nil
 }
 
-// petCombatParams projects a roster row onto the combat sim's inputs. DNA is a
-// 16-digit decimal (≤ 10^16−1, fits u64); rarity/level fit their narrow ranges.
-func petCombatParams(u indexer.RosterUpdate) (dna uint64, rarity uint8, level uint16, err error) {
-	dna, err = strconv.ParseUint(u.DNA, 10, 64)
+// petCombatParams projects a roster row onto the combat sim's inputs. DNA is up to 24
+// decimal digits (PetCore 3.0 writes 24, which does not fit a uint64); rarity/level fit
+// their narrow ranges.
+//
+// The estimate runs today's duel rules on the roster's chain fields. A 3.0 pet's trained
+// points and Bond live in the backend, not the roster, so its estimate leaves them out.
+func petCombatParams(u indexer.RosterUpdate) (dna combat.DNA, rarity uint8, level uint16, err error) {
+	dna, err = combat.ParseDNA(u.DNA)
 	if err != nil {
-		return 0, 0, 0, fmt.Errorf("invalid dna %q: %w", u.DNA, err)
+		return combat.DNA{}, 0, 0, err
 	}
 	return dna, uint8(u.Rarity), uint16(u.Level), nil
 }

@@ -71,7 +71,12 @@ describe('schema versioning', () => {
     });
 
     it('refuses a version this build does not implement', () => {
-        expect(() => assertBattleSnapshot({ ...BASE, schemaVersion: 4 })).toThrow(/unsupported snapshot schema version/);
+        expect(() => assertBattleSnapshot({ ...BASE, schemaVersion: 6 })).toThrow(/unsupported snapshot schema version/);
+    });
+
+    // Version 4 is the Attributes 2.0 duel layout: it exists, and it requires what it adds.
+    it('reads version 4 as the Attributes 2.0 duel, which needs trained points and Bond', () => {
+        expect(() => assertBattleSnapshot({ ...BASE, schemaVersion: 4 })).toThrow(/trained is required at pet layout 4/);
     });
 
     // Version 3 exists, but it is a team battle's snapshot. Reading a duel at it would hash

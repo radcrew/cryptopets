@@ -410,7 +410,7 @@ func (x *WinResponse) GetSamples() uint32 {
 type VerifyPetInputs struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	PetId          string                 `protobuf:"bytes,1,opt,name=pet_id,json=petId,proto3" json:"pet_id,omitempty"` // decimal string; parsed to uint64 server-side
-	Dna            string                 `protobuf:"bytes,2,opt,name=dna,proto3" json:"dna,omitempty"`                  // decimal string (16-digit DNA fits uint64)
+	Dna            string                 `protobuf:"bytes,2,opt,name=dna,proto3" json:"dna,omitempty"`                  // decimal string, up to 24 digits (PetCore 3.0 DNA does not fit uint64)
 	Rarity         uint32                 `protobuf:"varint,3,opt,name=rarity,proto3" json:"rarity,omitempty"`
 	Level          uint32                 `protobuf:"varint,4,opt,name=level,proto3" json:"level,omitempty"`
 	Skill          uint32                 `protobuf:"varint,5,opt,name=skill,proto3" json:"skill,omitempty"`
@@ -424,11 +424,21 @@ type VerifyPetInputs struct {
 	// and needs none. Sent as five scalars rather than a nested message so an older server
 	// sees proto3 defaults of zero, which is exactly "ungeared" — a geared battle then
 	// fails §F loudly instead of being verified against the wrong inputs.
-	BonusHp       uint32 `protobuf:"varint,9,opt,name=bonus_hp,json=bonusHp,proto3" json:"bonus_hp,omitempty"`
-	BonusAtk      uint32 `protobuf:"varint,10,opt,name=bonus_atk,json=bonusAtk,proto3" json:"bonus_atk,omitempty"`
-	BonusDef      uint32 `protobuf:"varint,11,opt,name=bonus_def,json=bonusDef,proto3" json:"bonus_def,omitempty"`
-	BonusInt      uint32 `protobuf:"varint,12,opt,name=bonus_int,json=bonusInt,proto3" json:"bonus_int,omitempty"`
-	BonusMdef     uint32 `protobuf:"varint,13,opt,name=bonus_mdef,json=bonusMdef,proto3" json:"bonus_mdef,omitempty"`
+	BonusHp   uint32 `protobuf:"varint,9,opt,name=bonus_hp,json=bonusHp,proto3" json:"bonus_hp,omitempty"`
+	BonusAtk  uint32 `protobuf:"varint,10,opt,name=bonus_atk,json=bonusAtk,proto3" json:"bonus_atk,omitempty"`
+	BonusDef  uint32 `protobuf:"varint,11,opt,name=bonus_def,json=bonusDef,proto3" json:"bonus_def,omitempty"`
+	BonusInt  uint32 `protobuf:"varint,12,opt,name=bonus_int,json=bonusInt,proto3" json:"bonus_int,omitempty"`
+	BonusMdef uint32 `protobuf:"varint,13,opt,name=bonus_mdef,json=bonusMdef,proto3" json:"bonus_mdef,omitempty"`
+	// Trained gene points and Bond, read only under ruleset layout 4
+	// (docs/battle-protocol.md §F, "Attributes 2.0"). An older caller sends none, and the
+	// zero defaults are a pet that has trained nothing and bonded with nobody.
+	TrainedHp     uint32 `protobuf:"varint,14,opt,name=trained_hp,json=trainedHp,proto3" json:"trained_hp,omitempty"`
+	TrainedAtk    uint32 `protobuf:"varint,15,opt,name=trained_atk,json=trainedAtk,proto3" json:"trained_atk,omitempty"`
+	TrainedDef    uint32 `protobuf:"varint,16,opt,name=trained_def,json=trainedDef,proto3" json:"trained_def,omitempty"`
+	TrainedInt    uint32 `protobuf:"varint,17,opt,name=trained_int,json=trainedInt,proto3" json:"trained_int,omitempty"`
+	TrainedMdef   uint32 `protobuf:"varint,18,opt,name=trained_mdef,json=trainedMdef,proto3" json:"trained_mdef,omitempty"`
+	TrainedSpd    uint32 `protobuf:"varint,19,opt,name=trained_spd,json=trainedSpd,proto3" json:"trained_spd,omitempty"`
+	Bond          uint32 `protobuf:"varint,20,opt,name=bond,proto3" json:"bond,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -554,6 +564,190 @@ func (x *VerifyPetInputs) GetBonusMdef() uint32 {
 	return 0
 }
 
+func (x *VerifyPetInputs) GetTrainedHp() uint32 {
+	if x != nil {
+		return x.TrainedHp
+	}
+	return 0
+}
+
+func (x *VerifyPetInputs) GetTrainedAtk() uint32 {
+	if x != nil {
+		return x.TrainedAtk
+	}
+	return 0
+}
+
+func (x *VerifyPetInputs) GetTrainedDef() uint32 {
+	if x != nil {
+		return x.TrainedDef
+	}
+	return 0
+}
+
+func (x *VerifyPetInputs) GetTrainedInt() uint32 {
+	if x != nil {
+		return x.TrainedInt
+	}
+	return 0
+}
+
+func (x *VerifyPetInputs) GetTrainedMdef() uint32 {
+	if x != nil {
+		return x.TrainedMdef
+	}
+	return 0
+}
+
+func (x *VerifyPetInputs) GetTrainedSpd() uint32 {
+	if x != nil {
+		return x.TrainedSpd
+	}
+	return 0
+}
+
+func (x *VerifyPetInputs) GetBond() uint32 {
+	if x != nil {
+		return x.Bond
+	}
+	return 0
+}
+
+// The ruleset's layout 4 block (docs/battle-protocol.md §F, "Attributes 2.0"), with the
+// ruleset's layout number. Absent, or a layout below 4, means today's rules, so a caller
+// that predates Attributes 2.0 verifies exactly as it did.
+type VerifyStatRules struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Layout             uint32                 `protobuf:"varint,1,opt,name=layout,proto3" json:"layout,omitempty"`
+	TierCuts           []uint32               `protobuf:"varint,2,rep,packed,name=tier_cuts,json=tierCuts,proto3" json:"tier_cuts,omitempty"` // exactly 6 under layout 4
+	GenePointsPerLevel uint32                 `protobuf:"varint,3,opt,name=gene_points_per_level,json=genePointsPerLevel,proto3" json:"gene_points_per_level,omitempty"`
+	GeneMax            uint32                 `protobuf:"varint,4,opt,name=gene_max,json=geneMax,proto3" json:"gene_max,omitempty"`
+	BondMax            uint32                 `protobuf:"varint,5,opt,name=bond_max,json=bondMax,proto3" json:"bond_max,omitempty"`
+	BondStep           uint32                 `protobuf:"varint,6,opt,name=bond_step,json=bondStep,proto3" json:"bond_step,omitempty"`
+	BondLoyalStep      uint32                 `protobuf:"varint,7,opt,name=bond_loyal_step,json=bondLoyalStep,proto3" json:"bond_loyal_step,omitempty"`
+	BondMaxPermille    uint32                 `protobuf:"varint,8,opt,name=bond_max_permille,json=bondMaxPermille,proto3" json:"bond_max_permille,omitempty"`
+	PotentialMin       uint32                 `protobuf:"varint,9,opt,name=potential_min,json=potentialMin,proto3" json:"potential_min,omitempty"`
+	PotentialSpan      uint32                 `protobuf:"varint,10,opt,name=potential_span,json=potentialSpan,proto3" json:"potential_span,omitempty"`
+	ReachMin           uint32                 `protobuf:"varint,11,opt,name=reach_min,json=reachMin,proto3" json:"reach_min,omitempty"`
+	RangedMin          uint32                 `protobuf:"varint,12,opt,name=ranged_min,json=rangedMin,proto3" json:"ranged_min,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *VerifyStatRules) Reset() {
+	*x = VerifyStatRules{}
+	mi := &file_cryptopets_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyStatRules) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyStatRules) ProtoMessage() {}
+
+func (x *VerifyStatRules) ProtoReflect() protoreflect.Message {
+	mi := &file_cryptopets_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyStatRules.ProtoReflect.Descriptor instead.
+func (*VerifyStatRules) Descriptor() ([]byte, []int) {
+	return file_cryptopets_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *VerifyStatRules) GetLayout() uint32 {
+	if x != nil {
+		return x.Layout
+	}
+	return 0
+}
+
+func (x *VerifyStatRules) GetTierCuts() []uint32 {
+	if x != nil {
+		return x.TierCuts
+	}
+	return nil
+}
+
+func (x *VerifyStatRules) GetGenePointsPerLevel() uint32 {
+	if x != nil {
+		return x.GenePointsPerLevel
+	}
+	return 0
+}
+
+func (x *VerifyStatRules) GetGeneMax() uint32 {
+	if x != nil {
+		return x.GeneMax
+	}
+	return 0
+}
+
+func (x *VerifyStatRules) GetBondMax() uint32 {
+	if x != nil {
+		return x.BondMax
+	}
+	return 0
+}
+
+func (x *VerifyStatRules) GetBondStep() uint32 {
+	if x != nil {
+		return x.BondStep
+	}
+	return 0
+}
+
+func (x *VerifyStatRules) GetBondLoyalStep() uint32 {
+	if x != nil {
+		return x.BondLoyalStep
+	}
+	return 0
+}
+
+func (x *VerifyStatRules) GetBondMaxPermille() uint32 {
+	if x != nil {
+		return x.BondMaxPermille
+	}
+	return 0
+}
+
+func (x *VerifyStatRules) GetPotentialMin() uint32 {
+	if x != nil {
+		return x.PotentialMin
+	}
+	return 0
+}
+
+func (x *VerifyStatRules) GetPotentialSpan() uint32 {
+	if x != nil {
+		return x.PotentialSpan
+	}
+	return 0
+}
+
+func (x *VerifyStatRules) GetReachMin() uint32 {
+	if x != nil {
+		return x.ReachMin
+	}
+	return 0
+}
+
+func (x *VerifyStatRules) GetRangedMin() uint32 {
+	if x != nil {
+		return x.RangedMin
+	}
+	return 0
+}
+
 // Mirrors protocol's SkillConfig field for field.
 type VerifySkillConfig struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
@@ -571,7 +765,7 @@ type VerifySkillConfig struct {
 
 func (x *VerifySkillConfig) Reset() {
 	*x = VerifySkillConfig{}
-	mi := &file_cryptopets_proto_msgTypes[5]
+	mi := &file_cryptopets_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -583,7 +777,7 @@ func (x *VerifySkillConfig) String() string {
 func (*VerifySkillConfig) ProtoMessage() {}
 
 func (x *VerifySkillConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_cryptopets_proto_msgTypes[5]
+	mi := &file_cryptopets_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -596,7 +790,7 @@ func (x *VerifySkillConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifySkillConfig.ProtoReflect.Descriptor instead.
 func (*VerifySkillConfig) Descriptor() ([]byte, []int) {
-	return file_cryptopets_proto_rawDescGZIP(), []int{5}
+	return file_cryptopets_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *VerifySkillConfig) GetTankHpMult() uint32 {
@@ -662,13 +856,14 @@ type VerifyBattleRequest struct {
 	Seed          []byte                 `protobuf:"bytes,3,opt,name=seed,proto3" json:"seed,omitempty"` // 32 bytes, big-endian, matching the on-chain uint256 seed
 	SkillConfig   *VerifySkillConfig     `protobuf:"bytes,4,opt,name=skill_config,json=skillConfig,proto3" json:"skill_config,omitempty"`
 	MaxLevel      uint32                 `protobuf:"varint,5,opt,name=max_level,json=maxLevel,proto3" json:"max_level,omitempty"`
+	StatRules     *VerifyStatRules       `protobuf:"bytes,6,opt,name=stat_rules,json=statRules,proto3" json:"stat_rules,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *VerifyBattleRequest) Reset() {
 	*x = VerifyBattleRequest{}
-	mi := &file_cryptopets_proto_msgTypes[6]
+	mi := &file_cryptopets_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -680,7 +875,7 @@ func (x *VerifyBattleRequest) String() string {
 func (*VerifyBattleRequest) ProtoMessage() {}
 
 func (x *VerifyBattleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cryptopets_proto_msgTypes[6]
+	mi := &file_cryptopets_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -693,7 +888,7 @@ func (x *VerifyBattleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyBattleRequest.ProtoReflect.Descriptor instead.
 func (*VerifyBattleRequest) Descriptor() ([]byte, []int) {
-	return file_cryptopets_proto_rawDescGZIP(), []int{6}
+	return file_cryptopets_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *VerifyBattleRequest) GetAttacker() *VerifyPetInputs {
@@ -731,6 +926,13 @@ func (x *VerifyBattleRequest) GetMaxLevel() uint32 {
 	return 0
 }
 
+func (x *VerifyBattleRequest) GetStatRules() *VerifyStatRules {
+	if x != nil {
+		return x.StatRules
+	}
+	return nil
+}
+
 // One resolved attack, in fight order. Mirrors indexer-go's
 // combat.StrikeLogEntry / protocol's StrikeLogEntry field for field, so the
 // caller can convert this into the same shape the TypeScript engine produces
@@ -755,7 +957,7 @@ type VerifyStrikeLogEntry struct {
 
 func (x *VerifyStrikeLogEntry) Reset() {
 	*x = VerifyStrikeLogEntry{}
-	mi := &file_cryptopets_proto_msgTypes[7]
+	mi := &file_cryptopets_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -767,7 +969,7 @@ func (x *VerifyStrikeLogEntry) String() string {
 func (*VerifyStrikeLogEntry) ProtoMessage() {}
 
 func (x *VerifyStrikeLogEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_cryptopets_proto_msgTypes[7]
+	mi := &file_cryptopets_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -780,7 +982,7 @@ func (x *VerifyStrikeLogEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyStrikeLogEntry.ProtoReflect.Descriptor instead.
 func (*VerifyStrikeLogEntry) Descriptor() ([]byte, []int) {
-	return file_cryptopets_proto_rawDescGZIP(), []int{7}
+	return file_cryptopets_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *VerifyStrikeLogEntry) GetRound() uint32 {
@@ -872,13 +1074,14 @@ type VerifyPetProgression struct {
 	Level          uint32                 `protobuf:"varint,7,opt,name=level,proto3" json:"level,omitempty"`
 	Xp             uint32                 `protobuf:"varint,8,opt,name=xp,proto3" json:"xp,omitempty"`
 	LeveledUp      bool                   `protobuf:"varint,9,opt,name=leveled_up,json=leveledUp,proto3" json:"leveled_up,omitempty"`
+	Bond           uint32                 `protobuf:"varint,10,opt,name=bond,proto3" json:"bond,omitempty"` // Bond after the battle under layout 4; 0 under earlier layouts
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *VerifyPetProgression) Reset() {
 	*x = VerifyPetProgression{}
-	mi := &file_cryptopets_proto_msgTypes[8]
+	mi := &file_cryptopets_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -890,7 +1093,7 @@ func (x *VerifyPetProgression) String() string {
 func (*VerifyPetProgression) ProtoMessage() {}
 
 func (x *VerifyPetProgression) ProtoReflect() protoreflect.Message {
-	mi := &file_cryptopets_proto_msgTypes[8]
+	mi := &file_cryptopets_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -903,7 +1106,7 @@ func (x *VerifyPetProgression) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPetProgression.ProtoReflect.Descriptor instead.
 func (*VerifyPetProgression) Descriptor() ([]byte, []int) {
-	return file_cryptopets_proto_rawDescGZIP(), []int{8}
+	return file_cryptopets_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *VerifyPetProgression) GetPetId() string {
@@ -969,6 +1172,13 @@ func (x *VerifyPetProgression) GetLeveledUp() bool {
 	return false
 }
 
+func (x *VerifyPetProgression) GetBond() uint32 {
+	if x != nil {
+		return x.Bond
+	}
+	return 0
+}
+
 type VerifyBattleResponse struct {
 	state             protoimpl.MessageState  `protogen:"open.v1"`
 	FirstWins         bool                    `protobuf:"varint,1,opt,name=first_wins,json=firstWins,proto3" json:"first_wins,omitempty"`
@@ -985,7 +1195,7 @@ type VerifyBattleResponse struct {
 
 func (x *VerifyBattleResponse) Reset() {
 	*x = VerifyBattleResponse{}
-	mi := &file_cryptopets_proto_msgTypes[9]
+	mi := &file_cryptopets_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -997,7 +1207,7 @@ func (x *VerifyBattleResponse) String() string {
 func (*VerifyBattleResponse) ProtoMessage() {}
 
 func (x *VerifyBattleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cryptopets_proto_msgTypes[9]
+	mi := &file_cryptopets_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1010,7 +1220,7 @@ func (x *VerifyBattleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyBattleResponse.ProtoReflect.Descriptor instead.
 func (*VerifyBattleResponse) Descriptor() ([]byte, []int) {
-	return file_cryptopets_proto_rawDescGZIP(), []int{9}
+	return file_cryptopets_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *VerifyBattleResponse) GetFirstWins() bool {
@@ -1070,7 +1280,8 @@ func (x *VerifyBattleResponse) GetDefender() *VerifyPetProgression {
 }
 
 // One team-battle pet: its frozen inputs and where it stands. Every pet fights neutral at
-// ruleset layout 3 (Melee, no temperament), so neither is sent; Attributes 2.0 adds them.
+// ruleset layout 3 (Melee, no temperament), so neither is sent. Under layout 4 the
+// verifier reads range and temperament from the DNA itself, so they are not sent either.
 type VerifyTeamPet struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Pet           *VerifyPetInputs       `protobuf:"bytes,1,opt,name=pet,proto3" json:"pet,omitempty"`
@@ -1083,7 +1294,7 @@ type VerifyTeamPet struct {
 
 func (x *VerifyTeamPet) Reset() {
 	*x = VerifyTeamPet{}
-	mi := &file_cryptopets_proto_msgTypes[10]
+	mi := &file_cryptopets_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1095,7 +1306,7 @@ func (x *VerifyTeamPet) String() string {
 func (*VerifyTeamPet) ProtoMessage() {}
 
 func (x *VerifyTeamPet) ProtoReflect() protoreflect.Message {
-	mi := &file_cryptopets_proto_msgTypes[10]
+	mi := &file_cryptopets_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1108,7 +1319,7 @@ func (x *VerifyTeamPet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyTeamPet.ProtoReflect.Descriptor instead.
 func (*VerifyTeamPet) Descriptor() ([]byte, []int) {
-	return file_cryptopets_proto_rawDescGZIP(), []int{10}
+	return file_cryptopets_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *VerifyTeamPet) GetPet() *VerifyPetInputs {
@@ -1142,7 +1353,7 @@ func (x *VerifyTeamPet) GetTactic() string {
 // Mirrors protocol's TeamConfig field for field.
 type VerifyTeamConfig struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
-	TurnOrder      string                 `protobuf:"bytes,1,opt,name=turn_order,json=turnOrder,proto3" json:"turn_order,omitempty"` // "int" until Attributes 2.0
+	TurnOrder      string                 `protobuf:"bytes,1,opt,name=turn_order,json=turnOrder,proto3" json:"turn_order,omitempty"` // "int" below ruleset layout 4, "speed" at layout 4
 	ComboStepPct   uint32                 `protobuf:"varint,2,opt,name=combo_step_pct,json=comboStepPct,proto3" json:"combo_step_pct,omitempty"`
 	ExposePct      uint32                 `protobuf:"varint,3,opt,name=expose_pct,json=exposePct,proto3" json:"expose_pct,omitempty"`
 	AuraPct        uint32                 `protobuf:"varint,4,opt,name=aura_pct,json=auraPct,proto3" json:"aura_pct,omitempty"`
@@ -1155,7 +1366,7 @@ type VerifyTeamConfig struct {
 
 func (x *VerifyTeamConfig) Reset() {
 	*x = VerifyTeamConfig{}
-	mi := &file_cryptopets_proto_msgTypes[11]
+	mi := &file_cryptopets_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1167,7 +1378,7 @@ func (x *VerifyTeamConfig) String() string {
 func (*VerifyTeamConfig) ProtoMessage() {}
 
 func (x *VerifyTeamConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_cryptopets_proto_msgTypes[11]
+	mi := &file_cryptopets_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1180,7 +1391,7 @@ func (x *VerifyTeamConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyTeamConfig.ProtoReflect.Descriptor instead.
 func (*VerifyTeamConfig) Descriptor() ([]byte, []int) {
-	return file_cryptopets_proto_rawDescGZIP(), []int{11}
+	return file_cryptopets_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *VerifyTeamConfig) GetTurnOrder() string {
@@ -1240,13 +1451,14 @@ type VerifyTeamBattleRequest struct {
 	SkillConfig   *VerifySkillConfig     `protobuf:"bytes,4,opt,name=skill_config,json=skillConfig,proto3" json:"skill_config,omitempty"`
 	TeamConfig    *VerifyTeamConfig      `protobuf:"bytes,5,opt,name=team_config,json=teamConfig,proto3" json:"team_config,omitempty"`
 	MaxLevel      uint32                 `protobuf:"varint,6,opt,name=max_level,json=maxLevel,proto3" json:"max_level,omitempty"`
+	StatRules     *VerifyStatRules       `protobuf:"bytes,7,opt,name=stat_rules,json=statRules,proto3" json:"stat_rules,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *VerifyTeamBattleRequest) Reset() {
 	*x = VerifyTeamBattleRequest{}
-	mi := &file_cryptopets_proto_msgTypes[12]
+	mi := &file_cryptopets_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1258,7 +1470,7 @@ func (x *VerifyTeamBattleRequest) String() string {
 func (*VerifyTeamBattleRequest) ProtoMessage() {}
 
 func (x *VerifyTeamBattleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_cryptopets_proto_msgTypes[12]
+	mi := &file_cryptopets_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1271,7 +1483,7 @@ func (x *VerifyTeamBattleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyTeamBattleRequest.ProtoReflect.Descriptor instead.
 func (*VerifyTeamBattleRequest) Descriptor() ([]byte, []int) {
-	return file_cryptopets_proto_rawDescGZIP(), []int{12}
+	return file_cryptopets_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *VerifyTeamBattleRequest) GetAttackers() []*VerifyTeamPet {
@@ -1316,6 +1528,13 @@ func (x *VerifyTeamBattleRequest) GetMaxLevel() uint32 {
 	return 0
 }
 
+func (x *VerifyTeamBattleRequest) GetStatRules() *VerifyStatRules {
+	if x != nil {
+		return x.StatRules
+	}
+	return nil
+}
+
 // One resolved team strike. Mirrors protocol's TeamStrikeLogEntry field for field, so the
 // caller can hash it with the canonical encoder; Go never reimplements that encoding.
 type VerifyTeamStrike struct {
@@ -1346,7 +1565,7 @@ type VerifyTeamStrike struct {
 
 func (x *VerifyTeamStrike) Reset() {
 	*x = VerifyTeamStrike{}
-	mi := &file_cryptopets_proto_msgTypes[13]
+	mi := &file_cryptopets_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1358,7 +1577,7 @@ func (x *VerifyTeamStrike) String() string {
 func (*VerifyTeamStrike) ProtoMessage() {}
 
 func (x *VerifyTeamStrike) ProtoReflect() protoreflect.Message {
-	mi := &file_cryptopets_proto_msgTypes[13]
+	mi := &file_cryptopets_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1371,7 +1590,7 @@ func (x *VerifyTeamStrike) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyTeamStrike.ProtoReflect.Descriptor instead.
 func (*VerifyTeamStrike) Descriptor() ([]byte, []int) {
-	return file_cryptopets_proto_rawDescGZIP(), []int{13}
+	return file_cryptopets_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *VerifyTeamStrike) GetRound() uint32 {
@@ -1530,7 +1749,7 @@ type VerifyTeamBattleResponse struct {
 
 func (x *VerifyTeamBattleResponse) Reset() {
 	*x = VerifyTeamBattleResponse{}
-	mi := &file_cryptopets_proto_msgTypes[14]
+	mi := &file_cryptopets_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1542,7 +1761,7 @@ func (x *VerifyTeamBattleResponse) String() string {
 func (*VerifyTeamBattleResponse) ProtoMessage() {}
 
 func (x *VerifyTeamBattleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_cryptopets_proto_msgTypes[14]
+	mi := &file_cryptopets_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1555,7 +1774,7 @@ func (x *VerifyTeamBattleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyTeamBattleResponse.ProtoReflect.Descriptor instead.
 func (*VerifyTeamBattleResponse) Descriptor() ([]byte, []int) {
-	return file_cryptopets_proto_rawDescGZIP(), []int{14}
+	return file_cryptopets_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *VerifyTeamBattleResponse) GetAttackerWins() bool {
@@ -1655,7 +1874,7 @@ const file_cryptopets_proto_rawDesc = "" +
 	"\asamples\x18\x04 \x01(\rR\asamples\"P\n" +
 	"\vWinResponse\x12'\n" +
 	"\x0fwin_probability\x18\x01 \x01(\x01R\x0ewinProbability\x12\x18\n" +
-	"\asamples\x18\x02 \x01(\rR\asamples\"\xe1\x02\n" +
+	"\asamples\x18\x02 \x01(\rR\asamples\"\xbb\x04\n" +
 	"\x0fVerifyPetInputs\x12\x15\n" +
 	"\x06pet_id\x18\x01 \x01(\tR\x05petId\x12\x10\n" +
 	"\x03dna\x18\x02 \x01(\tR\x03dna\x12\x16\n" +
@@ -1671,7 +1890,34 @@ const file_cryptopets_proto_rawDesc = "" +
 	"\tbonus_def\x18\v \x01(\rR\bbonusDef\x12\x1b\n" +
 	"\tbonus_int\x18\f \x01(\rR\bbonusInt\x12\x1d\n" +
 	"\n" +
-	"bonus_mdef\x18\r \x01(\rR\tbonusMdef\"\xca\x02\n" +
+	"bonus_mdef\x18\r \x01(\rR\tbonusMdef\x12\x1d\n" +
+	"\n" +
+	"trained_hp\x18\x0e \x01(\rR\ttrainedHp\x12\x1f\n" +
+	"\vtrained_atk\x18\x0f \x01(\rR\n" +
+	"trainedAtk\x12\x1f\n" +
+	"\vtrained_def\x18\x10 \x01(\rR\n" +
+	"trainedDef\x12\x1f\n" +
+	"\vtrained_int\x18\x11 \x01(\rR\n" +
+	"trainedInt\x12!\n" +
+	"\ftrained_mdef\x18\x12 \x01(\rR\vtrainedMdef\x12\x1f\n" +
+	"\vtrained_spd\x18\x13 \x01(\rR\n" +
+	"trainedSpd\x12\x12\n" +
+	"\x04bond\x18\x14 \x01(\rR\x04bond\"\xa8\x03\n" +
+	"\x0fVerifyStatRules\x12\x16\n" +
+	"\x06layout\x18\x01 \x01(\rR\x06layout\x12\x1b\n" +
+	"\ttier_cuts\x18\x02 \x03(\rR\btierCuts\x121\n" +
+	"\x15gene_points_per_level\x18\x03 \x01(\rR\x12genePointsPerLevel\x12\x19\n" +
+	"\bgene_max\x18\x04 \x01(\rR\ageneMax\x12\x19\n" +
+	"\bbond_max\x18\x05 \x01(\rR\abondMax\x12\x1b\n" +
+	"\tbond_step\x18\x06 \x01(\rR\bbondStep\x12&\n" +
+	"\x0fbond_loyal_step\x18\a \x01(\rR\rbondLoyalStep\x12*\n" +
+	"\x11bond_max_permille\x18\b \x01(\rR\x0fbondMaxPermille\x12#\n" +
+	"\rpotential_min\x18\t \x01(\rR\fpotentialMin\x12%\n" +
+	"\x0epotential_span\x18\n" +
+	" \x01(\rR\rpotentialSpan\x12\x1b\n" +
+	"\treach_min\x18\v \x01(\rR\breachMin\x12\x1d\n" +
+	"\n" +
+	"ranged_min\x18\f \x01(\rR\trangedMin\"\xca\x02\n" +
 	"\x11VerifySkillConfig\x12 \n" +
 	"\ftank_hp_mult\x18\x01 \x01(\rR\n" +
 	"tankHpMult\x12$\n" +
@@ -1681,13 +1927,15 @@ const file_cryptopets_proto_rawDesc = "" +
 	"\rfury_dmg_mult\x18\x05 \x01(\rR\vfuryDmgMult\x12*\n" +
 	"\x11fury_hp_threshold\x18\x06 \x01(\rR\x0ffuryHpThreshold\x12$\n" +
 	"\x0esage_mdef_mult\x18\a \x01(\rR\fsageMdefMult\x12#\n" +
-	"\rbloodlust_bps\x18\b \x01(\rR\fbloodlustBps\"\xfa\x01\n" +
+	"\rbloodlust_bps\x18\b \x01(\rR\fbloodlustBps\"\xb6\x02\n" +
 	"\x13VerifyBattleRequest\x127\n" +
 	"\battacker\x18\x01 \x01(\v2\x1b.cryptopets.VerifyPetInputsR\battacker\x127\n" +
 	"\bdefender\x18\x02 \x01(\v2\x1b.cryptopets.VerifyPetInputsR\bdefender\x12\x12\n" +
 	"\x04seed\x18\x03 \x01(\fR\x04seed\x12@\n" +
 	"\fskill_config\x18\x04 \x01(\v2\x1d.cryptopets.VerifySkillConfigR\vskillConfig\x12\x1b\n" +
-	"\tmax_level\x18\x05 \x01(\rR\bmaxLevel\"\xd4\x02\n" +
+	"\tmax_level\x18\x05 \x01(\rR\bmaxLevel\x12:\n" +
+	"\n" +
+	"stat_rules\x18\x06 \x01(\v2\x1b.cryptopets.VerifyStatRulesR\tstatRules\"\xd4\x02\n" +
 	"\x14VerifyStrikeLogEntry\x12\x14\n" +
 	"\x05round\x18\x01 \x01(\rR\x05round\x12\x1a\n" +
 	"\battacker\x18\x02 \x01(\rR\battacker\x12\x19\n" +
@@ -1700,7 +1948,7 @@ const file_cryptopets_proto_rawDesc = "" +
 	"\x11rebirth_triggered\x18\t \x01(\bR\x10rebirthTriggered\x12\x1b\n" +
 	"\thp1_after\x18\n" +
 	" \x01(\rR\bhp1After\x12\x1b\n" +
-	"\thp2_after\x18\v \x01(\rR\bhp2After\"\x86\x02\n" +
+	"\thp2_after\x18\v \x01(\rR\bhp2After\"\x9a\x02\n" +
 	"\x14VerifyPetProgression\x12\x15\n" +
 	"\x06pet_id\x18\x01 \x01(\tR\x05petId\x12\x10\n" +
 	"\x03won\x18\x02 \x01(\bR\x03won\x12\x1f\n" +
@@ -1713,7 +1961,9 @@ const file_cryptopets_proto_rawDesc = "" +
 	"\x05level\x18\a \x01(\rR\x05level\x12\x0e\n" +
 	"\x02xp\x18\b \x01(\rR\x02xp\x12\x1d\n" +
 	"\n" +
-	"leveled_up\x18\t \x01(\bR\tleveledUp\"\xe7\x02\n" +
+	"leveled_up\x18\t \x01(\bR\tleveledUp\x12\x12\n" +
+	"\x04bond\x18\n" +
+	" \x01(\rR\x04bond\"\xe7\x02\n" +
 	"\x14VerifyBattleResponse\x12\x1d\n" +
 	"\n" +
 	"first_wins\x18\x01 \x01(\bR\tfirstWins\x12\x16\n" +
@@ -1738,7 +1988,7 @@ const file_cryptopets_proto_rawDesc = "" +
 	"\baura_pct\x18\x04 \x01(\rR\aauraPct\x12!\n" +
 	"\ftailwind_bps\x18\x05 \x01(\rR\vtailwindBps\x12\"\n" +
 	"\rlong_shot_pct\x18\x06 \x01(\rR\vlongShotPct\x12'\n" +
-	"\x0ftemperament_pct\x18\a \x01(\rR\x0etemperamentPct\"\xb7\x02\n" +
+	"\x0ftemperament_pct\x18\a \x01(\rR\x0etemperamentPct\"\xf3\x02\n" +
 	"\x17VerifyTeamBattleRequest\x127\n" +
 	"\tattackers\x18\x01 \x03(\v2\x19.cryptopets.VerifyTeamPetR\tattackers\x121\n" +
 	"\x06roster\x18\x02 \x03(\v2\x19.cryptopets.VerifyTeamPetR\x06roster\x12\x12\n" +
@@ -1746,7 +1996,9 @@ const file_cryptopets_proto_rawDesc = "" +
 	"\fskill_config\x18\x04 \x01(\v2\x1d.cryptopets.VerifySkillConfigR\vskillConfig\x12=\n" +
 	"\vteam_config\x18\x05 \x01(\v2\x1c.cryptopets.VerifyTeamConfigR\n" +
 	"teamConfig\x12\x1b\n" +
-	"\tmax_level\x18\x06 \x01(\rR\bmaxLevel\"\xb6\x04\n" +
+	"\tmax_level\x18\x06 \x01(\rR\bmaxLevel\x12:\n" +
+	"\n" +
+	"stat_rules\x18\a \x01(\v2\x1b.cryptopets.VerifyStatRulesR\tstatRules\"\xb6\x04\n" +
 	"\x10VerifyTeamStrike\x12\x14\n" +
 	"\x05round\x18\x01 \x01(\rR\x05round\x12\x12\n" +
 	"\x04side\x18\x02 \x01(\rR\x04side\x12\x14\n" +
@@ -1796,51 +2048,54 @@ func file_cryptopets_proto_rawDescGZIP() []byte {
 	return file_cryptopets_proto_rawDescData
 }
 
-var file_cryptopets_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_cryptopets_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_cryptopets_proto_goTypes = []any{
 	(*PetRequest)(nil),               // 0: cryptopets.PetRequest
 	(*PetResponse)(nil),              // 1: cryptopets.PetResponse
 	(*WinRequest)(nil),               // 2: cryptopets.WinRequest
 	(*WinResponse)(nil),              // 3: cryptopets.WinResponse
 	(*VerifyPetInputs)(nil),          // 4: cryptopets.VerifyPetInputs
-	(*VerifySkillConfig)(nil),        // 5: cryptopets.VerifySkillConfig
-	(*VerifyBattleRequest)(nil),      // 6: cryptopets.VerifyBattleRequest
-	(*VerifyStrikeLogEntry)(nil),     // 7: cryptopets.VerifyStrikeLogEntry
-	(*VerifyPetProgression)(nil),     // 8: cryptopets.VerifyPetProgression
-	(*VerifyBattleResponse)(nil),     // 9: cryptopets.VerifyBattleResponse
-	(*VerifyTeamPet)(nil),            // 10: cryptopets.VerifyTeamPet
-	(*VerifyTeamConfig)(nil),         // 11: cryptopets.VerifyTeamConfig
-	(*VerifyTeamBattleRequest)(nil),  // 12: cryptopets.VerifyTeamBattleRequest
-	(*VerifyTeamStrike)(nil),         // 13: cryptopets.VerifyTeamStrike
-	(*VerifyTeamBattleResponse)(nil), // 14: cryptopets.VerifyTeamBattleResponse
+	(*VerifyStatRules)(nil),          // 5: cryptopets.VerifyStatRules
+	(*VerifySkillConfig)(nil),        // 6: cryptopets.VerifySkillConfig
+	(*VerifyBattleRequest)(nil),      // 7: cryptopets.VerifyBattleRequest
+	(*VerifyStrikeLogEntry)(nil),     // 8: cryptopets.VerifyStrikeLogEntry
+	(*VerifyPetProgression)(nil),     // 9: cryptopets.VerifyPetProgression
+	(*VerifyBattleResponse)(nil),     // 10: cryptopets.VerifyBattleResponse
+	(*VerifyTeamPet)(nil),            // 11: cryptopets.VerifyTeamPet
+	(*VerifyTeamConfig)(nil),         // 12: cryptopets.VerifyTeamConfig
+	(*VerifyTeamBattleRequest)(nil),  // 13: cryptopets.VerifyTeamBattleRequest
+	(*VerifyTeamStrike)(nil),         // 14: cryptopets.VerifyTeamStrike
+	(*VerifyTeamBattleResponse)(nil), // 15: cryptopets.VerifyTeamBattleResponse
 }
 var file_cryptopets_proto_depIdxs = []int32{
 	4,  // 0: cryptopets.VerifyBattleRequest.attacker:type_name -> cryptopets.VerifyPetInputs
 	4,  // 1: cryptopets.VerifyBattleRequest.defender:type_name -> cryptopets.VerifyPetInputs
-	5,  // 2: cryptopets.VerifyBattleRequest.skill_config:type_name -> cryptopets.VerifySkillConfig
-	7,  // 3: cryptopets.VerifyBattleResponse.log:type_name -> cryptopets.VerifyStrikeLogEntry
-	8,  // 4: cryptopets.VerifyBattleResponse.attacker:type_name -> cryptopets.VerifyPetProgression
-	8,  // 5: cryptopets.VerifyBattleResponse.defender:type_name -> cryptopets.VerifyPetProgression
-	4,  // 6: cryptopets.VerifyTeamPet.pet:type_name -> cryptopets.VerifyPetInputs
-	10, // 7: cryptopets.VerifyTeamBattleRequest.attackers:type_name -> cryptopets.VerifyTeamPet
-	10, // 8: cryptopets.VerifyTeamBattleRequest.roster:type_name -> cryptopets.VerifyTeamPet
-	5,  // 9: cryptopets.VerifyTeamBattleRequest.skill_config:type_name -> cryptopets.VerifySkillConfig
-	11, // 10: cryptopets.VerifyTeamBattleRequest.team_config:type_name -> cryptopets.VerifyTeamConfig
-	13, // 11: cryptopets.VerifyTeamBattleResponse.log:type_name -> cryptopets.VerifyTeamStrike
-	8,  // 12: cryptopets.VerifyTeamBattleResponse.progression:type_name -> cryptopets.VerifyPetProgression
-	0,  // 13: cryptopets.GameDataService.GetPetState:input_type -> cryptopets.PetRequest
-	2,  // 14: cryptopets.GameDataService.EstimateWin:input_type -> cryptopets.WinRequest
-	6,  // 15: cryptopets.GameDataService.VerifyBattle:input_type -> cryptopets.VerifyBattleRequest
-	12, // 16: cryptopets.GameDataService.VerifyTeamBattle:input_type -> cryptopets.VerifyTeamBattleRequest
-	1,  // 17: cryptopets.GameDataService.GetPetState:output_type -> cryptopets.PetResponse
-	3,  // 18: cryptopets.GameDataService.EstimateWin:output_type -> cryptopets.WinResponse
-	9,  // 19: cryptopets.GameDataService.VerifyBattle:output_type -> cryptopets.VerifyBattleResponse
-	14, // 20: cryptopets.GameDataService.VerifyTeamBattle:output_type -> cryptopets.VerifyTeamBattleResponse
-	17, // [17:21] is the sub-list for method output_type
-	13, // [13:17] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	6,  // 2: cryptopets.VerifyBattleRequest.skill_config:type_name -> cryptopets.VerifySkillConfig
+	5,  // 3: cryptopets.VerifyBattleRequest.stat_rules:type_name -> cryptopets.VerifyStatRules
+	8,  // 4: cryptopets.VerifyBattleResponse.log:type_name -> cryptopets.VerifyStrikeLogEntry
+	9,  // 5: cryptopets.VerifyBattleResponse.attacker:type_name -> cryptopets.VerifyPetProgression
+	9,  // 6: cryptopets.VerifyBattleResponse.defender:type_name -> cryptopets.VerifyPetProgression
+	4,  // 7: cryptopets.VerifyTeamPet.pet:type_name -> cryptopets.VerifyPetInputs
+	11, // 8: cryptopets.VerifyTeamBattleRequest.attackers:type_name -> cryptopets.VerifyTeamPet
+	11, // 9: cryptopets.VerifyTeamBattleRequest.roster:type_name -> cryptopets.VerifyTeamPet
+	6,  // 10: cryptopets.VerifyTeamBattleRequest.skill_config:type_name -> cryptopets.VerifySkillConfig
+	12, // 11: cryptopets.VerifyTeamBattleRequest.team_config:type_name -> cryptopets.VerifyTeamConfig
+	5,  // 12: cryptopets.VerifyTeamBattleRequest.stat_rules:type_name -> cryptopets.VerifyStatRules
+	14, // 13: cryptopets.VerifyTeamBattleResponse.log:type_name -> cryptopets.VerifyTeamStrike
+	9,  // 14: cryptopets.VerifyTeamBattleResponse.progression:type_name -> cryptopets.VerifyPetProgression
+	0,  // 15: cryptopets.GameDataService.GetPetState:input_type -> cryptopets.PetRequest
+	2,  // 16: cryptopets.GameDataService.EstimateWin:input_type -> cryptopets.WinRequest
+	7,  // 17: cryptopets.GameDataService.VerifyBattle:input_type -> cryptopets.VerifyBattleRequest
+	13, // 18: cryptopets.GameDataService.VerifyTeamBattle:input_type -> cryptopets.VerifyTeamBattleRequest
+	1,  // 19: cryptopets.GameDataService.GetPetState:output_type -> cryptopets.PetResponse
+	3,  // 20: cryptopets.GameDataService.EstimateWin:output_type -> cryptopets.WinResponse
+	10, // 21: cryptopets.GameDataService.VerifyBattle:output_type -> cryptopets.VerifyBattleResponse
+	15, // 22: cryptopets.GameDataService.VerifyTeamBattle:output_type -> cryptopets.VerifyTeamBattleResponse
+	19, // [19:23] is the sub-list for method output_type
+	15, // [15:19] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_cryptopets_proto_init() }
@@ -1854,7 +2109,7 @@ func file_cryptopets_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cryptopets_proto_rawDesc), len(file_cryptopets_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

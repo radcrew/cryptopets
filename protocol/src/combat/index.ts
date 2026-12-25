@@ -1,4 +1,21 @@
 export type { Attrs } from './dna';
+export {
+    assertAttributesPet,
+    type AttributesConfig,
+    type AttributesPet,
+    attributesTier,
+    bondAfterBattle,
+    DEFAULT_ATTRIBUTES_CONFIG,
+    isLoyal,
+    POTENTIAL_PAIR,
+    RANGE_PAIR,
+    rangeFromDna,
+    resolveAttributes,
+    type ResolvedAttributes,
+    TEMPERAMENT_PAIR,
+    TEMPERAMENTS,
+    temperamentFromDna,
+} from './attrs';
 export { applyBonus, type AttrBonus, bonusFromEquipment, NO_BONUS, sumBonuses } from './equipment';
 export { digitPair, elementMod, extract, toUint16 } from './dna';
 export { roundSeed, strikeRoll } from './rng';
@@ -17,7 +34,15 @@ export {
 } from './skills';
 export type { StrikeOutcome } from './strike';
 export { addHeal, strike } from './strike';
-export { MAX_ROUNDS, simulate, type SimOutcome, type SimResult, type StrikeLogEntry } from './sim';
+export {
+    type DuelSpeeds,
+    MAX_ROUNDS,
+    simulate,
+    simulateAttrs,
+    type SimOutcome,
+    type SimResult,
+    type StrikeLogEntry,
+} from './sim';
 export {
     DEFAULT_TEAM_CONFIG,
     MAX_TEAM_SIZE,

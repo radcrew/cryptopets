@@ -17,6 +17,7 @@
         "vectors:equipment": "pnpm exec tsx scripts/gen-equipment-vectors.ts",
         "vectors:team": "pnpm exec tsx scripts/gen-team-vectors.ts",
         "vectors:protocol-team": "pnpm exec tsx scripts/gen-team-protocol-vectors.ts",
+        "vectors:attributes": "pnpm exec tsx scripts/gen-attribute-vectors.ts",
         "test": "vitest run",
         "test:watch": "vitest",
         "test:coverage": "vitest run --coverage"

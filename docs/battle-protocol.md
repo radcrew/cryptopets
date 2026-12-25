@@ -651,6 +651,120 @@ roll slots 0 and 1, then 2 and 3, in today's initiative order, with today's dama
 today's win rule. Both ports prove it by replaying every `battle.json` and `equipment.json` case
 as a one-on-one team battle.
 
+### Attributes 2.0: ruleset layout 4
+
+This is the specification both live ports implement for ruleset layout 4, the rules the 3.0
+contracts' pets fight under, and `contracts/test-vectors/attributes.json` holds them to it. Each
+port is written from this text rather than from the other port. Layouts 1 to 3 never change: every
+battle fought under them replays exactly as it was signed, so the engines keep those paths beside
+this one. Layout 4 is served for EVM battles only. Solana pets keep 16-digit DNA, which has no
+Speed, Range, Potential or Temperament genes, so they stay on their current rulesets. One layout 4
+ruleset is served for duels and team battles alike. All values are unsigned integers, and every
+division rounds down.
+
+**What layout 4 adds to the ruleset,** after everything layout 3 carries, in this order:
+
+| Value | Type | Default | Meaning |
+|---|---|---|---|
+| `tierCuts` | six u16 | 298, 347, 390, 430, 459, 492 | The lowest gene total of tiers 2 to 7 |
+| `genePointsPerLevel` | u8 | 3 | Gene points a pet earns for each level after the first |
+| `geneMax` | u8 | 99 | The highest any gene can be, birth plus trained |
+| `bondMax` | u16 | 1000 | The highest Bond |
+| `bondStep` | u8 | 1 | Bond a fighter gains from a battle |
+| `bondLoyalStep` | u8 | 2 | Bond a Loyal fighter gains from a battle |
+| `bondMaxPermille` | u16 | 50 | The stat bonus at `bondMax`, in tenths of a percent |
+| `potentialMin` | u8 | 90 | Growth per level at Potential 0, in percent |
+| `potentialSpan` | u8 | 20 | Extra growth at Potential 99, in percent |
+| `reachMin` | u8 | 60 | The lowest Range gene that is Reach |
+| `rangedMin` | u8 | 90 | The lowest Range gene that is Ranged |
+
+A layout 4 ruleset's team configuration has `turnOrder = speed`. A verifier given layout 4 and no
+team configuration uses the defaults of the team table above with `turnOrder = speed`.
+
+**The pet.** A layout 4 pet snapshot carries everything a layout 2 pet does, plus its trained
+points and its Bond:
+
+- `dna`: below 10^24, read as twelve digit pairs, `pair(i) = dna / 100^i % 100`
+- `rarity`: the birth tier PetCore recorded at mint, 1 to 7. Combat does not read it; the
+  current tier below does. It is kept so a checker can compare it with chain state.
+- `level`, `skill` and the equipment list, as before
+- `trained`: six values, one each for HP, ATK, DEF, INT, MDEF and SPD
+- `bond`: the pet's Bond at acceptance. When the pet's owner is not the owner the Bond was earned
+  under, it is 0: a sale resets Bond.
+
+A snapshot is invalid, and the battle is refused, unless for every pet: `rarity` is 1 to 7,
+`pair(x) + trained(x) ≤ geneMax` for each of the six stats, the six trained values sum to at most
+`genePointsPerLevel · (level − 1)` (no points at all below level 1), and `bond ≤ bondMax`.
+
+**Stats.** The six stat genes are read from pairs 1 (HP), 2 (ATK), 3 (DEF), 4 (INT), 5 (MDEF) and
+8 (SPD). For each pet:
+
+```
+gene(x)  = pair(x) + trained(x)
+total    = gene(HP) + gene(ATK) + gene(DEF) + gene(INT) + gene(MDEF) + gene(SPD)
+tier     = 1, raised to i + 2 for every i (0 to 5) with total ≥ tierCuts[i]
+bondPm   = bond · bondMaxPermille / bondMax
+m        = 1000 + 50 · (tier − 1) + bondPm
+g        = potentialMin + potentialSpan · pair(10) / 99
+lvHp     = 6 · level · g / 100
+lv       = 2 · level · g / 100
+HP       = (100 + 4 · gene(HP) + lvHp) · m / 1000
+ATK      = (10 + gene(ATK) + lv) · m / 1000        and likewise DEF, INT, MDEF and SPD
+element  = pair(0) % 6
+```
+
+Each stat is then truncated to 16 bits, as `extract` does. The equipment bonus is added next, to
+HP, ATK, DEF, INT and MDEF (never SPD), exactly as in layout 2, and Tank's HP, Shell's DEF and
+Sage's MDEF multipliers come after it. The tier bonus and the Bond bonus share one multiplier and
+one rounding, and Potential scales only the part of each stat that comes from level.
+
+With no trained points, no Bond, Potential 50 (`g = 100`) and `rarity` equal to the tier its birth
+genes give, `m` is exactly ten times layout 2's `100 + 5 · (rarity − 1)`, so HP, ATK, DEF, INT and
+MDEF equal layout 2's `extract(dna, rarity, level)`.
+
+**Duels.** A layout 4 duel is today's duel with these stats and one change, the turn order. Each
+round, the pet with the higher SPD strikes first. On equal SPD, today's initiative decides,
+unchanged: a Shell strikes second, then higher INT strikes first, then a Swift strikes first, then
+the attacker. Range and temperament play no part in a duel. With equal SPD, a layout 4 duel is
+today's duel strike for strike. A `battle.json` row cannot be replayed as it stands, because its
+16-digit DNA reads as Potential 0 and an SPD gene of 0, and its rarity need not match its gene
+total. So the reduction cases are built: pair 10 set to 50, no trained points, no Bond, and pair 8
+chosen so the gene tier equals the rarity and both pets end with equal SPD. Where such a pet exists
+for a `battle.json` row, the case reproduces that row, and the vector file names which rows it
+reproduces.
+
+**Team battles.** Each fighter's stats come from the rules above. Its `speed` is its SPD, its
+`range` is Melee below `reachMin`, Reach from `reachMin` and below `rangedMin`, and Ranged from
+`rangedMin`, all read from `pair(9)`, and its `temperament` is Brave, Clever, Wild, Steady or
+Loyal for `pair(11) % 5` equal to 0, 1, 2, 3 or 4. The team engine runs with `turnOrder = speed`,
+and everything else in it is unchanged.
+
+**Bond after a battle.** Every fighter on both sides, winner or loser, in duels and team battles,
+leaves with `min(bondMax, bond + step)`, where `step` is `bondLoyalStep` when `pair(11) % 5 = 4`
+(Loyal) and `bondStep` otherwise. The receipt's progression for each pet carries this new Bond
+beside its level and XP, and a checker recomputes it exactly as it recomputes XP.
+
+In the canonical encodings, a layout 4 pet appends its six trained values (one byte each, in the
+order HP, ATK, DEF, INT, MDEF, SPD) and then its Bond (u16) after its equipment, and a version 3
+duel or version 4 team receipt appends each pet's new Bond (u16) after `leveledUp`. The duel
+snapshot is version 4 and the team snapshot version 5; older versions never carry these fields.
+
+Between two consecutive receipts of the same pet, a checker can also confirm that its trained
+points and its level never went down, and that its snapshot Bond equals the previous receipt's
+Bond when the owner is the same and is 0 when the owner changed.
+
+**Worked example.** Both ports' unit tests assert these numbers directly.
+
+- `dna = 398173550000187130456207`, so pairs 0 to 11 are 7, 62, 45, 30, 71, 18, 0, 0, 55, 73,
+  81, 39. The birth genes total 281, birth tier 1.
+- Level 21, trained HP 3, ATK 12, DEF 0, INT 6, MDEF 0 and SPD 9: 30 of the 60 points earned.
+- Genes HP 65, ATK 57, DEF 30, INT 77, MDEF 18, SPD 64, total 311, so the current tier is 2.
+- Bond 430: `bondPm = 21`, so `m = 1000 + 50 + 21 = 1071`.
+- Potential 81: `g = 90 + 1620 / 99 = 106`, `lvHp = 13356 / 100 = 133`, `lv = 4452 / 100 = 44`.
+- HP `493 · 1071 / 1000 = 528`, ATK 118, DEF 89, INT 140, MDEF 77, SPD 126, element 1.
+- Range gene 73 is Reach. Temperament gene 39 is Loyal (`39 % 5 = 4`), so after a battle its
+  Bond is 432.
+
 ## §G. Signed battle receipt
 
 > **In plain words:** the permanent record. It holds every input, so anyone can redo the fight, and

@@ -85,7 +85,7 @@ message WinResponse {
 // sourceVersion are not needed to run the fight).
 message VerifyPetInputs {
   string pet_id = 1; // decimal string; parsed to uint64 server-side
-  string dna = 2; // decimal string (16-digit DNA fits uint64)
+  string dna = 2; // decimal string, up to 24 digits (PetCore 3.0 DNA does not fit uint64)
   uint32 rarity = 3;
   uint32 level = 4;
   uint32 skill = 5;
@@ -105,6 +105,35 @@ message VerifyPetInputs {
   uint32 bonus_def = 11;
   uint32 bonus_int = 12;
   uint32 bonus_mdef = 13;
+
+  // Trained gene points and Bond, read only under ruleset layout 4
+  // (docs/battle-protocol.md §F, "Attributes 2.0"). An older caller sends none, and the
+  // zero defaults are a pet that has trained nothing and bonded with nobody.
+  uint32 trained_hp = 14;
+  uint32 trained_atk = 15;
+  uint32 trained_def = 16;
+  uint32 trained_int = 17;
+  uint32 trained_mdef = 18;
+  uint32 trained_spd = 19;
+  uint32 bond = 20;
+}
+
+// The ruleset's layout 4 block (docs/battle-protocol.md §F, "Attributes 2.0"), with the
+// ruleset's layout number. Absent, or a layout below 4, means today's rules, so a caller
+// that predates Attributes 2.0 verifies exactly as it did.
+message VerifyStatRules {
+  uint32 layout = 1;
+  repeated uint32 tier_cuts = 2; // exactly 6 under layout 4
+  uint32 gene_points_per_level = 3;
+  uint32 gene_max = 4;
+  uint32 bond_max = 5;
+  uint32 bond_step = 6;
+  uint32 bond_loyal_step = 7;
+  uint32 bond_max_permille = 8;
+  uint32 potential_min = 9;
+  uint32 potential_span = 10;
+  uint32 reach_min = 11;
+  uint32 ranged_min = 12;
 }
 
 // Mirrors protocol's SkillConfig field for field.
@@ -125,6 +154,7 @@ message VerifyBattleRequest {
   bytes seed = 3; // 32 bytes, big-endian, matching the on-chain uint256 seed
   VerifySkillConfig skill_config = 4;
   uint32 max_level = 5;
+  VerifyStatRules stat_rules = 6;
 }
 
 // One resolved attack, in fight order. Mirrors indexer-go's
@@ -157,6 +187,7 @@ message VerifyPetProgression {
   uint32 level = 7;
   uint32 xp = 8;
   bool leveled_up = 9;
+  uint32 bond = 10; // Bond after the battle under layout 4; 0 under earlier layouts
 }
 
 message VerifyBattleResponse {
@@ -171,7 +202,8 @@ message VerifyBattleResponse {
 }
 
 // One team-battle pet: its frozen inputs and where it stands. Every pet fights neutral at
-// ruleset layout 3 (Melee, no temperament), so neither is sent; Attributes 2.0 adds them.
+// ruleset layout 3 (Melee, no temperament), so neither is sent. Under layout 4 the
+// verifier reads range and temperament from the DNA itself, so they are not sent either.
 message VerifyTeamPet {
   VerifyPetInputs pet = 1;
   uint32 col = 2; // own zone: 0 back, 1 mid, 2 front
@@ -184,7 +216,7 @@ message VerifyTeamPet {
 
 // Mirrors protocol's TeamConfig field for field.
 message VerifyTeamConfig {
-  string turn_order = 1; // "int" until Attributes 2.0
+  string turn_order = 1; // "int" below ruleset layout 4, "speed" at layout 4
   uint32 combo_step_pct = 2;
   uint32 expose_pct = 3;
   uint32 aura_pct = 4;
@@ -200,6 +232,7 @@ message VerifyTeamBattleRequest {
   VerifySkillConfig skill_config = 4;
   VerifyTeamConfig team_config = 5;
   uint32 max_level = 6;
+  VerifyStatRules stat_rules = 7;
 }
 
 // One resolved team strike. Mirrors protocol's TeamStrikeLogEntry field for field, so the

@@ -1,5 +1,7 @@
 package combat
 
+import "fmt"
+
 // Verify: the independent recomputation §F calls the circuit breaker.
 //
 // This is release safety, not a trust boundary. Both this port and the
@@ -22,6 +24,9 @@ type VerifyRequest struct {
 	Seed        [32]byte
 	SkillConfig SkillConfig
 	MaxLevel    uint16
+	// Rules is the ruleset's layout 4 block. Its zero value is layouts 1 to 3, today's
+	// rules, so a request that predates Attributes 2.0 verifies as it always did.
+	Rules StatRules
 }
 
 // VerifyResult is Go's independent recomputation.
@@ -45,17 +50,37 @@ type VerifyResult struct {
 
 // Verify runs the fight and the progression composition against a frozen
 // snapshot and a verified seed.
-func Verify(req VerifyRequest) VerifyResult {
+//
+// It refuses a layout 4 pet the specification calls invalid (a gene above geneMax, more
+// trained points than its levels earned, Bond above bondMax): no honest snapshot holds
+// one, and recomputing it anyway would verify a battle the rules forbid.
+func Verify(req VerifyRequest) (VerifyResult, error) {
+	if err := req.Rules.Validate(); err != nil {
+		return VerifyResult{}, err
+	}
 	// The bonuses come from the request, which the caller resolved from the frozen
 	// snapshot. This port never reads an item catalog: what it verifies is that the fight
 	// follows from the numbers the receipt will publish, and those numbers are the
 	// resolved modifiers, not the items that granted them.
-	logged := SimulateWithLogAndBonus(
-		req.Attacker.DNA, req.Attacker.Rarity, req.Attacker.Level, req.Attacker.Skill,
-		req.Defender.DNA, req.Defender.Rarity, req.Defender.Level, req.Defender.Skill,
-		req.Seed, req.SkillConfig, req.Attacker.Bonus, req.Defender.Bonus,
-	)
-	progression := ComputeProgression(req.Attacker, req.Defender, logged.Result.FirstWins, req.MaxLevel)
+	var logged LoggedResult
+	if req.Rules.Layout4() {
+		for _, side := range []struct {
+			name string
+			pet  PetInputs
+		}{{"attacker", req.Attacker}, {"defender", req.Defender}} {
+			if err := ValidateLayout4Pet(side.pet, req.Rules); err != nil {
+				return VerifyResult{}, fmt.Errorf("%s: %w", side.name, err)
+			}
+		}
+		logged = SimulateLayout4(req.Attacker, req.Defender, req.Seed, req.SkillConfig, req.Rules)
+	} else {
+		logged = SimulateWithLogAndBonus(
+			req.Attacker.DNA, req.Attacker.Rarity, req.Attacker.Level, req.Attacker.Skill,
+			req.Defender.DNA, req.Defender.Rarity, req.Defender.Level, req.Defender.Skill,
+			req.Seed, req.SkillConfig, req.Attacker.Bonus, req.Defender.Bonus,
+		)
+	}
+	progression := ComputeProgressionWithRules(req.Attacker, req.Defender, logged.Result.FirstWins, req.MaxLevel, req.Rules)
 
 	return VerifyResult{
 		Result:   logged.Result,
@@ -64,5 +89,5 @@ func Verify(req VerifyRequest) VerifyResult {
 		StartHp2: logged.StartHp2,
 		Attacker: progression.Attacker,
 		Defender: progression.Defender,
-	}
+	}, nil
 }

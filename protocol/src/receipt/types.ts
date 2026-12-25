@@ -1,6 +1,7 @@
 import { assertProtocolDomain, assertSameDomain, type ProtocolDomain } from '../domain/deployment';
+import { ATTRIBUTES_DUEL_SCHEMA_VERSIONS, DUEL_SCHEMA_VERSIONS } from '../domain/schemaVersions';
 import { type Hex, hexToBytes, toBytes } from '../encoding/bytes';
-import type { ProgressionDelta } from '../progression/progression';
+import type { PetProgression, ProgressionDelta } from '../progression/progression';
 import { beaconRandomness, BEACON_SIGNATURE_LENGTH, resolveDrandChain, roundTime } from '../randomness/drand';
 import { deriveBattleSeed, DRAND_RANDOMNESS_LENGTH } from '../randomness/seed';
 import { hashBattleSnapshot } from '../snapshot/hash';
@@ -60,10 +61,12 @@ export interface BattleReceipt {
     createdAt: number;
     signingKeyId: string;
     /**
-     * Absent or 1: a duel's receipt, the only layout before team battles. A team battle's
-     * receipt is version 2 and a different type (`TeamBattleReceipt`).
+     * Absent or 1: a duel's receipt, the only layout before team battles. 3: a duel under
+     * Attributes 2.0 (ruleset layout 4), whose snapshot is version 4 and whose progression
+     * carries each pet's Bond. A team battle's receipt is version 2 or 4 and a different type
+     * (`TeamBattleReceipt`).
      */
-    schemaVersion?: 1;
+    schemaVersion?: 1 | 3;
 }
 
 /** The beacon proof carried by a receipt, so the randomness is checkable, not asserted. */
@@ -104,9 +107,10 @@ const SAFE_ID_PATTERN = /^[A-Za-z0-9._:-]{1,64}$/;
  */
 export function assertBattleReceipt(receipt: BattleReceipt): BattleReceipt {
     const version: number = receipt.schemaVersion ?? 1;
-    if (version !== 1) {
+    if (version !== DUEL_SCHEMA_VERSIONS.receipt && version !== ATTRIBUTES_DUEL_SCHEMA_VERSIONS.receipt) {
         throw new Error(`receipt schema version ${version} is not a duel receipt`);
     }
+    const attributes = version === ATTRIBUTES_DUEL_SCHEMA_VERSIONS.receipt;
     const domain = assertProtocolDomain(receipt.domain);
     assertId(receipt.battleId, 'battleId');
     assertId(receipt.signingKeyId, 'signingKeyId');
@@ -125,6 +129,14 @@ export function assertBattleReceipt(receipt: BattleReceipt): BattleReceipt {
     // make the seed check ambiguous: the derivation binds one domain, and there would be
     // two candidates for which.
     assertSameDomain(domain, snapshot.domain);
+    // A version 3 receipt records a layout 4 fight, which only a version 4 snapshot describes,
+    // and a version 1 receipt has nowhere to put Bond.
+    const snapshotIsAttributes = snapshot.schemaVersion === ATTRIBUTES_DUEL_SCHEMA_VERSIONS.snapshot;
+    if (attributes !== snapshotIsAttributes) {
+        throw new Error(`a version ${version} duel receipt cannot carry a version ${snapshot.schemaVersion ?? 1} snapshot`);
+    }
+    assertProgressionBond(receipt.progression?.attacker, 'progression.attacker', attributes);
+    assertProgressionBond(receipt.progression?.defender, 'progression.defender', attributes);
     const beacon = assertReceiptBeacon(receipt.beacon);
 
     if (!Number.isSafeInteger(receipt.rulesetVersion) || receipt.rulesetVersion < 1) {
@@ -170,6 +182,7 @@ export function assertBattleReceipt(receipt: BattleReceipt): BattleReceipt {
     }
 
     return {
+        ...(attributes && { schemaVersion: ATTRIBUTES_DUEL_SCHEMA_VERSIONS.receipt }),
         domain,
         battleId: receipt.battleId,
         intentHash: receipt.intentHash,
@@ -190,6 +203,25 @@ export function assertBattleReceipt(receipt: BattleReceipt): BattleReceipt {
         createdAt: receipt.createdAt,
         signingKeyId: receipt.signingKeyId,
     };
+}
+
+/**
+ * A progression entry's Bond: required, as a u16, in a receipt that records an Attributes 2.0
+ * fight, and refused in one that does not, since that layout has nowhere to encode it and two
+ * receipts differing only in an unhashed field would answer to one hash. Shared with the team
+ * receipt.
+ */
+export function assertProgressionBond(progression: PetProgression | undefined, field: string, attributes: boolean): void {
+    const bond = progression?.bond;
+    if (!attributes) {
+        if (bond !== undefined) {
+            throw new Error(`${field}.bond belongs only in an Attributes 2.0 receipt`);
+        }
+        return;
+    }
+    if (!Number.isSafeInteger(bond) || (bond as number) < 0 || (bond as number) > 0xffff) {
+        throw new Error(`${field}.bond is required in an Attributes 2.0 receipt and must be 0-65535, got ${bond}`);
+    }
 }
 
 /** Shared with the team receipt. */

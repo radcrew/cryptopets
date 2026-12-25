@@ -1,8 +1,10 @@
+export { replayDuelBattle } from './duel';
 export { encodeBattleSnapshot, hashBattleSnapshot } from './hash';
 export {
     type AnyBattleSnapshot,
     assertAnyBattleSnapshot,
     assertTeamBattleSnapshot,
+    attributesPetOf,
     hashAnyBattleSnapshot,
     isTeamBattleSnapshot,
     encodeTeamBattleSnapshot,

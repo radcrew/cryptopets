@@ -3,7 +3,14 @@ import { DOMAIN_TAGS } from '../encoding/domain';
 import { keccak256Hex } from '../encoding/hash';
 import { CanonicalWriter } from '../encoding/writer';
 
-import { assertRuleset, type Ruleset, SKILL_CONFIG_FIELDS, TEAM_CONFIG_FIELDS, TURN_ORDER_CODES } from './types';
+import {
+    assertRuleset,
+    ATTRIBUTES_CONFIG_FIELDS,
+    type Ruleset,
+    SKILL_CONFIG_FIELDS,
+    TEAM_CONFIG_FIELDS,
+    TURN_ORDER_CODES,
+} from './types';
 
 /**
  * Canonical encoding of a ruleset.
@@ -63,6 +70,23 @@ export function encodeRuleset(ruleset: Ruleset): Uint8Array {
     writer.u8(TURN_ORDER_CODES[team.turnOrder]);
     for (const field of TEAM_CONFIG_FIELDS) {
         writer.u32(team[field]);
+    }
+    if (version < 4) {
+        return writer.build();
+    }
+
+    // Layout 4 appends the Attributes 2.0 values after the team rules, in the spec's order:
+    // the six tier cuts as u16, then each value at its own width. Layouts 1 to 3 stay prefixes.
+    const attributes = checked.attributes;
+    if (!attributes) {
+        throw new Error('ruleset schema version 4 requires attributes'); // unreachable after assertRuleset
+    }
+    for (const cut of attributes.tierCuts) {
+        writer.u16(cut);
+    }
+    for (const [field, width] of ATTRIBUTES_CONFIG_FIELDS) {
+        if (width === 1) writer.u8(attributes[field]);
+        else writer.u16(attributes[field]);
     }
     return writer.build();
 }

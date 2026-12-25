@@ -93,7 +93,7 @@ func (p vectorTeamPet) toTeamPet(t *testing.T) TeamPet {
 	}
 	return TeamPet{
 		Pet: PetInputs{
-			PetID: parse(p.Pet.PetID), DNA: parse(p.Pet.DNA), Rarity: p.Pet.Rarity, Level: p.Pet.Level,
+			PetID: parse(p.Pet.PetID), DNA: parseDNA(t, p.Pet.DNA), Rarity: p.Pet.Rarity, Level: p.Pet.Level,
 			Skill: p.Pet.Skill, XP: p.Pet.XP, LastOpponentID: parse(p.Pet.LastOpponentID), Streak: p.Pet.Streak,
 			Bonus: SumBonuses(items),
 		},

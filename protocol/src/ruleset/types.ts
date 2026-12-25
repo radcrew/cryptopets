@@ -1,8 +1,9 @@
+import { type AttributesConfig, DEFAULT_ATTRIBUTES_CONFIG } from '../combat/attrs';
 import { DEFAULT_SKILL_CONFIG, type SkillConfig } from '../combat/skills';
 import { DEFAULT_TEAM_CONFIG, type TeamConfig } from '../combat/team';
 import { MAX_ROUNDS } from '../combat/sim';
 import { DEFAULT_MAX_LEVEL } from '../combat/xp';
-import { assertSupportedSchemaVersion, currentSchemaVersion } from '../domain/schemaVersions';
+import { assertSupportedSchemaVersion } from '../domain/schemaVersions';
 
 /**
  * What one item type does to a pet's attributes (roadmap §4).
@@ -79,6 +80,15 @@ export interface Ruleset {
      */
     teamConfig?: TeamConfig;
     /**
+     * The Attributes 2.0 values (schema v4+, docs/battle-protocol.md §F, "Attributes 2.0:
+     * ruleset layout 4"): tier cuts, gene points, Bond, Potential and Range.
+     *
+     * Required from version 4 and refused before it, like the team rules. Inside the hash for
+     * the same reason: they decide every layout 4 pet's stats, so a defender's consent has to
+     * cover them. A layout 4 ruleset is served for duels and team battles alike.
+     */
+    attributes?: AttributesConfig;
+    /**
      * Which layout this ruleset was written under. Absent means 1.
      *
      * Same rule as the snapshot's, for the same reason: published bundles predate this
@@ -102,8 +112,15 @@ export const ENGINE_ID = 'cryptopets-combat-ts';
  */
 export const RULESET_SCHEMA_VERSION = 2;
 
-/** The layout that carries the team rules. */
-export const TEAM_RULESET_SCHEMA_VERSION = currentSchemaVersion('ruleset');
+/**
+ * The layout that carries the team rules. Pinned rather than read from the registry: layout 4
+ * raised the registry's number without changing what a layout 3 ruleset is, and the team
+ * rules' published hash must not move with it.
+ */
+export const TEAM_RULESET_SCHEMA_VERSION = 3;
+
+/** The layout that carries the Attributes 2.0 values (EVM battles under the 3.0 contracts). */
+export const ATTRIBUTES_RULESET_SCHEMA_VERSION = 4;
 
 /**
  * Bumped when `src/combat/` changes what a fight or a progression delta produces.
@@ -121,8 +138,18 @@ export const TEAM_RULESET_SCHEMA_VERSION = currentSchemaVersion('ruleset');
  * one-on-one replays prove, and the team rules are identified by ruleset layout 3: a build
  * without the team engine refuses that layout outright, so no two implementations can
  * disagree under one `rulesetHash`. A later change to how a team fight resolves bumps this.
+ *
+ * Still 2 for every ruleset before layout 4, and deliberately not bumped in place: it is inside
+ * the hash of `SOURCE_DEFAULT_RULESET` and `TEAM_SOURCE_DEFAULT_RULESET`, which the backend
+ * serves and defence consent is bound to. Layout 4 declares `ATTRIBUTES_ENGINE_VERSION`.
  */
 export const ENGINE_VERSION = 2;
+
+/**
+ * The engine version a layout 4 ruleset declares: stats from trained genes, tier, Bond and
+ * Potential, and the Speed turn order, all of which change what a fight produces.
+ */
+export const ATTRIBUTES_ENGINE_VERSION = 3;
 
 /**
  * The ruleset this build implements with source defaults.
@@ -158,6 +185,38 @@ export const TEAM_SOURCE_DEFAULT_RULESET: Ruleset = {
     teamConfig: DEFAULT_TEAM_CONFIG,
     schemaVersion: TEAM_RULESET_SCHEMA_VERSION,
 };
+
+/**
+ * The source-default ruleset under Attributes 2.0: layout 4, the speed turn order, and the
+ * launch Attributes 2.0 values. What the backend serves for EVM duels and team battles alike
+ * once step 5b switches it on, with its own skill values and catalog joined on exactly as for
+ * the others. Solana battles stay on the rulesets above.
+ */
+export const ATTRIBUTES_SOURCE_DEFAULT_RULESET: Ruleset = {
+    ...SOURCE_DEFAULT_RULESET,
+    version: 3,
+    engineVersion: ATTRIBUTES_ENGINE_VERSION,
+    teamConfig: { ...DEFAULT_TEAM_CONFIG, turnOrder: 'speed' },
+    attributes: DEFAULT_ATTRIBUTES_CONFIG,
+    schemaVersion: ATTRIBUTES_RULESET_SCHEMA_VERSION,
+};
+
+/**
+ * Field order for `attributes`, which is also its canonical encoding order, with each field's
+ * width in bytes. `tierCuts` (six u16) is written before all of them.
+ */
+export const ATTRIBUTES_CONFIG_FIELDS = [
+    ['genePointsPerLevel', 1],
+    ['geneMax', 1],
+    ['bondMax', 2],
+    ['bondStep', 1],
+    ['bondLoyalStep', 1],
+    ['bondMaxPermille', 2],
+    ['potentialMin', 1],
+    ['potentialSpan', 1],
+    ['reachMin', 1],
+    ['rangedMin', 1],
+] as const satisfies readonly (readonly [Exclude<keyof AttributesConfig, 'tierCuts'>, 1 | 2])[];
 
 /** Field order for `teamConfig`'s numbers, which is also their canonical encoding order. */
 export const TEAM_CONFIG_FIELDS = [
@@ -244,6 +303,7 @@ export function assertRuleset(ruleset: Ruleset): Ruleset {
         throw new Error('ruleset schema version 1 cannot carry an item catalog; use version 2');
     }
     const teamConfig = assertTeamConfig(ruleset.teamConfig, schemaVersion);
+    const attributes = assertAttributesConfig(ruleset.attributes, schemaVersion);
 
     return {
         version: ruleset.version,
@@ -254,8 +314,61 @@ export function assertRuleset(ruleset: Ruleset): Ruleset {
         maxLevel: ruleset.maxLevel,
         itemCatalog,
         ...(teamConfig && { teamConfig }),
+        ...(attributes && { attributes }),
         schemaVersion,
     };
+}
+
+/**
+ * Validates the Attributes 2.0 values: required from layout 4, refused before it.
+ *
+ * Bounds are sanity, not design: each value must fit its encoded width, `bondMax` must be at
+ * least 1 because Bond's share divides by it, `geneMax` must be at least 99 because a birth
+ * gene can already be 99, the cuts must ascend, and Reach must start no later than Ranged.
+ */
+function assertAttributesConfig(config: AttributesConfig | undefined, schemaVersion: number): AttributesConfig | undefined {
+    if (schemaVersion < 4) {
+        if (config !== undefined) {
+            throw new Error(`ruleset schema version ${schemaVersion} cannot carry the Attributes 2.0 values; use version 4`);
+        }
+        return undefined;
+    }
+    if (typeof config !== 'object' || config === null) {
+        throw new Error('ruleset schema version 4 requires attributes');
+    }
+    if (!Array.isArray(config.tierCuts) || config.tierCuts.length !== 6) {
+        throw new Error('attributes.tierCuts must list six cuts');
+    }
+    let previous = -1;
+    const tierCuts: number[] = config.tierCuts.map((cut: number, i: number) => {
+        if (!Number.isSafeInteger(cut) || cut < 0 || cut > 0xffff) {
+            throw new Error(`attributes.tierCuts[${i}] must be 0-65535, got ${cut}`);
+        }
+        if (cut <= previous) {
+            throw new Error(`attributes.tierCuts must ascend; got ${cut} after ${previous}`);
+        }
+        previous = cut;
+        return cut;
+    });
+    const checked: AttributesConfig = { ...DEFAULT_ATTRIBUTES_CONFIG, tierCuts };
+    for (const [field, width] of ATTRIBUTES_CONFIG_FIELDS) {
+        const value = config[field];
+        const max = width === 1 ? 0xff : 0xffff;
+        if (!Number.isSafeInteger(value) || value < 0 || value > max) {
+            throw new Error(`attributes.${field} must be an integer between 0 and ${max}, got ${value}`);
+        }
+        checked[field] = value;
+    }
+    if (checked.bondMax < 1) {
+        throw new Error('attributes.bondMax must be at least 1');
+    }
+    if (checked.geneMax < 99) {
+        throw new Error(`attributes.geneMax must be at least 99, the highest birth gene, got ${checked.geneMax}`);
+    }
+    if (checked.reachMin > checked.rangedMin || checked.rangedMin > 100) {
+        throw new Error(`attributes.reachMin (${checked.reachMin}) must not exceed rangedMin (${checked.rangedMin}), which must not exceed 100`);
+    }
+    return checked;
 }
 
 /**
@@ -264,9 +377,10 @@ export function assertRuleset(ruleset: Ruleset): Ruleset {
  * Refused rather than dropped below 3, like the catalog: an older layout has nowhere to put
  * them, so encoding one would publish rules that silently omit the team rules.
  *
- * Only the `int` turn order is accepted for now. The `speed` order needs a speed for every
- * pet, which arrives with Attributes 2.0 in a later layout; a ruleset naming it today would
- * promise an order no snapshot can supply.
+ * Layout 3 accepts only the `int` turn order: the `speed` order needs a speed for every pet,
+ * which only a layout 4 snapshot supplies. Layout 4 accepts only `speed`, the order its spec
+ * names; one layout 4 ruleset serves duels and team battles, and a duel reads SPD whatever the
+ * team configuration says.
  */
 function assertTeamConfig(config: TeamConfig | undefined, schemaVersion: number): TeamConfig | undefined {
     if (schemaVersion < 3) {
@@ -276,10 +390,13 @@ function assertTeamConfig(config: TeamConfig | undefined, schemaVersion: number)
         return undefined;
     }
     if (typeof config !== 'object' || config === null) {
-        throw new Error('ruleset schema version 3 requires teamConfig');
+        throw new Error(`ruleset schema version ${schemaVersion} requires teamConfig`);
     }
-    if (config.turnOrder !== 'int') {
-        throw new Error(`teamConfig.turnOrder must be 'int' until Attributes 2.0, got ${JSON.stringify(config.turnOrder)}`);
+    if (schemaVersion < 4 && config.turnOrder !== 'int') {
+        throw new Error(`teamConfig.turnOrder must be 'int' until Attributes 2.0 (ruleset layout 4), got ${JSON.stringify(config.turnOrder)}`);
+    }
+    if (schemaVersion >= 4 && config.turnOrder !== 'speed') {
+        throw new Error(`teamConfig.turnOrder must be 'speed' under ruleset layout 4, got ${JSON.stringify(config.turnOrder)}`);
     }
     const checked: TeamConfig = { ...DEFAULT_TEAM_CONFIG, turnOrder: config.turnOrder };
     for (const field of TEAM_CONFIG_FIELDS) {
