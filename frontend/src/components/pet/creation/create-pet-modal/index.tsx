@@ -25,7 +25,8 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose }) => {
     const toast = useToastIfAny();
     const isEvm = kind === 'evm';
 
-    // Mint cost escalates per wallet: EVM baseMintFee×(1+count), Solana baseMintFee<<min(count,7).
+    // Mint cost escalates per wallet: EVM baseMintFee×(1 + settled and pending mints), read from
+    // GameLogic.mintFeeFor; Solana baseMintFee<<min(count,7).
     // On EVM the wallet is also asked for Pyth Entropy's fee, sent in the same transaction, so the
     // cost shown is the sum of the two: what the wallet will actually ask for.
     const fees = useFees();

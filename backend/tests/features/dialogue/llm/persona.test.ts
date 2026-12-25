@@ -14,7 +14,13 @@ const pet = (overrides: Partial<PetPersonaInput> = {}): PetPersonaInput => ({
 });
 
 describe('buildPersona', () => {
-    it('maps dna % 6 to element and class in lockstep', () => {
+    it('reads the element from DNA pair 0, not the whole DNA', () => {
+        // 700 % 6 is 4 (shadow), but pair 0 is 00, which is fire, as combat and the art read it.
+        expect(buildPersona(pet({ dna: '700' }))).toMatchObject({ element: 'fire', petClass: 'Fire Fox' });
+        expect(buildPersona(pet({ dna: '123407' }))).toMatchObject({ element: 'water', petClass: 'Water Dragon' });
+    });
+
+    it('maps pair 0 % 6 to element and class in lockstep', () => {
         expect(buildPersona(pet({ dna: '0' }))).toMatchObject({ element: 'fire', petClass: 'Fire Fox' });
         expect(buildPersona(pet({ dna: '1' }))).toMatchObject({ element: 'water', petClass: 'Water Dragon' });
         expect(buildPersona(pet({ dna: '2' }))).toMatchObject({ element: 'electric', petClass: 'Electric Cat' });

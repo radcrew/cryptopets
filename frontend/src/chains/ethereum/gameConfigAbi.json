@@ -143,19 +143,6 @@
         {
           "indexed": false,
           "internalType": "uint256",
-          "name": "fee",
-          "type": "uint256"
-        }
-      ],
-      "name": "LevelUpFeeUpdated",
-      "type": "event"
-    },
-    {
-      "anonymous": false,
-      "inputs": [
-        {
-          "indexed": false,
-          "internalType": "uint256",
           "name": "cooldown",
           "type": "uint256"
         }
@@ -205,26 +192,26 @@
           "type": "address"
         }
       ],
-      "name": "OwnershipTransferred",
+      "name": "OwnershipTransferStarted",
       "type": "event"
     },
     {
       "anonymous": false,
       "inputs": [
         {
-          "indexed": false,
-          "internalType": "uint8",
-          "name": "tier",
-          "type": "uint8"
+          "indexed": true,
+          "internalType": "address",
+          "name": "previousOwner",
+          "type": "address"
         },
         {
-          "indexed": false,
-          "internalType": "uint8",
-          "name": "size",
-          "type": "uint8"
+          "indexed": true,
+          "internalType": "address",
+          "name": "newOwner",
+          "type": "address"
         }
       ],
-      "name": "PoolSizeUpdated",
+      "name": "OwnershipTransferred",
       "type": "event"
     },
     {
@@ -271,6 +258,45 @@
       "inputs": [
         {
           "indexed": false,
+          "internalType": "uint16",
+          "name": "limit",
+          "type": "uint16"
+        }
+      ],
+      "name": "ShopTonicDailyLimitUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "roster",
+          "type": "uint256"
+        }
+      ],
+      "name": "SpeciesRosterUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "fee",
+          "type": "uint256"
+        }
+      ],
+      "name": "StarterPackFeeUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
           "internalType": "uint256",
           "name": "fee",
           "type": "uint256"
@@ -303,6 +329,19 @@
         }
       ],
       "name": "TankHpMultUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": false,
+          "internalType": "uint16[6]",
+          "name": "cuts",
+          "type": "uint16[6]"
+        }
+      ],
+      "name": "TierCutsUpdated",
       "type": "event"
     },
     {
@@ -343,6 +382,26 @@
       ],
       "name": "TrainXpUpdated",
       "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "MAX_TRAIN_XP",
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "",
+          "type": "uint32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "acceptOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
     },
     {
       "inputs": [],
@@ -450,19 +509,6 @@
     },
     {
       "inputs": [],
-      "name": "levelUpFee",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "",
-          "type": "uint256"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
       "name": "marriageCooldown",
       "outputs": [
         {
@@ -527,19 +573,13 @@
       "type": "function"
     },
     {
-      "inputs": [
-        {
-          "internalType": "uint8",
-          "name": "",
-          "type": "uint8"
-        }
-      ],
-      "name": "poolSizes",
+      "inputs": [],
+      "name": "pendingOwner",
       "outputs": [
         {
-          "internalType": "uint8",
+          "internalType": "address",
           "name": "",
-          "type": "uint8"
+          "type": "address"
         }
       ],
       "stateMutability": "view",
@@ -562,7 +602,7 @@
       "inputs": [],
       "name": "renounceOwnership",
       "outputs": [],
-      "stateMutability": "nonpayable",
+      "stateMutability": "pure",
       "type": "function"
     },
     {
@@ -686,19 +726,6 @@
       "inputs": [
         {
           "internalType": "uint256",
-          "name": "fee",
-          "type": "uint256"
-        }
-      ],
-      "name": "setLevelUpFee",
-      "outputs": [],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint256",
           "name": "cooldown",
           "type": "uint256"
         }
@@ -730,24 +757,6 @@
         }
       ],
       "name": "setNewbornCooldown",
-      "outputs": [],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint8",
-          "name": "tier",
-          "type": "uint8"
-        },
-        {
-          "internalType": "uint8",
-          "name": "size",
-          "type": "uint8"
-        }
-      ],
-      "name": "setPoolSize",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -794,6 +803,45 @@
     {
       "inputs": [
         {
+          "internalType": "uint16",
+          "name": "limit",
+          "type": "uint16"
+        }
+      ],
+      "name": "setShopTonicDailyLimit",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "roster",
+          "type": "uint256"
+        }
+      ],
+      "name": "setSpeciesRoster",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "fee",
+          "type": "uint256"
+        }
+      ],
+      "name": "setStarterPackFee",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
           "internalType": "uint256",
           "name": "fee",
           "type": "uint256"
@@ -826,6 +874,19 @@
         }
       ],
       "name": "setTankHpMult",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint16[6]",
+          "name": "cuts",
+          "type": "uint16[6]"
+        }
+      ],
+      "name": "setTierCuts",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -884,6 +945,45 @@
     },
     {
       "inputs": [],
+      "name": "shopTonicDailyLimit",
+      "outputs": [
+        {
+          "internalType": "uint16",
+          "name": "",
+          "type": "uint16"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "speciesRoster",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "starterPackFee",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
       "name": "studFee",
       "outputs": [
         {
@@ -916,6 +1016,19 @@
           "internalType": "uint16",
           "name": "",
           "type": "uint16"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "tierCuts",
+      "outputs": [
+        {
+          "internalType": "uint16[6]",
+          "name": "",
+          "type": "uint16[6]"
         }
       ],
       "stateMutability": "view",

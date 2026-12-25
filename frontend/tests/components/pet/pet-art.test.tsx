@@ -65,7 +65,7 @@ describe('PetArt', () => {
         render(<PetArt pet={pet()} />);
 
         expect(screen.queryByRole('img')).toBeNull();
-        expect(screen.getByText('🦉')).toBeInTheDocument(); // dna % 6 == 5
+        expect(screen.getByText('🐉')).toBeInTheDocument(); // DNA pair 0 is 07, and 7 % 6 == 1 (water)
     });
 
     it('shows the emoji for a Solana pet with no asset key to look up', async () => {
@@ -84,7 +84,7 @@ describe('PetArt', () => {
         const { container } = render(<PetArt pet={pet()} />);
 
         expect(container.querySelector('[class*="spinner"]')).not.toBeNull();
-        expect(screen.queryByText('🦉')).toBeNull();
+        expect(screen.queryByText('🐉')).toBeNull();
         expect(screen.getByRole('img')).toHaveStyle({ opacity: '0' });
 
         fireEvent.load(screen.getByRole('img'));
@@ -131,7 +131,7 @@ describe('PetArt', () => {
             // Second failure is final; a broken image must not retry forever.
             fireEvent.error(screen.getByRole('img'));
             expect(screen.queryByRole('img')).toBeNull();
-            expect(screen.getByText('🦉')).toBeInTheDocument();
+            expect(screen.getByText('🐉')).toBeInTheDocument();
         } finally {
             vi.useRealTimers();
         }
@@ -269,7 +269,7 @@ describe('PetArt', () => {
                 act(() => { vi.advanceTimersByTime(30_000); });
                 fireEvent.error(screen.getByRole('img'));
 
-                expect(screen.getByText('🦉')).toHaveClass('avatar-cls');
+                expect(screen.getByText('🐉')).toHaveClass('avatar-cls');
                 expect(container.querySelector('.avatar-cls img')).toBeNull();
             } finally {
                 vi.useRealTimers();
@@ -302,7 +302,7 @@ describe('PetArt', () => {
                 fireEvent.error(screen.getByRole('img'));
 
                 expect(screen.queryByRole('img')).toBeNull();
-                expect(screen.getByText('🦉')).toBeInTheDocument();
+                expect(screen.getByText('🐉')).toBeInTheDocument();
             } finally {
                 vi.useRealTimers();
             }

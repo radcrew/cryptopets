@@ -6,7 +6,15 @@ import { execSync } from 'child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
 
-import { getNetwork, resolveRpcUrl, resolveEntropyParams, NetworkSpec } from './networks.js';
+import { createPublicClient, http, zeroAddress } from 'viem';
+
+import {
+    getNetwork,
+    resolveRpcUrl,
+    resolveEntropyParams,
+    resolveDeploymentParams,
+    NetworkSpec,
+} from './networks.js';
 
 function getActiveNetworkNames(): string[] {
     const flag = process.argv.find((a) => a.startsWith('--network='))?.split('=')[1];
@@ -42,12 +50,44 @@ if (!process.env.PRIVATE_KEY) {
     process.exit(1);
 }
 
-const ignitionEnv: NodeJS.ProcessEnv = {
-    ...process.env,
-    // Bypass Hardhat Ignition's interactive confirmation prompts (auto-cancel in non-TTY).
-    HARDHAT_IGNITION_CONFIRM_DEPLOYMENT: '1',
-    HARDHAT_IGNITION_CONFIRM_RESET: '1',
-};
+/**
+ * Ignition's environment for one network. Its confirmation prompts are skipped only on test
+ * networks; a mainnet deployment always asks first.
+ */
+function ignitionEnvFor(network: NetworkSpec): NodeJS.ProcessEnv {
+    if (!network.testnet) return { ...process.env };
+    return {
+        ...process.env,
+        // Bypass Hardhat Ignition's interactive confirmation prompts (auto-cancel in non-TTY).
+        HARDHAT_IGNITION_CONFIRM_DEPLOYMENT: '1',
+        HARDHAT_IGNITION_CONFIRM_RESET: '1',
+    };
+}
+
+/**
+ * Refuses an Entropy address that does not answer like Pyth Entropy V2, before anything is
+ * deployed. GameLogic cannot change its Entropy address, so a wrong one would leave every
+ * mint and breed reverting until an upgrade.
+ */
+async function checkEntropy(network: NetworkSpec, rpcUrl: string, entropyAddress: `0x${string}`): Promise<void> {
+    const client = createPublicClient({ transport: http(rpcUrl) });
+    const abi = [
+        { type: 'function', name: 'getDefaultProvider', stateMutability: 'view', inputs: [], outputs: [{ type: 'address' }] },
+        { type: 'function', name: 'getFeeV2', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint128' }] },
+    ] as const;
+    try {
+        const provider = await client.readContract({ address: entropyAddress, abi, functionName: 'getDefaultProvider' });
+        if (provider === zeroAddress) throw new Error('it reports no default provider');
+        await client.readContract({ address: entropyAddress, abi, functionName: 'getFeeV2' });
+        console.log(`🎲 Entropy ${entropyAddress} answers on ${network.name} (default provider ${provider}).`);
+    } catch (e) {
+        console.error(
+            `❌ ${entropyAddress} does not answer as Pyth Entropy V2 on ${network.name}: ` +
+            `${e instanceof Error ? e.message.split('\n')[0] : String(e)}`
+        );
+        process.exit(1);
+    }
+}
 
 for (const networkName of networkNames) {
     await deployToNetwork(networkName);
@@ -60,26 +100,58 @@ async function deployToNetwork(networkName: string): Promise<void> {
         process.exit(1);
     }
 
-    if (!resolveRpcUrl(network)) {
+    const rpcUrl = resolveRpcUrl(network);
+    if (!rpcUrl) {
         console.error(`❌ Missing ${network.envPrefix}_RPC_URL in contracts/ethereum/.env`);
         process.exit(1);
     }
 
     let entropy;
+    let settings;
     try {
         entropy = resolveEntropyParams(network);
+        settings = resolveDeploymentParams(network);
     } catch (e) {
         console.error(`❌ ${e instanceof Error ? e.message : String(e)}`);
         process.exit(1);
     }
 
+    await checkEntropy(network, rpcUrl, entropy.entropyAddress);
+
     const paramsDir = join(process.cwd(), 'ignition', 'parameters');
     mkdirSync(paramsDir, { recursive: true });
     const paramsPath = join(paramsDir, `.runtime-${network.name}.json`);
+    // Short cooldowns only where the network asks for them. Everywhere else the module's
+    // defaults apply, which are GameConfig's production timings.
+    const devTimings = network.devTimings
+        ? { trainCooldown: 60, marriageCooldown: 60, proposalTTL: 60 }
+        : {};
+    // Operator wallets only when set; the module defaults the publisher, item wallet and
+    // catalog manager to the deployer and the metadata updater to nobody.
+    const operators = Object.fromEntries(
+        (['batchPublisher', 'itemWallet', 'catalogManager', 'metadataUpdater'] as const)
+            .filter((k) => settings[k])
+            .map((k) => [k, settings[k]])
+    );
     writeFileSync(
         paramsPath,
-        JSON.stringify({ CryptoPetsV2Live: { entropyAddress: entropy.entropyAddress } }, null, 2)
+        JSON.stringify({
+            CryptoPetsV2Live: {
+                entropyAddress: entropy.entropyAddress,
+                petBaseUri: settings.petBaseUri,
+                itemUri: settings.itemUri,
+                ...operators,
+                ...devTimings,
+            },
+        }, null, 2)
     );
+    if (!settings.batchPublisher || !settings.itemWallet) {
+        console.warn(
+            `⚠️  ${network.envPrefix}_BATCH_PUBLISHER or ${network.envPrefix}_ITEM_WALLET is unset, so the ` +
+            `deployer key gets that role. Grant the backend's own wallets and revoke the deployer ` +
+            `before launch (scripts/handover-ownership.ts revokes the deployer as publisher).`
+        );
+    }
 
     // Ignition keys deployment state by id, defaulting to `chain-<id>`. Re-running against
     // an existing one RECONCILES with it: futures already deployed are kept, so the old
@@ -110,7 +182,7 @@ async function deployToNetwork(networkName: string): Promise<void> {
 
     console.log(`\n🚀 Deploying to ${networkName} (chain ${network.chainId})...`);
     try {
-        execSync(deployCmd, { stdio: 'inherit', env: ignitionEnv });
+        execSync(deployCmd, { stdio: 'inherit', env: ignitionEnvFor(network) });
         console.log(`✅ ${networkName} deployed.`);
         await injectContractAddresses(network, deploymentId);
     } catch (error) {
@@ -147,6 +219,7 @@ async function injectContractAddresses(network: NetworkSpec, deploymentId?: stri
         const gameLogicAddress  = deployedAddresses['CryptoPetsV2Live#GameLogicProxy'] as string | undefined;
         const gameConfigAddress = deployedAddresses['CryptoPetsV2Live#GameConfig']     as string | undefined;
         const itemCoreAddress   = deployedAddresses['CryptoPetsV2Live#ItemCoreProxy']  as string | undefined;
+        const itemShopAddress   = deployedAddresses['CryptoPetsV2Live#ItemShop']       as string | undefined;
         const batchRegistryAddress = deployedAddresses['CryptoPetsV2Live#BattleBatchRegistry']    as string | undefined;
         const rewardDistributorAddress = deployedAddresses['CryptoPetsV2Live#SeasonRewardDistributor'] as string | undefined;
 
@@ -159,6 +232,7 @@ async function injectContractAddresses(network: NetworkSpec, deploymentId?: stri
         console.log(`📝 GameLogic:  ${gameLogicAddress  ?? '(not found)'}`);
         console.log(`📝 GameConfig: ${gameConfigAddress ?? '(not found)'}`);
         console.log(`📝 ItemCore:   ${itemCoreAddress   ?? '(not found)'}`);
+        console.log(`📝 ItemShop:   ${itemShopAddress   ?? '(not found)'}`);
         console.log(`📝 BattleBatchRegistry:     ${batchRegistryAddress      ?? '(not found)'}`);
         console.log(`📝 SeasonRewardDistributor: ${rewardDistributorAddress  ?? '(not found)'}`);
 

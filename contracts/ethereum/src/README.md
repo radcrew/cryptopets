@@ -10,7 +10,9 @@ Two generations of contracts live in this package. See
 | `PetCore.sol` | UUPS proxy implementation: ERC-721 + pet storage (DNA, stats, lineage, cooldowns) + marriage records |
 | `GameLogic.sol` | UUPS proxy implementation: breed/mint/train mechanics, Pyth Entropy request → store → settle |
 | `GameConfig.sol` | Plain (non-proxy) contract holding every tunable; swap by deploying a new one and re-pointing |
-| `DnaLib.sol` | Internal library: DNA → attributes/rarity/element derivation (must stay bit-identical with Solana) |
+| `DnaLib.sol` | Internal library: the 24-digit DNA layout, the six-gene total and the tier it falls in |
+| `ItemShop.sol` | Plain (non-proxy) shop selling ItemCore items for ETH at owner-set prices; mints through ItemCore as an authorized caller |
+| `SafeOwnableUpgradeable.sol` | Owner base for the three proxies: two-step ownership transfer, and renouncing refused |
 | `TestDeployer.sol` | Single-tx local deployer for the proxy stack (tests only) |
 
 **Why the `V1` suffix on v2-architecture contracts?** It versions the

@@ -3,31 +3,51 @@ pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts-upgradeable/token/ERC721/extensions/ERC721PausableUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
-import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
 
 import "./GameConfig.sol";
 import "./DnaLib.sol";
+import "./SafeOwnableUpgradeable.sol";
 
 /// @dev Just the one view PetCore needs from ItemCore. Declared here rather than imported
 ///      so the dependency stays one-directional at compile time: ItemCore already imports
 ///      an ERC-721 interface to reach PetCore, and importing the real contract back would
-///      make the two mutually dependent for a single `view`.
+///      make the two mutually dependent for a single `view`. A yes or no answer rather than
+///      the slots themselves, so a slot ItemCore adds later is still counted.
 interface IItemCoreEquipment {
-    function equipmentOf(uint256 petId) external view returns (uint256[3] memory);
+    function hasEquipment(uint256 petId) external view returns (bool);
+}
+
+/// @dev The one view PetCore needs from GameLogic, declared here for the same reason:
+///      GameLogic imports PetCore, so importing it back would make the two circular.
+interface IGameLogicBreeding {
+    function petBreedRequestId(uint256 petId) external view returns (uint256);
 }
 
 /**
  * @title PetCore
  * @dev UUPS-upgradeable ERC-721 that owns all pet data (DNA, stats, lineage, cooldowns).
- *      Exposes mutator methods callable only by the authorized GameLogic proxy (or owner).
- *      Storage layout is append-only from 2.0.0 forward. 2.0.0 itself is not: it drops the
- *      retired battle members from `Pet`, which re-lays out every entry in the `_pets`
- *      mapping, so an existing proxy cannot be upgraded onto it. It is a fresh deployment.
+ *      Exposes mutator methods callable only by the authorized callers the owner lists, in
+ *      practice the GameLogic proxy. The owner is not one of them unless it lists itself.
+ *      3.0.0 is a fresh deployment, not an upgrade of 2.x: DNA grows to 24 digits, tiers run
+ *      from 1 to 7 and come from the gene total, species are chosen by GameLogic, and paid
+ *      level-ups are gone. Storage is append-only from 3.0.0 forward.
+ *
+ *      It implements ERC-4906, so marketplaces refresh a pet's picture when told it changed:
+ *      on a rename here, and when the backend's metadata wallet reports that a pet's current
+ *      tier or level look has moved (both are worked out off chain from battle receipts).
  */
-contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeable {
-    string public constant VERSION = "2.0.0";
+contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, SafeOwnableUpgradeable {
+    string public constant VERSION = "3.0.0";
+
+    /// @dev ERC-4906's interface id.
+    bytes4 private constant ERC4906_INTERFACE_ID = 0x49064906;
 
     event NewPet(uint256 indexed petId, string name, uint256 dna, uint8 rarity);
+    /// @dev ERC-4906: the metadata of one token changed.
+    event MetadataUpdate(uint256 _tokenId);
+    /// @dev ERC-4906: the metadata of a range of tokens changed.
+    event BatchMetadataUpdate(uint256 _fromTokenId, uint256 _toTokenId);
+    event MetadataUpdaterUpdated(address indexed updater);
     event PetLevelUp(uint256 indexed petId, uint32 newLevel);
     event PetNameChanged(uint256 indexed petId, string newName);
     event PetTransferred(uint256 indexed tokenId, address from, address to);
@@ -38,7 +58,9 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
     event CallerRevoked(address indexed caller);
     event GameConfigUpdated(address config);
     event ItemCoreUpdated(address indexed itemCore);
+    event GameLogicUpdated(address indexed gameLogic);
     event BaseTokenUriUpdated(string baseUri);
+    event Withdrawn(address indexed to, uint256 amount);
 
     /// @dev No battle record here. Win/loss counts and the same-opponent decay state
     ///      (`lastOpponentId`, `sameOpponentStreak`) lived on this struct when battles settled
@@ -59,7 +81,7 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
         uint8  breedCount;   // how many times this pet has been used for breeding
         uint32 breedReadyAt; // breed-specific cooldown (separate from battle, plan §4.1)
         uint32 trainReadyAt; // train-specific cooldown (plan §3.4)
-        uint16 speciesId;    // resolved at mint from DNA + rarity tier (plan §3.7)
+        uint16 speciesId;    // skill + 8 * animal, chosen by GameLogic at birth; skill = speciesId % 8
         uint256 parent1Id;   // 0 for gen-0 pets
         uint256 parent2Id;   // 0 for gen-0 pets
     }
@@ -79,7 +101,7 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
         uint256 expiry;
     }
 
-    uint256 public constant DNA_DIGITS  = 16;
+    uint256 public constant DNA_DIGITS  = 24;
     uint256 public constant DNA_MODULUS = 10 ** DNA_DIGITS;
     uint256 public constant NAME_CHANGE_LEVEL = 2;
 
@@ -107,15 +129,33 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
     ///      or wrongly-set ItemCore would otherwise make every pet permanently untradeable.
     address public itemCore;
 
-    // Reserve 40 slots: 10 declared above (through itemCore) + 40 gap = 50 for PetCore's scope.
+    /// @dev GameLogic, consulted on transfer so a pet with a breed in progress cannot move
+    ///      (2.1.0). Zero disables the check, for the same reason itemCore's zero does.
+    address public gameLogic;
+
+    /// @dev The only address allowed to report that pets' metadata changed (3.0.0), in
+    ///      practice the backend's metadata wallet. It can emit ERC-4906 events and nothing
+    ///      else, so granting it costs no control over pets. Zero means nobody can.
+    address public metadataUpdater;
+
+    /// @dev Each wallet's pets, kept up to date on every transfer, so getByOwner reads only
+    ///      the wallet's own pets instead of scanning every pet ever minted.
+    mapping(address => uint256[]) private _ownedPets;
+    /// @dev Where each pet sits in its owner's _ownedPets list.
+    mapping(uint256 => uint256) private _ownedIndex;
+
+    // Reserve 36 slots: 14 declared above (through _ownedIndex) + 36 gap = 50 for PetCore's scope.
     // A new variable takes one slot off the gap rather than being appended after it,
     // which is what keeps every later contract's layout unchanged.
-    uint256[40] private __gap;
+    uint256[36] private __gap;
 
     // ─── modifiers ────────────────────────────────────────────────────────────
 
+    /// @dev Listed callers only. The owner is not implied: the owner key can upgrade this
+    ///      contract, so it should not also be the key a server uses for day-to-day calls, and
+    ///      every operator should show up in the CallerAuthorized events.
     modifier onlyAuthorized() {
-        require(msg.sender == owner() || authorizedCallers[msg.sender], "Not authorized");
+        require(authorizedCallers[msg.sender], "Not authorized");
         _;
     }
 
@@ -142,6 +182,7 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
     }
 
     function initialize(address gameConfig_, address initialOwner) public initializer {
+        require(gameConfig_ != address(0) && initialOwner != address(0), "Zero address");
         __ERC721_init("CryptoPets", "PETS");
         __ERC721Pausable_init(); // also runs __Pausable_init_unchained
         __UUPSUpgradeable_init();
@@ -178,20 +219,61 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
         emit ItemCoreUpdated(itemCore_);
     }
 
+    /// @notice Point at GameLogic, which makes a pet with a breed in progress untransferable.
+    /// @dev    Zero is accepted and disables the check, the same escape hatch setItemCore
+    ///         describes: this address is called on every transfer too.
+    function setGameLogic(address gameLogic_) external onlyOwner {
+        gameLogic = gameLogic_;
+        emit GameLogicUpdated(gameLogic_);
+    }
+
     /// @notice Point tokenURI at a metadata service. The token id is appended verbatim,
     ///         so baseUri must include whatever separator it needs — a trailing "/" for
     ///         "https://art.example.com/metadata/evm/", or a trailing "=" for a
     ///         query-style base. Not validated here: a wrong value is visible in the
     ///         next tokenURI read and fixed by calling this again.
-    /// @dev    Setting "" restores DEFAULT_BASE_TOKEN_URI.
+    /// @dev    Setting "" restores DEFAULT_BASE_TOKEN_URI. Every pet's metadata address
+    ///         changes, so marketplaces are told to refresh them all (ERC-4906).
     function setBaseTokenUri(string calldata baseUri) external onlyOwner {
         _baseTokenUri = baseUri;
         emit BaseTokenUriUpdated(baseUri);
+        if (_petCount > 0) emit BatchMetadataUpdate(1, _petCount);
     }
 
     /// @notice The base tokenURI actually in effect, including the default fallback.
     function baseTokenUri() public view returns (string memory) {
         return bytes(_baseTokenUri).length == 0 ? DEFAULT_BASE_TOKEN_URI : _baseTokenUri;
+    }
+
+    // ─── metadata refresh (ERC-4906) ─────────────────────────────────────────
+
+    /// @notice Choose who may report metadata changes. Zero disables reporting.
+    function setMetadataUpdater(address updater) external onlyOwner {
+        metadataUpdater = updater;
+        emit MetadataUpdaterUpdated(updater);
+    }
+
+    /// @notice Tell marketplaces that these pets' pictures or details changed, for example
+    ///         because a pet climbed a tier through trained genes.
+    function refreshMetadata(uint256[] calldata ids) external {
+        require(msg.sender == metadataUpdater, "Not the metadata updater");
+        for (uint256 i = 0; i < ids.length; i++) {
+            require(ids[i] > 0 && ids[i] <= _petCount, "Pet doesn't exist");
+            emit MetadataUpdate(ids[i]);
+        }
+    }
+
+    /// @notice Tell marketplaces that every pet's metadata changed, for example after the
+    ///         picture style changes.
+    function refreshAllMetadata() external {
+        require(msg.sender == metadataUpdater, "Not the metadata updater");
+        require(_petCount > 0, "No pets yet");
+        emit BatchMetadataUpdate(1, _petCount);
+    }
+
+    /// @dev Adds ERC-4906 to what ERC-721 already reports.
+    function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
+        return interfaceId == ERC4906_INTERFACE_ID || super.supportsInterface(interfaceId);
     }
 
     // ─── caller authorization ─────────────────────────────────────────────────
@@ -208,18 +290,25 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
 
     // ─── authorized mutators (called by GameLogic) ─────────────────────────
 
+    /// @dev GameLogic works out the tier from the DNA and chooses the species (from the
+    ///      roster for a starter, by inheritance for a child), so both arrive here decided.
     function createPet(
         string memory name_,
         uint256 dna,
         uint8 rarity,
         uint8 generation,
+        uint16 speciesId,
         uint256 parent1Id,
         uint256 parent2Id
     ) external onlyAuthorized returns (uint256) {
-        return _createPet(name_, dna, rarity, generation, parent1Id, parent2Id);
+        require(rarity >= 1 && rarity <= DnaLib.TIER_COUNT, "Invalid rarity");
+        return _createPet(name_, dna, rarity, generation, speciesId, parent1Id, parent2Id);
     }
 
-    function mintTo(address to, uint256 tokenId) external onlyAuthorized {
+    /// @dev Only an id createPet has made. A token minted ahead of createPet would take the
+    ///      id the next createPet returns, and every later settle's mint would revert on it.
+    ///      _mint itself refuses an id that is already minted.
+    function mintTo(address to, uint256 tokenId) external onlyAuthorized entryExists(tokenId) {
         _mint(to, tokenId);
     }
 
@@ -241,22 +330,36 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
         _pets[petId].trainReadyAt = _deadline(gameConfig.trainCooldown());
     }
 
-    function addXp(uint256 petId, uint32 amount) external onlyAuthorized entryExists(petId) {
+    /// @notice Add XP to a pet, levelling it up as many times as the XP covers.
+    /// @dev Each level needs 100 × the current level. XP stops at the level cap: a pet already
+    ///      there gains nothing, and XP left over on reaching it is dropped. A level-up changes
+    ///      the pet's metadata, so marketplaces are told (ERC-4906).
+    /// @return applied The XP the pet received: `amount`, or zero when it was already at the cap.
+    function addXp(uint256 petId, uint32 amount) external onlyAuthorized entryExists(petId) returns (uint32 applied) {
         Pet storage p = _pets[petId];
         uint32 cap = gameConfig.maxLevel();
-        if (p.level >= cap) return; // already at cap — no XP accrual
-        p.xp += amount;
-        uint32 threshold = 100 * p.level;
-        if (p.xp >= threshold) {
-            p.xp -= threshold;
-            p.level++;
-            if (p.level > cap) p.level = cap; // clamp (defensive)
-            emit PetLevelUp(petId, p.level);
+        uint32 level = p.level;
+        if (level >= cap) return 0;
+
+        uint256 xp = uint256(p.xp) + amount;
+        while (level < cap && xp >= 100 * uint256(level)) {
+            xp -= 100 * uint256(level);
+            level++;
+            emit PetLevelUp(petId, level);
         }
+        if (level >= cap) xp = 0;
+
+        if (level != p.level) emit MetadataUpdate(petId);
+        p.level = level;
+        p.xp = uint32(xp); // below 100 × level, which fits for any realistic level cap
+        return amount;
     }
 
+    /// @dev Stops at 255 rather than reverting (2.1.0). A revert here would make every later
+    ///      settle of a breed with this pet fail, holding both parents. The breed cooldown is
+    ///      already at its 30-day cap long before the count gets there.
     function incrementBreedCount(uint256 petId) external onlyAuthorized entryExists(petId) {
-        _pets[petId].breedCount++;
+        if (_pets[petId].breedCount < type(uint8).max) _pets[petId].breedCount++;
     }
 
     /// @dev Bump a wallet's lifetime mint count; called by GameLogic when a requested
@@ -271,21 +374,8 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
     //      derived from a future Pyth Entropy reveal so rarity can't be ground out by
     //      retrying or reverting (plan §4.3). GameLogic calls createPet/mintTo here.
 
-    /// @notice Pay a level-scaled fee to raise a pet one level (no XP path), capped at maxLevel.
-    /// @dev fee = levelUpFee * (100 + (level-1)^2) / 100 — a level-1 pet pays exactly
-    ///      levelUpFee, and the cost grows quadratically as the pet levels up.
-    /// @param tokenId The caller's pet to level up.
-    function levelUp(uint256 tokenId) external payable whenNotPaused onlyPetOwner(tokenId) {
-        uint32 level = _pets[tokenId].level;
-        require(level < gameConfig.maxLevel(), "Already at max level");
-
-        uint256 diff = level - 1;
-        uint256 fee = gameConfig.levelUpFee() * (100 + diff * diff) / 100;
-        require(msg.value >= fee, "Insufficient level-up fee");
-
-        _pets[tokenId].level = level + 1;
-        emit PetLevelUp(tokenId, _pets[tokenId].level);
-    }
+    // @dev Paid level-ups were removed (3.0.0). Levels come from battles, the daily
+    //      training and XP tonics, never from a single payment.
 
     /// @notice Rename a pet the caller owns; requires the pet to be at least NAME_CHANGE_LEVEL.
     /// @param tokenId The caller's pet.
@@ -302,14 +392,16 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
         _requireValidName(newName_);
         _pets[tokenId].name = newName_;
         emit PetNameChanged(tokenId, newName_);
+        emit MetadataUpdate(tokenId);
     }
 
     // ─── marriage system (plan §4.4) ─────────────────────────────────────────
 
     /// @notice Caller (owner of petIdA) proposes a mutual marriage with petIdB (different owner).
     /// @dev A live (unexpired) proposal from the current owner blocks a new one; expired or
-    ///      prior-owner (stale) proposals are overwritten. Marriages invalidated by a transfer
-    ///      are auto-dissolved here so the new owner isn't locked out.
+    ///      prior-owner (stale) proposals are overwritten. A marriage a transfer invalidated is
+    ///      dissolved here. A married pet took the marriage cooldown when it changed hands, so
+    ///      its new owner can propose once that has run out.
     function proposeMarriage(
         uint256 petIdA,
         uint256 petIdB
@@ -365,6 +457,7 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
         require(prop.petIdB == petIdB, "No matching proposal");
         require(block.timestamp <= prop.expiry, "Proposal expired");
         require(ownerOf(petIdA) == prop.proposer, "Proposer no longer owns petIdA");
+        require(ownerOf(petIdA) != ownerOf(petIdB), "Same owner doesn't need marriage");
         require(marriageOf[petIdA].spouseId == 0, "petIdA already married");
         require(marriageOf[petIdB].spouseId == 0, "petIdB already married");
         require(block.timestamp >= marriageCooldownUntil[petIdA], "petIdA marriage cooldown active");
@@ -372,7 +465,10 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
 
         marriageOf[petIdA] = MarriageRecord({ spouseId: petIdB, ownerSnapshot: ownerOf(petIdA) });
         marriageOf[petIdB] = MarriageRecord({ spouseId: petIdA, ownerSnapshot: ownerOf(petIdB) });
+        // Both pets' outgoing proposals go, not just the one accepted. A leftover proposal
+        // would let the pair marry again after a divorce without anyone agreeing again.
         delete marriageProposal[petIdA];
+        delete marriageProposal[petIdB];
 
         emit MarriageAccepted(petIdA, petIdB);
     }
@@ -384,11 +480,19 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
     }
 
     /// @notice Either spouse's owner dissolves the marriage immediately.
-    /// @dev Both pets enter marriageCooldown before either can marry again (prevents propose/divorce spam).
+    /// @dev Both pets enter marriageCooldown before either can marry again (prevents propose/divorce spam),
+    ///      and both pets' outgoing proposals are dropped so neither can be married again by
+    ///      an old proposal. A marriage a transfer has already invalidated is dissolved the way
+    ///      clearStaleMarriage does it (2.1.0): the cooldown falls only on the pet whose owner
+    ///      changed, never on the other owner's pet.
     function divorce(uint256 petId) external whenNotPaused entryExists(petId) {
         require(ownerOf(petId) == msg.sender, "Not the owner of this pet");
         uint256 spouseId = marriageOf[petId].spouseId;
         require(spouseId != 0, "Not married");
+
+        delete marriageProposal[petId];
+        delete marriageProposal[spouseId];
+        if (_clearStaleMarriageFor(petId)) return;
 
         uint256 cooldownUntil = block.timestamp + gameConfig.marriageCooldown();
         marriageCooldownUntil[petId]    = cooldownUntil;
@@ -401,39 +505,32 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
     }
 
     /// @notice Permissionless cleanup of a marriage invalidated by a post-acceptance owner change.
-    /// @dev No marriageCooldown penalty for stale dissolution (consent was broken by transfer, not divorce).
+    /// @dev The pet whose owner changed took the marriage cooldown at the transfer, as a divorce
+    ///      would give it (see _beforeTokenTransfer); the other pet takes none, since its owner
+    ///      did nothing. Without the cooldown, moving a pet to another wallet, clearing the
+    ///      marriage and moving it back would be a divorce that skips the cooldown.
     function clearStaleMarriage(
         uint256 petIdA,
         uint256 petIdB
     ) external entryExists(petIdA) entryExists(petIdB) {
-        MarriageRecord memory recA = marriageOf[petIdA];
-        require(recA.spouseId == petIdB, "Not married to each other");
-        MarriageRecord memory recB = marriageOf[petIdB];
-
-        require(
-            recA.ownerSnapshot != ownerOf(petIdA) || recB.ownerSnapshot != ownerOf(petIdB),
-            "Marriage is not stale"
-        );
-
-        delete marriageOf[petIdA];
-        delete marriageOf[petIdB];
-
-        emit MarriageDissolved(petIdA, petIdB, "stale");
+        require(marriageOf[petIdA].spouseId == petIdB, "Not married to each other");
+        require(_clearStaleMarriageFor(petIdA), "Marriage is not stale");
     }
 
     /// @dev Dissolve petId's marriage iff a transfer has invalidated either side's consent.
-    ///      No marriageCooldown penalty (mirrors clearStaleMarriage). No-op if not married/not stale.
-    function _clearStaleMarriageFor(uint256 petId) internal {
+    ///      Returns whether it did. The cooldown is not set here: the pet that moved already
+    ///      took it at the transfer, which is what keeps this auto-clear usable in
+    ///      proposeMarriage (a cooldown set here would make that call revert every time).
+    function _clearStaleMarriageFor(uint256 petId) internal returns (bool) {
         uint256 spouseId = marriageOf[petId].spouseId;
-        if (spouseId == 0) return;
-        if (
-            marriageOf[petId].ownerSnapshot != ownerOf(petId) ||
-            marriageOf[spouseId].ownerSnapshot != ownerOf(spouseId)
-        ) {
-            delete marriageOf[petId];
-            delete marriageOf[spouseId];
-            emit MarriageDissolved(petId, spouseId, "stale");
-        }
+        if (spouseId == 0) return false;
+        if (marriageOf[petId].ownerSnapshot == ownerOf(petId) &&
+            marriageOf[spouseId].ownerSnapshot == ownerOf(spouseId)) return false;
+
+        delete marriageOf[petId];
+        delete marriageOf[spouseId];
+        emit MarriageDissolved(petId, spouseId, "stale");
+        return true;
     }
 
     /// @notice True if petIdA and petIdB hold mutual, still-valid marriage records.
@@ -447,7 +544,9 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
     }
 
     function withdraw() external onlyOwner {
-        (bool ok, ) = payable(owner()).call{value: address(this).balance}("");
+        uint256 amount = address(this).balance;
+        emit Withdrawn(owner(), amount);
+        (bool ok, ) = payable(owner()).call{value: amount}("");
         require(ok, "Withdraw failed");
     }
 
@@ -488,13 +587,10 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
         return (p.generation, p.breedCount, p.parent1Id, p.parent2Id);
     }
 
+    /// @notice Every pet `owner_` holds. Reads only that wallet's own index, so its cost grows
+    ///         with the wallet's pets, not with the whole collection. Order is not meaningful.
     function getByOwner(address owner_) external view returns (uint256[] memory) {
-        uint256[] memory result = new uint256[](balanceOf(owner_));
-        uint256 counter;
-        for (uint256 i = 1; i <= _petCount; i++) {
-            if (_exists(i) && ownerOf(i) == owner_) { result[counter++] = i; }
-        }
-        return result;
+        return _ownedPets[owner_];
     }
 
     // ─── ERC-721 overrides ────────────────────────────────────────────────────
@@ -522,6 +618,11 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
     ///      Only real transfers are checked. `from == 0` is a mint, where no pet exists to
     ///      have gear yet; there is no burn path in this contract, so a geared pet cannot be
     ///      destroyed out from under its escrow either.
+    ///
+    ///      A pet with a breed in progress is held the same way (2.1.0). The pending breed
+    ///      cannot be seen in the pet's own record, yet it binds whoever holds the pet: a buyer
+    ///      could not cancel it, and when it settled the child went to the seller while the
+    ///      buyer's pet took the cooldown and the breed count.
     function _beforeTokenTransfer(
         address from,
         address to,
@@ -530,8 +631,37 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
         super._beforeTokenTransfer(from, to, tokenId);
         if (from != address(0) && to != address(0)) {
             require(!_hasEquipment(tokenId), "Unequip items before transferring");
+            require(!_hasPendingBreed(tokenId), "Breed pending for this pet");
+            // A married pet that changes hands breaks its marriage, so it takes the cooldown
+            // a divorce would give it, here rather than when the marriage is cleared.
+            if (marriageOf[tokenId].spouseId != 0) {
+                marriageCooldownUntil[tokenId] = block.timestamp + gameConfig.marriageCooldown();
+            }
             emit PetTransferred(tokenId, from, to);
         }
+        if (from != address(0)) _removeFromOwner(from, tokenId);
+        if (to != address(0)) {
+            _ownedIndex[tokenId] = _ownedPets[to].length;
+            _ownedPets[to].push(tokenId);
+        }
+    }
+
+    /// @dev Takes a pet out of its owner's index by moving the last entry into its place.
+    function _removeFromOwner(address from, uint256 tokenId) private {
+        uint256[] storage list = _ownedPets[from];
+        uint256 index = _ownedIndex[tokenId];
+        uint256 last = list[list.length - 1];
+        list[index] = last;
+        _ownedIndex[last] = index;
+        list.pop();
+    }
+
+    /// @dev False when no GameLogic is set, as with _hasEquipment.
+    function _hasPendingBreed(uint256 tokenId) private view returns (bool) {
+        if (gameLogic == address(0)) {
+            return false;
+        }
+        return IGameLogicBreeding(gameLogic).petBreedRequestId(tokenId) != 0;
     }
 
     /// @dev False when no ItemCore is set, which is the pre-inventory state and the escape
@@ -540,8 +670,7 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
         if (itemCore == address(0)) {
             return false;
         }
-        uint256[3] memory items = IItemCoreEquipment(itemCore).equipmentOf(tokenId);
-        return items[0] != 0 || items[1] != 0 || items[2] != 0;
+        return IItemCoreEquipment(itemCore).hasEquipment(tokenId);
     }
 
     // ─── internal helpers ─────────────────────────────────────────────────────
@@ -551,6 +680,7 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
         uint256 dna,
         uint8 rarity,
         uint8 generation,
+        uint16 speciesId,
         uint256 parent1Id,
         uint256 parent2Id
     ) private returns (uint256) {
@@ -567,20 +697,12 @@ contract PetCore is ERC721PausableUpgradeable, UUPSUpgradeable, OwnableUpgradeab
             breedCount:   0,
             breedReadyAt: 0,  // breed-ready immediately; updated by triggerBreedCooldown
             trainReadyAt: 0,  // train-ready immediately
-            speciesId:    _resolveSpecies(dna, rarity),
+            speciesId:    speciesId,
             parent1Id:    parent1Id,
             parent2Id:    parent2Id
         });
         emit NewPet(newId, name_, dna, rarity);
         return newId;
-    }
-
-    // Resolves a pet's species from its DNA digit pair 6 and rarity-tier pool size (plan §3.7).
-    // Stored once at mint so later pool growth doesn't re-species existing pets.
-    function _resolveSpecies(uint256 dna, uint8 rarity) private view returns (uint16) {
-        uint8 poolSize = gameConfig.poolSizes(rarity);
-        if (poolSize == 0) return 0;
-        return uint16(DnaLib.digitPair(dna, 6) % poolSize);
     }
 
     // Compute a cooldown deadline, reverting rather than silently wrapping the uint32 the

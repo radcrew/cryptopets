@@ -3,9 +3,10 @@ import type { PetPersonaInput } from '../dialogue.types';
 
 /**
  * Derive a battle persona from a pet's on-chain attributes. Element/class use the
- * same `dna % 6` mapping as the frontend pet card
- * (`shared/src/utils/ethereum/petCard.ts`) so the dialogue stays consistent with
- * what players see. The pet `name` is deliberately NOT baked into the rendered
+ * same mapping as the frontend pet card (`petElementIndex` in
+ * `shared/src/utils/ethereum/petCard.ts`): DNA pair 0, the last two digits, modulo 6,
+ * which is also how combat and the art service read it, so the dialogue stays
+ * consistent with what players see. The pet `name` is deliberately NOT baked into the rendered
  * text — it's passed separately as untrusted data (see prompt builder) to avoid
  * prompt injection.
  */
@@ -40,9 +41,10 @@ export interface Persona {
     temperament: string;
 }
 
+/** DNA pair 0 (the element pair) modulo `mod`. */
 function dnaIndex(dna: string, mod: number): number {
     try {
-        return positiveMod(BigInt(dna), mod);
+        return positiveMod(BigInt(dna), 100) % mod;
     } catch {
         return 0;
     }

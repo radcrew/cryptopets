@@ -12,11 +12,17 @@ import {
 } from '../../../src/utils/ethereum/petCard';
 
 describe('getPetElement', () => {
-    it('maps dna modulo the element count', () => {
+    it('maps DNA pair 0 modulo the element count', () => {
         expect(getPetElement(0n)).toBe('fire');
         expect(getPetElement(1n)).toBe('water');
         expect(getPetElement(5n)).toBe('cosmic');
         expect(getPetElement(6n)).toBe('fire'); // wraps
+    });
+
+    it('reads pair 0, not the whole DNA', () => {
+        // 700 % 6 is 4 (shadow), but pair 0 is 00, which is fire, as combat and the art read it.
+        expect(getPetElement(700n)).toBe('fire');
+        expect(getPetAvatar(123407n)).toBe('🐉');
     });
 });
 

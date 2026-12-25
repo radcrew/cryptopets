@@ -3,116 +3,76 @@
  * Migrate to a new GameConfig (e.g. after adding or removing a tunable) without losing any
  * prior on-chain tuning, and without changing GameLogicProxy/PetCoreProxy addresses.
  *
- * GameConfig is NOT behind a proxy (see its own doc comment) — adding a field means
- * deploying a fresh instance, which resets every tunable back to its Solidity constructor
- * default. This script avoids silently discarding live tuning by reading every current
- * value off the OLD GameConfig first and replaying it onto the NEW one via its setters,
- * before pointing GameLogicProxy/PetCoreProxy at it. GameLogic and PetCore also need a
- * setGameConfig() setter to repoint at the new instance, so this upgrades both proxies'
- * implementations first (same upgradeTo pattern as upgrade-game-logic.ts).
+ * GameConfig is NOT behind a proxy (see its own doc comment), so adding a field means
+ * deploying a fresh instance, which resets every tunable back to its Solidity default. This
+ * script avoids silently discarding live tuning by reading every current value off the OLD
+ * GameConfig first and replaying it onto the NEW one through its setters, before pointing
+ * GameLogicProxy and PetCoreProxy at it with their setGameConfig setters.
+ *
+ * The old GameConfig is the one GameLogicProxy actually reads (`gameConfig()`), not the
+ * address in the deployment record, which goes stale after the first migration. PetCore must
+ * agree, or the script stops: two proxies reading different configs is a state to repair by
+ * hand, not one to replay from.
  *
  * Only fields the CURRENT GameConfig still declares are replayed. The artifact ABI is used
- * to read the old instance as well as write the new one, so a field dropped from source
- * (`battleFee`, `battleCooldown`, `combatSim`, all retired with the on-chain battle path in
- * §L Phase 6) is simply not read — adding it back here would fail on the ABI, not on chain.
- * Anything without a setter is likewise unreplayable: the new instance carries whatever its
- * constructor defines.
+ * to read the old instance as well as write the new one, so a field dropped from source is
+ * simply not read. A field the old instance predates keeps the new instance's default, and
+ * that is the only read failure tolerated: the call must revert with no data at all, which is
+ * what a missing function does. Any other failure, such as a network error, stops the script
+ * before anything is repointed, because replaying a partial set would reset live tuning.
  *
  * Usage:
- *   pnpm --prefix contracts/ethereum exec tsx scripts/upgrade-game-config.ts --network=base-sepolia
+ *   pnpm --prefix contracts/ethereum exec tsx scripts/upgrade-game-config.ts \
+ *       --network=base-sepolia --deployment-id=<name>
  */
-import 'dotenv/config';
-import { readFileSync } from 'fs';
-import { join } from 'path';
-import { createPublicClient, createWalletClient, http, type Chain } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
-import { sepolia, baseSepolia } from 'viem/chains';
-import { getNetwork, resolveDeploymentDir, resolveRpcUrl } from './networks.js';
+import {
+    isMissingFunction,
+    loadArtifact,
+    openStack,
+    recorded,
+    send,
+} from './upgrade-common.js';
 
-function loadArtifact(name: string): { abi: unknown[]; bytecode: `0x${string}` } {
-    return JSON.parse(
-        readFileSync(join(process.cwd(), 'artifacts', 'src', `${name}.sol`, `${name}.json`), 'utf8'),
-    ) as { abi: unknown[]; bytecode: `0x${string}` };
-}
 const gameConfigArtifact = loadArtifact('GameConfig');
 const gameLogicArtifact = loadArtifact('GameLogic');
 const petCoreArtifact = loadArtifact('PetCore');
 
-const networkArg = process.argv.find((a) => a.startsWith('--network='))?.split('=')[1];
-if (!networkArg) {
-    console.error('Usage: tsx scripts/upgrade-game-config.ts --network=<name>');
-    process.exit(1);
-}
-const network = getNetwork(networkArg);
-if (!network) {
-    console.error(`Unknown network "${networkArg}". See scripts/networks.ts.`);
-    process.exit(1);
+const stack = openStack('tsx scripts/upgrade-game-config.ts --network=<name> --deployment-id=<name>');
+const { publicClient, wallet } = stack;
+const gameLogicProxy = recorded(stack, 'GameLogicProxy');
+const petCoreProxy = recorded(stack, 'PetCoreProxy');
+
+async function read<T>(address: `0x${string}`, abi: unknown[], functionName: string): Promise<T> {
+    return publicClient.readContract({ address, abi, functionName, args: [] } as never) as Promise<T>;
 }
 
-const CHAINS: Record<string, Chain> = { sepolia, 'base-sepolia': baseSepolia };
-const chain = CHAINS[network.name];
-if (!chain) {
-    console.error(`No viem chain wired up for "${network.name}" in this script — add it to CHAINS.`);
-    process.exit(1);
-}
-
-const rpcUrl = resolveRpcUrl(network);
-if (!rpcUrl) {
-    console.error(`Missing ${network.envPrefix}_RPC_URL in contracts/ethereum/.env`);
-    process.exit(1);
-}
-
-const pk = process.env.PRIVATE_KEY;
-if (!pk) {
-    console.error('Missing PRIVATE_KEY in contracts/ethereum/.env (must be the owner of all three contracts).');
-    process.exit(1);
-}
-const account = privateKeyToAccount((pk.startsWith('0x') ? pk : `0x${pk}`) as `0x${string}`);
-
-const deploymentDir = resolveDeploymentDir(network);
-const deployedAddressesPath = join(
-    process.cwd(), 'ignition', 'deployments', deploymentDir, 'deployed_addresses.json',
-);
-const deployedAddresses = JSON.parse(readFileSync(deployedAddressesPath, 'utf8')) as Record<string, string>;
-const oldConfigAddress  = deployedAddresses['CryptoPetsV2Live#GameConfig'] as `0x${string}` | undefined;
-const gameLogicProxy    = deployedAddresses['CryptoPetsV2Live#GameLogicProxy'] as `0x${string}` | undefined;
-const petCoreProxy      = deployedAddresses['CryptoPetsV2Live#PetCoreProxy'] as `0x${string}` | undefined;
-if (!oldConfigAddress || !gameLogicProxy || !petCoreProxy) {
-    console.error(`Missing GameConfig/GameLogicProxy/PetCoreProxy in ${deployedAddressesPath} — deploy the stack first.`);
-    process.exit(1);
-}
-
-const publicClient = createPublicClient({ chain, transport: http(rpcUrl) });
-const wallet = createWalletClient({ account, chain, transport: http(rpcUrl) });
-
-async function deploy(artifact: { abi: unknown[]; bytecode: `0x${string}` }, args: unknown[] = []) {
-    const hash = await wallet.deployContract({ abi: artifact.abi, bytecode: artifact.bytecode, args });
-    const receipt = await publicClient.waitForTransactionReceipt({ hash });
-    if (!receipt.contractAddress) throw new Error(`Deploy succeeded but receipt has no contractAddress (tx ${hash})`);
-    return receipt.contractAddress;
-}
-
-async function write(address: `0x${string}`, abi: unknown[], functionName: string, args: unknown[]) {
-    const hash = await wallet.writeContract({ address, abi, functionName, args } as never);
-    const receipt = await publicClient.waitForTransactionReceipt({ hash });
-    if (receipt.status !== 'success') throw new Error(`${functionName}(${args.join(', ')}) reverted (tx ${hash})`);
-    console.log(`  - ${functionName}(${args.join(', ')}) ✓`);
-}
-
-async function read<T>(address: `0x${string}`, abi: unknown[], functionName: string, args: unknown[] = []): Promise<T> {
-    return publicClient.readContract({ address, abi, functionName, args } as never) as Promise<T>;
+async function readIfPresent<T>(address: `0x${string}`, functionName: string): Promise<T | undefined> {
+    try {
+        return await read<T>(address, gameConfigArtifact.abi, functionName);
+    } catch (e) {
+        if (!isMissingFunction(e)) throw e;
+        console.log(`  - ${functionName}: not on the old GameConfig, keeping the new default`);
+        return undefined;
+    }
 }
 
 async function main() {
-    console.log(`Deploying fresh GameConfig on ${network!.name} as ${account.address}...`);
-    const newConfigAddress = await deploy(gameConfigArtifact, [account.address]);
-    console.log(`- new GameConfig: ${newConfigAddress}`);
+    const oldConfig = await read<`0x${string}`>(gameLogicProxy, gameLogicArtifact.abi, 'gameConfig');
+    const petCoreConfig = await read<`0x${string}`>(petCoreProxy, petCoreArtifact.abi, 'gameConfig');
+    if (oldConfig.toLowerCase() !== petCoreConfig.toLowerCase()) {
+        throw new Error(
+            `GameLogicProxy reads GameConfig ${oldConfig} but PetCoreProxy reads ${petCoreConfig}. ` +
+            `Repoint one of them by hand before migrating.`
+        );
+    }
+    const recordedConfig = stack.addresses['CryptoPetsV2Live#GameConfig'];
+    if (recordedConfig && recordedConfig.toLowerCase() !== oldConfig.toLowerCase()) {
+        console.log(`Note: the deployment record names ${recordedConfig}; the proxies read ${oldConfig}, which is used.`);
+    }
 
-    console.log(`\nReplaying tunables from old GameConfig (${oldConfigAddress}) onto the new one...`);
-    const oldAbi = gameConfigArtifact.abi;
-
+    // Read everything first, so a failure stops the script before any transaction.
+    console.log(`Reading tunables from the live GameConfig (${oldConfig})...`);
     const singleFieldSetters: [string, string][] = [
-        ['levelUpFee', 'setLevelUpFee'],
         ['breedFee', 'setBreedFee'],
         ['baseMintFee', 'setBaseMintFee'],
         ['breedCooldownBase', 'setBreedCooldownBase'],
@@ -133,37 +93,50 @@ async function main() {
         ['furyHpThreshold', 'setFuryHpThreshold'],
         ['sageMdefMult', 'setSageMdefMult'],
         ['bloodlustBps', 'setBloodlustBps'],
+        ['speciesRoster', 'setSpeciesRoster'],
+        ['shopTonicDailyLimit', 'setShopTonicDailyLimit'],
+        ['starterPackFee', 'setStarterPackFee'],
     ];
+    const replay: [string, unknown[]][] = [];
     for (const [getter, setter] of singleFieldSetters) {
-        const value = await read<bigint | number>(oldConfigAddress!, oldAbi, getter);
-        await write(newConfigAddress, oldAbi, setter, [value]);
+        const value = await readIfPresent<bigint | number>(oldConfig, getter);
+        if (value !== undefined) replay.push([setter, [value]]);
     }
+    const cuts = await readIfPresent<readonly number[]>(oldConfig, 'tierCuts');
+    if (cuts !== undefined) replay.push(['setTierCuts', [cuts]]);
 
-    for (let tier = 1; tier <= 5; tier++) {
-        const size = await read<number>(oldConfigAddress!, oldAbi, 'poolSizes', [tier]);
-        await write(newConfigAddress, oldAbi, 'setPoolSize', [tier, size]);
+    console.log(`\nDeploying a fresh GameConfig as ${wallet.account.address}...`);
+    const hash = await wallet.deployContract({
+        abi: gameConfigArtifact.abi,
+        bytecode: gameConfigArtifact.bytecode,
+        args: [wallet.account.address],
+    } as never);
+    const receipt = await publicClient.waitForTransactionReceipt({ hash });
+    const newConfig = receipt.contractAddress;
+    if (!newConfig) throw new Error(`Deploy succeeded but the receipt has no contractAddress (tx ${hash})`);
+    console.log(`- new GameConfig: ${newConfig}`);
+
+    console.log(`\nReplaying ${replay.length} tunables onto the new GameConfig...`);
+    for (const [setter, args] of replay) {
+        await send(stack, newConfig, gameConfigArtifact.abi, setter, args);
     }
-
-    console.log(`\nDeploying fresh GameLogic + PetCore implementations (both need setGameConfig)...`);
-    const newGameLogicImpl = await deploy(gameLogicArtifact);
-    console.log(`- new GameLogic implementation: ${newGameLogicImpl}`);
-    const newPetCoreImpl = await deploy(petCoreArtifact);
-    console.log(`- new PetCore implementation: ${newPetCoreImpl}`);
-
-    console.log(`\nUpgrading proxies...`);
-    await write(gameLogicProxy!, gameLogicArtifact.abi, 'upgradeTo', [newGameLogicImpl]);
-    await write(petCoreProxy!, petCoreArtifact.abi, 'upgradeTo', [newPetCoreImpl]);
 
     console.log(`\nRepointing both proxies at the new GameConfig...`);
-    await write(gameLogicProxy!, gameLogicArtifact.abi, 'setGameConfig', [newConfigAddress]);
-    await write(petCoreProxy!, petCoreArtifact.abi, 'setGameConfig', [newConfigAddress]);
+    await send(stack, gameLogicProxy, gameLogicArtifact.abi, 'setGameConfig', [newConfig]);
+    await send(stack, petCoreProxy, petCoreArtifact.abi, 'setGameConfig', [newConfig]);
 
     console.log(
         `\nDone. GameLogicProxy (${gameLogicProxy}) and PetCoreProxy (${petCoreProxy}) both now ` +
-        `point at GameConfig ${newConfigAddress}. Update ignition/deployments/${deploymentDir}` +
-        `/deployed_addresses.json's "CryptoPetsV2Live#GameConfig" entry to match (informational only — ` +
-        `nothing reads it at runtime, but scripts here do).`,
+        `point at GameConfig ${newConfig}. If the new GameConfig is owned by the deployer key, start ` +
+        `its handover to the Safe (scripts/handover-ownership.ts reads the live address too). Update ` +
+        `ignition/deployments/${stack.deploymentDir}/deployed_addresses.json's ` +
+        `"CryptoPetsV2Live#GameConfig" entry to match; nothing reads it at runtime.`,
     );
 }
 
-await main();
+try {
+    await main();
+} catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    process.exit(1);
+}

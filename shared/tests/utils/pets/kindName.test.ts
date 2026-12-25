@@ -12,12 +12,17 @@ describe('petKindName', () => {
     it('names the animal its picture shows', () => {
         const dna = 7934056188134207n;
         const { body, animal } = petVisualTraits({ dna, rarity: 1 });
-        expect(petKindName({ dna })).toBe(`${PET_ELEMENT_NAMES[Number(dna % 6n)]} ${PET_ANIMALS[body][animal]}`);
+        expect(petKindName({ dna })).toBe(`${PET_ELEMENT_NAMES[Number((dna % 100n) % 6n)]} ${PET_ANIMALS[body][animal]}`);
+    });
+
+    it('reads the element from DNA pair 0, as combat and the art do', () => {
+        // 700 % 6 is 4 (Shadow), but pair 0 is 00, which is Fire.
+        expect(petKindName({ dna: 700n }).startsWith('Fire')).toBe(true);
     });
 
     it('takes the body from the species id where a pet has one', () => {
         const dna = 7934056188134207n;
         const { animal } = petVisualTraits({ dna, rarity: 1 });
-        expect(petKindName({ dna, speciesId: 0 })).toBe(`${PET_ELEMENT_NAMES[Number(dna % 6n)]} ${PET_ANIMALS[0][animal]}`);
+        expect(petKindName({ dna, speciesId: 0 })).toBe(`${PET_ELEMENT_NAMES[Number((dna % 100n) % 6n)]} ${PET_ANIMALS[0][animal]}`);
     });
 });

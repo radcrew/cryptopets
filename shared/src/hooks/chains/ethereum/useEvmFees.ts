@@ -29,7 +29,8 @@ export interface EvmFees {
     studFee?: bigint;
     /** PetCore.walletMintCount(addr) — lifetime mints, drives mint escalation. */
     walletMintCount?: bigint;
-    /** Next mintStarter fee for this wallet: baseMintFee × (1 + walletMintCount). */
+    /** GameLogic.mintFeeFor(addr) — next requestMintStarter fee for this wallet:
+     *  baseMintFee × (1 + its settled mints + its pending mints). */
     nextMintFee?: bigint;
     /** Pyth Entropy getFeeV2() — must be added to nextMintFee when calling requestMintStarter. */
     entropyFee?: bigint;
@@ -68,6 +69,19 @@ export const useEvmFees = (enabled: boolean): EvmFees => {
         query: { enabled: enabled && Boolean(petCore && address) },
     });
 
+    // Read from the contract rather than worked out here: the price also counts the wallet's
+    // pending mints, so a quote built from walletMintCount alone would underpay and revert
+    // while an earlier mint is still waiting for its randomness. A GameLogic older than 2.1.0
+    // has no mintFeeFor and charges base × (1 + walletMintCount), so that is the fallback.
+    const { data: quotedMintFee, isError: noMintQuote } = useReadContract({
+        address: gameLogic,
+        abi: gameLogicAbi,
+        functionName: 'mintFeeFor',
+        args: address ? [address] : undefined,
+        chainId,
+        query: { enabled: enabled && Boolean(gameLogic && address) },
+    });
+
     // Pyth Entropy address — public getter on GameLogic, set during initialize().
     const { data: entropyAddress } = useReadContract({
         address: gameLogic,
@@ -91,7 +105,7 @@ export const useEvmFees = (enabled: boolean): EvmFees => {
     return useMemo<EvmFees>(() => {
         const base = baseMintFee as bigint | undefined;
         const mintCount = walletMintCount as bigint | undefined;
-        const nextMintFee = base != null && mintCount != null ? base * (1n + mintCount) : undefined;
+        const fallback = noMintQuote && base != null && mintCount != null ? base * (1n + mintCount) : undefined;
         return {
             baseMintFee: base,
             levelUpFee: levelUpFee as bigint | undefined,
@@ -99,8 +113,8 @@ export const useEvmFees = (enabled: boolean): EvmFees => {
             trainFee: trainFee as bigint | undefined,
             studFee: studFee as bigint | undefined,
             walletMintCount: mintCount,
-            nextMintFee,
+            nextMintFee: (quotedMintFee as bigint | undefined) ?? fallback,
             entropyFee: entropyFeeRaw as bigint | undefined,
         };
-    }, [baseMintFee, levelUpFee, breedFee, trainFee, studFee, walletMintCount, entropyFeeRaw]);
+    }, [baseMintFee, levelUpFee, breedFee, trainFee, studFee, walletMintCount, quotedMintFee, noMintQuote, entropyFeeRaw]);
 };

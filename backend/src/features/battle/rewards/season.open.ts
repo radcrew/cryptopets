@@ -18,11 +18,16 @@ import { prisma } from '@config/prisma';
  *
  * - every entitlement fits under the per-wallet cap;
  * - the season total fits under the season cap;
- * - the distributor actually holds enough tokens to pay the total.
+ * - the distributor holds enough tokens to pay the season, beyond what it has already
+ *   reserved for its other unswept seasons in the same token.
  *
  * The third matters as much as the other two. Caps bound what *may* be claimed; only the
  * balance decides what *can* be, and a season opened against an underfunded distributor
- * fails in exactly the same first-come-first-served way.
+ * fails in exactly the same first-come-first-served way. Seasons in one token share one
+ * balance, so the whole balance is not this season's: the contract tracks what the others
+ * may still pay as `reserved(token)`, and only the rest is available. The contract also
+ * reserves this season's full cap when it opens, and refuses to open unless the available
+ * balance covers it, so funding is checked against the cap as well as the total.
  */
 
 const ERC20_BALANCE_ABI = [
@@ -36,6 +41,13 @@ const ERC20_BALANCE_ABI = [
 ] as const;
 
 const DISTRIBUTOR_ABI = [
+    {
+        type: 'function',
+        name: 'reserved',
+        stateMutability: 'view',
+        inputs: [{ name: 'token', type: 'address' }],
+        outputs: [{ type: 'uint256' }],
+    },
     {
         type: 'function',
         name: 'openSeason',
@@ -101,6 +113,12 @@ export async function openSeasonOnChain(
         functionName: 'balanceOf',
         args: [context.distributor],
     })) as bigint;
+    const reserved = (await context.publicClient.readContract({
+        address: context.distributor,
+        abi: DISTRIBUTOR_ABI,
+        functionName: 'reserved',
+        args: [season.token as Address],
+    })) as bigint;
 
     const reasons = boundsViolations({
         entitlements: season.entitlements.map((entitlement) => ({
@@ -109,6 +127,7 @@ export async function openSeasonOnChain(
         })),
         totalAmount,
         balance,
+        reserved,
         perWalletCap: request.perWalletCap,
         seasonCap: request.seasonCap,
     });
@@ -147,6 +166,8 @@ export interface BoundsCheck {
     entitlements: readonly { wallet: string; amount: bigint }[];
     totalAmount: bigint;
     balance: bigint;
+    /** What the distributor already owes its other unswept seasons in this token. */
+    reserved: bigint;
     perWalletCap: bigint;
     seasonCap: bigint;
 }
@@ -178,10 +199,15 @@ export function boundsViolations(check: BoundsCheck): string[] {
         );
     }
 
-    if (check.balance < check.totalAmount) {
+    // The contract reserves the full cap at opening, so that is what has to be covered.
+    const available = check.balance > check.reserved ? check.balance - check.reserved : 0n;
+    const needed = check.totalAmount > check.seasonCap ? check.totalAmount : check.seasonCap;
+    if (available < needed) {
         reasons.push(
-            `distributor holds ${check.balance} but the season owes ${check.totalAmount}; ` +
-                'later claims would revert once the balance ran out',
+            `distributor holds ${check.balance}, of which ${check.reserved} is reserved for other ` +
+                `seasons, leaving ${available}; the season owes ${check.totalAmount} and the contract ` +
+                `reserves its full cap of ${check.seasonCap}, so it needs ${needed} available; ` +
+                'opening it short would leave later claims reverting once the balance ran out',
         );
     }
 

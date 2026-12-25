@@ -63,8 +63,16 @@ contract TestDeployer {
 
         // ── wire up (deployer is still owner of both proxies here) ────────────
         petCore.authorizeCaller(address(gameLogic));
+        petCore.setGameLogic(address(gameLogic));
+
+        // GameConfig defaults to production timings; tests run on the short development
+        // ones, which is what a test network's deployment sets as well.
+        config.setTrainCooldown(60);
+        config.setMarriageCooldown(60);
+        config.setProposalTTL(60);
 
         // ── hand off ownership to the EOA that deployed this contract ─────────
+        // Two-step on every contract, so the EOA still has to call acceptOwnership on each.
         petCore.transferOwnership(finalOwner);
         gameLogic.transferOwnership(finalOwner);
         config.transferOwnership(finalOwner);

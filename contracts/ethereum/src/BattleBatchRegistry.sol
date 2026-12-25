@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/access/Ownable2Step.sol";
 import "@openzeppelin/contracts/utils/Pausable.sol";
 
 /**
@@ -24,7 +24,7 @@ import "@openzeppelin/contracts/utils/Pausable.sol";
  *      means deploying a new registry and starting a new chain of batches, which is
  *      visible to everyone rather than silent.
  */
-contract BattleBatchRegistry is Ownable, Pausable {
+contract BattleBatchRegistry is Ownable2Step, Pausable {
     /// @notice One published batch. Mirrors §I's commitment field list exactly.
     struct Batch {
         bytes32 previousRoot;
@@ -39,6 +39,19 @@ contract BattleBatchRegistry is Ownable, Pausable {
         ///      backdate.
         uint64 publishedAt;
     }
+
+    /// @notice Most receipts one batch may cover. The backend's batches hold at most
+    ///         BATTLE_BATCH_MAX_SIZE receipts (1,000 by default), so this is far above any
+    ///         real one.
+    /// @dev    With MAX_FIRST_SEQUENCE it keeps the sequence from being run up to uint64's
+    ///         limit. A batch ending there would leave no valid start for the next one, and a
+    ///         registry that can take no more batches has to be replaced. Reaching the limit
+    ///         from MAX_FIRST_SEQUENCE takes about four billion maximal batches.
+    uint64 public constant MAX_BATCH_SPAN = 2 ** 32;
+
+    /// @notice Highest sequence the first batch may start at. About a trillion, which a new
+    ///         registry continuing an older one's numbering does not come near.
+    uint64 public constant MAX_FIRST_SEQUENCE = 2 ** 40;
 
     /// @notice Wallets permitted to publish. Held by a multisig/timelock in production.
     mapping(address => bool) public isPublisher;
@@ -75,6 +88,11 @@ contract BattleBatchRegistry is Ownable, Pausable {
     }
 
     constructor(address initialOwner) Ownable(initialOwner) {}
+
+    /// @notice Always reverts. Without an owner no publisher could be rotated or revoked.
+    function renounceOwnership() public pure override {
+        revert("Renouncing ownership is disabled");
+    }
 
     /// @notice Grants or revokes publishing rights.
     /// @dev Owner-only, and the owner is expected to be a multisig behind a timelock (§I).
@@ -126,9 +144,11 @@ contract BattleBatchRegistry is Ownable, Pausable {
         if (batchNumber != expectedNumber) revert WrongBatchNumber(expectedNumber, batchNumber);
         if (previousRoot != latestRoot) revert WrongPreviousRoot(latestRoot, previousRoot);
         if (merkleRoot == bytes32(0)) revert EmptyRoot();
-        if (lastSequence < firstSequence) revert BadSequenceRange();
+        if (lastSequence < firstSequence || lastSequence - firstSequence >= MAX_BATCH_SPAN) revert BadSequenceRange();
 
-        if (latestBatchNumber != 0) {
+        if (latestBatchNumber == 0) {
+            if (firstSequence > MAX_FIRST_SEQUENCE) revert BadSequenceRange();
+        } else {
             uint64 expectedFirst = _batches[latestBatchNumber].lastSequence + 1;
             if (firstSequence != expectedFirst) revert SequenceNotContiguous(expectedFirst, firstSequence);
         }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { network } from "hardhat";
-import { encodeFunctionData } from "viem";
+import { encodeAbiParameters, encodeFunctionData, keccak256, parseEventLogs, toBytes } from "viem";
 
 /** Asserts a call reverted, and that the revert carried `reason`. */
 async function rejectsWith(promise: Promise<unknown>, reason: string): Promise<void> {
@@ -24,6 +24,7 @@ async function rejectsWith(promise: Promise<unknown>, reason: string): Promise<v
  */
 describe("ItemCore", async function () {
     const { viem } = await network.connect();
+    const publicClient = await viem.getPublicClient();
 
     const SLOT_WEAPON = 0;
     const SLOT_ARMOR = 1;
@@ -63,17 +64,22 @@ describe("ItemCore", async function () {
         const itemCore = await viem.getContractAt("ItemCore", itemCoreProxy.address);
 
         // Pets 1 and 2 to alice, pet 3 to bob. createPet only writes the entry; mintTo is
-        // what gives it an ERC-721 owner, which is the half ItemCore reads.
+        // what gives it an ERC-721 owner, which is the half ItemCore reads. The owner has no
+        // operator rights of its own (3.0.0), so it is authorized explicitly for the fixture.
+        await petCore.write.authorizeCaller([owner.account.address]);
         for (let i = 0; i < 3; i++) {
-            await petCore.write.createPet([`pet${i + 1}`, 1234567890123456n, 3, 0, 0n, 0n]);
+            await petCore.write.createPet([`pet${i + 1}`, 1234567890123456n, 3, 0, 0, 0n, 0n]);
         }
         await petCore.write.mintTo([alice.account.address, 1n]);
         await petCore.write.mintTo([alice.account.address, 2n]);
         await petCore.write.mintTo([bob.account.address, 3n]);
 
+        // The backend item wallet mints and burns; potions are the one consumable.
         await itemCore.write.authorizeCaller([backend.account.address]);
+        await itemCore.write.setBurner([backend.account.address, true]);
         await itemCore.write.registerItemSlot([SWORD, SLOT_WEAPON]);
         await itemCore.write.registerItemSlot([PLATE, SLOT_ARMOR]);
+        await itemCore.write.setConsumable([POTION, true]);
 
         // The production wiring: PetCore consults ItemCore on transfer, so a geared pet
         // cannot move. Deliberately part of the default fixture rather than opt-in per
@@ -154,7 +160,52 @@ describe("ItemCore", async function () {
             await grant(ctx, ctx.alice.account.address, POTION, 1n);
             await rejectsWith(
                 ctx.itemCore.write.burnFrom([ctx.alice.account.address, POTION, 1n], { account: ctx.bob.account }),
+                "Not a burner",
+            );
+        });
+
+        // M-6. Minting and burning used to share one role, and the owner passed it too, so
+        // one key could burn anyone's gear. Now only burners burn, only consumables, and the
+        // owner holds no operator role it was not given.
+        it("keeps minting and burning as separate roles, with no implied owner rights", async function () {
+            const ctx = await deploy();
+            await rejectsWith(
+                ctx.itemCore.write.mintTo([ctx.alice.account.address, POTION, 1n]),
                 "Not authorized",
+            );
+            await ctx.itemCore.write.authorizeCaller([ctx.bob.account.address]);
+            await ctx.itemCore.write.mintTo([ctx.alice.account.address, POTION, 1n], { account: ctx.bob.account });
+            await rejectsWith(
+                ctx.itemCore.write.burnFrom([ctx.alice.account.address, POTION, 1n], { account: ctx.bob.account }),
+                "Not a burner",
+            );
+            await rejectsWith(
+                ctx.itemCore.write.setBurner([ctx.bob.account.address, true], { account: ctx.bob.account }),
+                "caller is not the owner",
+            );
+        });
+
+        it("burns only consumable item types, so a burner cannot destroy anyone's gear", async function () {
+            const ctx = await deploy();
+            await grant(ctx, ctx.alice.account.address, SWORD, 1n);
+            await rejectsWith(
+                ctx.itemCore.write.burnFrom([ctx.alice.account.address, SWORD, 1n], { account: ctx.backend.account }),
+                "Only consumables can be burned",
+            );
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, SWORD]), 1n);
+        });
+
+        it("announces a revoked burner", async function () {
+            const ctx = await deploy();
+            const hash = await ctx.itemCore.write.setBurner([ctx.backend.account.address, false]);
+            const receipt = await publicClient.waitForTransactionReceipt({ hash });
+            const events = parseEventLogs({ abi: ctx.itemCore.abi, logs: receipt.logs, eventName: "BurnerSet" });
+            assert.equal(events.length, 1);
+            assert.equal(events[0].args.allowed, false);
+            await grant(ctx, ctx.alice.account.address, POTION, 1n);
+            await rejectsWith(
+                ctx.itemCore.write.burnFrom([ctx.alice.account.address, POTION, 1n], { account: ctx.backend.account }),
+                "Not a burner",
             );
         });
 
@@ -185,12 +236,33 @@ describe("ItemCore", async function () {
             await rejectsWith(ctx.itemCore.write.registerItemSlot([SWORD, 3]), "Unknown slot");
         });
 
-        it("is owner-gated, not authorized-caller-gated", async function () {
+        it("is owner- or catalog-manager-gated, not authorized-caller-gated", async function () {
             const ctx = await deploy();
+            const RING = 4n;
             await rejectsWith(
-                ctx.itemCore.write.registerItemSlot([POTION, SLOT_TRINKET], { account: ctx.backend.account }),
+                ctx.itemCore.write.registerItemSlot([RING, SLOT_TRINKET], { account: ctx.backend.account }),
+                "Not the catalog manager",
+            );
+            await ctx.itemCore.write.setCatalogManager([ctx.bob.account.address]);
+            await ctx.itemCore.write.registerItemSlot([RING, SLOT_TRINKET], { account: ctx.bob.account });
+            await ctx.itemCore.write.setConsumable([5n, true], { account: ctx.bob.account });
+            await ctx.itemCore.write.clearItemSlot([RING], { account: ctx.bob.account });
+            assert.deepEqual(await ctx.itemCore.read.slotOf([RING]), [false, 0]);
+            assert.equal(await ctx.itemCore.read.isConsumable([5n]), true);
+            await rejectsWith(
+                ctx.itemCore.write.setCatalogManager([ctx.bob.account.address], { account: ctx.bob.account }),
                 "caller is not the owner",
             );
+        });
+
+        // An item is either equipment or a consumable, never both, or a burner could burn a
+        // worn type's unequipped copies and the catalog would disagree with itself.
+        it("keeps equipment and consumables apart", async function () {
+            const ctx = await deploy();
+            await rejectsWith(ctx.itemCore.write.registerItemSlot([POTION, SLOT_TRINKET]), "Item is a consumable");
+            await rejectsWith(ctx.itemCore.write.setConsumable([SWORD, true]), "Item is equipment");
+            // Clearing the flag is always allowed.
+            await ctx.itemCore.write.setConsumable([SWORD, false]);
         });
     });
 
@@ -255,6 +327,50 @@ describe("ItemCore", async function () {
                 "insufficient balance",
             );
         });
+
+        // Items-6. Re-registering a worn type to another slot must not let a second copy
+        // stack the same bonus on the same pet.
+        it("will not let one pet wear the same item type in two slots", async function () {
+            const ctx = await deploy();
+            await grant(ctx, ctx.alice.account.address, SWORD, 2n);
+            await ctx.itemCore.write.equip([1n, SLOT_WEAPON, SWORD], { account: ctx.alice.account });
+            await ctx.itemCore.write.registerItemSlot([SWORD, SLOT_TRINKET]);
+            await rejectsWith(
+                ctx.itemCore.write.equip([1n, SLOT_TRINKET, SWORD], { account: ctx.alice.account }),
+                "Item already worn by this pet",
+            );
+            // Another pet may still wear the second copy.
+            await ctx.itemCore.write.equip([2n, SLOT_TRINKET, SWORD], { account: ctx.alice.account });
+        });
+
+        // L-5. The indexer replays events in order, so the equip record must come before the
+        // transfer whose receiver hook could act on it.
+        it("logs the equip before the escrow transfer, and the unequip before the return", async function () {
+            const ctx = await deploy();
+            await grant(ctx, ctx.alice.account.address, SWORD, 1n);
+            const order = async (hash: `0x${string}`) => {
+                const receipt = await publicClient.waitForTransactionReceipt({ hash });
+                return parseEventLogs({ abi: ctx.itemCore.abi, logs: receipt.logs }).map((l) => l.eventName);
+            };
+            assert.deepEqual(
+                await order(await ctx.itemCore.write.equip([1n, SLOT_WEAPON, SWORD], { account: ctx.alice.account })),
+                ["ItemEquipped", "TransferSingle"],
+            );
+            assert.deepEqual(
+                await order(await ctx.itemCore.write.unequip([1n, SLOT_WEAPON], { account: ctx.alice.account })),
+                ["ItemUnequipped", "TransferSingle"],
+            );
+        });
+
+        // Items-5. PetCore asks this on every transfer instead of reading a fixed-size array.
+        it("reports whether a pet wears anything", async function () {
+            const ctx = await deploy();
+            assert.equal(await ctx.itemCore.read.hasEquipment([1n]), false);
+            await grant(ctx, ctx.alice.account.address, PLATE, 1n);
+            await ctx.itemCore.write.equip([1n, SLOT_ARMOR, PLATE], { account: ctx.alice.account });
+            assert.equal(await ctx.itemCore.read.hasEquipment([1n]), true);
+            assert.equal(await ctx.itemCore.read.hasEquipment([2n]), false);
+        });
     });
 
     describe("escrowed equipment", function () {
@@ -269,6 +385,14 @@ describe("ItemCore", async function () {
             await grant(ctx, ctx.alice.account.address, SWORD, 1n);
             await ctx.itemCore.write.equip([1n, SLOT_WEAPON, SWORD], { account: ctx.alice.account });
 
+            await rejectsWith(
+                ctx.itemCore.write.burnFrom([ctx.itemCore.address, SWORD, 1n], { account: ctx.backend.account }),
+                "Only consumables can be burned",
+            );
+            // Even a worn type later moved out of the slot registry and marked consumable
+            // cannot be burned out of escrow.
+            await ctx.itemCore.write.clearItemSlot([SWORD]);
+            await ctx.itemCore.write.setConsumable([SWORD, true]);
             await rejectsWith(
                 ctx.itemCore.write.burnFrom([ctx.itemCore.address, SWORD, 1n], { account: ctx.backend.account }),
                 "Cannot burn escrowed equipment",
@@ -344,6 +468,100 @@ describe("ItemCore", async function () {
 
             assert.equal(await ctx.itemCore.read.balanceOf([ctx.bob.account.address, SWORD]), 1n);
             assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, SWORD]), 0n);
+        });
+
+        // For an owner whose own wallet can no longer take ERC-1155 tokens: unequip's delivery
+        // check would revert, and a geared pet cannot be transferred, so the pet would be stuck.
+        it("sends the item where the pet's owner names with unequipTo", async function () {
+            const ctx = await deploy();
+            await grant(ctx, ctx.alice.account.address, SWORD, 1n);
+            await ctx.itemCore.write.equip([1n, SLOT_WEAPON, SWORD], { account: ctx.alice.account });
+
+            await ctx.itemCore.write.unequipTo([1n, SLOT_WEAPON, ctx.bob.account.address], { account: ctx.alice.account });
+
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.bob.account.address, SWORD]), 1n);
+            assert.equal(await ctx.itemCore.read.equippedItem([1n, SLOT_WEAPON]), 0n);
+        });
+
+        it("refuses unequipTo from anyone but the pet's owner, and to the zero address", async function () {
+            const ctx = await deploy();
+            await grant(ctx, ctx.alice.account.address, SWORD, 1n);
+            await ctx.itemCore.write.equip([1n, SLOT_WEAPON, SWORD], { account: ctx.alice.account });
+
+            await rejectsWith(
+                ctx.itemCore.write.unequipTo([1n, SLOT_WEAPON, ctx.bob.account.address], { account: ctx.bob.account }),
+                "Not the owner of this pet",
+            );
+            await rejectsWith(
+                ctx.itemCore.write.unequipTo([1n, SLOT_WEAPON, ZERO_ADDRESS], { account: ctx.alice.account }),
+                "Zero address",
+            );
+        });
+    });
+
+    /**
+     * Nothing that arrives here outside equip could ever leave: another contract's tokens have
+     * no way out, and an item of ours sent directly has no slot for unequip to return it from.
+     */
+    describe("deposits", function () {
+        it("refuses an item sent in directly rather than equipped", async function () {
+            const ctx = await deploy();
+            await grant(ctx, ctx.alice.account.address, SWORD, 1n);
+            await rejectsWith(
+                ctx.itemCore.write.safeTransferFrom(
+                    [ctx.alice.account.address, ctx.itemCore.address, SWORD, 1n, "0x"],
+                    { account: ctx.alice.account },
+                ),
+                "ItemCore only escrows equipped items",
+            );
+            await rejectsWith(
+                ctx.itemCore.write.safeBatchTransferFrom(
+                    [ctx.alice.account.address, ctx.itemCore.address, [SWORD], [1n], "0x"],
+                    { account: ctx.alice.account },
+                ),
+                "ItemCore only escrows equipped items",
+            );
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, SWORD]), 1n);
+        });
+
+        // L-4. Escrow used to be recognised by a tag in the transfer data, which was public:
+        // anyone could attach it and strand an item with no slot to come back from. Now a
+        // storage flag that only equip sets decides, so the old tag means nothing.
+        it("refuses a direct transfer that carries the old escrow tag", async function () {
+            const ctx = await deploy();
+            await grant(ctx, ctx.alice.account.address, SWORD, 1n);
+            const tag = encodeAbiParameters([{ type: "bytes32" }], [keccak256(toBytes("CRYPTOPETS_ITEM_EQUIP_ESCROW"))]);
+            await rejectsWith(
+                ctx.itemCore.write.safeTransferFrom(
+                    [ctx.alice.account.address, ctx.itemCore.address, SWORD, 1n, tag],
+                    { account: ctx.alice.account },
+                ),
+                "ItemCore only escrows equipped items",
+            );
+        });
+
+        it("refuses another contract's ERC-1155 tokens", async function () {
+            const ctx = await deploy();
+            const otherImpl = await viem.deployContract("ItemCore");
+            const otherProxy = await viem.deployContract("ERC1967Proxy", [
+                otherImpl.address,
+                encodeFunctionData({
+                    abi: otherImpl.abi,
+                    functionName: "initialize",
+                    args: [ctx.petCore.address, ctx.owner.account.address],
+                }),
+            ]);
+            const other = await viem.getContractAt("ItemCore", otherProxy.address);
+            await other.write.authorizeCaller([ctx.owner.account.address]);
+            await other.write.mintTo([ctx.alice.account.address, SWORD, 1n]);
+
+            await rejectsWith(
+                other.write.safeTransferFrom(
+                    [ctx.alice.account.address, ctx.itemCore.address, SWORD, 1n, "0x"],
+                    { account: ctx.alice.account },
+                ),
+                "ItemCore only escrows equipped items",
+            );
         });
     });
 
@@ -440,7 +658,7 @@ describe("ItemCore", async function () {
         // token that has no owner.
         it("leaves minting alone", async function () {
             const ctx = await deploy();
-            await ctx.petCore.write.createPet(["pet4", 1234567890123456n, 3, 0, 0n, 0n]);
+            await ctx.petCore.write.createPet(["pet4", 1234567890123456n, 3, 0, 0, 0n, 0n]);
             await ctx.petCore.write.mintTo([ctx.alice.account.address, 4n]);
             assert.equal(
                 (await ctx.petCore.read.ownerOf([4n])).toLowerCase(),
@@ -472,6 +690,35 @@ describe("ItemCore", async function () {
             await rejectsWith(
                 ctx.petCore.write.setItemCore([ZERO_ADDRESS], { account: ctx.alice.account }),
                 "Ownable: caller is not the owner",
+            );
+        });
+    });
+
+    /** NFT-8 and L-10: marketplaces cache item metadata, so changes are announced. */
+    describe("metadata announcements", function () {
+        it("announces a new item URI for every id at once", async function () {
+            const ctx = await deploy();
+            const hash = await ctx.itemCore.write.setUri(["https://items.example/{id}.json"]);
+            const receipt = await publicClient.waitForTransactionReceipt({ hash });
+            const logs = parseEventLogs({ abi: ctx.itemCore.abi, logs: receipt.logs, eventName: "BatchMetadataUpdate" });
+            assert.equal(logs.length, 1);
+            assert.equal(logs[0].args._fromTokenId, 0n);
+            assert.equal(logs[0].args._toTokenId, 2n ** 256n - 1n);
+        });
+
+        it("lets the item wallet or catalog manager announce changed items, and nobody else", async function () {
+            const ctx = await deploy();
+            const hash = await ctx.itemCore.write.announceItemChange([[SWORD, PLATE]], { account: ctx.backend.account });
+            const receipt = await publicClient.waitForTransactionReceipt({ hash });
+            const logs = parseEventLogs({ abi: ctx.itemCore.abi, logs: receipt.logs, eventName: "URI" });
+            assert.deepEqual(logs.map((l) => l.args.id), [SWORD, PLATE]);
+            assert.equal(logs[0].args.value, "https://api.cryptopets.io/items/{id}.json");
+
+            await ctx.itemCore.write.setCatalogManager([ctx.bob.account.address]);
+            await ctx.itemCore.write.announceItemChange([[SWORD]], { account: ctx.bob.account });
+            await rejectsWith(
+                ctx.itemCore.write.announceItemChange([[SWORD]], { account: ctx.alice.account }),
+                "Not authorized",
             );
         });
     });
