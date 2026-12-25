@@ -15,7 +15,12 @@ vi.mock('@config/prisma', () => ({
     },
 }));
 
+vi.mock('@features/progression/metadataRefresh', () => ({
+    refreshIfTierRose: vi.fn(),
+}));
+
 import { allocateGenePoints } from '@features/progression/allocate';
+import { refreshIfTierRose } from '@features/progression/metadataRefresh';
 import { prisma } from '@config/prisma';
 
 const OWNER = '0xaaa0000000000000000000000000000000000001';
@@ -46,6 +51,23 @@ beforeEach(() => {
 });
 
 describe('allocateGenePoints', () => {
+    it('asks marketplaces to refresh when the spend raises the tier', async () => {
+        // Six stat genes (pairs 1-5 and 8) totalling 297, one below Uncommon's cut of 298.
+        const pairs = [0, 50, 50, 50, 50, 50, 0, 0, 47, 0, 0, 0];
+        const dna = pairs.reduce((total, pair, i) => total + BigInt(pair) * 100n ** BigInt(i), 0n).toString();
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue({ owner: OWNER, level: 5, winCount: 0, lossCount: 0, dna } as never);
+
+        const result = await allocateGenePoints('evm', OWNER, '7', { ...ZERO, spd: 1 });
+
+        expect(result).toMatchObject({ tier: 2 });
+        expect(refreshIfTierRose).toHaveBeenCalledWith('7', 1, 2);
+    });
+
+    it('passes the unchanged tier on a spend that does not cross a cut', async () => {
+        await allocateGenePoints('evm', OWNER, '7', { ...ZERO, atk: 5 });
+        expect(refreshIfTierRose).toHaveBeenCalledWith('7', 1, 1);
+    });
+
     it('spends points with a compare-and-swap on what it read', async () => {
         const result = await allocateGenePoints('evm', OWNER, '7', { ...ZERO, atk: 5 });
 

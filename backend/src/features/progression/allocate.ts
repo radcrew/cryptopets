@@ -5,6 +5,7 @@ import { servedDeploymentId } from '@features/battle/ledger';
 import { servedChainIdForFamily } from '@repositories/battleProgress.overlay';
 
 import { type AllocationRefusal, type GrowthView, growthOf, planAllocation, trainedColumns, trainedOf } from './genes';
+import { refreshIfTierRose } from './metadataRefresh';
 
 /**
  * Spending gene points (rule 4 of the 3.0 design).
@@ -73,7 +74,10 @@ export async function allocateGenePoints(
             data: trainedColumns(plan),
         });
         if (count === 1) {
-            return growthOf({ ...row, ...trainedColumns(plan) }, pet);
+            const grown = growthOf({ ...row, ...trainedColumns(plan) }, pet);
+            // A higher tier is a new frame on the pet's NFT picture: tell marketplaces.
+            refreshIfTierRose(petId, growthOf(row, pet).tier, grown.tier);
+            return grown;
         }
     }
     return 'try-again';

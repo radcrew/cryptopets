@@ -196,6 +196,15 @@ export interface ServerConfig {
         rpcUrl: string;
         programId: string;
     };
+    /** The 3.0 pets' composed pictures (compose.ts, poses.ts, progress.ts). */
+    composition: {
+        /** A directory of pose sheets laid out `<species>/<pose>.webp`. */
+        poseSheetsDir?: string;
+        /** A public base URL serving the same layout; wins over the directory. */
+        poseSheetsUrl?: string;
+        /** The backend, whose progress read gives a pet's current tier. */
+        backendUrl?: string;
+    };
     /** Things worth shouting about at boot that are not fatal. */
     warnings: string[];
 }
@@ -250,6 +259,11 @@ export const loadServerConfig = (): ServerConfig => {
         ...(solanaRpcUrl && solanaProgramId
             ? { solana: { rpcUrl: solanaRpcUrl, programId: solanaProgramId } }
             : {}),
+        composition: {
+            ...(process.env.POSE_SHEETS_DIR ? { poseSheetsDir: process.env.POSE_SHEETS_DIR } : {}),
+            ...(process.env.POSE_SHEETS_URL ? { poseSheetsUrl: process.env.POSE_SHEETS_URL } : {}),
+            ...(process.env.BACKEND_URL ? { backendUrl: process.env.BACKEND_URL } : {}),
+        },
         warnings,
     };
 };

@@ -59,9 +59,9 @@ export const STRIDE: Readonly<Record<Gait, number>> = {
 };
 
 /** A pet's gait, from its animal; every four-legged animal not named above trots. */
-export const gaitOf = (pet: Pick<Pet, 'dna' | 'rarity' | 'speciesId'>): Gait => {
+export const gaitOf = (pet: Pick<Pet, 'dna' | 'rarity' | 'speciesId'> & { chain?: Pet['chain'] }): Gait => {
     try {
-        const { body, animal } = petVisualTraits({ dna: BigInt(pet.dna), rarity: pet.rarity, speciesId: pet.speciesId });
+        const { body, animal } = petVisualTraits({ dna: BigInt(pet.dna), rarity: pet.rarity, speciesId: pet.speciesId, chain: pet.chain });
         return BY_ANIMAL.get(PET_ANIMALS[body]?.[animal] ?? '') ?? 'trot';
     } catch {
         return 'trot';

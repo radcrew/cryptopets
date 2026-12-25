@@ -53,3 +53,52 @@ describe('petVisualTraits', () => {
         expect(petVisualTraits({ dna, rarity: 1 }).body).toBe(3);
     });
 });
+
+// A 3.0 (EVM) pet's species id names its animal: the image service composes its NFT picture from
+// that animal's pose sheet, and the game draws it from the same one, both held to these vectors.
+const v3 = JSON.parse(
+    readFileSync(join(__dirname, '../../../../contracts/test-vectors/pet-visual-traits-v3.json'), 'utf8'),
+) as {
+    animals: string[][];
+    cases: {
+        dna: string;
+        rarity: number;
+        speciesId: number;
+        pattern: number;
+        composed: { body: number; animal: number; species: string; element: number; spark: number };
+    }[];
+};
+
+describe('petVisualTraits for 3.0 EVM pets', () => {
+    it("gives every v3 case the image service's body, animal, element, pattern and spark", () => {
+        expect(v3.cases.length).toBeGreaterThan(120);
+        for (const { dna, rarity, speciesId, pattern, composed } of v3.cases) {
+            const traits = petVisualTraits({ dna: BigInt(dna), rarity, speciesId, chain: 'evm' });
+            const label = `dna=${dna} speciesId=${speciesId}`;
+            expect(traits, label).toMatchObject({ body: composed.body, animal: composed.animal, element: composed.element, pattern, spark: composed.spark });
+            expect(PET_ANIMALS[traits.body][traits.animal].toLowerCase().replaceAll(' ', '-'), label).toBe(composed.species);
+        }
+    });
+
+    it('names the animals in the order the v3 vectors do', () => {
+        expect(PET_ANIMALS).toEqual(v3.animals);
+    });
+
+    it('keeps the seven tiers, Common to Fable, on an EVM pet', () => {
+        const dna = 398173550000187130456207n;
+        expect(petVisualTraits({ dna, rarity: 7, speciesId: 13, chain: 'evm' }).aura).toBe(6);
+        expect(petVisualTraits({ dna, rarity: 9, speciesId: 13, chain: 'evm' }).aura).toBe(6);
+        expect(petVisualTraits({ dna, rarity: 7, speciesId: 13 }).aura).toBe(4);
+    });
+
+    it("reads the animal from a Solana pet's DNA, as before, whatever its species id", () => {
+        const dna = 34_00_00_88_13_00_00n;
+        expect(petVisualTraits({ dna, rarity: 1, speciesId: 6, chain: 'solana' })).toMatchObject({ body: 6, animal: 5 });
+        expect(petVisualTraits({ dna, rarity: 1, speciesId: 6, chain: 'evm' })).toMatchObject({ body: 6, animal: 0 });
+    });
+
+    it('falls back to the DNA for an EVM species id past the 120 drawn species', () => {
+        const dna = 34_00_00_88_13_00_00n;
+        expect(petVisualTraits({ dna, rarity: 1, speciesId: 200, chain: 'evm' })).toMatchObject({ body: 0, animal: 5 });
+    });
+});

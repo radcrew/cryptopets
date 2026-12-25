@@ -138,6 +138,27 @@ export const env = {
     },
 
     /**
+     * Metadata refresh: when a gene allocation raises a 3.0 pet's current tier, its NFT picture's
+     * frame changes (the image service composes it by current tier), so this wallet calls
+     * `PetCore.refreshMetadata([petId])`, which emits the ERC-4906 event marketplaces watch.
+     *
+     * Off unless METADATA_UPDATER_ENABLED=true, and every field below is required once it is.
+     * Best effort: a failed call is logged and never fails the allocation. The wallet must be
+     * PetCore's `metadataUpdater` (`setMetadataUpdater`), and needs only gas.
+     */
+    metadataUpdater: {
+        enabled: process.env.METADATA_UPDATER_ENABLED?.trim().toLowerCase() === 'true',
+        rpcUrl: process.env.METADATA_UPDATER_RPC_URL?.trim() || undefined,
+        privateKey: (process.env.METADATA_UPDATER_PRIVATE_KEY?.trim()
+            ? (process.env.METADATA_UPDATER_PRIVATE_KEY.trim().startsWith('0x')
+                ? process.env.METADATA_UPDATER_PRIVATE_KEY.trim()
+                : `0x${process.env.METADATA_UPDATER_PRIVATE_KEY.trim()}`)
+            : undefined) as `0x${string}` | undefined,
+        chainId: process.env.METADATA_UPDATER_CHAIN_ID ? Number(process.env.METADATA_UPDATER_CHAIN_ID) : undefined,
+        petCoreAddress: process.env.METADATA_UPDATER_PETCORE_ADDRESS?.trim() as `0x${string}` | undefined,
+    },
+
+    /**
      * Inventory (roadmap §4): the wallet that mints claimed items and burns spent
      * consumables through ItemCore.
      *

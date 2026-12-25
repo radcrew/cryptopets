@@ -1,8 +1,9 @@
 /**
  * Deterministic visual-trait derivation for pet NFT art
  * (docs/plan-future-features-roadmap.md §9). Pure integer math over the same
- * 16-digit DNA the combat sim reads, so a pet's art is reproducible from
- * (dna, rarity, speciesId) alone: nothing is stored, nothing is inferred.
+ * DNA the combat sim reads (16 digits for painted Solana pets, 24 for 3.0 EVM pets), so a pet's
+ * art is reproducible from (dna, rarity, speciesId) alone: nothing is stored, nothing is inferred.
+ * The 3.0 pets' composed pictures read their own subset, `deriveComposedTraits`, below.
  *
  * Digit-pair budget. The canonical layout lives in
  * contracts/ethereum/src/DnaLib.sol; `digitPair` below is re-implemented rather
@@ -187,6 +188,92 @@ export const derivePetVisualTraits = ({ dna, rarity, speciesId }: PetArtInput): 
 
 /** Rarity as a 1-5 tier, tolerating the 0 an unset/legacy record can carry. */
 export const clampRarity = (rarity: number): number => Math.min(5, Math.max(1, Math.trunc(rarity) || 1));
+
+/**
+ * The 3.0 contracts' seven tiers, 1 (Common) to 7 (Fable). Mythic sits between Epic and Legendary,
+ * so a 3.0 pet's Legendary is 6 where a painted (Solana) pet's is 5: painted art keeps the five
+ * tiers above (`RARITY_NAMES`, `clampRarity`), and only composed pictures read these.
+ */
+export const TIER_NAMES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Mythic', 'Legendary', 'Fable'] as const;
+
+/** A 3.0 tier, 1 to 7, tolerating the 0 an unset record can carry. */
+export const clampTier = (tier: number): number => Math.min(TIER_NAMES.length, Math.max(1, Math.trunc(tier) || 1));
+
+/** The lowest gene total of tiers 2 to 7: GameConfig's defaults, and the battle ruleset's
+ *  (docs/battle-protocol.md §F, "Attributes 2.0: ruleset layout 4"). */
+export const DEFAULT_TIER_CUTS = [298, 347, 390, 430, 459, 492] as const;
+
+/** The digit pairs of the six stat genes in 24-digit DNA: HP, ATK, DEF, INT, MDEF, then SPD
+ *  (DnaLib.sol). */
+export const STAT_GENE_PAIRS = [1, 2, 3, 4, 5, 8] as const;
+
+/** The six birth stat genes' total, 0 to 594. */
+export const birthGeneTotal = (dna: bigint): number =>
+    STAT_GENE_PAIRS.reduce((total, pair) => total + Number(digitPair(dna, pair)), 0);
+
+/** The tier a gene total falls in, as DnaLib.tierFor: 1, raised for every cut reached. */
+export const tierFor = (total: number, cuts: readonly number[] = DEFAULT_TIER_CUTS): number =>
+    cuts.reduce((tier, cut, i) => (total >= cut ? i + 2 : tier), 1);
+
+/**
+ * A 3.0 pet's animal, from its species id. GameLogic stores a species as its skill plus eight
+ * times its animal number (GameConfig.speciesRoster), so the body is `speciesId % 8` and the
+ * animal `speciesId >> 3`, indexing `ANIMAL_NAMES` exactly as the 120-bit roster does. Null for
+ * an id past the table, which a later roster could add before its art exists.
+ */
+export const speciesSlot = (speciesId: number): { body: number; animal: number } | null => {
+    if (!Number.isInteger(speciesId) || speciesId < 0) return null;
+    const body = speciesId % BODY_NAMES.length;
+    const animal = Math.floor(speciesId / BODY_NAMES.length);
+    return animal < ANIMALS_PER_BODY ? { body, animal } : null;
+};
+
+/** The folder a species' pose sheet lives in (frontend/src/assets/pets/<species>/), which is its
+ *  animal's name in lower case with hyphens for spaces. */
+export const speciesFolder = (slot: { body: number; animal: number }): string =>
+    ANIMAL_NAMES[slot.body]![slot.animal]!.toLowerCase().replaceAll(' ', '-');
+
+/** The five poses of every pose sheet that suit a portrait, indexed by the DNA's pattern value
+ *  (pair 7 % 5): a finished pose cannot show a coat pattern, so the pattern picks the pose. */
+export const PORTRAIT_POSES = ['idle', 'happy', 'victory', 'love', 'front'] as const;
+
+/** Range from DNA pair 9 and temperament from pair 11, as the 3.0 battle rules read them. */
+export const RANGE_NAMES = ['Melee', 'Reach', 'Ranged'] as const;
+export const TEMPERAMENT_NAMES = ['Brave', 'Clever', 'Wild', 'Steady', 'Loyal'] as const;
+
+/** Everything a 3.0 pet's composed picture and metadata read from its chain record. */
+export interface ComposedTraits {
+    body: number;
+    animal: number;
+    species: string;
+    element: number;
+    pose: (typeof PORTRAIT_POSES)[number];
+    /** 0-99, the INT gene, which brightens the tier's light. */
+    spark: number;
+    birthTotal: number;
+    birthTier: number;
+    range: number;
+    temperament: number;
+}
+
+/** A 3.0 pet's composed traits, or null when its species has no pose sheet to draw from. */
+export const deriveComposedTraits = (dna: bigint, speciesId: number): ComposedTraits | null => {
+    const slot = speciesSlot(speciesId);
+    if (!slot) return null;
+    const birthTotal = birthGeneTotal(dna);
+    const rangeGene = Number(digitPair(dna, 9));
+    return {
+        ...slot,
+        species: speciesFolder(slot),
+        element: Number(digitPair(dna, 0) % 6n),
+        pose: PORTRAIT_POSES[Number(digitPair(dna, 7)) % PORTRAIT_POSES.length]!,
+        spark: Number(digitPair(dna, 4)),
+        birthTotal,
+        birthTier: tierFor(birthTotal),
+        range: rangeGene >= 90 ? 2 : rangeGene >= 60 ? 1 : 0,
+        temperament: Number(digitPair(dna, 11)) % TEMPERAMENT_NAMES.length,
+    };
+};
 
 /** Human-readable trait labels, in the order ERC-721 metadata `attributes`
  *  lists them. */

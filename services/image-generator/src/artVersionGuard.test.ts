@@ -18,8 +18,11 @@
  */
 
 import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { describe, expect, it } from 'vitest';
+import { COMPOSE_TUNING, COMPOSE_VERSION, DRAWN_LAYERS, NFT_ASSETS_DIR } from './compose.js';
 import { MODEL_DEFAULTS, type WorkersAiConfig } from './config.js';
 import { CUTOUT_TUNING, cutOutPet } from './cutout.js';
 import { buildItemPrompt, ITEM_PROMPT_SOURCE } from './itemPrompt.js';
@@ -27,10 +30,11 @@ import { ITEM_CATALOG } from './items.js';
 import { buildPetPrompt, PET_PROMPT_SOURCE, PROMPT_RUNGS } from './prompt.js';
 import { ART_VERSION, ITEM_ART_VERSION } from './store.js';
 import { paint, paintedPet, type Rgb } from './testing/pictures.js';
-import { derivePetVisualTraits } from './traits.js';
+import { deriveComposedTraits, derivePetVisualTraits, PORTRAIT_POSES, TIER_NAMES } from './traits.js';
 import { buildRequestBody } from './workersAi.js';
 
-const PINNED_PET = { artVersion: 8, hash: '387deff1670885bb44fac6f479ac096bd009ef124e229dbae557a17a19e09768' };
+const PINNED_PET = { artVersion: 9, hash: '387deff1670885bb44fac6f479ac096bd009ef124e229dbae557a17a19e09768' };
+const PINNED_COMPOSE = { artVersion: 1, hash: 'abfdb367c09f9f007c32595f508baaeb81b4394992f9d0a5e24bf85c134048e2' };
 const PINNED_ITEM = { artVersion: 1, hash: '4424826cefba9d05a95c61dde09f9621606908e04234e14b43471276bda330f0' };
 
 const sha = (value: unknown): string =>
@@ -89,6 +93,27 @@ const petFingerprint = (): string => {
     });
 };
 
+/** Everything a composed picture is made of: its tuning, every layer drawn in code at every tier,
+ *  the painted backgrounds and frames, and which pose, element and tier a DNA gives. */
+const composeFingerprint = (): string => {
+    const layers = TIER_NAMES.map((tier) => [
+        DRAWN_LAYERS.light(tier, 60, 500).toString(),
+        DRAWN_LAYERS.sparkles(tier, 123_456_789, 500)?.toString() ?? null,
+    ]);
+    const assets = readdirSync(NFT_ASSETS_DIR).sort().map((file) => [file, sha(readFileSync(join(NFT_ASSETS_DIR, file)).toString('base64'))]);
+    const traits = SAMPLE_DNA.map((dna, i) => deriveComposedTraits(dna * 100_000_000n + BigInt(i) * 1_234_567n, (i * 13) % 120));
+    return sha({
+        tuning: COMPOSE_TUNING,
+        poses: PORTRAIT_POSES,
+        layers,
+        warmth: DRAWN_LAYERS.warmth(500).toString(),
+        shadow: DRAWN_LAYERS.shadow(300).toString(),
+        seal: DRAWN_LAYERS.seal().toString(),
+        assets,
+        traits,
+    });
+};
+
 const itemFingerprint = (): string =>
     sha({ source: ITEM_PROMPT_SOURCE, prompts: ITEM_CATALOG.map((item) => buildItemPrompt(item)) });
 
@@ -114,6 +139,17 @@ describe('art version guard', () => {
             petFingerprint(),
             'Bump ART_VERSION in services/image-generator/src/store.ts and PET_ART_VERSION in'
             + ' shared/src/utils/pets/petArtUrl.ts together.',
+        );
+    });
+
+    it('demands a COMPOSE_VERSION bump when what decides a composed picture changes', () => {
+        guard(
+            'The composition tuning, its drawn layers, its assets or the composed traits',
+            'COMPOSE_VERSION',
+            COMPOSE_VERSION,
+            PINNED_COMPOSE,
+            composeFingerprint(),
+            'Bump COMPOSE_VERSION in services/image-generator/src/compose.ts.',
         );
     });
 

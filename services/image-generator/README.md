@@ -6,6 +6,22 @@ turns the prompt into an image. See
 [`docs/plan-future-features-roadmap.md`](../../docs/plan-future-features-roadmap.md) §9
 for the design rationale.
 
+**EVM pets are composed, not painted (art version 9).** The 3.0 contracts' pets
+get a picture made in code from art that already exists: the species' pose sheet
+(`frontend/src/assets/pets/<species>/<pose>.webp`, the pose picked by the DNA's
+pattern pair), over the element's painted background, with a light in the tier's
+colour and the tier's painted frame (`assets/nft/`), and a star seal for a pet
+born Fable (`src/compose.ts`). No model runs, so it costs nothing and the same
+pet always gives the same picture. The frame follows the pet's *current* tier,
+which the backend's progress read gives (`BACKEND_URL`), so the picture changes
+when a pet trains up a tier: a new tier is a new stored key, and the metadata's
+image link carries the tier so a refreshed marketplace fetches it. The species
+comes from PetCore's `speciesId` (body `% 8`, animal `>> 3`), and
+`contracts/test-vectors/pet-visual-traits-v3.json` holds this service and the game
+to the same animal and pose. Pose sheets are not copied into this package: set
+`POSE_SHEETS_URL` or `POSE_SHEETS_DIR` (see `env.example`). Solana pets are painted
+exactly as at version 8, and their pictures were carried forward.
+
 ## The one hard constraint: generate once, then never again
 
 DNA -> traits -> prompt is exact integer math and reproducible forever. The

@@ -25,4 +25,9 @@ describe('petKindName', () => {
         const { animal } = petVisualTraits({ dna, rarity: 1 });
         expect(petKindName({ dna, speciesId: 0 })).toBe(`${PET_ELEMENT_NAMES[Number((dna % 100n) % 6n)]} ${PET_ANIMALS[0][animal]}`);
     });
+
+    it("names a 3.0 EVM pet's animal from its species id", () => {
+        // Species 13 is body 5, animal 1; DNA pair 0 is 7, so Water.
+        expect(petKindName({ dna: 398173550000187130456207n, speciesId: 13, chain: 'evm' })).toBe('Water Eagle');
+    });
 });

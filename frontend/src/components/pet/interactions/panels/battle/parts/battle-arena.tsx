@@ -21,7 +21,7 @@ const stagePet = (side: Side, pet: ArenaPet): StagePet => ({
     art: petPictureUrl(pet),
     emoji: getPetAvatar(pet.dna),
     team: side === 'fighter' ? 0 : 1,
-    traits: petVisualTraits({ dna: pet.dna, rarity: pet.rarity, speciesId: pet.speciesId }),
+    traits: petVisualTraits({ dna: pet.dna, rarity: pet.rarity, speciesId: pet.speciesId, chain: pet.chain }),
 });
 
 type BattleArenaProps = {

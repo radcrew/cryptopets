@@ -43,18 +43,21 @@ const RETRY_AFTER_MS = 30_000;
 
 /** A pet's species and its pose sheet, or null when its species has none yet or its DNA cannot be
  *  read (a pet handed over with no DNA keeps its painting rather than breaking the picture). */
-const speciesSheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>) => {
+/** The chain is read when present: a 3.0 (EVM) pet's species id names its animal (`petVisualTraits`). */
+type SpeciesPet = Pick<Pet, 'dna' | 'speciesId'> & { chain?: Pet['chain'] };
+
+const speciesSheetOf = (pet: SpeciesPet) => {
     try {
-        return poseSheetFor(petVisualTraits({ dna: BigInt(pet.dna), rarity: 1, speciesId: pet.speciesId }));
+        return poseSheetFor(petVisualTraits({ dna: BigInt(pet.dna), rarity: 1, speciesId: pet.speciesId, chain: pet.chain }));
     } catch {
         return null;
     }
 };
 
-const sheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>): PoseSheet | null => speciesSheetOf(pet)?.sheet ?? null;
+const sheetOf = (pet: SpeciesPet): PoseSheet | null => speciesSheetOf(pet)?.sheet ?? null;
 
 /** The name of a pet's species when it has a pose sheet (`fox`, `komodo-dragon`), or null. */
-export const petSpecies = (pet: Pick<Pet, 'dna' | 'speciesId'>): string | null => speciesSheetOf(pet)?.species ?? null;
+export const petSpecies = (pet: SpeciesPet): string | null => speciesSheetOf(pet)?.species ?? null;
 
 /**
  * The route shape lives in `@shared/core` so the mobile app addresses pets the
@@ -147,7 +150,7 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     const [attempt, setAttempt] = useState(0);
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-    const sheet = useMemo(() => sheetOf({ dna: pet.dna, speciesId: pet.speciesId }), [pet.dna, pet.speciesId]);
+    const sheet = useMemo(() => sheetOf({ dna: pet.dna, speciesId: pet.speciesId, chain: pet.chain }), [pet.dna, pet.speciesId, pet.chain]);
     useEffect(() => {
         if (sheet && warmAhead) warm(sheet);
     }, [sheet, warmAhead]);

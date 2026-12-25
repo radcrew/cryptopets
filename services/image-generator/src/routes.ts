@@ -34,9 +34,11 @@ import { renderItemSvg } from './itemArt.js';
 import { getOrCreateItemImage } from './itemPipeline.js';
 import { findItem, type ItemDefinition } from './items.js';
 import { buildItemMetadata } from './itemMetadata.js';
-import { buildPetMetadata } from './metadata.js';
+import { buildComposedPetMetadata, buildPetMetadata } from './metadata.js';
 import { ArtRefusedError, getOrCreatePetImage, type PetImageResult, type PipelineDeps } from './pipeline.js';
-import { ART_VERSION, itemImageKey, petImageKey } from './store.js';
+import { ArtUnavailableError, composedPetFor, getOrCreateComposedImage, type CompositionDeps } from './composedPipeline.js';
+import { readProgress } from './progress.js';
+import { ART_VERSION, composedImageKey, itemImageKey, petImageKey } from './store.js';
 import { checkReadiness } from './readiness.js';
 import type { RateLimiter } from './rateLimit.js';
 import { DeadlineExceeded, QueueFullError, withDeadline } from './retry.js';
@@ -62,6 +64,12 @@ export interface RouteDeps extends PipelineDeps {
     responseTimeoutMs?: number;
     /** Chains this deployment serves, all probed by /ready. */
     probeChains?: string[];
+    /**
+     * The 3.0 contracts' composed pictures (compose.ts). When set, which buildDeps always does,
+     * EVM pets are composed rather than painted and never cost an inference; Solana pets are
+     * painted as before.
+     */
+    composition?: CompositionDeps;
 }
 
 export interface RouteResponse {
@@ -81,6 +89,11 @@ const CATALOG_LIFETIME = 'public, max-age=300';
 
 /** An uncut painting is served only until the pet is painted again (pipeline.ts). */
 const UNCUT_LIFETIME = 'public, max-age=300';
+
+/** A composed pet's address answers with its current tier's picture, which changes when the pet
+ *  trains up a tier, so the answer is cached for minutes. The stored picture behind it never
+ *  changes (composedImageKey). */
+const COMPOSED_LIFETIME = 'public, max-age=300';
 
 /**
  * A cold gallery asks for every pet at once, and each miss is a generation
@@ -346,6 +359,7 @@ const serveImage = async (
     // says nothing used to hold the request open however long it took.
     const work = async (): Promise<RouteResponse> => {
         const pet = await deps.reader.read(chain, tokenId);
+        if (chain === 'evm' && deps.composition) return serveComposedImage(deps, deps.composition, pet, probeOnly);
         const input = {
             dna: pet.dna,
             rarity: pet.rarity,
@@ -373,6 +387,37 @@ const serveImage = async (
     }
 };
 
+/**
+ * A 3.0 pet's composed picture. HEAD reports whether it is composed yet, as for painted art; a GET
+ * composes it on a miss, which costs a second or two of image work and no inference. With a public
+ * bucket the answer is a redirect to the stored picture, short-lived like the bytes would be,
+ * because the next tier's picture lives at another key.
+ */
+const serveComposedImage = async (
+    deps: RouteDeps,
+    composition: CompositionDeps,
+    pet: Awaited<ReturnType<RouteDeps['reader']['read']>>,
+    probeOnly: boolean,
+): Promise<RouteResponse> => {
+    const progress = await readProgress(composition.progress, 'evm', pet.tokenId);
+    const composed = composedPetFor(pet, progress);
+    if (!composed) throw new ArtUnavailableError(`Species ${pet.speciesId ?? 'unset'} has no pose sheet`);
+
+    if (probeOnly) {
+        const cached = await deps.store.get(composedImageKey(composed.spec));
+        return cached ? picture(cached.bytes, 'image/png', true, COMPOSED_LIFETIME) : notReady();
+    }
+    const result = await getOrCreateComposedImage({ store: deps.store, composition }, composed.spec);
+    if (result.url) {
+        return {
+            status: 302,
+            headers: { location: result.url, 'cache-control': COMPOSED_LIFETIME, ...OPEN_TO_CANVAS },
+            body: Buffer.alloc(0),
+        };
+    }
+    return picture(result.bytes, result.contentType, result.cached, COMPOSED_LIFETIME);
+};
+
 const serveMetadata = async (deps: RouteDeps, chain: string, tokenId: string): Promise<RouteResponse> => {
     try {
         const pet = await withDeadline(
@@ -380,17 +425,29 @@ const serveMetadata = async (deps: RouteDeps, chain: string, tokenId: string): P
             deps.responseTimeoutMs ?? DEFAULT_RESPONSE_TIMEOUT_MS,
         );
         const base = deps.publicBaseUrl.replace(/\/+$/, '');
+        const externalUrl = deps.externalUrlTemplate
+            ?.replace('{chain}', chain)
+            .replace('{tokenId}', tokenId);
+
+        if (chain === 'evm' && deps.composition) {
+            const progress = await readProgress(deps.composition.progress, chain, pet.tokenId);
+            const composed = composedPetFor(pet, progress);
+            if (composed) {
+                const metadata = buildComposedPetMetadata(pet, composed, progress, {
+                    // The current tier rides in the link, so a refreshed marketplace fetches the
+                    // new picture rather than serving the one it cached under the old link.
+                    imageUrl: `${base}/image/${chain}/${tokenId}.png?v=${ART_VERSION}&t=${composed.currentTier}`,
+                    ...(externalUrl ? { externalUrl } : {}),
+                });
+                return json(200, metadata, SHORT_LIVED);
+            }
+        }
+
         const metadata = buildPetMetadata(pet, {
             // The art version as a query this service ignores: a marketplace that cached version
             // 1's picture under the bare address fetches the new one under a new address.
             imageUrl: `${base}/image/${chain}/${tokenId}.png?v=${ART_VERSION}`,
-            ...(deps.externalUrlTemplate
-                ? {
-                    externalUrl: deps.externalUrlTemplate
-                        .replace('{chain}', chain)
-                        .replace('{tokenId}', tokenId),
-                }
-                : {}),
+            ...(externalUrl ? { externalUrl } : {}),
         });
 
         // Metadata is served without generating the image, so a marketplace
@@ -440,6 +497,10 @@ const errorResponse = (deps: RouteDeps, error: unknown): RouteResponse => {
     }
     // Answered quickly so the client falls back to its own picture of the pet.
     if (error instanceof ArtRefusedError) return unavailable('This pet has no art yet', error.retryAfterMs);
+    if (error instanceof ArtUnavailableError) {
+        logFailure(deps, 'composed picture unavailable', error);
+        return unavailable('This pet has no art yet', 60 * 60 * 1000);
+    }
     if (error instanceof WorkersAiError) {
         // Upstream generation failure. 502 keeps it distinguishable from a bad
         // request, and nothing was cached, so a retry can succeed.

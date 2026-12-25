@@ -47,7 +47,7 @@ describe('PetArt', () => {
         const PetArt = await loadPetArt();
         render(<PetArt pet={pet()} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=8&d=1l3t5xz`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=9&d=1l3t5xz`);
     });
 
     it('addresses a Solana pet by its Core asset pubkey, as the service expects', async () => {
@@ -55,7 +55,7 @@ describe('PetArt', () => {
         const asset = 'So11111111111111111111111111111111111111112';
         render(<PetArt pet={pet({ chain: 'solana', assetKey: asset })} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/solana/${asset}.png?v=8&d=1l3t5xz`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/solana/${asset}.png?v=9&d=1l3t5xz`);
     });
 
     // Progressive enhancement: nothing configured means nothing changes.
@@ -177,7 +177,7 @@ describe('PetArt', () => {
         const PetArt = await loadPetArt();
         render(<PetArt pet={pet()} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=8&d=1l3t5xz`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=9&d=1l3t5xz`);
     });
 
     it('labels the image with the pet name, so the card is readable to a screen reader', async () => {
@@ -211,10 +211,8 @@ describe('PetArt', () => {
             sheets.on = false;
         });
 
-        // DNA naming an animal, as the islands' gait test builds it: its body from speciesId, its
-        // animal from DNA pairs 6, 3 and 2.
-        const animal = (body: number, which: number) =>
-            pet({ dna: BigInt(body) * 100n ** 6n + BigInt((((which - body * 7) % 15) + 15) % 15) * 100n ** 2n, speciesId: body });
+        // A 3.0 (EVM) pet's species id is its body plus eight times its animal (petVisualTraits).
+        const animal = (body: number, which: number) => pet({ speciesId: body + 8 * which });
 
         it('names the species of a pet that has a pose sheet, and no other', () => {
             expect(petSpecies(animal(2, 0))).toBe('fox');

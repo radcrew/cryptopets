@@ -37,21 +37,27 @@ const PET = { dna: DNA, rarity: 3 };
  *
  * If a change here is deliberate, it is an ART_VERSION bump, not a fixture edit.
  *
- * These are version 8's keys: the bump that swapped twenty-one animals (see ART_VERSION) moved every
- * key on purpose, and older images stay where they were under `art/v1/` to `art/v7/`. Version 7's
- * are pinned too, and version 5's: carrying a version forward (CARRIED_FROM_VERSION, as version 8
- * does from 7 and version 6 did from 5) must find an earlier version's pictures at exactly the keys
- * it stored them under.
+ * These are version 9's keys: the bump that composed EVM pets instead of painting them (see
+ * ART_VERSION) moved every key on purpose, and older images stay where they were under `art/v1/`
+ * to `art/v8/`. Versions 8, 7 and 5 are pinned too: carrying a version forward
+ * (CARRIED_FROM_VERSION, as version 9 does from 8, version 8 did from 7 and version 6 did from 5)
+ * must find an earlier version's pictures at exactly the keys it stored them under.
  */
 const GOLDEN_KEYS = [
-    { label: 'evm pet with a species', input: { dna: DNA, rarity: 3, speciesId: 6 }, digest: '01584d2aab340238cf1b8eec29568d26', v7: '98859e32ac26a7ae659850f9fe357187', v5: '87cca0848a7fd2612024f8b119048a1a' },
-    { label: 'pet with no species', input: { dna: DNA, rarity: 3 }, digest: '17b37c17a32310f7da78e7fd36dd260d', v7: 'e7ff7a014d1b47ccb751d8e088e2d911', v5: 'e2563008ae24eaf1e27e8057162027d8' },
-    { label: 'rarity 0 clamped to 1', input: { dna: 1n, rarity: 0 }, digest: 'b71674359b74a4f28faee707cb83aca0', v7: '1c0c2b8147bbca4c2af149e2a210afd7', v5: '2932f451f2fdce06d9cd1c80dc53e3b7' },
+    { label: 'evm pet with a species', input: { dna: DNA, rarity: 3, speciesId: 6 }, digest: '035df20e2266a46231bd626c062618ed', v8: '01584d2aab340238cf1b8eec29568d26', v7: '98859e32ac26a7ae659850f9fe357187', v5: '87cca0848a7fd2612024f8b119048a1a' },
+    { label: 'pet with no species', input: { dna: DNA, rarity: 3 }, digest: '14f39b6d21d43442fe8cfb6ac12e3f2c', v8: '17b37c17a32310f7da78e7fd36dd260d', v7: 'e7ff7a014d1b47ccb751d8e088e2d911', v5: 'e2563008ae24eaf1e27e8057162027d8' },
+    { label: 'rarity 0 clamped to 1', input: { dna: 1n, rarity: 0 }, digest: '3bcaadd8841c8fef40adc11a72bc0f67', v8: 'b71674359b74a4f28faee707cb83aca0', v7: '1c0c2b8147bbca4c2af149e2a210afd7', v5: '2932f451f2fdce06d9cd1c80dc53e3b7' },
 ] as const;
 
 describe('petArtDigest', () => {
     it.each(GOLDEN_KEYS)('pins the key for $label', ({ input, digest }) => {
         expect(petArtDigest(input)).toBe(digest);
+    });
+
+    it.each(GOLDEN_KEYS)("still finds version 8's key for $label, to carry it forward", ({ input, v8 }) => {
+        expect(petArtDigestAt(input, 8)).toBe(v8);
+        expect(petImageKeyAt(input, 8)).toBe(`art/v8/${v8}.png`);
+        expect(petManifestKeyAt(input, 8)).toBe(`art/v8/${v8}.json`);
     });
 
     it.each(GOLDEN_KEYS)("still finds version 7's key for $label, to carry it forward", ({ input, v7 }) => {
@@ -67,8 +73,8 @@ describe('petArtDigest', () => {
     });
 
     it('puts the image and its manifest at the same digest', () => {
-        expect(petImageKey(GOLDEN_KEYS[0].input)).toBe(`art/v8/${GOLDEN_KEYS[0].digest}.png`);
-        expect(petManifestKey(GOLDEN_KEYS[0].input)).toBe(`art/v8/${GOLDEN_KEYS[0].digest}.json`);
+        expect(petImageKey(GOLDEN_KEYS[0].input)).toBe(`art/v9/${GOLDEN_KEYS[0].digest}.png`);
+        expect(petManifestKey(GOLDEN_KEYS[0].input)).toBe(`art/v9/${GOLDEN_KEYS[0].digest}.json`);
     });
 
     // The prompt is deliberately absent from the key: any wording tweak in

@@ -20,7 +20,8 @@ export interface PetVisualTraits {
     eyes: number;
     /** 0-4: None, Mask, Blaze, Cheeks, Crown. */
     marking: number;
-    /** 0-4, rarity: Common to Legendary. */
+    /** The tier: 0-4 (Common to Legendary) for a painted pet, 0-6 (Common to Fable) for a 3.0
+     *  EVM pet, whose seven tiers put Mythic between Epic and Legendary. */
     aura: number;
     /** 0-99 body girth, from the HP gene. */
     build: number;
@@ -71,8 +72,17 @@ export const PET_ANIMALS = [
 export interface PetVisualInput {
     dna: bigint;
     rarity: number;
-    /** v2 EVM pets only; v1 and Solana pets fall back to DNA pair 6. */
+    /** The pet's species id, when its chain assigns one; v1 and Solana pets without one fall back
+     *  to DNA pair 6. */
     speciesId?: number;
+    /**
+     * The pet's chain. An EVM pet is a 3.0 contracts' pet, whose species id names its animal as
+     * well as its body: GameLogic stores skill plus eight times the animal number, so the animal
+     * is `speciesId >> 3` (held to the image service by `contracts/test-vectors/
+     * pet-visual-traits-v3.json`). Without it, or on Solana, the animal comes from the DNA as
+     * every painting's did.
+     */
+    chain?: 'evm' | 'solana';
 }
 
 /** The two-digit value at `pairIdx`, least significant first. */
@@ -80,19 +90,29 @@ const digitPair = (dna: bigint, pairIdx: number): number => Number((dna / 100n *
 
 const mod = (value: number, m: number): number => ((Math.trunc(value) % m) + m) % m;
 
-const clampRarity = (rarity: number): number => Math.min(5, Math.max(1, Math.trunc(rarity) || 1));
+/** A tier from 1 to `max`, tolerating the 0 an unset record can carry: five tiers for painted
+ *  pets, seven for 3.0 EVM pets. */
+export const clampRarity = (rarity: number, max = 5): number => Math.min(max, Math.max(1, Math.trunc(rarity) || 1));
 
-export const petVisualTraits = ({ dna, rarity, speciesId }: PetVisualInput): PetVisualTraits => {
+/** A 3.0 pet's body and animal from its species id, or null for an id past the 120 drawn species. */
+const v3Slot = (speciesId: number | undefined): { body: number; animal: number } | null => {
+    if (speciesId === undefined || !Number.isInteger(speciesId) || speciesId < 0) return null;
+    const animal = Math.floor(speciesId / 8);
+    return animal < 15 ? { body: speciesId % 8, animal } : null;
+};
+
+export const petVisualTraits = ({ dna, rarity, speciesId, chain }: PetVisualInput): PetVisualTraits => {
     const cosmetic = digitPair(dna, 7);
     const species = digitPair(dna, 6);
+    const v3 = chain === 'evm' ? v3Slot(speciesId) : null;
     return {
         element: digitPair(dna, 0) % 6,
-        body: mod(speciesId ?? species, 8),
-        animal: (species * 7 + digitPair(dna, 3) * 3 + digitPair(dna, 2)) % 15,
+        body: v3?.body ?? mod(speciesId ?? species, 8),
+        animal: v3?.animal ?? (species * 7 + digitPair(dna, 3) * 3 + digitPair(dna, 2)) % 15,
         pattern: cosmetic % 5,
         eyes: Math.floor(cosmetic / 5) % 4,
         marking: Math.floor(cosmetic / 20) % 5,
-        aura: clampRarity(rarity) - 1,
+        aura: clampRarity(rarity, chain === 'evm' ? 7 : 5) - 1,
         build: digitPair(dna, 1),
         spark: digitPair(dna, 4),
         persona: (digitPair(dna, 5) + digitPair(dna, 1) * 3 + cosmetic * 7) % 8,

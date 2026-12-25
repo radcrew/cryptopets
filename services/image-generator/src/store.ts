@@ -19,6 +19,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { link, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { COMPOSE_VERSION, type ComposeSpec } from './compose.js';
 import type { PetArtInput } from './traits.js';
 import { clampRarity } from './traits.js';
 
@@ -65,8 +66,14 @@ import { clampRarity } from './traits.js';
  * replaced (`ANIMALS_REPLACED_AT` in traits.ts), so a pet in such a slot is now another animal and
  * is painted anew. Every other pet is painted as at version 7, so its version 7 picture is
  * carried forward as it is (`CARRIED_FROM_VERSION`). Clients ask for it under `?v=8`.
+ *
+ * 9: EVM pets are the 3.0 contracts' pets, and they are no longer painted: each one's picture is
+ * composed from its species' pose sheet, its element's background and its current tier's painted
+ * frame (compose.ts, keyed by `composedImageKey` below). Solana pets are painted exactly as at
+ * version 8, so their version 8 pictures are carried forward as they are. Clients ask for it under
+ * `?v=9`.
  */
-export const ART_VERSION = 8;
+export const ART_VERSION = 9;
 
 /**
  * The earlier version whose stored pictures this one reuses: a pet with a picture there but none
@@ -75,7 +82,7 @@ export const ART_VERSION = 8;
  * only what is done with a painting afterwards; null when a version paints pets differently. A
  * pet whose slot holds another animal since then is never carried (`animalChangedSince`).
  */
-export const CARRIED_FROM_VERSION: number | null = 7;
+export const CARRIED_FROM_VERSION: number | null = 8;
 
 export interface StoredObject {
     bytes: Buffer;
@@ -149,6 +156,19 @@ export const petUncutManifestKey = (input: PetArtInput): string =>
  *  again on every view until the back-off has passed. */
 export const petFailedKey = (input: PetArtInput): string =>
     `art/v${ART_VERSION}/${petArtDigest(input)}.failed.json`;
+
+/**
+ * A 3.0 pet's composed picture (compose.ts), keyed by everything it is made of rather than by the
+ * pet: two pets that compose alike share one picture, and a pet that trains up a tier moves to a
+ * new key, so the picture it had stays valid for anyone still holding its address.
+ */
+export const composedImageKey = (spec: ComposeSpec): string => {
+    const digest = createHash('sha256')
+        .update([spec.species, spec.pose, spec.element, spec.tier, spec.spark, spec.sparkleSeed, spec.bornFable ? 1 : 0].join('|'))
+        .digest('hex')
+        .slice(0, 32);
+    return `nft/c${COMPOSE_VERSION}/${digest}.png`;
+};
 
 /**
  * Item art keys.
