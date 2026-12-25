@@ -434,7 +434,7 @@ withdrawing and reading plans are not.
 | POST | `/api/battle/sessions` | JWT | Approve a client-held key to sign battle intents for the caller (§D). The key is generated in the browser and never sent here, so the operator still cannot forge an intent — only the number of wallet prompts changes. Scope is `battle-intent` alone and the window is capped at 24h. |
 | DELETE | `/api/battle/sessions?chainId=` | JWT | Revoke every session key for the caller on one chain. Unsigned, like consent revocation: the failure mode is more prompts, never fewer. |
 | GET | `/api/battle/authorizations?chainId=` | JWT | The caller's own live authorizations, plus the `rulesetHash` now being served. Each carries `isStale`, true when it was signed under a different ruleset and therefore covers no battle. Always scoped to the authenticated wallet, never to a queried address: one wallet's consent state says which of their pets can be challenged and until when. |
-| GET | `/api/battle/config` | none | The `deploymentId`, served `chainIds`, and active ruleset a client needs *before* it can build a signable intent. None of it is derivable client-side, and guessing it fails only after the wallet prompt: a wrong deployment is refused as `wrong-deployment`, a wrong ruleset produces an authorization no battle matches. |
+| GET | `/api/battle/config` | none | The `deploymentId`, served `chainIds`, and active ruleset a client needs *before* it can build a signable intent. None of it is derivable client-side, and guessing it fails only after the wallet prompt: a wrong deployment is refused as `wrong-deployment`, a wrong ruleset produces an authorization no battle matches. The rules depend on the chain (EVM battles fight under the Attributes 2.0 ruleset, Solana keeps its earlier ones), so `rulesets` lists the duel and team ruleset of every served chain, and an optional `?chainId=` picks which chain the top-level `ruleset` and `team.ruleset` describe (the first served chain by default). |
 | GET | `/api/battle/:battleId` | none | Battle state summary: state, failure reason, both pets, ruleset hash. |
 | GET | `/api/battle/:battleId/commitment` | none | The signed commitment, exactly as delivered at accept time — the re-fetch path if a client's local copy was lost. |
 | GET | `/api/battle/:battleId/receipt` | none | The signed receipt, once signing completes. |
@@ -567,6 +567,13 @@ by-wallet exports order by `(createdAt, receiptHash)`, since two receipts can
 share a `createdAt` (concurrent battles resolving in the same second) and an
 order that isn't fully deterministic makes cursor pagination silently skip or
 repeat rows at a page boundary.
+
+The by-pet and by-wallet exports list only the served deployment's receipts. Two
+deployments on one chain number their pets independently (the 3.0 contracts
+started again from pet 1), so a pet id alone would list another pet's battles. A
+single receipt stays readable by its battle id or hash whatever its deployment, and
+the by-sequence export is not scoped, because one signing key's chain runs through
+every deployment it signed for.
 
 `GET /api/battle/signing-keys` is backed by the `battle_signing_key` table, so a rotated
 key keeps being published across restarts and deploys. The in-memory copy is a cache that

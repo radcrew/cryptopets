@@ -111,7 +111,7 @@ export async function findReadyOpponents(
     // when nobody has consented, so the failure looked exactly like the ordinary empty
     // case. Anything comparing a `ruleset_hash` has to obtain it the same way `accept`
     // does, or it is answering about rules no battle is fought under.
-    const rulesetHash = await servedRulesetHash();
+    const rulesetHash = await servedRulesetHash(chainId);
     const skip = params.page * params.pageSize;
 
     // Folded for EVM, exact for base58 — see `ownerKey`, which states the rule once for

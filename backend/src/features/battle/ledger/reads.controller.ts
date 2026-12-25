@@ -13,9 +13,10 @@ import {
 } from './reads.service';
 
 /** The deployment, chains, and active ruleset a client needs before it can sign an intent. */
-export async function getBattleConfigHandler(_req: Request, res: Response): Promise<void> {
+export async function getBattleConfigHandler(req: Request, res: Response): Promise<void> {
     try {
-        res.status(200).json(await getBattleConfig());
+        const chainId = typeof req.query.chainId === 'string' ? req.query.chainId : undefined;
+        res.status(200).json(await getBattleConfig(chainId));
     } catch (err) {
         // Async since the ruleset now joins the item catalog (roadmap §4), so this can
         // fail on a database that is down. A 500 is right: a client that signed against a

@@ -1,5 +1,5 @@
 import * as grpc from '@grpc/grpc-js';
-import { bonusFromEquipment, type PetSnapshot } from '@cryptopets/protocol';
+import { ATTRIBUTES_RULESET_SCHEMA_VERSION, bonusFromEquipment, type PetSnapshot, type Ruleset } from '@cryptopets/protocol';
 
 import { env } from '@config/env';
 
@@ -49,6 +49,19 @@ export interface VerifyPetInputsWire {
     bonusDef: number;
     bonusInt: number;
     bonusMdef: number;
+    /**
+     * The trained points and Bond a layout 4 pet fights with (docs/battle-protocol.md §F,
+     * "Attributes 2.0"). Zero for every earlier pet, which is also what a server that predates
+     * them reads, so a layout 4 battle sent to an old verifier disagrees loudly rather than
+     * passing.
+     */
+    trainedHp: number;
+    trainedAtk: number;
+    trainedDef: number;
+    trainedInt: number;
+    trainedMdef: number;
+    trainedSpd: number;
+    bond: number;
 }
 
 /** One frozen pet as the verify calls send it. Shared by the duel and team verify paths. */
@@ -72,6 +85,58 @@ export function verifyPetInputs(pet: PetSnapshot): VerifyPetInputsWire {
         bonusDef: bonus.def,
         bonusInt: bonus.int,
         bonusMdef: bonus.mdef,
+        trainedHp: pet.trained?.hp ?? 0,
+        trainedAtk: pet.trained?.atk ?? 0,
+        trainedDef: pet.trained?.def ?? 0,
+        trainedInt: pet.trained?.int ?? 0,
+        trainedMdef: pet.trained?.mdef ?? 0,
+        trainedSpd: pet.trained?.spd ?? 0,
+        bond: pet.bond ?? 0,
+    };
+}
+
+/** The layout 4 values the Go engine needs, mirroring proto's `VerifyStatRules`. */
+export interface VerifyStatRulesWire {
+    layout: number;
+    tierCuts: number[];
+    genePointsPerLevel: number;
+    geneMax: number;
+    bondMax: number;
+    bondStep: number;
+    bondLoyalStep: number;
+    bondMaxPermille: number;
+    potentialMin: number;
+    potentialSpan: number;
+    reachMin: number;
+    rangedMin: number;
+}
+
+/**
+ * The stat rules a verify call sends for `ruleset`: the Attributes 2.0 values under layout 4,
+ * and nothing before it, which the Go server reads as today's rules.
+ */
+export function verifyStatRules(ruleset: Ruleset): VerifyStatRulesWire | undefined {
+    const layout = ruleset.schemaVersion ?? 1;
+    if (layout < ATTRIBUTES_RULESET_SCHEMA_VERSION) {
+        return undefined;
+    }
+    const a = ruleset.attributes;
+    if (!a) {
+        throw new Error(`ruleset version ${ruleset.version} is layout ${layout} but carries no Attributes 2.0 values`);
+    }
+    return {
+        layout,
+        tierCuts: [...a.tierCuts],
+        genePointsPerLevel: a.genePointsPerLevel,
+        geneMax: a.geneMax,
+        bondMax: a.bondMax,
+        bondStep: a.bondStep,
+        bondLoyalStep: a.bondLoyalStep,
+        bondMaxPermille: a.bondMaxPermille,
+        potentialMin: a.potentialMin,
+        potentialSpan: a.potentialSpan,
+        reachMin: a.reachMin,
+        rangedMin: a.rangedMin,
     };
 }
 
@@ -93,6 +158,8 @@ export interface VerifyBattleParams {
     seed: string;
     skillConfig: VerifySkillConfigWire;
     maxLevel: number;
+    /** Present only under ruleset layout 4. */
+    statRules?: VerifyStatRulesWire;
 }
 
 export interface VerifyStrikeLogEntryWire {
@@ -119,6 +186,8 @@ export interface VerifyPetProgressionWire {
     level: number;
     xp: number;
     leveledUp: boolean;
+    /** Bond after the battle under layout 4; 0 under earlier layouts. */
+    bond: number;
 }
 
 export interface VerifyBattleWire {
@@ -145,9 +214,9 @@ export interface VerifyTeamPetWire {
     tactic: 'focus' | 'breaker' | 'hunter' | 'bodyguard';
 }
 
-/** Mirrors protocol's TeamConfig. `turnOrder` is 'int' until Attributes 2.0. */
+/** Mirrors protocol's TeamConfig. `turnOrder` is 'speed' under layout 4 and 'int' before it. */
 export interface VerifyTeamConfigWire {
-    turnOrder: 'int';
+    turnOrder: 'int' | 'speed';
     comboStepPct: number;
     exposePct: number;
     auraPct: number;
@@ -166,6 +235,8 @@ export interface VerifyTeamBattleParams {
     skillConfig: VerifySkillConfigWire;
     teamConfig: VerifyTeamConfigWire;
     maxLevel: number;
+    /** Present only under ruleset layout 4. */
+    statRules?: VerifyStatRulesWire;
 }
 
 /** One team strike, mirroring protocol's TeamStrikeLogEntry. The 64-bit fields arrive as
@@ -252,6 +323,7 @@ export function callVerifyBattle(params: VerifyBattleParams): Promise<VerifyBatt
         seed: Buffer.from(params.seed.replace(/^0x/, ''), 'hex'),
         skillConfig: params.skillConfig,
         maxLevel: params.maxLevel,
+        ...(params.statRules && { statRules: params.statRules }),
     });
 }
 
@@ -268,6 +340,7 @@ export function callVerifyTeamBattle(params: VerifyTeamBattleParams): Promise<Ve
         skillConfig: params.skillConfig,
         teamConfig: params.teamConfig,
         maxLevel: params.maxLevel,
+        ...(params.statRules && { statRules: params.statRules }),
     });
 }
 

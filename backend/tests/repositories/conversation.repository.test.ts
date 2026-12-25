@@ -1,14 +1,20 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 vi.mock('@config/prisma', () => ({
-    prisma: { battleConversation: { createMany: vi.fn(), findMany: vi.fn() } },
+    prisma: { battleConversation: { createMany: vi.fn(), findMany: vi.fn() }, battleLedger: { findMany: vi.fn() } },
 }));
 
 import { recordConversation, getRecentBanter } from '../../../src/repositories/conversation.repository';
 import { prisma } from '@config/prisma';
 import type { DialogueTurn } from '../../../src/features/dialogue/dialogue.types';
 
-beforeEach(() => { vi.clearAllMocks(); });
+// The battles the served deployment's ledger knows; anything else is another deployment's.
+const SERVED = ['btl_new_1'];
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(prisma.battleLedger.findMany).mockResolvedValue(SERVED.map((battleId) => ({ battleId })) as never);
+});
 
 const meta = { chain: 'evm' as const, attacker: 'p1', defender: 'p2' };
 const turns: DialogueTurn[] = [
@@ -59,5 +65,25 @@ describe('getRecentBanter', () => {
         expect(prisma.battleConversation.findMany).toHaveBeenCalledWith(
             expect.objectContaining({ where: expect.objectContaining({ battleId: { not: 'skip-me' } }) }),
         );
+    });
+});
+
+/**
+ * The 3.0 contracts numbered pets from 1 again, so an old pet pair and a new one can share ids.
+ * battle_conversation has no deployment column, so settled banter is restricted to the served
+ * deployment's battles; pre-fight taunts, which have no battle yet, are kept.
+ */
+describe('banter from another deployment', () => {
+    it('is not replayed into a new pair of pets that reuse the same ids', async () => {
+        vi.mocked(prisma.battleConversation.findMany).mockResolvedValue([]);
+        await getRecentBanter('evm', '1', '2');
+
+        expect(vi.mocked(prisma.battleLedger.findMany).mock.calls[0]![0]).toMatchObject({
+            where: { chainId: { startsWith: 'eip155:' } },
+        });
+        const where = vi.mocked(prisma.battleConversation.findMany).mock.calls[0]![0]!.where as {
+            AND: [unknown, { OR: [{ battleId: null }, { battleId: { in: string[] } }] }];
+        };
+        expect(where.AND[1]).toEqual({ OR: [{ battleId: null }, { battleId: { in: SERVED } }] });
     });
 });

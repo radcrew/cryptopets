@@ -1,4 +1,11 @@
-import { hashRuleset, parseRulesetBundle, type Ruleset, SOURCE_DEFAULT_RULESET, TEAM_SOURCE_DEFAULT_RULESET } from '@cryptopets/protocol';
+import {
+    ATTRIBUTES_SOURCE_DEFAULT_RULESET,
+    hashRuleset,
+    parseRulesetBundle,
+    type Ruleset,
+    SOURCE_DEFAULT_RULESET,
+    TEAM_SOURCE_DEFAULT_RULESET,
+} from '@cryptopets/protocol';
 
 import { readJsonFrom } from './source';
 import { isRecord } from './util';
@@ -23,7 +30,10 @@ export type RulesetRegistry = ReadonlyMap<string, Ruleset>;
  */
 export function builtInRulesets(): Map<string, Ruleset> {
     return new Map(
-        [SOURCE_DEFAULT_RULESET, TEAM_SOURCE_DEFAULT_RULESET].map((ruleset) => [hashRuleset(ruleset).toLowerCase(), ruleset]),
+        [SOURCE_DEFAULT_RULESET, TEAM_SOURCE_DEFAULT_RULESET, ATTRIBUTES_SOURCE_DEFAULT_RULESET].map((ruleset) => [
+            hashRuleset(ruleset).toLowerCase(),
+            ruleset,
+        ]),
     );
 }
 

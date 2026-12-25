@@ -105,7 +105,7 @@ export async function getDefenseAuthorizations(req: AuthenticatedRequest, res: R
 
     // The hash battles are actually being accepted under, from the same builder `accept`
     // uses, so "stale" here means exactly what it means there rather than approximately.
-    const rulesetHash = await servedRulesetHash();
+    const rulesetHash = await servedRulesetHash(chainId);
     const authorizations = await listDefenseAuthorizations(chainId, wallet, rulesetHash);
     res.status(200).json({ rulesetHash, authorizations });
 }

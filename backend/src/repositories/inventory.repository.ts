@@ -1,4 +1,5 @@
 import { prisma } from '@config/prisma';
+import { servedDeploymentId } from '@features/battle/ledger/domain';
 
 /**
  * Queries over the inventory tables (roadmap §4).
@@ -78,13 +79,30 @@ export interface EntitlementRow {
  * Unclaimed only. A claimed one is just an item in the bag by then, and listing both would
  * make the same drop appear twice on a screen whose whole job is "here is what is waiting".
  */
-export function findUnclaimedEntitlements(chain: string, owner: string): Promise<EntitlementRow[]> {
-    return prisma.itemEntitlement.findMany({
+export async function findUnclaimedEntitlements(chain: string, owner: string): Promise<EntitlementRow[]> {
+    const rows = await prisma.itemEntitlement.findMany({
         where: { chain, owner, claimedAt: null },
         select: { id: true, itemType: true, quantity: true, source: true, sourceRef: true, createdAt: true },
         orderBy: { createdAt: 'desc' },
     });
+    // A battle drop belongs to the deployment its battle was fought in, and `sourceRef` is that
+    // battle's id. The table has no deployment column, so drops from another deployment on the
+    // same chain (the previous contracts, whose items live in another ItemCore) are left out by
+    // checking the ledger. Admin grants are not tied to a battle and stay listed.
+    const dropRefs = rows.filter((row) => row.source === BATTLE_DROP_SOURCE).map((row) => row.sourceRef);
+    if (dropRefs.length === 0) {
+        return rows;
+    }
+    const served = await prisma.battleLedger.findMany({
+        where: { battleId: { in: dropRefs }, deploymentId: servedDeploymentId() },
+        select: { battleId: true },
+    });
+    const servedIds = new Set(served.map((row) => row.battleId));
+    return rows.filter((row) => row.source !== BATTLE_DROP_SOURCE || servedIds.has(row.sourceRef));
 }
+
+/** `item_entitlement.source` for a drop earned in a battle, whose `sourceRef` is the battle id. */
+const BATTLE_DROP_SOURCE = 'battle_drop';
 
 /** One pet's filled slots. Item type "0" means empty, so those are dropped. */
 export function findEquipment(chain: string, petId: string): Promise<EquipmentSlotRow[]> {

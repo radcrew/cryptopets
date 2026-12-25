@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { hashRuleset, hashTeamBattleSnapshot, QUICKNET, roundTime, TEAM_SOURCE_DEFAULT_RULESET } from '@cryptopets/protocol';
+import {
+    ATTRIBUTES_SOURCE_DEFAULT_RULESET,
+    hashRuleset,
+    hashTeamBattleSnapshot,
+    QUICKNET,
+    roundTime,
+    TEAM_SOURCE_DEFAULT_RULESET,
+} from '@cryptopets/protocol';
 
 const battleEnv = vi.hoisted(() => ({ enabled: true, teamEnabled: true, deploymentId: 'base-sepolia-live', chainIds: ['eip155:84532'] }));
 vi.mock('@config/env', () => ({ env: { battle: battleEnv } }));
@@ -49,6 +56,7 @@ import { consumePlanDailyBudget, refundPlanDailyBudget } from '../../../../src/f
 import { decodeStoredTeamSnapshot } from '../../../../src/features/battle/ledger/snapshot.codec';
 import { buildPetSnapshot } from '../../../../src/features/battle/ledger/snapshot.builder';
 import { applyTransition, openBattle } from '../../../../src/features/battle/ledger/transitions';
+import { servedTeamRuleset, servedTeamRulesetHash } from '../../../../src/features/battle/ledger/ruleset.builder';
 
 const NOW = roundTime(QUICKNET, 1000) + 1;
 const ATTACKER = '0xabcdef0123456789abcdef0123456789abcdef01';
@@ -261,5 +269,53 @@ describe('acceptChallenge', () => {
     it('leaves an unknown intent to the duel flow, which refuses it', async () => {
         vi.mocked(prisma.battleIntent.findUnique).mockResolvedValue(null);
         expect(await acceptChallenge({ intentHash: INTENT_HASH, nowSeconds: NOW })).toMatchObject({ ok: false, reason: 'intent-not-found' });
+    });
+});
+
+/**
+ * EVM team battles under the Attributes 2.0 ruleset (docs/battle-protocol.md §F, "Attributes 2.0"):
+ * all six pets are frozen with their trained points and Bond as snapshot 5, and a pet the rules
+ * cannot fight with is refused, a defender's without saying which.
+ */
+describe('under the Attributes 2.0 ruleset', () => {
+    const LAYOUT4_HASH = hashRuleset(ATTRIBUTES_SOURCE_DEFAULT_RULESET);
+    const untrained = { hp: 0, atk: 0, def: 0, int: 0, mdef: 0, spd: 0 };
+
+    beforeEach(() => {
+        vi.mocked(servedTeamRuleset).mockResolvedValueOnce(ATTRIBUTES_SOURCE_DEFAULT_RULESET);
+        vi.mocked(servedTeamRulesetHash).mockResolvedValueOnce(LAYOUT4_HASH);
+        vi.mocked(prisma.battleIntent.findUnique).mockResolvedValue({ ...INTENT, rulesetHash: LAYOUT4_HASH } as never);
+        vi.mocked(prisma.defensePlan.findUnique).mockResolvedValue({ ...PLAN, rulesetHash: LAYOUT4_HASH } as never);
+        // 24-digit DNA, a birth tier of 1 to 7, and the training and Bond a layout 4 pet carries.
+        for (const [id, p] of pets) {
+            pets.set(id, { ...p, dna: 150104034124040404040000n + p.petId, rarity: 1, trained: untrained, bond: 0 } as never);
+        }
+    });
+
+    it('freezes all six pets with their training and Bond, as snapshot 5', async () => {
+        pets.set('11', { ...pets.get('11')!, trained: { ...untrained, atk: 9 }, bond: 12 } as never);
+
+        expect((await accept()).ok).toBe(true);
+        expect(buildPetSnapshot).toHaveBeenCalledWith('eip155:84532', '11', { attributes: true });
+        const opened = vi.mocked(openBattle).mock.calls[0]![0] as { ledger: { snapshot: unknown; rulesetHash: string } };
+        const snapshot = decodeStoredTeamSnapshot(opened.ledger.snapshot);
+        expect(snapshot.schemaVersion).toBe(5);
+        expect(snapshot.attackers[0]!.pet).toMatchObject({ trained: { ...untrained, atk: 9 }, bond: 12 });
+        expect(opened.ledger.rulesetHash).toBe(LAYOUT4_HASH);
+    });
+
+    it('names an attacking pet the rules cannot fight with', async () => {
+        // Level 10 earns 27 points; 28 cannot have been spent.
+        pets.set('12', { ...pets.get('12')!, level: 10, trained: { ...untrained, atk: 28 } } as never);
+
+        expect(await accept()).toMatchObject({ ok: false, reason: 'pet-attributes-invalid', detail: expect.stringMatching(/pet 12/) });
+        expect(openBattle).not.toHaveBeenCalled();
+    });
+
+    it('refuses a defending pet the rules cannot fight with without saying which', async () => {
+        pets.set('22', { ...pets.get('22')!, bond: 1001 } as never);
+
+        expect(await accept()).toMatchObject({ ok: false, reason: 'pet-attributes-invalid', detail: DEFENDERS_CONCEALED });
+        expect(openBattle).not.toHaveBeenCalled();
     });
 });

@@ -2,6 +2,9 @@ import { chainFamily, type ChainId, type EquipEntry, type PetSnapshot } from '@c
 
 import { prisma } from '@config/prisma';
 import { getPetEquipmentForCombat } from '@features/inventory';
+// The module itself rather than the feature's index, which reaches back into this ledger for
+// the deployment id: importing the index here would load the two in a cycle.
+import { effectiveBond, trainedOf } from '@features/progression/genes';
 
 import { servedDeploymentId } from './domain';
 
@@ -27,7 +30,20 @@ import { servedDeploymentId } from './domain';
 
 const SKILL_ARCHETYPES = 8;
 
-export async function buildPetSnapshot(chainId: ChainId, petId: string): Promise<PetSnapshot | null> {
+export interface PetSnapshotOptions {
+    /**
+     * Freeze the pet's trained points and Bond, as a layout 4 ruleset fights with them
+     * (docs/battle-protocol.md §F, "Attributes 2.0"). Off for every other ruleset, whose
+     * snapshots have nowhere to put them and refuse them outright.
+     */
+    attributes?: boolean;
+}
+
+export async function buildPetSnapshot(
+    chainId: ChainId,
+    petId: string,
+    options: PetSnapshotOptions = {},
+): Promise<PetSnapshot | null> {
     const family = chainFamily(chainId);
     const roster = await prisma.petRoster.findUnique({ where: { chain_petId: { chain: family, petId } } });
     if (!roster) {
@@ -64,6 +80,13 @@ export async function buildPetSnapshot(chainId: ChainId, petId: string): Promise
         // existed, so a diff of stored rows shows only the pets that actually wear
         // something.
         ...(equipment.length > 0 && { equipment }),
+        // The training the owner spent points on, which stays with the pet through a sale,
+        // and the Bond the current owner earned: zero when it was earned under another owner,
+        // so a sale resets it the moment the indexer records the new one.
+        ...(options.attributes && {
+            trained: trainedOf(progress),
+            bond: effectiveBond(progress.bond, progress.bondOwner, roster.owner),
+        }),
     };
 }
 

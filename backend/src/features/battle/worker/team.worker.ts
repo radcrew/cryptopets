@@ -1,13 +1,17 @@
 import {
+    ATTRIBUTES_TEAM_SCHEMA_VERSIONS,
     chainFamily,
     computeTeamProgression,
     hashTeamBattleReceipt,
     hashTeamCombatLog,
     type Hex,
+    normalizeAccount,
     type PetProgression,
     replayTeamBattle,
     type Ruleset,
+    TEAM_SCHEMA_VERSIONS,
     type TeamBattleReceipt,
+    type TeamBattleSnapshot,
     type TeamOutcome,
 } from '@cryptopets/protocol';
 import type { Prisma } from '@generated/prisma/client';
@@ -25,7 +29,7 @@ import {
 } from '@features/battle/ledger';
 import { activeSigningKey, sign, signerBackendError, SignerRefusedError } from '@features/battle/signer';
 import { recordBattleDrops } from '@features/inventory';
-import { callVerifyTeamBattle, type VerifyTeamBattleWire, verifyPetInputs } from '@grpc-client/verifyBattle';
+import { callVerifyTeamBattle, type VerifyTeamBattleWire, verifyPetInputs, verifyStatRules } from '@grpc-client/verifyBattle';
 import { notifyBattleRoomIfPresent } from '@ws/battleRoomSocket';
 
 import { buildAttestations, commitmentHashFor, failSigning, serializeBigints } from './sign.shared';
@@ -39,7 +43,7 @@ import { buildAttestations, commitmentHashFor, failSigning, serializeBigints } f
  * - compute: the team engine (`replayTeamBattle`) and six progressions.
  * - verify: the Go port recomputes the fight and the progressions (`VerifyTeamBattle`), and its
  *   strike log is hashed with the one canonical encoder, as for duels.
- * - sign: receipt schema 2, six fighter links, six progressions applied with their cooldowns, and
+ * - sign: receipt schema 2 (4 under layout 4), six fighter links, six progressions applied with their cooldowns, and
  *   drops once per battle. No `battle_history` rows: that table is head-to-head context for duel
  *   dialogue, and a three-on-three result is not a head-to-head between two pets.
  */
@@ -59,7 +63,10 @@ export async function processTeamCompute(battle: LedgerRow, message: ClaimedMess
     const ruleset = await loadBattleRuleset(battle);
     const snapshot = decodeStoredTeamSnapshot(battle.snapshot);
     const outcome = replayTeamBattle(snapshot, battle.seed as Hex, ruleset);
-    const progression = computeTeamProgression(snapshot, outcome.result.attackerWins, { maxLevel: ruleset.maxLevel });
+    const progression = computeTeamProgression(snapshot, outcome.result.attackerWins, {
+        maxLevel: ruleset.maxLevel,
+        ...(ruleset.attributes && { attributes: ruleset.attributes }),
+    });
 
     await applyTransition({
         battleId: battle.battleId,
@@ -94,20 +101,24 @@ export async function processTeamVerify(battle: LedgerRow, message: ClaimedMessa
         throw new Error(`ruleset ${battle.rulesetHash} has no team rules; cannot verify team battle ${battle.battleId}`);
     }
     const snapshot = decodeStoredTeamSnapshot(battle.snapshot);
+    const statRules = verifyStatRules(ruleset);
     const go = await callVerifyTeamBattle({
         attackers: snapshot.attackers.map((m) => ({ pet: verifyPetInputs(m.pet), col: m.col, row: m.row, tactic: m.tactic })),
         roster: snapshot.roster.map((m) => ({ pet: verifyPetInputs(m.pet), col: m.col, row: m.row, tactic: m.tactic })),
         seed: battle.seed,
         skillConfig: ruleset.skillConfig,
-        teamConfig: { ...ruleset.teamConfig, turnOrder: 'int' },
+        // The ruleset's own turn order: speed under layout 4, int before it. The Go server
+        // refuses any other pairing, so a mislabelled ruleset fails loudly here.
+        teamConfig: { ...ruleset.teamConfig },
         maxLevel: ruleset.maxLevel,
+        ...(statRules && { statRules }),
     });
     if (!go.ok) {
         // Not a disagreement: the dispatcher's backoff retries it, as for duels.
         throw new Error(`indexer-go team verification unavailable (${go.reason}): ${go.detail}`);
     }
 
-    const mismatches = compareTeam(battle, go.response);
+    const mismatches = compareTeam(battle, go.response, statRules !== undefined);
     const verificationDetail = serializeBigints({ goResponse: go.response, mismatches, checkedAt: nowSeconds });
     const passed = mismatches.length === 0;
     await applyTransition({
@@ -166,7 +177,7 @@ export async function processTeamSign(battle: LedgerRow, message: ClaimedMessage
         const headOf = new Map(heads.map((h) => [h.petId, h.lastReceiptHash]));
 
         const receipt: TeamBattleReceipt = {
-            schemaVersion: 2,
+            schemaVersion: teamReceiptVersionOf(snapshot),
             domain: { chainId: battle.chainId as never, deploymentId: battle.deploymentId },
             battleId: battle.battleId,
             intentHash: battle.intentHash as Hex,
@@ -233,7 +244,7 @@ export async function processTeamSign(battle: LedgerRow, message: ClaimedMessage
                             },
                         },
                     });
-                    await applyTeamProgression(tx, battle, progression, signed.digest, nowSeconds);
+                    await applyTeamProgression(tx, battle, snapshot, progression, signed.digest, nowSeconds);
                     // Once per battle, from the receipt's own seed, as for duels.
                     if (env.inventory.dropsEnabled) {
                         await recordBattleDrops(tx, {
@@ -266,8 +277,18 @@ async function loadBattleRuleset(battle: LedgerRow): Promise<Ruleset> {
     return loadPublishedRuleset(battle.rulesetHash, `process battle ${battle.battleId}`);
 }
 
+/**
+ * The receipt layout a team snapshot is signed under, named from the table its snapshot was
+ * written with: receipt 4 for a layout 4 snapshot (5), receipt 2 for every other (3).
+ */
+function teamReceiptVersionOf(snapshot: TeamBattleSnapshot): TeamBattleReceipt['schemaVersion'] {
+    return snapshot.schemaVersion === ATTRIBUTES_TEAM_SCHEMA_VERSIONS.snapshot
+        ? ATTRIBUTES_TEAM_SCHEMA_VERSIONS.receipt
+        : TEAM_SCHEMA_VERSIONS.receipt;
+}
+
 /** Every disagreement between the stored TypeScript result and Go's, as readable lines. */
-function compareTeam(battle: LedgerRow, go: VerifyTeamBattleWire): string[] {
+function compareTeam(battle: LedgerRow, go: VerifyTeamBattleWire, withBond: boolean): string[] {
     const mismatches: string[] = [];
     if (battle.attackerWon !== go.attackerWins) mismatches.push(`winner: ts=${battle.attackerWon} go=${go.attackerWins}`);
     if (battle.rounds !== go.rounds) mismatches.push(`rounds: ts=${battle.rounds} go=${go.rounds}`);
@@ -313,7 +334,9 @@ function compareTeam(battle: LedgerRow, go: VerifyTeamBattleWire): string[] {
     if (ts.length !== go.progression.length) mismatches.push(`progression: ts has ${ts.length} fighters, go ${go.progression.length}`);
     go.progression.forEach((goPet, i) => {
         const tsPet = ts[i] ?? {};
-        for (const field of PROGRESSION_FIELDS) {
+        // Bond only under layout 4: before it the TypeScript side carries none and Go reports
+        // the proto default of zero, which is not a disagreement.
+        for (const field of withBond ? [...PROGRESSION_FIELDS, 'bond' as const] : PROGRESSION_FIELDS) {
             // Stringified so a bigint id on one side and a decimal string on the other compare equal.
             if (String(tsPet[field]) !== String((goPet as unknown as Record<string, unknown>)[field])) {
                 mismatches.push(`fighter ${i}.${field}: ts=${String(tsPet[field])} go=${String((goPet as unknown as Record<string, unknown>)[field])}`);
@@ -325,16 +348,23 @@ function compareTeam(battle: LedgerRow, go: VerifyTeamBattleWire): string[] {
 
 const PROGRESSION_FIELDS = ['petId', 'won', 'decayShift', 'xpAwarded', 'lastOpponentId', 'streak', 'level', 'xp', 'leveledUp'] as const;
 
-/** The six fighters' progression, cooldown and receipt-chain head, written with the receipt. */
+/**
+ * The six fighters' progression, cooldown and receipt-chain head, written with the receipt.
+ * Under layout 4 each fighter's new Bond goes with them, stamped with the owner the snapshot
+ * froze, so a later sale reads as zero Bond until the new owner earns some.
+ */
 async function applyTeamProgression(
     tx: Prisma.TransactionClient,
     battle: { chainId: string; deploymentId: string },
+    snapshot: TeamBattleSnapshot,
     progression: PetProgression[],
     receiptHash: Hex,
     nowSeconds: number,
 ): Promise<void> {
     const readyAt = BigInt(nowSeconds + env.battle.cooldownSeconds);
-    for (const pet of progression) {
+    const fighters = [...snapshot.attackers, ...snapshot.roster].map((m) => m.pet);
+    for (const [i, pet] of progression.entries()) {
+        const owner = fighters[i]?.owner;
         await tx.petBattleProgress.update({
             where: { chainId_deploymentId_petId: { chainId: battle.chainId, deploymentId: battle.deploymentId, petId: pet.petId.toString() } },
             data: {
@@ -346,6 +376,7 @@ async function applyTeamProgression(
                 lossCount: { increment: pet.won ? 0 : 1 },
                 readyAt,
                 lastReceiptHash: receiptHash,
+                ...(pet.bond !== undefined && owner !== undefined && { bond: pet.bond, bondOwner: normalizeAccount(owner) }),
             },
         });
     }
@@ -361,6 +392,8 @@ interface StoredProgression {
     level: number;
     xp: number;
     leveledUp: boolean;
+    /** Layout 4 only. */
+    bond?: number;
 }
 
 function deserializeProgression(pet: StoredProgression): PetProgression {

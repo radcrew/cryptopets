@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { hashBattleSnapshot, QUICKNET, roundTime, SOURCE_DEFAULT_RULESET } from '@cryptopets/protocol';
+import {
+    ATTRIBUTES_SOURCE_DEFAULT_RULESET,
+    hashBattleSnapshot,
+    hashRuleset,
+    QUICKNET,
+    roundTime,
+    SOURCE_DEFAULT_RULESET,
+} from '@cryptopets/protocol';
 
 vi.mock('@config/env', () => ({
     env: { battle: { deploymentId: 'base-sepolia-live', chainIds: ['eip155:84532'] } },
@@ -66,7 +73,7 @@ import { chooseCommitmentRound, roundPublishTime } from '@features/battle/random
 import { activeSigningKey, sign, SignerRefusedError } from '@features/battle/signer';
 import { consumeDailyBudget, findCoveringAuthorization } from '../../../../src/features/battle/ledger/consent.service';
 import { ItemCatalogError } from '@features/inventory';
-import { servedRuleset } from '../../../../src/features/battle/ledger/ruleset.builder';
+import { servedRuleset, servedRulesetHash } from '../../../../src/features/battle/ledger/ruleset.builder';
 import { buildPetSnapshot } from '../../../../src/features/battle/ledger/snapshot.builder';
 import { applyTransition, openBattle } from '../../../../src/features/battle/ledger/transitions';
 import { clearPublishedRulesetCache } from '../../../../src/features/battle/ledger/rulesetBundle.store';
@@ -601,5 +608,80 @@ describe('commitment chain-position retry', () => {
         expect(result.ok).toBe(true);
         expect(sign).toHaveBeenCalledTimes(2);
         expect(applyTransition).toHaveBeenCalledTimes(2);
+    });
+});
+
+/**
+ * EVM duels under the Attributes 2.0 ruleset (docs/battle-protocol.md §F, "Attributes 2.0"): the
+ * photo freezes each pet's trained points and Bond and is snapshot 4, and a pet the rules cannot
+ * fight with is refused before anything is written.
+ */
+describe('under the Attributes 2.0 ruleset', () => {
+    // The worked example from the spec: level 21, 30 of its 60 points trained, Bond 430.
+    const LAYOUT4 = {
+        ...ATTACKER,
+        dna: 398173550000187130456207n,
+        rarity: 1,
+        level: 21,
+        trained: { hp: 3, atk: 12, def: 0, int: 6, mdef: 0, spd: 9 },
+        bond: 430,
+    };
+    const LAYOUT4_DEFENDER = { ...LAYOUT4, petId: 2n, owner: DEFENDER.owner, lastOpponentId: 1n, streak: 2, bond: 0 };
+
+    beforeEach(() => {
+        vi.mocked(servedRuleset).mockResolvedValueOnce(ATTRIBUTES_SOURCE_DEFAULT_RULESET);
+        vi.mocked(servedRulesetHash).mockResolvedValueOnce(hashRuleset(ATTRIBUTES_SOURCE_DEFAULT_RULESET));
+    });
+
+    it('freezes the trained points and Bond, and writes snapshot 4', async () => {
+        vi.mocked(buildPetSnapshot).mockImplementation((async (_chainId: string, petId: string) =>
+            petId === '1' ? LAYOUT4 : LAYOUT4_DEFENDER) as never);
+
+        const result = await acceptBattle({ intentHash: INTENT.intentHash, nowSeconds: NOW });
+
+        expect(result.ok).toBe(true);
+        expect(buildPetSnapshot).toHaveBeenCalledWith('eip155:84532', '1', { attributes: true });
+        const opened = vi.mocked(openBattle).mock.calls[0]![0] as { ledger: { snapshot: unknown; rulesetHash: string } };
+        const snapshot = decodeStoredSnapshot(opened.ledger.snapshot);
+        expect(snapshot.schemaVersion).toBe(4);
+        expect(snapshot.attacker.trained).toEqual(LAYOUT4.trained);
+        expect(snapshot.attacker.bond).toBe(430);
+        expect(opened.ledger.rulesetHash).toBe(hashRuleset(ATTRIBUTES_SOURCE_DEFAULT_RULESET));
+    });
+
+    it('refuses a pet with more trained points than its levels earned, before anything is written', async () => {
+        // Level 21 earns 60 points; 61 cannot have been spent.
+        const overTrained = { ...LAYOUT4, trained: { ...LAYOUT4.trained, hp: 34 } };
+        vi.mocked(buildPetSnapshot).mockImplementation((async (_chainId: string, petId: string) =>
+            petId === '1' ? overTrained : LAYOUT4_DEFENDER) as never);
+
+        expect(await acceptBattle({ intentHash: INTENT.intentHash, nowSeconds: NOW })).toMatchObject({
+            ok: false,
+            reason: 'pet-attributes-invalid',
+        });
+        expect(openBattle).not.toHaveBeenCalled();
+        expect(consumeDailyBudget).not.toHaveBeenCalled();
+    });
+
+    it('refuses a gene above the maximum', async () => {
+        // Birth HP 62 plus 38 trained is 100, above geneMax 99.
+        const overGene = { ...LAYOUT4, level: 40, trained: { hp: 38, atk: 0, def: 0, int: 0, mdef: 0, spd: 0 } };
+        vi.mocked(buildPetSnapshot).mockImplementation((async (_chainId: string, petId: string) =>
+            petId === '1' ? LAYOUT4_DEFENDER : overGene) as never);
+
+        expect(await acceptBattle({ intentHash: INTENT.intentHash, nowSeconds: NOW })).toMatchObject({
+            ok: false,
+            reason: 'pet-attributes-invalid',
+        });
+    });
+});
+
+describe('under an earlier ruleset', () => {
+    it('freezes no trained points or Bond, and writes snapshot 2', async () => {
+        expect((await acceptBattle({ intentHash: INTENT.intentHash, nowSeconds: NOW })).ok).toBe(true);
+
+        expect(buildPetSnapshot).toHaveBeenCalledWith('eip155:84532', '1', { attributes: false });
+        const opened = vi.mocked(openBattle).mock.calls[0]![0] as { ledger: { snapshot: unknown } };
+        expect(decodeStoredSnapshot(opened.ledger.snapshot).schemaVersion).toBe(2);
     });
 });

@@ -297,3 +297,82 @@ describe('freezing equipment (roadmap §4)', () => {
         expect((await buildPetSnapshot('eip155:84532', '1'))!.equipment).toBeUndefined();
     });
 });
+
+/**
+ * Under ruleset layout 4 the photo also holds what the owner trained and the Bond the current
+ * owner earned (docs/battle-protocol.md §F, "Attributes 2.0"); every other ruleset's photo must
+ * not, because its layout has nowhere to put them.
+ */
+describe('trained points and Bond', () => {
+    const PROGRESS = {
+        level: 40,
+        xp: 500,
+        lastOpponentId: '7',
+        streak: 2,
+        readyAt: 1000n,
+        trainedHp: 3,
+        trainedAtk: 12,
+        trainedDef: 0,
+        trainedInt: 6,
+        trainedMdef: 0,
+        trainedSpd: 9,
+        bond: 430,
+        bondOwner: ROSTER_ROW.owner,
+    };
+
+    it('freezes them for a layout 4 ruleset', async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue(ROSTER_ROW as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(PROGRESS as never);
+
+        const snapshot = await buildPetSnapshot('eip155:84532', '1', { attributes: true });
+
+        expect(snapshot?.trained).toEqual({ hp: 3, atk: 12, def: 0, int: 6, mdef: 0, spd: 9 });
+        expect(snapshot?.bond).toBe(430);
+    });
+
+    it('resets Bond to zero once the pet belongs to someone else, but keeps its training', async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue({ ...ROSTER_ROW, owner: '0x2222222222222222222222222222222222222222' } as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(PROGRESS as never);
+
+        const snapshot = await buildPetSnapshot('eip155:84532', '1', { attributes: true });
+
+        expect(snapshot?.bond).toBe(0);
+        expect(snapshot?.trained).toEqual({ hp: 3, atk: 12, def: 0, int: 6, mdef: 0, spd: 9 });
+    });
+
+    it('matches the owner whatever its casing', async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue({ ...ROSTER_ROW, owner: ROSTER_ROW.owner.toUpperCase().replace('0X', '0x') } as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(PROGRESS as never);
+
+        expect((await buildPetSnapshot('eip155:84532', '1', { attributes: true }))?.bond).toBe(430);
+    });
+
+    it('starts a pet that has never fought at zero', async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue(ROSTER_ROW as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(null);
+        vi.mocked(prisma.petBattleProgress.create).mockResolvedValue({
+            ...PROGRESS,
+            trainedHp: 0,
+            trainedAtk: 0,
+            trainedInt: 0,
+            trainedSpd: 0,
+            bond: 0,
+            bondOwner: null,
+        } as never);
+
+        const snapshot = await buildPetSnapshot('eip155:84532', '1', { attributes: true });
+
+        expect(snapshot?.trained).toEqual({ hp: 0, atk: 0, def: 0, int: 0, mdef: 0, spd: 0 });
+        expect(snapshot?.bond).toBe(0);
+    });
+
+    it('leaves them out for every earlier ruleset', async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue(ROSTER_ROW as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(PROGRESS as never);
+
+        const snapshot = await buildPetSnapshot('eip155:84532', '1');
+
+        expect(snapshot).not.toHaveProperty('trained');
+        expect(snapshot).not.toHaveProperty('bond');
+    });
+});

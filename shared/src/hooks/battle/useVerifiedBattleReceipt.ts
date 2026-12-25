@@ -1,10 +1,9 @@
 import {
     anyReceiptFromWire,
     assertAnyBattleReceipt,
-    bonusFromEquipment,
     isTeamBattleReceipt,
     loadRulesetBundle,
-    simulate,
+    replayDuelBattle,
     type AnyBattleReceipt,
     type BattleReceipt,
     type Hex,
@@ -168,30 +167,16 @@ async function fetchRuleset(
 /**
  * Re-runs the fight the receipt describes.
  *
- * Identical inputs to `checkCombatReplay`, which has already confirmed this reproduces the
- * receipt's result and combat-log hash — so this is the verified fight, not a second opinion
- * about it. That includes the equipment bonuses the snapshot froze, totalled by the same
- * `bonusFromEquipment` the verifier and the backend use. Without them a geared fight was
- * animated as an ungeared one: wrong damage, wrong health, possibly the wrong pet falling,
- * beside a result card that was right.
+ * The same `replayDuelBattle` `checkCombatReplay` ran, which has already confirmed this
+ * reproduces the receipt's result and combat-log hash, so this is the verified fight, not a
+ * second opinion about it. That includes the equipment bonuses the snapshot froze, and under
+ * layout 4 its trained points and Bond. Without them a geared fight was animated as an
+ * ungeared one: wrong damage, wrong health, possibly the wrong pet falling, beside a result
+ * card that was right.
  *
  * Duels only. A team receipt is refused above, and team playback totals each fighter's
  * equipment itself (`buildTeamPlayback`).
  */
 function replay(receipt: BattleReceipt, ruleset: Ruleset): SimOutcome {
-    const { attacker, defender } = receipt.snapshot;
-    return simulate(
-        attacker.dna,
-        attacker.rarity,
-        attacker.level,
-        attacker.skill,
-        defender.dna,
-        defender.rarity,
-        defender.level,
-        defender.skill,
-        BigInt(receipt.seed),
-        ruleset.skillConfig,
-        bonusFromEquipment(attacker.equipment),
-        bonusFromEquipment(defender.equipment),
-    );
+    return replayDuelBattle(receipt.snapshot, receipt.seed, ruleset);
 }

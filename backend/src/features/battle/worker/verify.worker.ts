@@ -21,6 +21,7 @@ import {
     type VerifyBattleWire,
     type VerifyPetProgressionWire,
     verifyPetInputs,
+    verifyStatRules,
 } from '@grpc-client/verifyBattle';
 import { BATTLE_KIND } from '@features/battle/ledger/kind';
 import { notifyBattleRoomIfPresent } from '@ws/battleRoomSocket';
@@ -68,6 +69,7 @@ export async function processVerifyMessage(message: ClaimedMessage, nowSeconds: 
     const ruleset = await loadPublishedRuleset(battle.rulesetHash, `verify battle ${battle.battleId}`);
 
     const { attacker, defender } = decodeStoredSnapshot(battle.snapshot);
+    const statRules = verifyStatRules(ruleset);
 
     const outcome = await callVerifyBattle({
         attacker: verifyPetInputs(attacker),
@@ -75,13 +77,14 @@ export async function processVerifyMessage(message: ClaimedMessage, nowSeconds: 
         seed: battle.seed,
         skillConfig: ruleset.skillConfig,
         maxLevel: ruleset.maxLevel,
+        ...(statRules && { statRules }),
     });
     if (!outcome.ok) {
         // A real failure, not a disagreement: let the dispatcher's backoff handle it.
         throw new Error(`indexer-go verification unavailable (${outcome.reason}): ${outcome.detail}`);
     }
 
-    const mismatches = compareEverything(battle, outcome.response);
+    const mismatches = compareEverything(battle, outcome.response, statRules !== undefined);
 
     const verificationDetail = serializeBigints({
         goResponse: outcome.response,
@@ -124,7 +127,7 @@ export async function processVerifyMessage(message: ClaimedMessage, nowSeconds: 
  * encoder the TypeScript engine's own hash was taken with — see
  * services/indexer-go/internal/combat/verify.go's doc comment for why Go never
  * reimplements that encoding itself), and the full progression delta for both
- * pets.
+ * pets, Bond included under layout 4.
  */
 function compareEverything(
     battle: {
@@ -135,6 +138,7 @@ function compareEverything(
         progression: Prisma.JsonValue;
     },
     go: VerifyBattleWire,
+    withBond: boolean,
 ): string[] {
     const mismatches: string[] = [];
 
@@ -172,8 +176,8 @@ function compareEverything(
     }
 
     const tsProgression = battle.progression as unknown as ProgressionDelta;
-    mismatches.push(...compareProgression('attacker', tsProgression?.attacker, go.attacker));
-    mismatches.push(...compareProgression('defender', tsProgression?.defender, go.defender));
+    mismatches.push(...compareProgression('attacker', tsProgression?.attacker, go.attacker, withBond));
+    mismatches.push(...compareProgression('defender', tsProgression?.defender, go.defender, withBond));
 
     return mismatches;
 }
@@ -190,10 +194,20 @@ const PROGRESSION_FIELDS = [
     'leveledUp',
 ] as const;
 
+/**
+ * Every progression field the two engines must agree on. Bond only under layout 4: before it
+ * the TypeScript side carries none and Go reports the proto default of zero, which is not a
+ * disagreement.
+ */
+function progressionFields(withBond: boolean): readonly string[] {
+    return withBond ? [...PROGRESSION_FIELDS, 'bond'] : PROGRESSION_FIELDS;
+}
+
 function compareProgression(
     side: string,
     ts: PetProgression | undefined,
     go: VerifyPetProgressionWire,
+    withBond: boolean,
 ): string[] {
     if (!ts) {
         return [`${side} progression: missing on the TS side`];
@@ -201,7 +215,7 @@ function compareProgression(
     const tsRecord = ts as unknown as Record<string, unknown>;
     const goRecord = go as unknown as Record<string, unknown>;
     const mismatches: string[] = [];
-    for (const field of PROGRESSION_FIELDS) {
+    for (const field of progressionFields(withBond)) {
         // Stringified so bigint (TS) and string (Go wire) forms of petId/lastOpponentId
         // compare equal, and every other field compares the same way.
         if (String(tsRecord[field]) !== String(goRecord[field])) {

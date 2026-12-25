@@ -1,9 +1,4 @@
-import {
-    computeProgression,
-    bonusFromEquipment,
-    hashCombatLog,
-    simulate,
-} from '@cryptopets/protocol';
+import { computeProgression, hashCombatLog, type Hex, replayDuelBattle } from '@cryptopets/protocol';
 import { BattleState } from '@generated/prisma/enums';
 import type { Prisma } from '@generated/prisma/client';
 
@@ -57,27 +52,19 @@ export async function processComputeMessage(message: ClaimedMessage, nowSeconds:
     const ruleset = await loadPublishedRuleset(battle.rulesetHash, `compute battle ${battle.battleId}`);
 
     const snapshot = decodeStoredSnapshot(battle.snapshot);
-    const { attacker, defender } = snapshot;
 
-    // Equipment totals come from the frozen snapshot, not from the catalog: the fight has
-    // to use the modifiers that were written down at acceptance, so unequipping since then
-    // changes nothing (roadmap §4).
-    const outcome = simulate(
-        attacker.dna,
-        attacker.rarity,
-        attacker.level,
-        attacker.skill,
-        defender.dna,
-        defender.rarity,
-        defender.level,
-        defender.skill,
-        BigInt(battle.seed),
-        ruleset.skillConfig,
-        bonusFromEquipment(attacker.equipment),
-        bonusFromEquipment(defender.equipment),
-    );
+    // The one function that turns a duel snapshot into engine inputs, shared with the
+    // verifier, so the two cannot build them differently. Equipment comes from the frozen
+    // snapshot, not the catalog, so unequipping since acceptance changes nothing (roadmap §4);
+    // under layout 4 so do the trained points and Bond.
+    const outcome = replayDuelBattle(snapshot, battle.seed as Hex, ruleset);
 
-    const progression = computeProgression(snapshot, outcome.result.firstWins, { maxLevel: ruleset.maxLevel });
+    // The ruleset's Attributes 2.0 values say how much Bond the battle adds; ignored before
+    // layout 4, whose pets carry none.
+    const progression = computeProgression(snapshot, outcome.result.firstWins, {
+        maxLevel: ruleset.maxLevel,
+        ...(ruleset.attributes && { attributes: ruleset.attributes }),
+    });
     const combatLogHash = hashCombatLog(outcome);
 
     const patch: Prisma.BattleLedgerUncheckedUpdateInput = {

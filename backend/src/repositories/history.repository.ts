@@ -1,4 +1,5 @@
 import { prisma } from '@config/prisma';
+import { servedDeploymentId } from '@features/battle/ledger/domain';
 import type { Prisma } from '@generated/prisma/client';
 import type { Chain } from '@typings/chain';
 
@@ -108,6 +109,32 @@ export async function getBattleSummary(
 }
 
 /**
+ * The served deployment's battles involving any of `petIds` on `chain`, by battle id.
+ *
+ * `battle_history` and `battle_conversation` carry the chain family and the pet ids but no
+ * deployment, and two deployments on one chain number their pets independently (the 3.0
+ * contracts started again from 1). So rivalry context is restricted to battle ids the ledger
+ * records under this deployment; without it a new pet 1 would inherit old pet 1's record.
+ * Rows written before the backend ledger existed have no ledger row, and drop out too.
+ */
+export async function servedBattleIds(chain: Chain, petIds: string[]): Promise<string[]> {
+    const rows = await prisma.battleLedger.findMany({
+        where: {
+            deploymentId: servedDeploymentId(),
+            chainId: { startsWith: chain === 'evm' ? 'eip155:' : 'solana:' },
+            OR: [{ attackerPetId: { in: petIds } }, { defenderPetId: { in: petIds } }],
+        },
+        select: { battleId: true },
+    });
+    return rows.map((row) => row.battleId);
+}
+
+/** A battle-id filter for the served deployment's battles, minus the one being replayed. */
+export function servedBattleFilter(battleIds: string[], excludeBattleId?: string): { battleId: { in: string[]; not?: string } } {
+    return { battleId: { in: battleIds, ...(excludeBattleId ? { not: excludeBattleId } : {}) } };
+}
+
+/**
  * Prior meetings between two pets, optionally excluding the current battle.
  * `winnerPetId` makes the tally correct even when the pets swap attacker/
  * defender roles across battles.
@@ -125,7 +152,7 @@ export async function getHeadToHead(
                 { attacker: petA, defender: petB },
                 { attacker: petB, defender: petA },
             ],
-            ...(excludeBattleId ? { battleId: { not: excludeBattleId } } : {}),
+            ...servedBattleFilter(await servedBattleIds(chain, [petA, petB]), excludeBattleId),
         },
         select: { winnerPetId: true },
     });
@@ -150,7 +177,7 @@ export async function getRecentForm(
         where: {
             chain,
             OR: [{ attacker: petId }, { defender: petId }],
-            ...(excludeBattleId ? { battleId: { not: excludeBattleId } } : {}),
+            ...servedBattleFilter(await servedBattleIds(chain, [petId]), excludeBattleId),
         },
         orderBy: { foughtAt: 'desc' },
         take: limit,

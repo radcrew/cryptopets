@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import {
+    assertAttributesPet,
+    attributesPetOf,
     type BattleCommitment,
     type BattleSnapshot,
     type ChainId,
@@ -12,7 +14,6 @@ import {
     publishRuleset,
     QUICKNET,
     type Ruleset,
-    SNAPSHOT_SCHEMA_VERSION,
 } from '@cryptopets/protocol';
 import type { Prisma } from '@generated/prisma/client';
 import { BattleState } from '@generated/prisma/enums';
@@ -30,6 +31,7 @@ import { BATTLE_REFUSALS, CONSENT_REFUSALS, OPEN_BATTLE_REFUSALS, OUTBOX_TOPICS 
 import { assertDuel } from './kind';
 import { buildPetSnapshot } from './snapshot.builder';
 import { servedRuleset, servedRulesetHash } from './ruleset.builder';
+import { duelSchemaFor, isAttributesRuleset } from './rulesetLayout';
 import { isKnownPublished, markPublished } from './rulesetBundle.store';
 import { applyTransition, type ExpectedProgress, openBattle } from './transitions';
 
@@ -99,17 +101,25 @@ export async function acceptBattle(request: AcceptBattleRequest): Promise<Accept
     }
     const chainId = intent.value.chainId as ChainId;
 
-    const fighters = await freezeFighters(chainId, intent.value, request.nowSeconds);
+    // The rules first, because they decide what the photo holds: a layout 4 ruleset freezes
+    // each pet's trained points and Bond, and every other ruleset must not.
+    const served = await loadServedRuleset(chainId);
+    if (!served.ok) {
+        return served.refusal;
+    }
+    const ruleset = served.value;
+
+    const fighters = await freezeFighters(chainId, intent.value, request.nowSeconds, ruleset);
     if (!fighters.ok) {
         return fighters.refusal;
     }
     const { attacker, defender } = fighters.value;
 
-    const priced = await priceUnderServedRuleset(attacker, defender);
+    const priced = await priceUnderServedRuleset(chainId, attacker, defender, ruleset);
     if (!priced.ok) {
         return priced.refusal;
     }
-    const { ruleset, rulesetHash } = priced.value;
+    const { rulesetHash } = priced.value;
 
     const coverage = await findCoveringAuthorization({
         chainId,
@@ -146,12 +156,14 @@ export async function acceptBattle(request: AcceptBattleRequest): Promise<Accept
     const domain = { chainId, deploymentId: servedDeploymentId() };
     // Declared, never defaulted: an absent schemaVersion means 1, which would encode a
     // geared snapshot without its gear (and `assertBattleSnapshot` refuses that outright).
+    // Named from the ruleset's table, so a layout 4 duel writes snapshot 4 and every other
+    // duel snapshot 2.
     const snapshot: BattleSnapshot = {
         domain,
         attacker,
         defender,
         takenAt: request.nowSeconds,
-        schemaVersion: SNAPSHOT_SCHEMA_VERSION,
+        schemaVersion: duelSchemaFor(ruleset).snapshot,
     };
 
     // Stage A: everything that must be durable before any randomness exists.
@@ -464,14 +476,16 @@ async function freezeFighters(
     chainId: ChainId,
     intent: BattleIntentRow,
     nowSeconds: number,
+    ruleset: Ruleset,
 ): Promise<Step<{ attacker: PetSnapshot; defender: PetSnapshot }>> {
     const { attackerPetId, defenderPetId } = assertDuel(intent);
+    const options = { attributes: isAttributesRuleset(ruleset) };
     let attacker: Awaited<ReturnType<typeof buildPetSnapshot>>;
     let defender: Awaited<ReturnType<typeof buildPetSnapshot>>;
     try {
         [attacker, defender] = await Promise.all([
-            buildPetSnapshot(chainId, attackerPetId),
-            buildPetSnapshot(chainId, defenderPetId),
+            buildPetSnapshot(chainId, attackerPetId, options),
+            buildPetSnapshot(chainId, defenderPetId, options),
         ]);
     } catch (error) {
         return { ok: false, refusal: catalogRejection(error) };
@@ -491,7 +505,54 @@ async function freezeFighters(
     if (!isBattleReady(defender, nowSeconds)) {
         return refuse(BATTLE_REFUSALS.DEFENDER_NOT_READY, `defender ready at ${defender.readyAt}`);
     }
+    const invalid = invalidAttributesPet(ruleset, [
+        ['attacker', attacker],
+        ['defender', defender],
+    ]);
+    if (invalid) {
+        return refuse(BATTLE_REFUSALS.PET_ATTRIBUTES_INVALID, invalid);
+    }
     return proceed({ attacker, defender });
+}
+
+/**
+ * Why a layout 4 pet cannot fight, or null when every pet can (docs/battle-protocol.md §F,
+ * "Attributes 2.0"): a gene above `geneMax`, more trained points than its levels earned, or Bond
+ * above `bondMax`. The replay refuses the same pets with the same protocol function, so
+ * checking here turns a battle that could never be computed into one that was never accepted.
+ *
+ * Shared with team acceptance (`teamAccept.service.ts`). Nothing to check before layout 4, whose
+ * pets carry no trained points or Bond.
+ */
+export function invalidAttributesPet(ruleset: Ruleset, pets: readonly (readonly [string, PetSnapshot])[]): string | null {
+    if (!isAttributesRuleset(ruleset)) {
+        return null;
+    }
+    const config = ruleset.attributes;
+    if (!config) {
+        return `ruleset version ${ruleset.version} is layout 4 but carries no Attributes 2.0 values`;
+    }
+    for (const [label, pet] of pets) {
+        try {
+            assertAttributesPet(attributesPetOf(pet), config, label);
+        } catch (error) {
+            return (error as Error).message;
+        }
+    }
+    return null;
+}
+
+/**
+ * The ruleset a duel on `chainId` is served, read before anything is frozen. A stale item
+ * catalog is a named refusal here, before the first write, like every other catalog read on
+ * this path.
+ */
+async function loadServedRuleset(chainId: ChainId): Promise<Step<Ruleset>> {
+    try {
+        return proceed(await servedRuleset(chainId));
+    } catch (error) {
+        return { ok: false, refusal: catalogRejection(error) };
+    }
 }
 
 /**
@@ -501,16 +562,11 @@ async function freezeFighters(
  * rules a battle names have to include what gear does (roadmap §4).
  */
 async function priceUnderServedRuleset(
+    chainId: ChainId,
     attacker: PetSnapshot,
     defender: PetSnapshot,
-): Promise<Step<{ ruleset: Ruleset; rulesetHash: Hex }>> {
-    let ruleset: Ruleset;
-    try {
-        ruleset = await servedRuleset();
-    } catch (error) {
-        return { ok: false, refusal: catalogRejection(error) };
-    }
-
+    ruleset: Ruleset,
+): Promise<Step<{ rulesetHash: Hex }>> {
     // The gear the snapshots froze has to be the gear this ruleset prices (roadmap §4,
     // threat T13). The verifier makes the same comparison on the finished receipt, using the
     // same function; making it here as well turns "this battle will fail to verify" into
@@ -532,9 +588,9 @@ async function priceUnderServedRuleset(
         return refuse(BATTLE_REFUSALS.EQUIPMENT_CATALOG_MISMATCH, mismatches.join('; '));
     }
 
-    const rulesetHash = await servedRulesetHash();
+    const rulesetHash = await servedRulesetHash(chainId);
     await ensureRulesetPublished(ruleset, rulesetHash);
-    return proceed({ ruleset, rulesetHash });
+    return proceed({ rulesetHash });
 }
 
 /**

@@ -12,6 +12,7 @@ import { normalizeSolanaSignatureToBase58 } from '../../utils/solana/signatureAu
 
 import { useActiveChain } from '../session/useActiveChain';
 import { chainIdFor } from './chainIdFor';
+import { duelRulesetFor } from './rulesetFor';
 import { useBattleConfig } from './useBattleConfig';
 
 /**
@@ -95,7 +96,8 @@ export function useDefenseAuthorization() {
                     scope: allPets
                         ? { kind: 'allPets' }
                         : { kind: 'pets', petIds: petIds.map((id) => BigInt(id)) },
-                    rulesetHash: config.ruleset.hash as `0x${string}`,
+                    // This chain's duel rules: the Attributes 2.0 ruleset on EVM.
+                    rulesetHash: duelRulesetFor(config, chainId).hash as `0x${string}`,
                     minLevel: vars.minLevel ?? DEFAULTS.minLevel,
                     maxLevel: vars.maxLevel ?? DEFAULTS.maxLevel,
                     maxBattlesPerDay: vars.maxBattlesPerDay ?? DEFAULTS.maxBattlesPerDay,

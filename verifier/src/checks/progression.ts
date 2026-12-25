@@ -21,13 +21,15 @@ import type { CheckResult } from './types';
  *
  * The level cap comes from the ruleset the receipt names, never from this build's defaults:
  * passing the wrong cap produces a mismatch, which is the correct outcome rather than a
- * false pass.
+ * false pass. So do the Attributes 2.0 values a layout 4 receipt's Bond is checked against.
  */
 export function checkProgression(receipt: AnyBattleReceipt, ruleset: Ruleset): CheckResult {
     const check = 'progression';
     let result: ReturnType<typeof verifyReceiptProgression>;
     try {
-        const params = { maxLevel: ruleset.maxLevel };
+        // Under layout 4 the ruleset also says how much Bond a battle adds, and the receipt's
+        // Bond is recomputed and compared exactly like its XP.
+        const params = { maxLevel: ruleset.maxLevel, ...(ruleset.attributes && { attributes: ruleset.attributes }) };
         result = isTeamBattleReceipt(receipt)
             ? verifyTeamReceiptProgression(receipt, params)
             : verifyReceiptProgression(receipt, params);

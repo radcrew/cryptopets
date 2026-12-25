@@ -1,4 +1,7 @@
 import {
+    ATTRIBUTES_SOURCE_DEFAULT_RULESET,
+    chainFamily,
+    type ChainId,
     hashRuleset,
     type Hex,
     type ItemModifier,
@@ -38,15 +41,43 @@ import { getCombatCatalog, itemCatalogGeneration } from '@features/inventory';
  * this too. Two independent process-life caches over the same rows was a trap: whichever
  * one a caller knew to reset, the other kept answering from data that no longer existed.
  */
-let cached: { ruleset: Ruleset; hash: Hex; team: Ruleset; teamHash: Hex; generation: number } | null = null;
+interface Served {
+    ruleset: Ruleset;
+    hash: Hex;
+}
 
-export async function servedRuleset(): Promise<Ruleset> {
+let cached: { duel: Served; team: Served; attributes: Served; generation: number } | null = null;
+
+/**
+ * Which rules a chain's battles are fought under.
+ *
+ * EVM pets come from the 3.0 contracts, whose 24-digit DNA carries Speed, Range, Potential and
+ * Temperament, so EVM duels and team battles share the one layout 4 ruleset (docs/battle-protocol.md
+ * §F, "Attributes 2.0"): one hash, so a defender consents once for both. Solana pets keep 16-digit
+ * DNA with none of those genes, so Solana stays on the rulesets it has always fought under.
+ *
+ * Takes the chain id as a string because two of its callers read it from a query parameter. Any
+ * value that is not an `eip155:` id is not EVM, and so is answered with the older rules.
+ */
+function servedFor(chainId: string, kind: 'duel' | 'team', served: NonNullable<typeof cached>): Served {
+    if (chainFamily(chainId as ChainId) === 'evm') {
+        return served.attributes;
+    }
+    return kind === 'duel' ? served.duel : served.team;
+}
+
+/** The ruleset a duel on `chainId` is fought under. */
+export async function servedRuleset(chainId: string): Promise<Ruleset> {
+    return servedFor(chainId, 'duel', await buildServed()).ruleset;
+}
+
+async function buildServed(): Promise<NonNullable<typeof cached>> {
     // Read before the await, not after: a reset landing mid-build then stamps this result
     // with the older generation, so the next call rebuilds. The other order would stamp a
     // half-stale ruleset as current.
     const generation = itemCatalogGeneration();
     if (cached && cached.generation === generation) {
-        return cached.ruleset;
+        return cached;
     }
 
     // The strict read: an equipment row whose modifier will not parse throws here rather
@@ -74,13 +105,20 @@ export async function servedRuleset(): Promise<Ruleset> {
     // type surfaces rather than being tidied away.
     itemCatalog.sort((a, b) => (a.itemType < b.itemType ? -1 : a.itemType > b.itemType ? 1 : 0));
 
-    const ruleset: Ruleset = { ...SOURCE_DEFAULT_RULESET, itemCatalog };
-    // The team ruleset is built here, from the same catalog read and stamped with the same
-    // generation, rather than in a cache of its own: two caches over one catalog is the trap
-    // the generation stamp exists to prevent.
-    const team: Ruleset = { ...TEAM_SOURCE_DEFAULT_RULESET, itemCatalog };
-    cached = { ruleset, hash: hashRuleset(ruleset), team, teamHash: hashRuleset(team), generation };
-    return cached.ruleset;
+    // The team and Attributes 2.0 rulesets are built here, from the same catalog read and
+    // stamped with the same generation, rather than in caches of their own: two caches over
+    // one catalog is the trap the generation stamp exists to prevent.
+    const served = (base: Ruleset): Served => {
+        const ruleset: Ruleset = { ...base, itemCatalog };
+        return { ruleset, hash: hashRuleset(ruleset) };
+    };
+    cached = {
+        duel: served(SOURCE_DEFAULT_RULESET),
+        team: served(TEAM_SOURCE_DEFAULT_RULESET),
+        attributes: served(ATTRIBUTES_SOURCE_DEFAULT_RULESET),
+        generation,
+    };
+    return cached;
 }
 
 /**
@@ -100,31 +138,27 @@ export async function servedRuleset(): Promise<Ruleset> {
  * It also takes a keccak over the whole ruleset — item catalog included — off the
  * matchmaking query path, which ran it per request.
  */
-export async function servedRulesetHash(): Promise<Hex> {
-    await servedRuleset();
-    // Non-null: `servedRuleset` either returns from the cache or fills it.
-    return cached!.hash;
+export async function servedRulesetHash(chainId: string): Promise<Hex> {
+    return servedFor(chainId, 'duel', await buildServed()).hash;
 }
 
 /**
- * The ruleset team battles fight under: layout 3, the launch team rules, and the same item
- * catalog as `servedRuleset`.
+ * The ruleset team battles on `chainId` fight under, with the same item catalog as
+ * `servedRuleset`.
  *
- * A separate ruleset rather than moving duels onto layout 3, because a different ruleset is a
- * different `rulesetHash`, and duel consent is bound to the hash. Serving duels a new one
- * would cancel every defender's authorization on deploy; that is the rollout's decision
- * (Phase 6 in docs/plan-team-battles-3v3.md), not a side effect of team battles existing.
- * Defence plans bind to this hash instead.
+ * On Solana this is layout 3, the launch team rules, separate from the duel ruleset because a
+ * different ruleset is a different `rulesetHash` and duel consent is bound to the hash: moving
+ * duels onto layout 3 would cancel every defender's authorization on deploy. On EVM it is the
+ * same layout 4 ruleset duels fight under, which the fresh 3.0 deployment made free to adopt.
+ * Defence plans bind to this hash.
  */
-export async function servedTeamRuleset(): Promise<Ruleset> {
-    await servedRuleset();
-    return cached!.team;
+export async function servedTeamRuleset(chainId: string): Promise<Ruleset> {
+    return servedFor(chainId, 'team', await buildServed()).ruleset;
 }
 
 /** The hash of `servedTeamRuleset`, derived with it. */
-export async function servedTeamRulesetHash(): Promise<Hex> {
-    await servedRuleset();
-    return cached!.teamHash;
+export async function servedTeamRulesetHash(chainId: string): Promise<Hex> {
+    return servedFor(chainId, 'team', await buildServed()).hash;
 }
 
 /**

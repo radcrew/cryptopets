@@ -4,13 +4,12 @@ import {
     hashCombatLog,
     hashTeamCombatLog,
     isTeamBattleReceipt,
+    replayDuelBattle,
     replayTeamBattle,
     type Ruleset,
-    simulate,
     type TeamBattleReceipt,
 } from '@cryptopets/protocol';
 
-import { equipmentBonus } from './equipment';
 import type { CheckResult } from './types';
 
 /**
@@ -66,28 +65,16 @@ function checkTeamReplay(receipt: TeamBattleReceipt, ruleset: Ruleset): CheckRes
 
 function checkDuelReplay(receipt: BattleReceipt, ruleset: Ruleset): CheckResult {
     const check = 'combat-replay';
-    const { attacker, defender } = receipt.snapshot;
 
-    let outcome: ReturnType<typeof simulate>;
+    let outcome: ReturnType<typeof replayDuelBattle>;
     try {
-        outcome = simulate(
-            attacker.dna,
-            attacker.rarity,
-            attacker.level,
-            attacker.skill,
-            defender.dna,
-            defender.rarity,
-            defender.level,
-            defender.skill,
-            BigInt(receipt.seed),
-            ruleset.skillConfig,
-            // The bonuses the snapshot froze, not the catalog's: this reproduces the fight
-            // that happened. Whether those bonuses were the right ones is `checkEquipment`,
-            // reported separately so a mispriced item reads as a mispriced item rather
-            // than as an unexplained replay mismatch.
-            equipmentBonus(attacker.equipment),
-            equipmentBonus(defender.equipment),
-        );
+        // The same function the backend computes the duel with, so the two cannot build the
+        // engine inputs differently. It fights with the bonuses the snapshot froze, not the
+        // catalog's: this reproduces the fight that happened. Whether those bonuses were the
+        // right ones is `checkEquipment`, reported separately so a mispriced item reads as a
+        // mispriced item rather than as an unexplained replay mismatch. Under layout 4 it also
+        // fights with the trained points and Bond the snapshot froze.
+        outcome = replayDuelBattle(receipt.snapshot, receipt.seed, ruleset);
     } catch (error) {
         return { check, ok: false, detail: `replay could not run: ${(error as Error).message}` };
     }

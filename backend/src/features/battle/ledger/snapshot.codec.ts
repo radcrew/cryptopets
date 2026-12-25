@@ -46,6 +46,9 @@ export interface StoredPetSnapshot {
     readyAt: number;
     sourceVersion: string | bigint;
     equipment?: StoredEquipEntry[];
+    /** Pet layout 4 only (Attributes 2.0). Plain numbers, so they survive JSON unchanged. */
+    trained?: PetSnapshot['trained'];
+    bond?: number;
 }
 
 /** A battle snapshot as stored in `battle_ledger.snapshot`. */
@@ -74,6 +77,10 @@ export function decodeStoredPet(pet: StoredPetSnapshot): PetSnapshot {
         // Omitted rather than empty when the pet wore nothing, matching what
         // `assertPetSnapshot` normalizes to and what `snapshot.builder` wrote.
         ...(pet.equipment && pet.equipment.length > 0 && { equipment: pet.equipment.map(decodeStoredEquipEntry) }),
+        // Carried only when stored: a layout 4 snapshot hashes with them, and every earlier one
+        // refuses them, so adding either to a pet that never had it would break its hash.
+        ...(pet.trained !== undefined && { trained: { ...pet.trained } }),
+        ...(pet.bond !== undefined && { bond: pet.bond }),
     };
 }
 

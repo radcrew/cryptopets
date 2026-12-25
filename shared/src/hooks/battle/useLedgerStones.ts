@@ -1,4 +1,4 @@
-import { normalizeAccount, type WireBattleReceipt, type WireTeamBattleReceipt } from '@cryptopets/protocol';
+import { isTeamReceiptVersion, normalizeAccount, type WireBattleReceipt, type WireTeamBattleReceipt } from '@cryptopets/protocol';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../contexts/ApiClientContext';
@@ -56,16 +56,20 @@ const toPet = (pet: WirePet): LedgerStonePet => ({
 export function summarizeLedgerStone(row: CorpusRow, wallet: string): LedgerStoneSummary | null {
     try {
         const payload = row.payload as WireBattleReceipt | WireTeamBattleReceipt;
-        const [attackers, defenders] =
-            payload.schemaVersion === 2
-                ? [payload.snapshot.attackers.map((m) => m.pet), payload.snapshot.roster.map((m) => m.pet)]
-                : [[payload.snapshot.attacker], [payload.snapshot.defender]];
+        // Team receipts are version 2, or 4 under Attributes 2.0, so the protocol decides.
+        const team = isTeamReceiptVersion(payload.schemaVersion);
+        const [attackers, defenders] = team
+            ? [
+                  (payload as WireTeamBattleReceipt).snapshot.attackers.map((m) => m.pet),
+                  (payload as WireTeamBattleReceipt).snapshot.roster.map((m) => m.pet),
+              ]
+            : [[(payload as WireBattleReceipt).snapshot.attacker], [(payload as WireBattleReceipt).snapshot.defender]];
         const attacking = normalizeAccount(attackers[0]!.owner) === normalizeAccount(wallet);
         return {
             battleId: row.battleId,
             sequence: Number(row.sequence),
             createdAt: row.createdAt,
-            kind: payload.schemaVersion === 2 ? 'team' : 'duel',
+            kind: team ? 'team' : 'duel',
             chain: payload.domain.chainId.startsWith('solana') ? 'solana' : 'evm',
             won: attacking === payload.result.attackerWon,
             rounds: payload.result.rounds,

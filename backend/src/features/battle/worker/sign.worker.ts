@@ -1,9 +1,11 @@
 import {
+    ATTRIBUTES_DUEL_SCHEMA_VERSIONS,
     type BattleReceipt,
     type BattleSnapshot,
     chainFamily,
     hashBattleReceipt,
     type Hex,
+    normalizeAccount,
     type ProgressionDelta,
 } from '@cryptopets/protocol';
 import { BattleState } from '@generated/prisma/enums';
@@ -138,6 +140,12 @@ export async function processSignMessage(message: ClaimedMessage, nowSeconds: nu
         ]);
 
         const receipt: BattleReceipt = {
+            // A layout 4 snapshot (4) is signed as receipt 3. Every other duel stays a version 1
+            // receipt, which never carried the field: writing it now would change the stored
+            // payload of every such receipt, though not its hash.
+            ...(snapshot.schemaVersion === ATTRIBUTES_DUEL_SCHEMA_VERSIONS.snapshot && {
+                schemaVersion: ATTRIBUTES_DUEL_SCHEMA_VERSIONS.receipt,
+            }),
             domain: { chainId: battle.chainId as never, deploymentId: battle.deploymentId },
             battleId: battle.battleId,
             intentHash: battle.intentHash as Hex,
@@ -211,7 +219,7 @@ export async function processSignMessage(message: ClaimedMessage, nowSeconds: nu
                             createdAt: BigInt(receipt.createdAt),
                         },
                     });
-                    await applyProgression(tx, battle, progression, signed.digest, nowSeconds);
+                    await applyProgression(tx, battle, snapshot, progression, signed.digest, nowSeconds);
                     // Rivalry context for the dialogue service (`battle_history`). Written
                     // here, from the receipt, because the indexer that used to fill this
                     // table decoded on-chain settle events and there are none any more.
@@ -277,15 +285,21 @@ const MAX_RECEIPT_CHAIN_RETRIES = 5;
  * cooldown, plus advancing this pet's per-pet receipt chain head — in the same
  * transaction as the receipt itself, so a receipt can never exist without the
  * progression it describes, or vice versa.
+ *
+ * Under layout 4 the new Bond goes with them, stamped with the owner the snapshot froze, so a
+ * later sale reads as zero Bond until the new owner earns some.
  */
 async function applyProgression(
     tx: Prisma.TransactionClient,
     battle: { chainId: string; deploymentId: string; attackerPetId: string; defenderPetId: string },
+    snapshot: BattleSnapshot,
     progression: ProgressionDelta,
     receiptHash: Hex,
     nowSeconds: number,
 ): Promise<void> {
     const readyAt = BigInt(nowSeconds + env.battle.cooldownSeconds);
+    const bondOf = (pet: ProgressionDelta['attacker'], owner: string) =>
+        pet.bond === undefined ? {} : { bond: pet.bond, bondOwner: normalizeAccount(owner) };
     await tx.petBattleProgress.update({
         where: {
             chainId_deploymentId_petId: {
@@ -303,6 +317,7 @@ async function applyProgression(
             lossCount: { increment: progression.attacker.won ? 0 : 1 },
             readyAt,
             lastReceiptHash: receiptHash,
+            ...bondOf(progression.attacker, snapshot.attacker.owner),
         },
     });
     await tx.petBattleProgress.update({
@@ -322,6 +337,7 @@ async function applyProgression(
             lossCount: { increment: progression.defender.won ? 0 : 1 },
             readyAt,
             lastReceiptHash: receiptHash,
+            ...bondOf(progression.defender, snapshot.defender.owner),
         },
     });
 }
@@ -344,6 +360,8 @@ interface StoredProgression {
     level: number;
     xp: number;
     leveledUp: boolean;
+    /** Layout 4 only. */
+    bond?: number;
 }
 
 /** Reverses `serializeBigints` for one pet's progression fields. */
@@ -358,5 +376,7 @@ function deserializeProgression(pet: StoredProgression): ProgressionDelta['attac
         level: pet.level,
         xp: pet.xp,
         leveledUp: pet.leveledUp,
+        // Carried only when computed: a version 3 receipt requires it and a version 1 refuses it.
+        ...(pet.bond !== undefined && { bond: pet.bond }),
     };
 }

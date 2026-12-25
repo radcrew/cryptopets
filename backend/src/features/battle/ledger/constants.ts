@@ -95,6 +95,13 @@ export const BATTLE_REFUSALS = {
     INTENT_RULESET_STALE: 'intent-ruleset-stale',
     /** A team challenge accepted by a wallet other than the challenger's. */
     NOT_INTENT_ATTACKER: 'not-intent-attacker',
+    /**
+     * A pet cannot fight under the served layout 4 rules (docs/battle-protocol.md §F,
+     * "Attributes 2.0"): a gene above `geneMax`, more trained points than its levels earned, or
+     * Bond above `bondMax`. Refused here because the replay refuses the same pet, so accepting
+     * would produce a battle that could never be computed.
+     */
+    PET_ATTRIBUTES_INVALID: 'pet-attributes-invalid',
 } as const;
 
 /** Consent refusals the backend decides itself, rather than the protocol's coverage rule. */

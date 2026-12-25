@@ -15,6 +15,7 @@ export { checkChainContinuity } from './chainContinuity';
 export { checkCombatReplay } from './combatReplay';
 export { checkEquipment, equipmentBonus } from './equipment';
 export { checkOperatorSignature } from './operatorSignature';
+export { checkPetContinuity } from './petContinuity';
 export { checkProgression } from './progression';
 export { checkSeedDerivation } from './seedDerivation';
 export type { CheckResult } from './types';

@@ -62,6 +62,7 @@ export const MESSAGES: Record<string, string> = {
     'attacker-not-ready': 'Your pet is still on cooldown.',
     'defender-not-ready': 'That opponent is still on cooldown.',
     'pet-locked': 'One of these pets is already in a battle.',
+    'pet-attributes-invalid': "One of these pets' trained stats do not fit the battle rules. This one needs an operator.",
 
     // Consent (§D). These describe the *defender's* authorization, not the request —
     // see the note on `expired` below.

@@ -1,9 +1,8 @@
 import {
     type AnyBattleReceipt,
+    anyReceiptFromWire,
     assertAnyBattleReceipt,
-    receiptFromWire,
     type Ruleset,
-    teamReceiptFromWire,
     type WireBattleReceipt,
     type WireTeamBattleReceipt,
 } from '@cryptopets/protocol';
@@ -14,6 +13,7 @@ import {
     checkCombatReplay,
     checkEquipment,
     checkOperatorSignature,
+    checkPetContinuity,
     checkProgression,
     checkSeedDerivation,
     type CheckResult,
@@ -36,8 +36,8 @@ export interface VerifyReceiptsReport {
 
 /**
  * Runs every check §H item 1 calls for over a set of signed receipt envelopes: operator
- * signature, drand BLS beacon, seed derivation, combat replay, progression, and hash-chain
- * continuity across the run.
+ * signature, drand BLS beacon, seed derivation, combat replay, progression, hash-chain
+ * continuity across the run, and each pet's continuity between its own receipts.
  *
  * Nothing here contacts the operator. Every input is either in the receipt itself or was
  * supplied by the caller (a trusted key list, published ruleset bundles), which is the
@@ -75,6 +75,10 @@ export function verifyReceipts(
 
     if (wellFormed.length > 0) {
         results.push(checkChainContinuity(wellFormed));
+        // Each pet's growth between its own consecutive receipts, which no single receipt can
+        // vouch for. Reported separately from the chain walk: "a receipt is missing" and "a
+        // pet's Bond did not carry over" are different accusations.
+        results.push(checkPetContinuity(wellFormed));
     }
 
     return { results, ok: results.every((result) => result.ok) };
@@ -143,11 +147,13 @@ function verifyOne(
     return results;
 }
 
-/** A team battle's receipt declares schema version 2; a duel's declares nothing, or 1. */
+/**
+ * A team battle's receipt declares schema version 2, or 4 under Attributes 2.0; a duel's
+ * declares nothing, 1, or 3. The protocol's own conversion decides, so a new team layout is
+ * recognised here the moment the protocol knows it.
+ */
 function fromWire(payload: WireBattleReceipt | WireTeamBattleReceipt): AnyBattleReceipt {
-    return payload.schemaVersion === 2
-        ? teamReceiptFromWire(payload as WireTeamBattleReceipt)
-        : receiptFromWire(payload as WireBattleReceipt);
+    return anyReceiptFromWire(payload);
 }
 
 function resolveRuleset(receipt: AnyBattleReceipt, rulesets: RulesetRegistry): Ruleset | undefined {

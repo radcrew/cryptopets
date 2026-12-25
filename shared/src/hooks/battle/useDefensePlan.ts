@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { toBattleRejection } from '../../utils/battleFailureMessage';
 import { useActiveChain } from '../session/useActiveChain';
 import { chainIdFor } from './chainIdFor';
+import { teamRulesetFor } from './rulesetFor';
 import { useBattleConfig } from './useBattleConfig';
 
 /**
@@ -87,7 +88,8 @@ export function useDefensePlan() {
                 setError(new Error('team battles are on Base only for now; connect an EVM wallet'));
                 return null;
             }
-            const team = config?.team;
+            // This chain's team rules: on EVM the same Attributes 2.0 ruleset duels use.
+            const team = config && config.team ? teamRulesetFor(config, chainIdFor('evm', config.chainIds)) : undefined;
             if (!config || !team) {
                 // Signing against a guessed ruleset would produce a plan that covers nothing.
                 setError(new Error('team battle configuration is not loaded yet'));
@@ -101,7 +103,7 @@ export function useDefensePlan() {
                     domain: { chainId: chainIdFor('evm', config.chainIds), deploymentId: config.deploymentId },
                     defenderOwner: activeChain.address,
                     roster: vars.roster.map((e) => ({ petId: BigInt(e.petId), col: e.col, row: e.row, tactic: e.tactic })),
-                    rulesetHash: team.ruleset.hash as `0x${string}`,
+                    rulesetHash: team.hash as `0x${string}`,
                     minLevel: vars.minLevel ?? DEFAULTS.minLevel,
                     maxLevel: vars.maxLevel ?? DEFAULTS.maxLevel,
                     maxBattlesPerDay: vars.maxBattlesPerDay ?? DEFAULTS.maxBattlesPerDay,
