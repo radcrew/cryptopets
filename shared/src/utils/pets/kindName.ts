@@ -1,6 +1,7 @@
 import { PET_ANIMALS, petVisualTraits } from './visualTraits';
+import { petElementIndex } from '../ethereum/petCard';
 
-/** The six elements a pet's DNA picks from (`getPetElement`, `dna % 6`), capitalised, in DNA order. */
+/** The six elements a pet's DNA picks from (`petElementIndex`: DNA pair 0 modulo 6), capitalised, in DNA order. */
 export const PET_ELEMENT_NAMES = ['Fire', 'Water', 'Electric', 'Nature', 'Shadow', 'Cosmic'] as const;
 
 /**
@@ -9,7 +10,7 @@ export const PET_ELEMENT_NAMES = ['Fire', 'Water', 'Electric', 'Nature', 'Shadow
  * called a moose a dragon once pets became 120 animals.
  */
 export const petKindName = (pet: { dna: bigint; rarity?: number; speciesId?: number }): string => {
-    const element = PET_ELEMENT_NAMES[Number(BigInt(pet.dna) % 6n)];
+    const element = PET_ELEMENT_NAMES[petElementIndex(BigInt(pet.dna))];
     try {
         const { body, animal } = petVisualTraits({ dna: BigInt(pet.dna), rarity: pet.rarity ?? 1, speciesId: pet.speciesId });
         return `${element} ${PET_ANIMALS[body][animal]}`;

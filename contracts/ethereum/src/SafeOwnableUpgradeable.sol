@@ -19,6 +19,13 @@ import "@openzeppelin/contracts-upgradeable/utils/StorageSlotUpgradeable.sol";
  *      upgradeable package at 4.7.3. The pending owner is kept in a hashed storage slot of its
  *      own rather than in a state variable, so adding this base to a deployed proxy moves
  *      nothing in its storage layout and uses none of its `__gap`.
+ *
+ *      This base must never declare a state variable. It sits between OwnableUpgradeable and
+ *      each proxy's own storage in PetCore, GameLogic and ItemCore, and takes up no slots, so a
+ *      variable added here would shift every slot after it in all three. Anything new goes in
+ *      its own hashed slot, as PENDING_OWNER_SLOT does. For the same reason, do not swap it for
+ *      OpenZeppelin's Ownable2StepUpgradeable on a deployed proxy: that adds 50 slots here, and
+ *      allows renouncing again.
  */
 abstract contract SafeOwnableUpgradeable is OwnableUpgradeable {
     bytes32 private constant PENDING_OWNER_SLOT =

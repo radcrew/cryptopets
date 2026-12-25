@@ -33,7 +33,17 @@ import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
  *      emergency, and may sweep a season once its window has closed. Together those used to
  *      let the owner pause until a window ran out and then sweep what players had not had the
  *      chance to claim. Every second spent paused now moves each open season's close later by
- *      a second, and nothing can be swept while paused.
+ *      a second, and nothing can be swept while paused. This is deliberate in both directions:
+ *      a pause after a season has closed but before it is swept also reopens it for the time
+ *      paused, which only ever gives players longer. The owner can lengthen a window too
+ *      (extendClaimWindow), for example after a sequencer outage, but never shorten one.
+ *
+ *      **Every season is fully funded.** Seasons in the same token share one balance, so a
+ *      season opens only if the balance already covers its cap on top of everything the other
+ *      unswept seasons may still pay. Claims and sweeps lower the balance and that reservation
+ *      together, so the balance never falls below what is owed, and one season can never pay
+ *      out another season's tokens. Only tokens the owner has allowed may be used: plain
+ *      ERC-20 tokens with one address, no transfer fee, no rebasing and no issuer pause.
  */
 contract SeasonRewardDistributor is Ownable2Step, Pausable {
     using SafeERC20 for IERC20;
@@ -76,6 +86,10 @@ contract SeasonRewardDistributor is Ownable2Step, Pausable {
     /// @dev Paused seconds already counted when each season opened, so only later ones
     ///      move its close.
     mapping(uint32 => uint64) private _pausedTimeAtOpen;
+    /// @notice Tokens a season may pay out in. Fee-on-transfer, rebasing, pausable and
+    ///         two-address tokens break the reservation accounting, so only vetted plain
+    ///         tokens are allowed.
+    mapping(IERC20 => bool) public rewardTokenAllowed;
 
     event SeasonOpened(
         uint32 indexed seasonId,
@@ -88,6 +102,8 @@ contract SeasonRewardDistributor is Ownable2Step, Pausable {
     );
     event RewardClaimed(uint32 indexed seasonId, address indexed wallet, uint256 amount, bytes32 nullifier);
     event UnclaimedSwept(uint32 indexed seasonId, address indexed to, uint256 amount);
+    event RewardTokenSet(address indexed token, bool allowed);
+    event ClaimWindowExtended(uint32 indexed seasonId, uint64 claimsCloseAt);
 
     error SeasonAlreadyOpen();
     error SeasonUnknown();
@@ -101,12 +117,22 @@ contract SeasonRewardDistributor is Ownable2Step, Pausable {
     error ExceedsSeasonCap(uint256 remaining, uint256 amount);
     error BadClaimWindow();
     error AlreadySwept();
+    error TokenNotAllowed();
+    error Underfunded(uint256 balance, uint256 reserved);
 
     constructor(address initialOwner) Ownable(initialOwner) {}
 
     /// @notice Always reverts. Without an owner no season could be opened or swept again.
     function renounceOwnership() public pure override {
         revert("Renouncing ownership is disabled");
+    }
+
+    /// @notice Allow or disallow a token for new seasons. A token with no code cannot be
+    ///         allowed. Disallowing affects only seasons opened later.
+    function setRewardToken(IERC20 token, bool allowed) external onlyOwner {
+        if (allowed && address(token).code.length == 0) revert TokenNotAllowed();
+        rewardTokenAllowed[token] = allowed;
+        emit RewardTokenSet(address(token), allowed);
     }
 
     /**
@@ -120,6 +146,10 @@ contract SeasonRewardDistributor is Ownable2Step, Pausable {
      *      Caps are per season rather than global constants because the right numbers are a
      *      product decision that depends on real battle volume, and §L defers them to what
      *      the rewardless launch shows. The mechanism is fixed here; the numbers are not.
+     *
+     *      The token must be allowed, and the balance must already cover this season's cap on
+     *      top of what the other unswept seasons in that token may still pay, so fund the
+     *      season (up to its cap) before opening it.
      */
     function openSeason(
         uint32 seasonId,
@@ -133,6 +163,7 @@ contract SeasonRewardDistributor is Ownable2Step, Pausable {
         if (_seasons[seasonId].merkleRoot != bytes32(0)) revert SeasonAlreadyOpen();
         if (merkleRoot == bytes32(0)) revert EmptyRoot();
         if (claimsCloseAt <= claimsOpenAt) revert BadClaimWindow();
+        if (!rewardTokenAllowed[token]) revert TokenNotAllowed();
 
         _seasons[seasonId] = Season({
             merkleRoot: merkleRoot,
@@ -144,6 +175,8 @@ contract SeasonRewardDistributor is Ownable2Step, Pausable {
             claimsCloseAt: claimsCloseAt
         });
         reserved[token] += seasonCap;
+        uint256 balance = token.balanceOf(address(this));
+        if (balance < reserved[token]) revert Underfunded(balance, reserved[token]);
         _pausedTimeAtOpen[seasonId] = _pausedTimeSoFar();
 
         emit SeasonOpened(seasonId, merkleRoot, address(token), perWalletCap, seasonCap, claimsOpenAt, claimsCloseAt);
@@ -186,7 +219,8 @@ contract SeasonRewardDistributor is Ownable2Step, Pausable {
         reserved[season.token] -= amount;
 
         emit RewardClaimed(seasonId, wallet, amount, nullifier);
-        season.token.safeTransfer(wallet, amount);
+        // Some tokens refuse a zero transfer; a zero leaf is still recorded as claimed.
+        if (amount > 0) season.token.safeTransfer(wallet, amount);
     }
 
     /**
@@ -219,7 +253,21 @@ contract SeasonRewardDistributor is Ownable2Step, Pausable {
         uint256 amount = unclaimed < free ? unclaimed : free;
 
         emit UnclaimedSwept(seasonId, to, amount);
-        season.token.safeTransfer(to, amount);
+        // A fully claimed season sweeps nothing, and some tokens refuse a zero transfer.
+        if (amount > 0) season.token.safeTransfer(to, amount);
+    }
+
+    /// @notice Give a season's players longer to claim: move its close later, never earlier.
+    /// @dev For time players lost through no fault of their own, such as a sequencer outage
+    ///      or a pause in the token itself, which the distributor's own pause accounting cannot
+    ///      see. Not after the season is swept, since its unclaimed share is gone.
+    function extendClaimWindow(uint32 seasonId, uint64 newCloseAt) external onlyOwner {
+        Season storage season = _seasons[seasonId];
+        if (season.merkleRoot == bytes32(0)) revert SeasonUnknown();
+        if (swept[seasonId]) revert AlreadySwept();
+        if (newCloseAt <= season.claimsCloseAt) revert BadClaimWindow();
+        season.claimsCloseAt = newCloseAt;
+        emit ClaimWindowExtended(seasonId, newCloseAt);
     }
 
     function pause() external onlyOwner {
@@ -240,7 +288,9 @@ contract SeasonRewardDistributor is Ownable2Step, Pausable {
     /// @notice When claims for a season really close: its claimsCloseAt moved later by every
     ///         second claims have been paused since it opened, the current pause included.
     /// @dev    A pause before the window opened, or after it closed, also counts. Both only
-    ///         give players longer, and a season already swept stays closed regardless.
+    ///         give players longer, and a season already swept stays closed regardless. So a
+    ///         pause after the close but before the sweep reopens the season for the time
+    ///         paused; that is intended, since it can only ever favour players.
     ///         uint256 so a season opened with a far-future close cannot overflow.
     function effectiveClaimsCloseAt(uint32 seasonId) public view returns (uint256) {
         return uint256(_seasons[seasonId].claimsCloseAt) + _pausedTimeSoFar() - _pausedTimeAtOpen[seasonId];

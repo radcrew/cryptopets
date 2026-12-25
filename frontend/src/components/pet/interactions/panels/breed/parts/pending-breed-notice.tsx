@@ -19,7 +19,7 @@ type PendingBreedNoticeProps = {
 /**
  * Recovery banner for an interrupted async breed. v2 breed is request → VRF →
  * settle; if the settle tx never lands, the parents stay pending and can't breed
- * again. EVM: Settle once VRF has fulfilled, or Cancel if it has not within an hour
+ * again. EVM: Settle once VRF has fulfilled, or Cancel if it has not within a day
  * (GameLogic.CANCEL_DELAY; a cancel before that reverts).
  * Solana: recovery is automatic on the next breed attempt.
  */
@@ -70,7 +70,7 @@ const PendingBreedNotice: React.FC<PendingBreedNoticeProps> = ({
         <div className={styles.board} role="status">
             <p className={styles.text}>
                 <strong>{who}</strong> has an unresolved breed. Settle it once the randomness is
-                ready (mints the offspring), or cancel it if it still hasn&apos;t arrived an hour
+                ready (mints the offspring), or cancel it if it still hasn&apos;t arrived a day
                 after the request.
             </p>
             <div className={styles.keys}>

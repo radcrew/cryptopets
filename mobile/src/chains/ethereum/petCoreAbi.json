@@ -605,7 +605,13 @@
         }
       ],
       "name": "addXp",
-      "outputs": [],
+      "outputs": [
+        {
+          "internalType": "uint32",
+          "name": "applied",
+          "type": "uint32"
+        }
+      ],
       "stateMutability": "nonpayable",
       "type": "function"
     },

@@ -24,7 +24,10 @@
         "upgrade:game-logic:base-sepolia": "tsx scripts/upgrade-game-logic.ts --network=base-sepolia",
         "upgrade:pet-core": "tsx scripts/upgrade-pet-core.ts",
         "upgrade:pet-core:sepolia": "tsx scripts/upgrade-pet-core.ts --network=sepolia",
-        "upgrade:pet-core:base-sepolia": "tsx scripts/upgrade-pet-core.ts --network=base-sepolia"
+        "upgrade:pet-core:base-sepolia": "tsx scripts/upgrade-pet-core.ts --network=base-sepolia",
+        "upgrade:item-core": "tsx scripts/upgrade-item-core.ts",
+        "upgrade:game-config": "tsx scripts/upgrade-game-config.ts",
+        "handover": "tsx scripts/handover-ownership.ts"
     },
     "devDependencies": {
         "@cryptopets/protocol": "workspace:*",

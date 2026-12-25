@@ -50,9 +50,13 @@ const config: HardhatUserConfig = {
     // optimizer choice, not a workaround — turning it off is a real bytecode and
     // gas change, so it belongs to a deployment decision rather than a cleanup.
     profiles: {
+      // evmVersion is pinned to what the deployed bytecode was built for (Hardhat's default
+      // for 0.8.24), so a toolchain upgrade cannot quietly change the target of the next
+      // implementation. Base supports Shanghai.
       default: {
         version: "0.8.24",
         settings: {
+          evmVersion: "shanghai",
           optimizer: {
             enabled: true,
             runs: 1,
@@ -63,6 +67,7 @@ const config: HardhatUserConfig = {
       production: {
         version: "0.8.24",
         settings: {
+          evmVersion: "shanghai",
           optimizer: {
             enabled: true,
             runs: 1,

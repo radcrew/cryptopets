@@ -17,8 +17,9 @@ export interface PendingBreed {
     isPending: boolean;
     /** settleBreed — works once VRF has fulfilled; mints the offspring. */
     settle: PendingBreedTx;
-    /** cancelBreed — before fulfillment and once GameLogic.CANCEL_DELAY (an hour) has passed,
-     *  by either parent's owner; the contract admin at any time. */
+    /** cancelBreed — before fulfillment and once GameLogic.CANCEL_DELAY (a day) has passed,
+     *  by either parent's owner, and refused once Pyth has published the randomness; the
+     *  contract admin at any time before fulfillment, or after OWNER_RESCUE_DELAY (7 days). */
     cancel: PendingBreedTx;
     refetch(): void;
 }

@@ -15,6 +15,9 @@ import "@openzeppelin/contracts/access/Ownable2Step.sol";
  *      that forgets ends up with the safe values rather than the testing ones.
  */
 contract GameConfig is Ownable2Step {
+    /// @notice The most XP one training session may grant.
+    uint32 public constant MAX_TRAIN_XP = 100_000;
+
     // Paid level-ups were removed (3.0.0), and with them `levelUpFee`. Levels come from
     // battles, the daily training and XP tonics.
     uint256 public breedFee            = 0.0005 ether;
@@ -178,12 +181,17 @@ contract GameConfig is Ownable2Step {
         emit TrainFeeUpdated(fee);
     }
 
+    /// @dev Bounded like setNewbornCooldown: a deadline past PetCore's uint32 clock would make
+    ///      every train call revert.
     function setTrainCooldown(uint256 cooldown) external onlyOwner {
+        require(cooldown <= 365 days, "Cooldown too long");
         trainCooldown = cooldown;
         emit TrainCooldownUpdated(cooldown);
     }
 
+    /// @dev Bounded so one session can never be worth more than a large slice of a level.
     function setTrainXp(uint32 xp) external onlyOwner {
+        require(xp <= MAX_TRAIN_XP, "Train XP too high");
         trainXp = xp;
         emit TrainXpUpdated(xp);
     }
@@ -200,12 +208,17 @@ contract GameConfig is Ownable2Step {
         emit StudFeeUpdated(fee);
     }
 
+    /// @dev Bounded so a mistaken value cannot overflow the divorce deadline sum or lock pets
+    ///      out of marrying for good.
     function setMarriageCooldown(uint256 cooldown) external onlyOwner {
+        require(cooldown <= 365 days, "Cooldown too long");
         marriageCooldown = cooldown;
         emit MarriageCooldownUpdated(cooldown);
     }
 
+    /// @dev At least a second, so a proposal can be accepted at all, and at most a year.
     function setProposalTTL(uint256 ttl) external onlyOwner {
+        require(ttl >= 1 && ttl <= 365 days, "Bad proposal TTL");
         proposalTTL = ttl;
         emit ProposalTTLUpdated(ttl);
     }

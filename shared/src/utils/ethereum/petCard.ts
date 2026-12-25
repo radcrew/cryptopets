@@ -15,14 +15,22 @@ type BattlePetLike = {
     lossCount: number;
 };
 
+/**
+ * A pet's element, 0 to 5: DNA pair 0 (its last two digits) modulo 6. This is how the art
+ * service and the contract read it. Pair 0 is drawn from 0 to 95, so each element is equally
+ * likely; the whole DNA modulo 6 would disagree with the picture for most pets.
+ */
+export const petElementIndex = (dna: bigint): number => Number((dna % 100n) % 6n);
+
 export const getPetElement = (dna: bigint): string => {
     const elements = ['fire', 'water', 'electric', 'nature', 'shadow', 'cosmic'];
-    return elements[Number(dna % BigInt(elements.length))];
+    return elements[petElementIndex(dna)];
 };
 
+/** The emoji for a pet's element, used where there is no picture. */
 export const getPetAvatar = (dna: bigint): string => {
     const avatars = ['🦊', '🐉', '🐈', '🐇', '🐺', '🦉'];
-    return avatars[Number(dna % BigInt(avatars.length))];
+    return avatars[petElementIndex(dna)];
 };
 
 /** XP threshold to reach the next level (PetCore: 100 × current level). */

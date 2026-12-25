@@ -1,6 +1,8 @@
 {
   "CryptoPetsV2Live": {
-    "_note": "entropyAddress defaults to the Sepolia Pyth Entropy V2 address in scripts/networks.ts. Only override if you need a different deployment.",
-    "//entropyAddress": "0x41c9e39574F40Ad34c79f1C99B66A45eFB830d4c"
+    "_note": "Ethereum Sepolia has no default Entropy address: Pyth's keeper does not serve it, and the address 0x41c9...0d4c is Base Sepolia's Entropy contract, which on Sepolia is a different contract. Deploy to base-sepolia instead, or set an Entropy address a keeper answers. petBaseUri and itemUri are required.",
+    "//entropyAddress": "0x...",
+    "//petBaseUri": "https://art.example.com/metadata/evm/",
+    "//itemUri": "https://art.example.com/items/{id}.json"
   }
 }

@@ -1,12 +1,25 @@
 /**
  * Registry of EVM networks where CryptoPets can be deployed.
  *
- * Limited to chains supported by Pyth Entropy V2:
- *   https://docs.pyth.network/entropy/contract-addresses
+ * Pyth Entropy V2 contract addresses: https://docs.pyth.network/entropy/contract-addresses
+ *
+ * An Entropy contract alone is not enough: Pyth's keeper (Fortuna) has to answer requests,
+ * or every mint and breed waits out the cancel delay. According to Pyth's published keeper
+ * configuration (read on 2026-12-25), the keeper serves Base, Arbitrum and Optimism and their
+ * Sepolia testnets, among others, and does NOT serve Ethereum mainnet, Sepolia, BSC, BSC
+ * testnet, Polygon, Amoy, Avalanche or Fuji. Those are kept below only so their names
+ * resolve; deploy.ts checks the Entropy address answers before deploying, but it cannot check
+ * the keeper, so confirm one serves a chain before using it.
  *
  * For each network, set these env vars in contracts/ethereum/.env:
  *   <PREFIX>_RPC_URL
  *   <PREFIX>_ENTROPY_ADDRESS   (optional if `defaultEntropyAddress` is set below)
+ *   <PREFIX>_PET_BASE_URI      (required: the pet metadata base, ending in its separator)
+ *   <PREFIX>_ITEM_URI          (required: the item metadata URI, containing {id})
+ *   <PREFIX>_BATCH_PUBLISHER   (optional: the backend's anchor wallet; defaults to the deployer)
+ *   <PREFIX>_ITEM_WALLET       (optional: the backend's item wallet; defaults to the deployer)
+ *   <PREFIX>_CATALOG_MANAGER   (optional: who seeds the item catalog; defaults to the deployer)
+ *   <PREFIX>_METADATA_UPDATER  (optional: the ERC-4906 refresh wallet; defaults to nobody)
  *
  * Plus the shared:
  *   PRIVATE_KEY
@@ -28,36 +41,43 @@ export interface NetworkSpec {
      * Only for the test networks the team plays on.
      */
     devTimings?: boolean;
+    /**
+     * A test network. deploy.ts skips Ignition's confirmation prompt only on these, so a
+     * deployment to a mainnet always asks first.
+     */
+    testnet?: boolean;
 }
 
 export const NETWORKS: NetworkSpec[] = [
-    {
-        name: "sepolia",
-        envPrefix: "SEPOLIA",
-        chainId: 11155111,
-        // Pyth Entropy V2 on Sepolia — verify at https://docs.pyth.network/entropy/chainlist
-        defaultEntropyAddress: "0x41c9e39574f40ad34c79f1c99b66a45efb830d4c",
-        devTimings: true,
-    },
+    // No default Entropy address: Pyth's keeper does not serve Ethereum Sepolia, and the
+    // address once listed here was Base Sepolia's, which on Sepolia is a different contract.
+    { name: "sepolia", envPrefix: "SEPOLIA", chainId: 11155111, devTimings: true, testnet: true },
     { name: "mainnet", envPrefix: "MAINNET", chainId: 1 },
     { name: "bsc", envPrefix: "BSC", chainId: 56 },
-    { name: "bsc-testnet", envPrefix: "BSC_TESTNET", chainId: 97 },
+    { name: "bsc-testnet", envPrefix: "BSC_TESTNET", chainId: 97, testnet: true },
     { name: "polygon", envPrefix: "POLYGON", chainId: 137 },
-    { name: "polygon-amoy", envPrefix: "POLYGON_AMOY", chainId: 80002 },
+    { name: "polygon-amoy", envPrefix: "POLYGON_AMOY", chainId: 80002, testnet: true },
     { name: "avalanche", envPrefix: "AVALANCHE", chainId: 43114 },
-    { name: "avalanche-fuji", envPrefix: "AVALANCHE_FUJI", chainId: 43113 },
+    { name: "avalanche-fuji", envPrefix: "AVALANCHE_FUJI", chainId: 43113, testnet: true },
     { name: "arbitrum", envPrefix: "ARBITRUM", chainId: 42161 },
-    { name: "arbitrum-sepolia", envPrefix: "ARBITRUM_SEPOLIA", chainId: 421614 },
+    { name: "arbitrum-sepolia", envPrefix: "ARBITRUM_SEPOLIA", chainId: 421614, testnet: true },
     { name: "optimism", envPrefix: "OPTIMISM", chainId: 10 },
-    { name: "optimism-sepolia", envPrefix: "OPTIMISM_SEPOLIA", chainId: 11155420 },
-    { name: "base", envPrefix: "BASE", chainId: 8453 },
+    { name: "optimism-sepolia", envPrefix: "OPTIMISM_SEPOLIA", chainId: 11155420, testnet: true },
+    {
+        name: "base",
+        envPrefix: "BASE",
+        chainId: 8453,
+        // Pyth Entropy V2 on Base, from Pyth's mainnet keeper configuration.
+        defaultEntropyAddress: "0x6E7D74FA7d5c90FEF9F0512987605a6d546181Bb",
+    },
     {
         name: "base-sepolia",
         envPrefix: "BASE_SEPOLIA",
         chainId: 84532,
-        // Pyth Entropy V2 on Base Sepolia — verify at https://docs.pyth.network/entropy/chainlist
-        // defaultEntropyAddress: "0x...",  // set BASE_SEPOLIA_ENTROPY_ADDRESS in .env until confirmed
+        // Pyth Entropy V2 on Base Sepolia, from Pyth's testnet keeper configuration.
+        defaultEntropyAddress: "0x41c9e39574F40Ad34c79f1C99B66A45eFB830d4c",
         devTimings: true,
+        testnet: true,
     },
 ];
 
@@ -112,6 +132,68 @@ export function resolveDeploymentDir(
 ): string {
     const flag = argv.find((a) => a.startsWith("--deployment-id="))?.split("=")[1]?.trim();
     return flag || env.IGNITION_DEPLOYMENT_ID?.trim() || `chain-${network.chainId}`;
+}
+
+/**
+ * The deployment directory named explicitly by `--deployment-id` or IGNITION_DEPLOYMENT_ID,
+ * with no fallback. Scripts that change contracts use this, because the default directory
+ * may hold a superseded stack (see resolveDeploymentDir) and acting on it succeeds silently.
+ */
+export function requireDeploymentDir(
+    argv: string[] = process.argv,
+    env: NodeJS.ProcessEnv = process.env
+): string {
+    const flag = argv.find((a) => a.startsWith("--deployment-id="))?.split("=")[1]?.trim();
+    const dir = flag || env.IGNITION_DEPLOYMENT_ID?.trim();
+    if (!dir) {
+        throw new Error(
+            "Name the deployment to act on with --deployment-id=<name> (or IGNITION_DEPLOYMENT_ID). " +
+            "The default chain-<id> directory may hold a superseded stack."
+        );
+    }
+    return dir;
+}
+
+/** Per-network deployment settings read from env for deploy.ts. */
+export interface ResolvedDeploymentParams {
+    petBaseUri: string;
+    itemUri: string;
+    batchPublisher?: string;
+    itemWallet?: string;
+    catalogManager?: string;
+    metadataUpdater?: string;
+}
+
+/**
+ * Reads the metadata URIs (required) and the operator wallets (optional) for `network`.
+ * Throws a clear error when a required value is missing.
+ */
+export function resolveDeploymentParams(
+    network: NetworkSpec,
+    env: NodeJS.ProcessEnv = process.env
+): ResolvedDeploymentParams {
+    const p = network.envPrefix;
+    const petBaseUri = env[`${p}_PET_BASE_URI`]?.trim();
+    const itemUri = env[`${p}_ITEM_URI`]?.trim();
+    const missing = [
+        ...(petBaseUri ? [] : [`${p}_PET_BASE_URI`]),
+        ...(itemUri ? [] : [`${p}_ITEM_URI`]),
+    ];
+    if (missing.length) {
+        throw new Error(
+            `Missing ${missing.join(" and ")} in contracts/ethereum/.env. A network must not come up ` +
+            `with its metadata pointing at the contracts' placeholder host.`
+        );
+    }
+    const optional = (key: string) => env[`${p}_${key}`]?.trim() || undefined;
+    return {
+        petBaseUri: petBaseUri!,
+        itemUri: itemUri!,
+        batchPublisher: optional("BATCH_PUBLISHER"),
+        itemWallet: optional("ITEM_WALLET"),
+        catalogManager: optional("CATALOG_MANAGER"),
+        metadataUpdater: optional("METADATA_UPDATER"),
+    };
 }
 
 /**

@@ -48,11 +48,18 @@ function season(overrides: Record<string, unknown> = {}) {
     };
 }
 
+/** Answers the two reads: the distributor's token balance, and what it has reserved. */
+function chainHolds(balance: bigint, reserved = 0n) {
+    readContract.mockImplementation(async ({ functionName }: { functionName: string }) =>
+        functionName === 'reserved' ? reserved : balance,
+    );
+}
+
 beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(prisma.rewardSeason.findUnique).mockResolvedValue(season() as never);
     vi.mocked(prisma.rewardSeason.update).mockResolvedValue({} as never);
-    readContract.mockResolvedValue(10_000n);
+    chainHolds(10_000n);
     writeContract.mockResolvedValue(TX_HASH);
     waitForTransactionReceipt.mockResolvedValue({ status: 'success' });
 });
@@ -114,7 +121,7 @@ describe('refusing a season that could not be honoured', () => {
 
     it('refuses when the distributor is underfunded', async () => {
         // Caps bound what may be claimed; only the balance decides what can be.
-        readContract.mockResolvedValue(100n);
+        chainHolds(100n);
 
         const outcome = await openSeasonOnChain(context(), REQUEST);
 
@@ -123,7 +130,7 @@ describe('refusing a season that could not be honoured', () => {
     });
 
     it('reports every reason at once rather than one transaction at a time', async () => {
-        readContract.mockResolvedValue(0n);
+        chainHolds(0n);
         const outcome = await openSeasonOnChain(context(), { ...REQUEST, perWalletCap: 100n, seasonCap: 100n });
 
         expect((outcome as { reasons: string[] }).reasons).toHaveLength(3);
@@ -145,6 +152,30 @@ describe('refusing a season that could not be honoured', () => {
         expect(call.address).toBe(TOKEN);
         expect(call.args[0]).toBe('0x1111111111111111111111111111111111111111');
     });
+
+    it('counts only what other seasons in the token have not reserved', async () => {
+        // 10,000 held, but 6,000 is owed to seasons already open, so a 5,000 cap does not fit.
+        chainHolds(10_000n, 6_000n);
+
+        const outcome = await openSeasonOnChain(context(), REQUEST);
+
+        expect((outcome as { reasons: string[] }).reasons.join(' ')).toContain('leaving 4000');
+        expect(writeContract).not.toHaveBeenCalled();
+        const call = readContract.mock.calls[1]![0] as { address: string; functionName: string; args: string[] };
+        expect(call.functionName).toBe('reserved');
+        expect(call.address).toBe('0x1111111111111111111111111111111111111111');
+        expect(call.args[0]).toBe(TOKEN);
+    });
+
+    it('requires funding up to the season cap, which the contract reserves in full', async () => {
+        // The 600 owed fits, but the contract would refuse to reserve the 5,000 cap.
+        chainHolds(1_000n);
+
+        const outcome = await openSeasonOnChain(context(), REQUEST);
+
+        expect((outcome as { reasons: string[] }).reasons.join(' ')).toContain('needs 5000 available');
+        expect(writeContract).not.toHaveBeenCalled();
+    });
 });
 
 describe('boundsViolations', () => {
@@ -159,6 +190,7 @@ describe('boundsViolations', () => {
                 entitlements,
                 totalAmount: 600n,
                 balance: 600n,
+                reserved: 0n,
                 perWalletCap: 400n,
                 seasonCap: 600n,
             }),
@@ -173,6 +205,7 @@ describe('boundsViolations', () => {
                 entitlements: [{ wallet: ALICE, amount: 100n }],
                 totalAmount: 100n,
                 balance: 100n,
+                reserved: 0n,
                 perWalletCap: 100n,
                 seasonCap: 100n,
             }),
@@ -184,7 +217,8 @@ describe('boundsViolations', () => {
         const [reason] = boundsViolations({
             entitlements: many,
             totalAmount: 9990n,
-            balance: 9990n,
+            balance: 10_000n,
+            reserved: 0n,
             perWalletCap: 1n,
             seasonCap: 10_000n,
         });
@@ -195,8 +229,8 @@ describe('boundsViolations', () => {
     });
 
     it('is pure, so candidate caps can be tested without a chain', () => {
-        const tooTight = boundsViolations({ entitlements, totalAmount: 600n, balance: 600n, perWalletCap: 1n, seasonCap: 600n });
-        const workable = boundsViolations({ entitlements, totalAmount: 600n, balance: 600n, perWalletCap: 400n, seasonCap: 600n });
+        const tooTight = boundsViolations({ entitlements, totalAmount: 600n, balance: 600n, reserved: 0n, perWalletCap: 1n, seasonCap: 600n });
+        const workable = boundsViolations({ entitlements, totalAmount: 600n, balance: 600n, reserved: 0n, perWalletCap: 400n, seasonCap: 600n });
 
         expect(tooTight).not.toEqual([]);
         expect(workable).toEqual([]);

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { buildMerkleTree, merkleProof, rewardMerkleLeaf } from "@cryptopets/protocol";
 import { network } from "hardhat";
-import { toFunctionSelector } from "viem";
+import { parseEventLogs, toFunctionSelector } from "viem";
 
 /**
  * SeasonRewardDistributor (docs/battle-protocol.md §I).
@@ -40,6 +40,7 @@ describe("SeasonRewardDistributor", async function () {
         const [owner, alice, bob, carol] = await viem.getWalletClients();
         const token = await viem.deployContract("MockERC20", ["Reward", "RWD"]);
         const distributor = await viem.deployContract("SeasonRewardDistributor", [owner.account.address]);
+        await distributor.write.setRewardToken([token.address, true]);
         await token.write.mint([distributor.address, 100_000n]);
         const publicClient = await viem.getPublicClient();
         return { distributor, token, owner, alice, bob, carol, publicClient };
@@ -334,6 +335,7 @@ describe("SeasonRewardDistributor", async function () {
             const [owner, alice, bob] = await viem.getWalletClients();
             const token = await viem.deployContract("MockERC20", ["Reward", "RWD"]);
             const distributor = await viem.deployContract("SeasonRewardDistributor", [owner.account.address]);
+            await distributor.write.setRewardToken([token.address, true]);
             await token.write.mint([distributor.address, funding]);
             const publicClient = await viem.getPublicClient();
             const testClient = await viem.getTestClient();
@@ -374,9 +376,9 @@ describe("SeasonRewardDistributor", async function () {
             assert.equal(await token.read.balanceOf([bob.account.address]), 1000n);
         });
 
-        it("keeps an open season's share even when the swept season's cap is above its funding", async () => {
-            // 2000 held, 1000 for each season, but season 1's cap says it could pay 2500.
-            const { distributor, token, owner, bob, closeSeasonOne, claimSeasonTwo } = await twoSeasons(2000n, 2500n);
+        it("leaves an open season's full share after a sweep, with nothing to spare", async () => {
+            // 2000 held, exactly 1000 for each season.
+            const { distributor, token, owner, bob, closeSeasonOne, claimSeasonTwo } = await twoSeasons(2000n, 1000n);
             await closeSeasonOne();
 
             await distributor.write.sweepUnclaimed([1, owner.account.address]);
@@ -384,6 +386,7 @@ describe("SeasonRewardDistributor", async function () {
             assert.equal(await token.read.balanceOf([owner.account.address]), 1000n);
             await claimSeasonTwo();
             assert.equal(await token.read.balanceOf([bob.account.address]), 1000n);
+            assert.equal(await token.read.balanceOf([distributor.address]), 0n);
         });
 
         it("sweeps a season once", async () => {
@@ -512,6 +515,130 @@ describe("SeasonRewardDistributor", async function () {
         it("reports unclaimed before a claim", async () => {
             const { distributor, alice } = await deploy();
             assert.equal(await distributor.read.hasClaimed([SEASON, alice.account.address]), false);
+        });
+    });
+
+    /** M-2 and L-17: every season is fully funded, in a token the owner has vetted. */
+    describe("funding and reward tokens", () => {
+        it("refuses to open a season the balance does not cover on top of the others", async () => {
+            const [owner] = await viem.getWalletClients();
+            const token = await viem.deployContract("MockERC20", ["Reward", "RWD"]);
+            const distributor = await viem.deployContract("SeasonRewardDistributor", [owner.account.address]);
+            await distributor.write.setRewardToken([token.address, true]);
+            await token.write.mint([distributor.address, 1500n]);
+
+            await distributor.write.openSeason([1, `0x${"11".repeat(32)}`, token.address, 1000n, 1000n, 0n, FAR_FUTURE]);
+            // 1000 is already reserved, so a second 1000 needs 2000 held.
+            await rejectsWithError(
+                distributor.write.openSeason([2, `0x${"22".repeat(32)}`, token.address, 1000n, 1000n, 0n, FAR_FUTURE]),
+                "Underfunded(uint256,uint256)",
+            );
+            await token.write.mint([distributor.address, 500n]);
+            await distributor.write.openSeason([2, `0x${"22".repeat(32)}`, token.address, 1000n, 1000n, 0n, FAR_FUTURE]);
+            assert.equal(await distributor.read.reserved([token.address]), 2000n);
+        });
+
+        it("refuses a token the owner has not allowed, and one with no code", async () => {
+            const { distributor, alice } = await deploy();
+            const other = await viem.deployContract("MockERC20", ["Other", "OTH"]);
+            await other.write.mint([distributor.address, 100_000n]);
+            await rejectsWithError(
+                distributor.write.openSeason([SEASON, `0x${"11".repeat(32)}`, other.address, 1n, 1n, 0n, FAR_FUTURE]),
+                "TokenNotAllowed()",
+            );
+            await rejectsWithError(distributor.write.setRewardToken([alice.account.address, true]), "TokenNotAllowed()");
+            await rejectsWithError(
+                distributor.write.setRewardToken([other.address, true], { account: alice.account }),
+                "OwnableUnauthorizedAccount(address)",
+            );
+        });
+
+        it("announces each allowlist change, and a disallowed token opens no new season", async () => {
+            const { distributor, token, publicClient } = await deploy();
+            const hash = await distributor.write.setRewardToken([token.address, false]);
+            const receipt = await publicClient.waitForTransactionReceipt({ hash });
+            const logs = parseEventLogs({ abi: distributor.abi, logs: receipt.logs, eventName: "RewardTokenSet" });
+            assert.equal(logs.length, 1);
+            assert.equal(logs[0].args.allowed, false);
+            await rejectsWithError(
+                distributor.write.openSeason([SEASON, `0x${"11".repeat(32)}`, token.address, 1n, 1n, 0n, FAR_FUTURE]),
+                "TokenNotAllowed()",
+            );
+        });
+    });
+
+    /** Some tokens revert on a zero transfer, which would block the claim or the sweep. */
+    describe("zero amounts", () => {
+        it("records a zero claim without sending a transfer", async () => {
+            const [, alice] = await viem.getWalletClients();
+            const { distributor, token, tree, publicClient } = await openSeasonWith([{ wallet: alice.account.address, amount: 0n }]);
+            const hash = await distributor.write.claim([SEASON, alice.account.address, 0n, tree.proofFor(0)]);
+            const receipt = await publicClient.waitForTransactionReceipt({ hash });
+            assert.equal(parseEventLogs({ abi: token.abi, logs: receipt.logs, eventName: "Transfer" }).length, 0);
+            assert.equal(await distributor.read.hasClaimed([SEASON, alice.account.address]), true);
+        });
+
+        it("sweeps a fully claimed season without sending a transfer", async () => {
+            const [, alice] = await viem.getWalletClients();
+            const testClient = await viem.getTestClient();
+            const now = (await (await viem.getPublicClient()).getBlock()).timestamp;
+            const { distributor, token, owner, tree, publicClient } = await openSeasonWith(
+                [{ wallet: alice.account.address, amount: 1000n }],
+                { seasonCap: 1000n, closesAt: now + 100n },
+            );
+            await distributor.write.claim([SEASON, alice.account.address, 1000n, tree.proofFor(0)]);
+            await testClient.increaseTime({ seconds: 200 });
+            await testClient.mine({ blocks: 1 });
+
+            const hash = await distributor.write.sweepUnclaimed([SEASON, owner.account.address]);
+            const receipt = await publicClient.waitForTransactionReceipt({ hash });
+            assert.equal(parseEventLogs({ abi: token.abi, logs: receipt.logs, eventName: "Transfer" }).length, 0);
+            assert.equal(await distributor.read.swept([SEASON]), true);
+        });
+    });
+
+    /** L-16: the owner can give players longer to claim, but never less. */
+    describe("extending a claim window", () => {
+        it("moves the close later, announces it, and lets a late claim through", async () => {
+            const [, alice] = await viem.getWalletClients();
+            const testClient = await viem.getTestClient();
+            const now = (await (await viem.getPublicClient()).getBlock()).timestamp;
+            const { distributor, token, tree, publicClient } = await openSeasonWith(
+                [{ wallet: alice.account.address, amount: 100n }],
+                { closesAt: now + 100n },
+            );
+
+            const hash = await distributor.write.extendClaimWindow([SEASON, now + 1000n]);
+            const receipt = await publicClient.waitForTransactionReceipt({ hash });
+            const logs = parseEventLogs({ abi: distributor.abi, logs: receipt.logs, eventName: "ClaimWindowExtended" });
+            assert.equal(logs[0].args.claimsCloseAt, now + 1000n);
+
+            await testClient.increaseTime({ seconds: 500 });
+            await testClient.mine({ blocks: 1 });
+            await distributor.write.claim([SEASON, alice.account.address, 100n, tree.proofFor(0)]);
+            assert.equal(await token.read.balanceOf([alice.account.address]), 100n);
+        });
+
+        it("refuses to shorten a window, to touch an unknown or swept season, or a caller who is not the owner", async () => {
+            const [, alice] = await viem.getWalletClients();
+            const testClient = await viem.getTestClient();
+            const now = (await (await viem.getPublicClient()).getBlock()).timestamp;
+            const { distributor, owner } = await openSeasonWith([{ wallet: alice.account.address, amount: 100n }], {
+                closesAt: now + 100n,
+            });
+
+            await rejectsWithError(distributor.write.extendClaimWindow([SEASON, now + 100n]), "BadClaimWindow()");
+            await rejectsWithError(distributor.write.extendClaimWindow([SEASON, now + 50n]), "BadClaimWindow()");
+            await rejectsWithError(distributor.write.extendClaimWindow([99, now + 1000n]), "SeasonUnknown()");
+            await rejectsWithError(
+                distributor.write.extendClaimWindow([SEASON, now + 1000n], { account: alice.account }),
+                "OwnableUnauthorizedAccount(address)",
+            );
+
+            await testClient.increaseTime({ seconds: 200 });
+            await testClient.mine({ blocks: 1 });
+            await distributor.write.sweepUnclaimed([SEASON, owner.account.address]);
+            await rejectsWithError(distributor.write.extendClaimWindow([SEASON, now + 5000n]), "AlreadySwept()");
         });
     });
 });
