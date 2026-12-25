@@ -46,29 +46,6 @@ export const usePetActions = () => {
         onSuccess: invalidateProgramQueries,
     });
 
-    const levelUpPet = useMutation({
-        mutationFn: async (args: { petId: number; assetKey: string }) => {
-            const { program, programId, owner } = requireReady();
-            const [globalState] = globalStatePda(programId);
-            const petAsset = new PublicKey(args.assetKey);
-            const [pet] = petPdaByAsset(programId, args.assetKey);
-            const [feeVault] = feeVaultPda(programId);
-
-            return program.methods
-                .levelUp()
-                .accounts({
-                    globalState,
-                    petAsset,
-                    pet,
-                    feeVault,
-                    owner,
-                    systemProgram: SystemProgram.programId,
-                })
-                .rpc();
-        },
-        onSuccess: invalidateProgramQueries,
-    });
-
     const trainPet = useMutation({
         mutationFn: async (args: { petId: number; assetKey: string }) => {
             const { program, programId, owner } = requireReady();
@@ -218,7 +195,6 @@ export const usePetActions = () => {
 
     return {
         mintPet,
-        levelUpPet,
         trainPet,
         renamePet,
         transferPet,

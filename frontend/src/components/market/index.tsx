@@ -1,6 +1,6 @@
 import React from 'react';
 import clsx from 'clsx';
-import { getRarityColor, getRarityName, useChainCapabilities } from '@shared/core';
+import { getItemRarityColor, getItemRarityName, getRarityColor, getRarityName, useChainCapabilities } from '@shared/core';
 
 import DashboardPanel from '@components/common/dashboard-panel';
 import ComingSoon from '@components/game/coming-soon';
@@ -86,7 +86,11 @@ const Market: React.FC = () => {
                                 <li
                                     key={listing.name}
                                     className={styles.listing}
-                                    style={{ '--rc': getRarityColor(listing.rarity) } as React.CSSProperties}
+                                    style={
+                                        {
+                                            '--rc': ('species' in listing ? getRarityColor : getItemRarityColor)(listing.rarity),
+                                        } as React.CSSProperties
+                                    }
                                 >
                                     <span className={clsx(styles.art, 'species' in listing && styles.petFrame)}>
                                         {'species' in listing ? (
@@ -98,7 +102,9 @@ const Market: React.FC = () => {
                                         ) : (
                                             <ItemArt item={{ itemType: listing.itemType, name: listing.name }} />
                                         )}
-                                        <span className={styles.rarity}>{getRarityName(listing.rarity)}</span>
+                                        <span className={styles.rarity}>
+                                            {('species' in listing ? getRarityName : getItemRarityName)(listing.rarity)}
+                                        </span>
                                     </span>
                                     <b className={styles.name}>{listing.name}</b>
                                     <small className={styles.sub}>{listing.sub}</small>

@@ -53,7 +53,7 @@ const TeamPetGrid: React.FC<TeamPetGridProps> = ({ pets, selected, max, onToggle
                         aria-label={`${pet.name}, level ${pet.level}${resting ? ', resting' : ''}`}
                         className={clsx(styles.petTile, chosen && styles.petTileChosen)}
                         data-rarity={pet.rarity}
-                        style={{ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties}
+                        style={{ '--rc': getRarityColor(pet.rarity, pet.chain) } as React.CSSProperties}
                         disabled={disabled || (!chosen && (full || (blockResting && resting)))}
                         onClick={() => onToggle(pet.id)}
                     >

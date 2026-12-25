@@ -90,7 +90,7 @@ const FighterRoster: React.FC<FighterRosterProps> = ({ ready, resting, value, on
                         tabIndex={isSelected || (!value && option === ready[0]) ? 0 : -1}
                         className={clsx(picker.tile, isSelected && picker.isSelected)}
                         data-rarity={option.pet.rarity}
-                        style={{ '--rc': getRarityColor(option.pet.rarity) } as React.CSSProperties}
+                        style={{ '--rc': getRarityColor(option.pet.rarity, option.pet.chain) } as React.CSSProperties}
                         onClick={() => onChange(option.id)}
                         onKeyDown={onKeyDown}
                     >
@@ -107,7 +107,7 @@ const FighterRoster: React.FC<FighterRosterProps> = ({ ready, resting, value, on
                     aria-label={`${pet.name}, level ${pet.level}, resting, ready in ${label}`}
                     className={clsx(picker.tile, styles.restingTile)}
                     data-rarity={pet.rarity}
-                    style={{ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties}
+                    style={{ '--rc': getRarityColor(pet.rarity, pet.chain) } as React.CSSProperties}
                     disabled
                 >
                     {tile(pet)}

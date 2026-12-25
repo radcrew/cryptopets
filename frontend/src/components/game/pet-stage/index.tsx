@@ -47,7 +47,7 @@ const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, pai
             <span className={styles.beam} aria-hidden />
             <div
                 className={clsx(styles.figure, !pet && styles.empty)}
-                style={pet ? ({ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties) : undefined}
+                style={pet ? ({ '--rc': getRarityColor(pet.rarity, pet.chain) } as React.CSSProperties) : undefined}
                 data-pose={pose}
             >
                 {pet ? (

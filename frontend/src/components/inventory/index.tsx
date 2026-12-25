@@ -3,8 +3,8 @@ import { useLocation } from 'react-router-dom';
 import {
     explainItem,
     ITEM_CATEGORIES,
-    getRarityColor,
-    getRarityName,
+    getItemRarityColor,
+    getItemRarityName,
     useChainCapabilities,
     useInventory,
     usePendingItems,
@@ -47,8 +47,8 @@ import { useParty } from '@contexts/party';
  * nothing at all. Sorting those together would make the screen's only question ("what can
  * I use?") the hardest one to answer.
  *
- * Rarity colour comes from `getRarityColor`, the same function the pet cards use, so the
- * five tiers mean one thing across the app rather than two.
+ * Rarity colour comes from `getItemRarityColor`, the pet cards' colours on the catalog's five-step
+ * scale, so the five item tiers mean one thing across the app rather than two.
  */
 
 /** The selected pet's name, for the action button's accessible label. Falls back to the id
@@ -107,7 +107,7 @@ const ItemTile: React.FC<{
 }> = ({ item, quantity, action, onOpen }) => (
     <div
         className={styles.tile}
-        style={{ '--rarity': getRarityColor(item.rarity) } as React.CSSProperties}
+        style={{ '--rarity': getItemRarityColor(item.rarity) } as React.CSSProperties}
     >
         <div className={styles.slot}>
             <ItemArt item={item} />
@@ -121,7 +121,7 @@ const ItemTile: React.FC<{
                 aria-label={`${item.name}, ${quantity} held — open details`}
             />
 
-            <span className={styles.badge}>{getRarityName(item.rarity)}</span>
+            <span className={styles.badge}>{getItemRarityName(item.rarity)}</span>
             <span className={styles.count}>×{quantity}</span>
 
             <span className={styles.help}>
@@ -442,7 +442,7 @@ const Inventory: React.FC = () => {
                                     <li key={entry.entitlementId} className={styles.pendingRow}>
                                         <span
                                             className={styles.pendingArt}
-                                            style={{ '--rarity': getRarityColor(entry.item.rarity) } as React.CSSProperties}
+                                            style={{ '--rarity': getItemRarityColor(entry.item.rarity) } as React.CSSProperties}
                                             aria-hidden
                                         >
                                             <ItemArt item={entry.item} />
@@ -533,7 +533,7 @@ const Inventory: React.FC = () => {
                                             <div key={cell.key} className={styles.tile}>
                                                 <div
                                                     className={styles.slot}
-                                                    style={{ '--rarity': getRarityColor(entry.item.rarity) } as React.CSSProperties}
+                                                    style={{ '--rarity': getItemRarityColor(entry.item.rarity) } as React.CSSProperties}
                                                 >
                                                     <ItemArt item={entry.item} />
                                                     {/* One control, not a tile with corners: these are
@@ -548,7 +548,7 @@ const Inventory: React.FC = () => {
                                                         }
                                                     />
                                                     <span className={styles.badge}>
-                                                        {getRarityName(entry.item.rarity)}
+                                                        {getItemRarityName(entry.item.rarity)}
                                                     </span>
                                                     <span className={styles.wornBy}>{entry.petName}</span>
                                                 </div>
@@ -581,9 +581,9 @@ const Inventory: React.FC = () => {
                 <Celebration
                     intro="chest"
                     title="Loot!"
-                    sub={`${loot.item.name} ×${loot.quantity} · ${getRarityName(loot.item.rarity)}`}
+                    sub={`${loot.item.name} ×${loot.quantity} · ${getItemRarityName(loot.item.rarity)}`}
                     art={hasItemArt(loot.item.itemType) ? <ItemArt item={loot.item} size="feature" /> : undefined}
-                    tone={getRarityColor(loot.item.rarity)}
+                    tone={getItemRarityColor(loot.item.rarity)}
                     sound="chest"
                     onClose={() => setLoot(null)}
                 />

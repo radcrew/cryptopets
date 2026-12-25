@@ -7,13 +7,14 @@ import { formatLamports } from '../../utils/solana/numbers';
 
 export interface UnifiedFees {
     baseMintFee?: bigint;
-    levelUpFee?: bigint;
     breedFee?: bigint;
+    /** The base training fee: flat on EVM, scaled by level on Solana (`trainPrice`). */
     trainFee?: bigint;
+    /** The default stud fee. On EVM a spouse pet may set its own (`useStudFeeFor`). */
     studFee?: bigint;
     /** Next mint fee for this wallet, including per-wallet escalation. */
     nextMintFee?: bigint;
-    /** EVM only: Pyth Entropy fee bundled with requestMintStarter. Undefined until loaded. */
+    /** EVM only: Pyth Entropy fee bundled with every mint and breed request. Undefined until loaded. */
     entropyFee?: bigint;
     walletMintCount?: number;
     /** Native currency symbol for the active chain, null when disconnected. */
@@ -56,7 +57,6 @@ export const useFees = (): UnifiedFees => {
         if (isEvm) {
             return {
                 baseMintFee:    evmFees.baseMintFee,
-                levelUpFee:     evmFees.levelUpFee,
                 breedFee:       evmFees.breedFee,
                 trainFee:       evmFees.trainFee,
                 studFee:        evmFees.studFee,
@@ -71,7 +71,6 @@ export const useFees = (): UnifiedFees => {
         if (isSolana) {
             return {
                 baseMintFee:    solanaFees.baseMintFeeLamports,
-                levelUpFee:     solanaFees.levelUpFeeLamports,
                 breedFee:       solanaFees.breedFeeLamports,
                 trainFee:       solanaFees.trainFeeLamports,
                 studFee:        solanaFees.studFeeLamports,

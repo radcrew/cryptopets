@@ -143,7 +143,7 @@ const Glimpses: React.FC<{
                             className={clsx(styles.glimpseCell, entry.best && styles.owned)}
                             style={
                                 entry.best
-                                    ? ({ '--rc': getRarityColor(entry.best.rarity) } as React.CSSProperties)
+                                    ? ({ '--rc': getRarityColor(entry.best.rarity, entry.best.chain) } as React.CSSProperties)
                                     : undefined
                             }
                         >
@@ -206,7 +206,7 @@ const BestiaryGrid: React.FC<{ rows: BestiaryEntry[][] }> = ({ rows }) => {
                                 )}
                                 style={
                                     entry.best
-                                        ? ({ '--rc': getRarityColor(entry.best.rarity) } as React.CSSProperties)
+                                        ? ({ '--rc': getRarityColor(entry.best.rarity, entry.best.chain) } as React.CSSProperties)
                                         : undefined
                                 }
                                 aria-pressed={chosen === entry}
@@ -426,7 +426,7 @@ const Lodge: React.FC = () => {
                             <div className={styles.champion}>
                                 <span
                                     className={styles.championArt}
-                                    style={{ '--rc': getRarityColor(champion.rarity) } as React.CSSProperties}
+                                    style={{ '--rc': getRarityColor(champion.rarity, champion.chain) } as React.CSSProperties}
                                 >
                                     <PetArt pet={champion} fill />
                                 </span>

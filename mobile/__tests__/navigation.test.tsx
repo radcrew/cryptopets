@@ -16,7 +16,6 @@ jest.mock('wagmi', () => ({ useAccount: () => ({ isConnected: mockIsConnected() 
 // parse. Stub every screen the navigator mounts — a new real screen replacing a
 // placeholder is what breaks this suite next.
 jest.mock('../src/screens/GalleryScreen', () => () => null);
-jest.mock('../src/screens/LevelUpScreen', () => () => null);
 jest.mock('../src/screens/TrainScreen', () => () => null);
 jest.mock('../src/screens/RenameScreen', () => () => null);
 jest.mock('../src/screens/DefenseScreen', () => () => null);
@@ -60,15 +59,15 @@ beforeEach(() => {
 
 
 describe('routes', () => {
-    it('has five tabs, not the seven routed sidebar entries', () => {
+    it('has four tabs, not every routed sidebar entry', () => {
         // Past five, a bottom tab bar truncates labels past readability. If this
-        // changes, the entry also needs moving out of RootStackParamList.
-        expect(TAB_ITEMS).toHaveLength(5);
+        // changes, the entry also needs moving out of RootStackParamList. Level Up
+        // left the bar with the paid level-up, which contracts 3.0 removed.
+        expect(TAB_ITEMS).toHaveLength(4);
         expect(TAB_ITEMS.map((t) => t.name)).toEqual([
             'Gallery',
             'Battle',
             'Breed',
-            'LevelUp',
             'Train',
         ]);
     });

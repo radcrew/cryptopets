@@ -6,6 +6,8 @@ const session = { activeKind: 'evm' as string | null };
 vi.mock('@shared/core', () => ({
     getRarityColor: () => '#ffd700',
     getRarityName: () => 'Rare',
+    getItemRarityColor: () => '#ffd700',
+    getItemRarityName: () => 'Rare',
     useChainCapabilities: () => session,
 }));
 // The art reads an image service; these cases are about the preview's frame and wording.

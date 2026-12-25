@@ -1,8 +1,8 @@
 /**
- * Level Up, Train and Rename: the three single-mutation screens. Each is checked
- * for the parts that are easy to get wrong and invisible until a wallet is
- * attached — the level-scaled fee in the button label, the validation gate, and
- * what reaches `mutate`.
+ * Train and Rename: the two single-mutation screens. Each is checked for the
+ * parts that are easy to get wrong and invisible until a wallet is attached:
+ * the fee in the button label (flat on EVM, scaled by level on Solana), the
+ * validation gate, and what reaches `mutate`.
  *
  * `@shared/core` is stubbed rather than imported: its barrel re-exports the Solana
  * adapter and drags an unparseable runtime into jest (see GalleryScreen.test.tsx).
@@ -41,12 +41,10 @@ const mockState = {
     pets: [pet()] as Pet[],
     isConnected: true,
     renameMinLevel: 1,
-    levelUpFee: 1000n as bigint | null,
     trainFee: 1000n as bigint | null,
 };
 
 const mockMutations = {
-    levelUp: jest.fn(),
     train: jest.fn(),
     rename: jest.fn(),
 };
@@ -69,7 +67,6 @@ jest.mock('@shared/core', () => ({
     ...jest.requireActual('../../shared/src/utils/pets/kindName'),
     ...jest.requireActual('../../shared/src/utils/pets/skills'),
     ...jest.requireActual('../../shared/src/utils/pets/cosmetics'),
-    ...jest.requireActual('../../shared/src/utils/ethereum/fees'),
     ...jest.requireActual('../../shared/src/utils/pets/actions'),
     useSyncMetadata: () => ({ sync: jest.fn(), isPending: false, error: null }),
     getReadyPetsUnified: (pets: Pet[]) => pets.map((p) => ({ id: p.id, pet: p })),
@@ -79,12 +76,10 @@ jest.mock('@shared/core', () => ({
         renameMinLevel: mockState.renameMinLevel,
     }),
     useFees: () => ({
-        levelUpFee: mockState.levelUpFee,
         trainFee: mockState.trainFee,
         // Mirrors the real formatter closely enough to assert the scaling maths.
         formatAmount: (v: bigint) => `${v.toString()} wei`,
     }),
-    useLevelUpPet: () => mutationResult(mockMutations.levelUp),
     useTrainPet: () => mutationResult(mockMutations.train),
     useRenamePet: () => mutationResult(mockMutations.rename),
 }));
@@ -98,7 +93,6 @@ jest.mock('@react-navigation/native', () => ({
     useRoute: () => ({ params: mockRouteParams }),
 }));
 
-import LevelUpScreen from '../src/screens/LevelUpScreen';
 import TrainScreen from '../src/screens/TrainScreen';
 import RenameScreen from '../src/screens/RenameScreen';
 
@@ -147,78 +141,22 @@ beforeEach(() => {
     mockState.pets = [pet()];
     mockState.isConnected = true;
     mockState.renameMinLevel = 1;
-    mockState.levelUpFee = 1000n;
     mockState.trainFee = 1000n;
     delete mockRouteParams.petId;
     jest.clearAllMocks();
 });
 
-describe('LevelUpScreen', () => {
-    it('scales the fee by (level-1)² and shows it on the button', async () => {
-        // level 5 → 100 + 4² = 116 → 1000 * 116 / 100 = 1160
-        const tree = await render(LevelUpScreen);
-        await selectFirstPet(tree);
-        expect(textOf(tree)).toContain('Level Up (1160 wei)');
-    });
-
-    it('omits the cost until a pet is chosen, since the fee depends on its level', async () => {
-        const tree = await render(LevelUpScreen);
-        expect(textOf(tree)).toContain('Level Up');
-        expect(textOf(tree)).not.toContain('wei');
-    });
-
-    it('passes the selected pet to the mutation', async () => {
-        const tree = await render(LevelUpScreen);
-        await selectFirstPet(tree);
-        await pressAction(tree);
-        expect(mockMutations.levelUp).toHaveBeenCalledWith({ petId: '1' });
-    });
-
-    it('notifies rather than mutating when disconnected', async () => {
-        mockState.isConnected = false;
-        const tree = await render(LevelUpScreen);
-        await selectFirstPet(tree);
-        await pressAction(tree);
-        expect(mockMutations.levelUp).not.toHaveBeenCalled();
-        expect(mockNotify).toHaveBeenCalledWith(
-            'Please connect your wallet first',
-            undefined,
-            'level-up-validation',
-        );
-    });
-});
-
-describe('LevelUpScreen, priced and gated as the chain does', () => {
-    it('charges the flat fee on Solana, whose program does not scale it', async () => {
-        mockState.pets = [pet({ chain: 'solana' })];
-        const tree = await render(LevelUpScreen);
-        await selectFirstPet(tree);
-        expect(textOf(tree)).toContain('Level Up (1000 wei)');
-    });
-
-    it('prices from the level on chain, not the battle level', async () => {
-        mockState.pets = [pet({ level: 3, chainLevel: 5 } as Partial<Pet>)];
-        const tree = await render(LevelUpScreen);
-        await selectFirstPet(tree);
-        expect(textOf(tree)).toContain('Level Up (1160 wei)');
-    });
-
-    it('says why a pet above its chain level cannot level up, and does not send', async () => {
-        mockState.pets = [pet({ level: 6, chainLevel: 1 } as Partial<Pet>)];
-        const tree = await render(LevelUpScreen);
-        await selectFirstPet(tree);
-        expect(textOf(tree)).toContain('Rex is level 6 from battles');
-        const action = tree.root.findAllByType(TouchableOpacity).find((n) => n.props.testID === 'action-primary');
-        expect(action!.props.disabled).toBe(true);
-    });
-});
-
 describe('TrainScreen', () => {
-    it('scales the fee by 2·level, a different curve from level-up', async () => {
-        // level 5 → 100 + 10 = 110 → 1000 * 110 / 100 = 1100
+    it('charges one flat fee on EVM, whatever the level, and shows it on the button', async () => {
         const tree = await render(TrainScreen);
         await selectFirstPet(tree);
-        expect(textOf(tree)).toContain('Train (1100 wei)');
+        expect(textOf(tree)).toContain('Train (1000 wei)');
+    });
+
+    it('omits the cost until a pet is chosen', async () => {
+        const tree = await render(TrainScreen);
+        expect(textOf(tree)).toContain('Train');
+        expect(textOf(tree)).not.toContain('wei');
     });
 
     it('still offers the action when the fee has not loaded', async () => {
@@ -226,6 +164,39 @@ describe('TrainScreen', () => {
         const tree = await render(TrainScreen);
         await selectFirstPet(tree);
         expect(textOf(tree)).toContain('Train');
+    });
+
+    it('passes the selected pet to the mutation', async () => {
+        const tree = await render(TrainScreen);
+        await selectFirstPet(tree);
+        await pressAction(tree);
+        expect(mockMutations.train).toHaveBeenCalledWith({ petId: '1' });
+    });
+
+    it('notifies rather than mutating when disconnected', async () => {
+        mockState.isConnected = false;
+        const tree = await render(TrainScreen);
+        await selectFirstPet(tree);
+        await pressAction(tree);
+        expect(mockMutations.train).not.toHaveBeenCalled();
+        expect(mockNotify).toHaveBeenCalledWith('Please connect your wallet first', undefined, 'train-validation');
+    });
+});
+
+describe('TrainScreen on Solana, priced as its program does', () => {
+    it('scales the fee by 2·level', async () => {
+        // level 5 → 100 + 10 = 110 → 1000 * 110 / 100 = 1100
+        mockState.pets = [pet({ chain: 'solana' })];
+        const tree = await render(TrainScreen);
+        await selectFirstPet(tree);
+        expect(textOf(tree)).toContain('Train (1100 wei)');
+    });
+
+    it('prices from the level on chain, not the battle level', async () => {
+        mockState.pets = [pet({ chain: 'solana', level: 9, chainLevel: 5 } as Partial<Pet>)];
+        const tree = await render(TrainScreen);
+        await selectFirstPet(tree);
+        expect(textOf(tree)).toContain('Train (1100 wei)');
     });
 });
 
@@ -277,7 +248,7 @@ describe('PetPicker empty states', () => {
      */
     it('sends a player with no pets to the Gallery rather than blaming cooldown', async () => {
         mockState.pets = [];
-        const tree = await render(LevelUpScreen);
+        const tree = await render(RenameScreen);
         expect(textOf(tree)).toContain('Mint one from the Gallery');
         expect(textOf(tree)).not.toContain('off cooldown');
     });
@@ -290,7 +261,7 @@ describe('PetPicker empty states', () => {
         expect(textOf(tree)).not.toContain('Mint one from the Gallery');
     });
 
-    it('applies to Train too, not just Level Up', async () => {
+    it('applies to Train too, not just Rename', async () => {
         mockState.pets = [];
         const tree = await render(TrainScreen);
         expect(textOf(tree)).toContain('Mint one from the Gallery');
@@ -314,7 +285,7 @@ describe('the fixed action bar', () => {
         tree.root.findAllByType(TouchableOpacity).find((n) => n.props.testID === 'action-primary');
 
     it('keeps the action outside every scrollable region', async () => {
-        const tree = await render(LevelUpScreen);
+        const tree = await render(TrainScreen);
         const button = primary(tree);
 
         expect(button).toBeDefined();
@@ -330,16 +301,16 @@ describe('the fixed action bar', () => {
      * happens to match one device.
      */
     it('pads itself clear of whatever the device puts along the bottom edge', async () => {
-        const gestureBar = await renderWithInsets(LevelUpScreen, 34);
+        const gestureBar = await renderWithInsets(TrainScreen, 34);
         expect(paddingBottomOfBar(gestureBar)).toBe(34 + 12);
 
-        const noInset = await renderWithInsets(LevelUpScreen, 0);
+        const noInset = await renderWithInsets(TrainScreen, 0);
         expect(paddingBottomOfBar(noInset)).toBe(12);
     });
 
     it('renders the action even when the screen has no content of its own', async () => {
         mockState.pets = [];
-        const tree = await render(LevelUpScreen);
+        const tree = await render(TrainScreen);
         expect(primary(tree)).toBeDefined();
     });
 });

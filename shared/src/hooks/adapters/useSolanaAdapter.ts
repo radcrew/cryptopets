@@ -17,7 +17,6 @@ export const SOLANA_CAPABILITIES: ChainCapabilities = {
         placeholder: 'Solana address (base58)',
         isValid: (v) => { try { new PublicKey(v); return true; } catch { return false; } },
     },
-    levelUpFee: null,
     renameMinLevel: 1,
     randomness: { provider: 'switchboard', appliesTo: ['breed'] },
     explorerTxUrl: () => null,
@@ -105,14 +104,6 @@ export const useSolanaAdapter = ({ enabled }: { enabled: boolean }): ChainAdapte
         isPending: actions.mintPet.isPending,
     };
 
-    const levelUpPet: AdapterMutation<{ petId: string }> = {
-        async mutateAsync({ petId }) {
-            await actions.levelUpPet.mutateAsync({ petId: Number(petId), assetKey: requireAssetKey(petId) });
-        },
-        lifecycle: toLc(actions.levelUpPet),
-        isPending: actions.levelUpPet.isPending,
-    };
-
     const trainPet: AdapterMutation<{ petId: string }> = {
         async mutateAsync({ petId }) {
             await actions.trainPet.mutateAsync({ petId: Number(petId), assetKey: requireAssetKey(petId) });
@@ -198,10 +189,9 @@ export const useSolanaAdapter = ({ enabled }: { enabled: boolean }): ChainAdapte
             refetch: () => { void petsQuery.refetch(); },
         },
         createPet,
-        levelUpPet,
         trainPet,
         renamePet,
-        transferPet,
+        transferPet,
         breedPets,
     };
 };

@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import {
     extract,
     getPetSkill,
+    getItemRarityColor,
     getRarityColor,
     getRarityName,
     type Attrs,
@@ -202,8 +203,8 @@ export const FighterPlate: React.FC<{
                 {pet ? (
                     <span
                         className={styles.plateGem}
-                        style={{ background: getRarityColor(pet.rarity), color: getRarityColor(pet.rarity) }}
-                        title={getRarityName(pet.rarity)}
+                        style={{ background: getRarityColor(pet.rarity, pet.chain), color: getRarityColor(pet.rarity, pet.chain) }}
+                        title={getRarityName(pet.rarity, pet.chain)}
                         aria-hidden
                     />
                 ) : null}
@@ -221,8 +222,8 @@ export const FighterPlate: React.FC<{
 
             {pet ? (
                 <div className={styles.plateMeta}>
-                    <span className={styles.pill} style={{ color: getRarityColor(pet.rarity) }}>
-                        {getRarityName(pet.rarity)}
+                    <span className={styles.pill} style={{ color: getRarityColor(pet.rarity, pet.chain) }}>
+                        {getRarityName(pet.rarity, pet.chain)}
                     </span>
                     {skill ? (
                         <span className={styles.pill} title={skill.description}>
@@ -404,7 +405,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     if (battleOutcome !== null) {
         if (xpAwarded) rewards.push({ key: 'xp', label: `+${xpAwarded} XP`, art: <Icon as={SparklesIcon} glow="none" noGap /> });
         if (battleOutcome.leveledUp) rewards.push({ key: 'level', label: 'Level up!', gold: true, art: <Icon as={MedalIcon} glow="none" noGap /> });
-        if (drop) rewards.push({ key: 'drop', label: drop.name, art: <ItemArt item={drop} />, colour: getRarityColor(drop.rarity) });
+        if (drop) rewards.push({ key: 'drop', label: drop.name, art: <ItemArt item={drop} />, colour: getItemRarityColor(drop.rarity) });
     }
 
     return (

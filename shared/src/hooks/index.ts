@@ -16,6 +16,8 @@ export { usePendingSolanaBreed, type PendingSolanaBreed } from './chains/solana/
 export { useSyncMetadata, type UseSyncMetadataResult } from './pets/useSyncMetadata';
 // Solana stud fee earnings: balance query + withdraw_stud_fees action.
 export { useStudFees, type UseStudFeesResult } from './marriage/useStudFees';
+// A spouse pet's stud fee: set per pet by its owner on EVM, one global fee on Solana.
+export { useStudFeeFor } from './marriage/useStudFeeFor';
 // v2.1 marriage: write actions + per-pet marriage state (EVM + Solana).
 export { useMarriage, type MarriageAction } from './marriage/useMarriage';
 export { useMarriageInfo, type MarriageInfo } from './marriage/useMarriageInfo';
@@ -47,7 +49,6 @@ export {
     type PetMutationOptions,
     type PetMutationResult,
 } from './pets/useCreatePet';
-export { useLevelUpPet, type LevelUpPetArgs } from './pets/useLevelUpPet';
 export { useTrainPet, type TrainPetArgs } from './pets/useTrainPet';
 export { useRenamePet, type RenamePetArgs } from './pets/useRenamePet';
 export {

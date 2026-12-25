@@ -48,7 +48,7 @@ const StoryPreview: React.FC<{ pet: Pet; onClose: () => void }> = ({ pet, onClos
     return createPortal(
         <div ref={root} className={styles.veil} role="dialog" aria-modal="true" aria-label={`${pet.name}'s story`}>
             <RoundKey ref={closeButton} icon="close" className={styles.close} onClick={onClose} aria-label="Close the story" />
-            <div className={styles.book} style={{ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties}>
+            <div className={styles.book} style={{ '--rc': getRarityColor(pet.rarity, pet.chain) } as React.CSSProperties}>
                 <header className={styles.cover}>
                     <span className={styles.portrait}>
                         <PetArt pet={pet} fill />

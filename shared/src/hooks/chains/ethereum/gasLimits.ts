@@ -6,7 +6,6 @@
 // lockstep instead of drifting as separate literals.
 export const EVM_GAS_LIMITS = {
     // PetCore
-    levelUp: 200_000n,
     changeName: 100_000n,
     transferFrom: 200_000n,
     marriageAction: 200_000n, // propose / accept / divorce — all PetCore writes

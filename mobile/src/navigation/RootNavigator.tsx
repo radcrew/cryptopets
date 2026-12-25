@@ -18,7 +18,6 @@ import GalleryScreen from '../screens/GalleryScreen';
 import LandingScreen from '../screens/LandingScreen';
 import InventoryScreen from '../screens/InventoryScreen';
 import LeaderboardScreen from '../screens/LeaderboardScreen';
-import LevelUpScreen from '../screens/LevelUpScreen';
 import MarriageScreen from '../screens/MarriageScreen';
 import RenameScreen from '../screens/RenameScreen';
 import TrainScreen from '../screens/TrainScreen';
@@ -39,7 +38,6 @@ const TAB_SCREENS: Record<keyof MainTabParamList, React.ComponentType> = {
     Gallery: GalleryScreen,
     Battle: BattleScreen,
     Breed: BreedScreen,
-    LevelUp: LevelUpScreen,
     Train: TrainScreen,
 };
 

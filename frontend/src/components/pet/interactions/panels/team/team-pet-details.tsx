@@ -85,7 +85,7 @@ const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChan
                     <div>
                         <div className={styles.detailsName}>{pet.name}</div>
                         <div className={styles.detailsMeta}>
-                            <span style={{ color: getRarityColor(pet.rarity) }}>{getRarityName(pet.rarity)}</span> · Lv {pet.level} ·{' '}
+                            <span style={{ color: getRarityColor(pet.rarity, pet.art.chain) }}>{getRarityName(pet.rarity, pet.art.chain)}</span> · Lv {pet.level} ·{' '}
                             {side === 0 ? 'Your pet' : 'Rival pet'}
                         </div>
                     </div>

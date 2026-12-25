@@ -59,7 +59,7 @@ const PartyDrawer: React.FC<{
                         <button
                             type="button"
                             className={styles.pet}
-                            style={{ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties}
+                            style={{ '--rc': getRarityColor(pet.rarity, pet.chain) } as React.CSSProperties}
                             onClick={() => onPick(String(pet.id))}
                             aria-label={`${pet.name}, level ${pet.level}${resting ? ', resting' : ''}`}
                         >

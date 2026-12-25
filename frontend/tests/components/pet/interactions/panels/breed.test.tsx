@@ -44,6 +44,8 @@ const fees = {
     studFee: undefined as bigint | undefined,
 };
 const marriages = { isLoading: false, error: null as Error | null };
+// The spouse pet's own stud fee, as `useStudFeeFor` reads it for the pet it is given.
+const studFeeFor = vi.fn((petId?: string | null) => (petId ? fees.studFee : undefined));
 
 vi.mock('@shared/core', async () => ({
     ...(await import('../../../../../../shared/src/utils/pets/actions')),
@@ -69,6 +71,7 @@ vi.mock('@shared/core', async () => ({
         formatAmountOnly: (v: bigint) => String(v),
     }),
     useApiClient: () => ({ defaults: { baseURL: '' }, post: vi.fn() }),
+    useStudFeeFor: (petId?: string | null) => studFeeFor(petId),
     useSpousePet: () => ({ name: undefined, level: undefined }),
     // Married by the pet's own spouseId, as Solana reads it.
     useMarriageStatuses: (pets: { id: string; spouseId?: number }[]) => ({
@@ -294,6 +297,8 @@ describe('BreedPanel — With Spouse tab', () => {
 
         expect(screen.getByText('120 wei')).toBeInTheDocument();
         expect(screen.getByText(/held for the partner's owner to collect/)).toBeInTheDocument();
+        // The fee is the spouse pet's own, not the player's pet's.
+        expect(studFeeFor).toHaveBeenLastCalledWith('9');
     });
 
     it('submits a cross-owner breed with the spouse as the second parent', async () => {

@@ -2,7 +2,6 @@ import type { ComponentType } from 'react';
 import {
     BattleIcon,
     EggIcon,
-    LevelUpIcon,
     MarriageIcon,
     QuillIcon,
     TrainIcon,
@@ -13,7 +12,6 @@ import {
 export type InteractionAction =
     | 'breed'
     | 'battle'
-    | 'levelup'
     | 'train'
     | 'marriage'
     | 'changename'
@@ -33,11 +31,10 @@ export const STANDALONE_INTERACTION_HEADERS: Record<
 > = {
     breed: { Icon: EggIcon, label: 'The Nest' },
     battle: { Icon: BattleIcon, label: 'Battle Arena' },
-    levelup: { Icon: LevelUpIcon, label: 'Level Up', sub: 'Pay a small fee to level up your pet' },
     train: {
         Icon: TrainIcon,
         label: 'Training Ground',
-        sub: 'Pay a level-scaled fee for an XP boost',
+        sub: 'Pay a fee for an XP boost',
     },
     marriage: {
         Icon: MarriageIcon,
@@ -68,7 +65,6 @@ export const BREED_PATH = '/breed';
 export const BATTLE_PATH = '/battle';
 /** Three-on-three team battles (docs/plan-team-battles-3v3.md). */
 export const TEAM_BATTLE_PATH = '/team-battle';
-export const LEVELUP_PATH = '/levelup';
 export const TRAIN_PATH = '/train';
 export const MARRIAGE_PATH = '/marriage';
 export const RENAME_PATH = '/rename';

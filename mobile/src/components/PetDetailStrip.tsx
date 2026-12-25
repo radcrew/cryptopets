@@ -32,7 +32,7 @@ import { neon } from '../theme/neon';
 export default function PetDetailStrip({ pet }: { pet: Pet }) {
     const xp = getXpNumbers(pet);
     const skill = getPetSkill(pet.speciesId);
-    const rarityColor = getRarityColor(pet.rarity);
+    const rarityColor = getRarityColor(pet.rarity, pet.chain);
 
     return (
         <View style={[styles.strip, { borderLeftColor: rarityColor }]}>
@@ -41,7 +41,7 @@ export default function PetDetailStrip({ pet }: { pet: Pet }) {
                     {pet.name}
                 </Text>
                 <Text style={[styles.rarity, { color: rarityColor }]}>
-                    {getRarityName(pet.rarity)}
+                    {getRarityName(pet.rarity, pet.chain)}
                 </Text>
             </View>
 

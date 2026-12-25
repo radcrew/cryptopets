@@ -253,7 +253,7 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                                     <button
                                         type="button"
                                         className={clsx(styles.guard, on && styles.guardOn)}
-                                        style={{ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties}
+                                        style={{ '--rc': getRarityColor(pet.rarity, pet.chain) } as React.CSSProperties}
                                         aria-pressed={on}
                                         onClick={() => toggle(pet.id)}
                                     >

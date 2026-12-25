@@ -5,7 +5,6 @@ import type { ChainAdapter, AdapterMutation, ChainCapabilities } from './types';
 const NONE_CAPABILITIES: ChainCapabilities = {
     chainLabel: '',
     address: { label: 'Recipient Address:', placeholder: '', isValid: () => false },
-    levelUpFee: null,
     renameMinLevel: 1,
     randomness: { provider: null, appliesTo: [] },
     explorerTxUrl: () => null,
@@ -27,9 +26,8 @@ export const noneAdapter: ChainAdapter = {
     capabilities: NONE_CAPABILITIES,
     pets: { data: [], isLoading: false, error: null, refetch: () => undefined },
     createPet:   disconnectedMutation('create'),
-    levelUpPet:  disconnectedMutation('levelUp'),
     trainPet:    disconnectedMutation('train'),
     renamePet:   disconnectedMutation('rename'),
-    transferPet: disconnectedMutation('transfer'),
+    transferPet: disconnectedMutation('transfer'),
     breedPets:   disconnectedMutation('breed'),
 };

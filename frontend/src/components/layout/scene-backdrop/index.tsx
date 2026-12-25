@@ -5,7 +5,6 @@ import {
     BREED_PATH,
     LEADERBOARD_PATH,
     LEDGER_PATH,
-    LEVELUP_PATH,
     MARKET_PATH,
     MARRIAGE_PATH,
     TEAM_BATTLE_PATH,
@@ -21,7 +20,6 @@ import lodge from '@assets/sky/pages/lodge.webp';
 import market from '@assets/sky/pages/market.webp';
 import marriage from '@assets/sky/pages/marriage.webp';
 import nest from '@assets/sky/pages/nest.webp';
-import potions from '@assets/sky/pages/potions.webp';
 import sky from '@assets/sky/pages/sky.webp';
 import stones from '@assets/sky/pages/stones.webp';
 import tower from '@assets/sky/pages/tower.webp';
@@ -36,7 +34,6 @@ export type Scene =
     | 'stones'
     | 'training'
     | 'lodge'
-    | 'potions'
     | 'tower'
     | 'market'
     | 'marriage';
@@ -51,7 +48,6 @@ const PAINTINGS: Readonly<Record<Scene, string>> = {
     stones,
     training,
     lodge,
-    potions,
     tower,
     market,
     marriage,
@@ -66,7 +62,6 @@ export const SOUND_OF: Readonly<Record<Scene, AmbientPlace>> = {
     stones: 'hall',
     training: 'shore',
     lodge: 'nest',
-    potions: 'market',
     tower: 'hall',
     market: 'market',
     marriage: 'shore',
@@ -80,7 +75,6 @@ const SCENE_BY_PATH: [string, Scene][] = [
     [LEADERBOARD_PATH, 'hall'],
     [LEDGER_PATH, 'stones'],
     [TRAIN_PATH, 'training'],
-    [LEVELUP_PATH, 'potions'],
     [TOWER_PATH, 'tower'],
     [MARKET_PATH, 'market'],
     [MARRIAGE_PATH, 'marriage'],
@@ -93,8 +87,7 @@ export const sceneFor = (pathname: string): Scene =>
 /**
  * The world behind every page: its own island, close up, in the Sky Islands' daylight (the
  * arena for battles, the nest for breeding, the Hall of Champions for the leaderboard, the
- * Ledger Stones, the Training Ground, the Trainer's Lodge, the potion island for levelling up,
- * the Tower, the Sky Market and the wedding island), and the open sky for everything else. Each is one still painting, framed from the bottom
+ * Ledger Stones, the Training Ground, the Trainer's Lodge, the Tower, the Sky Market and the wedding island), and the open sky for everything else. Each is one still painting, framed from the bottom
  * centre so its island stays in view at every screen shape. Pure decoration; `dim` softens it a
  * little under a page's panels.
  */

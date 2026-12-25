@@ -9,7 +9,7 @@ import {
     getRarityColor,
     getXpNumbers,
     getXpPercent,
-    trainCost as trainFeeFor,
+    trainPrice,
     useChainCapabilities,
     useFees,
     usePetCooldowns,
@@ -65,12 +65,14 @@ const TrainPanel: React.FC = () => {
     const cooldown = selectedPetObj ? statusFor(selectedPetObj) : null;
     const resting = cooldown?.trainOnCooldown ? `Can train again in ${cooldown.trainLabel}.` : null;
 
-    // The level-scaled fee, as the transaction will send it: scaled by the level the chain holds,
-    // which both chains' `train` read.
+    // The fee as the transaction will send it: one flat price on EVM, and on Solana scaled by the
+    // level the chain holds, which its `train` reads.
     const trainCost = useMemo(() => {
         if (!selectedPetObj || fees.trainFee == null) return null;
-        return fees.formatAmount(trainFeeFor(fees.trainFee, chainLevelOf(selectedPetObj)));
+        return fees.formatAmount(trainPrice(selectedPetObj.chain, fees.trainFee, chainLevelOf(selectedPetObj)));
     }, [fees, selectedPetObj]);
+    const feeNote =
+        selectedPetObj?.chain === 'solana' ? 'The fee rises with level.' : 'The fee is the same at every level.';
 
     const handleTrain = async () => {
         // The key is disabled for each of these; this only stops a double tap racing a re-render.
@@ -116,7 +118,7 @@ const TrainPanel: React.FC = () => {
                                         {selectedPetObj.name} is resting from its last session. {resting}
                                     </p>
                                 ) : (
-                                    <p className={styles.note}>One session adds XP at once. The fee rises with level.</p>
+                                    <p className={styles.note}>One session adds XP at once. {feeNote}</p>
                                 )}
                             </div>
                         ) : (
@@ -157,7 +159,7 @@ const TrainPanel: React.FC = () => {
                     title="Trained!"
                     sub={`${trained.name} worked hard and earned XP`}
                     art={<PetArt pet={trained} whole pose="happy" />}
-                    tone={getRarityColor(trained.rarity)}
+                    tone={getRarityColor(trained.rarity, trained.chain)}
                     sound="levelUp"
                     onClose={() => setTrained(null)}
                 >

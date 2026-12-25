@@ -116,7 +116,7 @@ const CombatantCard: React.FC<{
                         {pet.name}
                         <small>
                             Lv {pet.level} ·{' '}
-                            <span style={{ color: getRarityColor(pet.rarity) }}>{getRarityName(pet.rarity)}</span>
+                            <span style={{ color: getRarityColor(pet.rarity, pet.chain) }}>{getRarityName(pet.rarity, pet.chain)}</span>
                         </small>
                     </span>
                 ) : (

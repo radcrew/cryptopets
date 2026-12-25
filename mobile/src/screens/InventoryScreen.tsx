@@ -12,7 +12,7 @@ import {
 import {
     describeItemEffect,
     explainItem,
-    getRarityColor,
+    getItemRarityColor,
     itemStats,
     SLOT_NAMES,
     useChainCapabilities,
@@ -163,7 +163,7 @@ export default function InventoryScreen() {
                     {held.map(({ item, quantity }) => (
                         <TouchableOpacity
                             key={item.itemType}
-                            style={[styles.tile, { borderColor: getRarityColor(item.rarity) }]}
+                            style={[styles.tile, { borderColor: getItemRarityColor(item.rarity) }]}
                             onPress={() => setOpen(item)}
                             accessibilityRole="button"
                             accessibilityLabel={`Open ${item.name}`}
@@ -174,7 +174,7 @@ export default function InventoryScreen() {
                                 <Text style={styles.qty}>×{quantity}</Text>
                             </View>
                             <Text
-                                style={[styles.tileName, { color: getRarityColor(item.rarity) }]}
+                                style={[styles.tileName, { color: getItemRarityColor(item.rarity) }]}
                                 numberOfLines={2}
                             >
                                 {item.name}
@@ -208,7 +208,7 @@ export default function InventoryScreen() {
                                 <Text
                                     style={[
                                         styles.sheetName,
-                                        { color: getRarityColor(open.rarity) },
+                                        { color: getItemRarityColor(open.rarity) },
                                     ]}
                                 >
                                     {open.name}

@@ -104,7 +104,7 @@ const RenamePanel: React.FC = () => {
                     emptyHint={
                         anyEligible
                             ? 'Pick a pet from your roster below.'
-                            : `Renaming needs a pet at level ${renameMinLevel} on chain. Level one up first.`
+                            : `Renaming needs a pet at level ${renameMinLevel} on chain. Train one up first.`
                     }
                 >
                     <StageKicker>Carve a new name</StageKicker>

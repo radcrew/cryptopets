@@ -79,7 +79,7 @@ describe('RenamePanel', () => {
 
         expect(screen.getByRole('radio', { name: /Alpha/ })).toBeInTheDocument();
         await choosePet('Alpha');
-        expect(screen.getByRole('status')).toHaveTextContent('Renaming needs a level 3 pet. Level Alpha up first.');
+        expect(screen.getByRole('status')).toHaveTextContent('Renaming needs a level 3 pet. Train Alpha up first.');
         expect(screen.getByRole('button', { name: 'Change Name' })).toBeDisabled();
     });
 
@@ -104,7 +104,7 @@ describe('RenamePanel', () => {
     it('says on the empty stage when no pet is high enough yet', () => {
         capabilities.renameMinLevel = 9;
         render(<RenamePanel />);
-        expect(screen.getByText('Renaming needs a pet at level 9 on chain. Level one up first.')).toBeInTheDocument();
+        expect(screen.getByText('Renaming needs a pet at level 9 on chain. Train one up first.')).toBeInTheDocument();
     });
 
     // The slot has to be occupied before a pet is chosen, or picking one grows the

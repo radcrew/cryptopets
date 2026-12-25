@@ -146,7 +146,7 @@
     }
 
     /* The tones, from the approved mockups: gold for a page's main action (Start Battle, Breed
-       Pets), green for Allow Challenges and Read the Stone, purple for Level Up, blue (the
+       Pets), green for Allow Challenges and Read the Stone, purple, blue (the
        default) for Train and Climb, teal, rose for Send Proposal, and plain wood for the quiet
        key beside an action. */
     &.tone-amber {

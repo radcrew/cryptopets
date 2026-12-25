@@ -54,9 +54,9 @@ const BreedPanel: React.FC = () => {
                 <Celebration
                     intro="egg"
                     title="It hatched!"
-                    sub={child ? `Meet ${child.name}, a ${getRarityName(child.rarity)} pet` : `Meet ${hatchling.name}`}
+                    sub={child ? `Meet ${child.name}, a ${getRarityName(child.rarity, child.chain)} pet` : `Meet ${hatchling.name}`}
                     art={child ? <PetArt pet={child} whole pose="happy" /> : undefined}
-                    tone={child ? getRarityColor(child.rarity) : undefined}
+                    tone={child ? getRarityColor(child.rarity, child.chain) : undefined}
                     sound="hatch"
                     onClose={onHatchlingSeen}
                 />

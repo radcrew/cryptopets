@@ -55,9 +55,11 @@ describe('Dock More sheet', () => {
         renderDock();
         await openSheet();
         const sheet = screen.getByRole('dialog', { name: 'All places' });
-        for (const name of ['Sky Islands', 'Level Up', 'Training Ground', 'Marriage', 'Rename Pet', 'Messages', 'Hall of Champions']) {
+        for (const name of ['Sky Islands', 'Training Ground', 'Marriage', 'Rename Pet', 'Messages', 'Hall of Champions']) {
             expect(within(sheet).getByRole('button', { name })).toBeInTheDocument();
         }
+        // The paid level-up left the game with contracts 3.0.
+        expect(within(sheet).queryByRole('button', { name: 'Level Up' })).toBeNull();
     });
 
     it('has no team battle door while the backend does not accept them, and one once it does', async () => {

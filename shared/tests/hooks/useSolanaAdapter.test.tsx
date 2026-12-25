@@ -25,7 +25,6 @@ const testPets = [
 
 const actions = {
     mintPet: makeMutation(),
-    levelUpPet: makeMutation(),
     trainPet: makeMutation(),
     renamePet: makeMutation(),
     breedPets: makeMutation(),
@@ -63,7 +62,6 @@ const validAddress = Keypair.generate().publicKey.toBase58();
 beforeEach(() => {
     vi.clearAllMocks();
     Object.assign(actions.mintPet,   { isPending: false, isSuccess: false, isError: false, error: null, data: undefined });
-    Object.assign(actions.levelUpPet, { isPending: false, isSuccess: false, isError: false, error: null, data: undefined });
     Object.assign(actions.trainPet,   { isPending: false, isSuccess: false, isError: false, error: null, data: undefined });
     Object.assign(actions.renamePet,  { isPending: false, isSuccess: false, isError: false, error: null, data: undefined });
     Object.assign(actions.breedPets,  { isPending: false, isSuccess: false, isError: false, error: null, data: undefined });
@@ -80,7 +78,6 @@ describe('SOLANA_CAPABILITIES', () => {
     it('describes the Solana chain', () => {
         expect(SOLANA_CAPABILITIES.chainLabel).toBe('Solana');
         expect(SOLANA_CAPABILITIES.renameMinLevel).toBe(1);
-        expect(SOLANA_CAPABILITIES.levelUpFee).toBeNull();
         expect(SOLANA_CAPABILITIES.randomness.provider).toBe('switchboard');
     });
 
@@ -128,9 +125,6 @@ describe('useSolanaAdapter', () => {
 
         await result.current.createPet.mutateAsync({ name: 'S' });
         expect(actions.mintPet.mutateAsync).toHaveBeenCalledWith({ name: 'S' });
-
-        await result.current.levelUpPet.mutateAsync({ petId: '5' });
-        expect(actions.levelUpPet.mutateAsync).toHaveBeenCalledWith({ petId: 5, assetKey: ASSET_5 });
 
         await result.current.trainPet.mutateAsync({ petId: '5' });
         expect(actions.trainPet.mutateAsync).toHaveBeenCalledWith({ petId: 5, assetKey: ASSET_5 });

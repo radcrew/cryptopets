@@ -34,10 +34,11 @@ vi.mock('@shared/core', () => ({
     usePetList: () => usePetList(),
     usePetEquipmentForPets: () => usePetEquipmentForPets(),
     useSpendItem: () => useSpendItem(),
-    // The real ones: the five rarity tiers and the effect wording are shared with the pet
-    // cards on purpose, so a test that stubbed them would stop checking that.
+    // The real ones: the catalog's five rarity tiers and the effect wording are shared with the
+    // pet cards on purpose, so a test that stubbed them would stop checking that.
     getRarityColor: (r: number) => ['#8B4513', '#C0C0C0', '#FFD700', '#FF69B4', '#8A2BE2'][r - 1] ?? '#8B4513',
-    getRarityName: (r: number) =>
+    getItemRarityColor: (r: number) => ['#8B4513', '#C0C0C0', '#FFD700', '#FF69B4', '#8A2BE2'][r - 1] ?? '#8B4513',
+    getItemRarityName: (r: number) =>
         ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'][r - 1] ?? 'Unknown',
     SLOT_NAMES: { 0: 'weapon', 1: 'armor', 2: 'trinket' },
     // The real list: the bag derives its display order from it, so stubbing a different set

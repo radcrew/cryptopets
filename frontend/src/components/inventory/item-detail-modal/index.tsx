@@ -1,5 +1,5 @@
 import React from 'react';
-import { explainItem, getRarityColor, getRarityName, itemStats, SLOT_NAMES, type ItemDefinition } from '@shared/core';
+import { explainItem, getItemRarityColor, getItemRarityName, itemStats, SLOT_NAMES, type ItemDefinition } from '@shared/core';
 
 import ItemArt from '@components/item/item-art';
 import NeonModal from '@components/ui/neon-modal';
@@ -42,13 +42,13 @@ const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
         <NeonModal isOpen={isOpen} onRequestClose={onClose} title={item.name} contentClassName={styles.body}>
             <div
                 className={styles.layout}
-                style={{ '--rarity': getRarityColor(item.rarity) } as React.CSSProperties}
+                style={{ '--rarity': getItemRarityColor(item.rarity) } as React.CSSProperties}
             >
                 <ItemArt item={item} size="feature" />
 
                 <div className={styles.facts}>
                     <p className={styles.meta}>
-                        <span className={styles.rarity}>{getRarityName(item.rarity)}</span>
+                        <span className={styles.rarity}>{getItemRarityName(item.rarity)}</span>
                         <span className={styles.category}>{slot ?? item.category}</span>
                         <span className={styles.held}>×{quantity} held</span>
                     </p>

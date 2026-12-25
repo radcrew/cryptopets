@@ -106,6 +106,7 @@ jest.mock('@shared/core', () => ({
         isPending: false,
     }),
     getRarityColor: () => '#ffffff',
+    getItemRarityColor: () => '#ffffff',
     describeItemEffect: () => '+4 ATK',
 }));
 

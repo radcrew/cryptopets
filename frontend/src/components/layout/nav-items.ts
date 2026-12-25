@@ -5,7 +5,6 @@ import {
     INVENTORY_PATH,
     LEADERBOARD_PATH,
     LEDGER_PATH,
-    LEVELUP_PATH,
     MARKET_PATH,
     MESSAGES_PATH,
     MARRIAGE_PATH,
@@ -20,7 +19,6 @@ import {
 import battleIcon from '@assets/sky/places/arena.webp';
 import teamBattleIcon from '@assets/sky/places/team.webp';
 import breedIcon from '@assets/sky/dock/nest.webp';
-import levelupIcon from '@assets/sky/places/levelup.webp';
 import trainIcon from '@assets/sky/places/train.webp';
 import itemsIcon from '@assets/sky/dock/bag.webp';
 import marriageIcon from '@assets/sky/places/marriage.webp';
@@ -75,7 +73,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
         requiresTeamBattles: true,
     },
     { id: 'breed', label: 'The Nest', iconSrc: breedIcon, tone: 'amber', path: BREED_PATH },
-    { id: 'levelup', label: 'Level Up', iconSrc: levelupIcon, tone: 'violet', path: LEVELUP_PATH },
     { id: 'train', label: 'Training Ground', iconSrc: trainIcon, tone: 'cyan', path: TRAIN_PATH },
     { id: 'items', label: 'Bag', iconSrc: itemsIcon, tone: 'amber', path: INVENTORY_PATH },
     { id: 'marriage', label: 'Marriage', iconSrc: marriageIcon, tone: 'magenta', path: MARRIAGE_PATH },

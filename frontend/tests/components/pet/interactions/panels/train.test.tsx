@@ -30,14 +30,21 @@ const train = {
     lifecycle: { phase: 'idle' },
 };
 let capturedOnSuccess: (() => void) | undefined;
-type TestPet = { id: string; name: string; level: number; chainLevel?: number; readyAt?: number; trainReadyAt?: number };
+type TestPet = {
+    id: string;
+    name: string;
+    chain?: 'evm' | 'solana';
+    level: number;
+    chainLevel?: number;
+    readyAt?: number;
+    trainReadyAt?: number;
+};
 const petList = {
     pets: [{ id: '1', name: 'Rex', level: 3 }] as TestPet[],
     refetch: vi.fn(),
 };
 
 vi.mock('@shared/core', async () => ({
-    ...(await import('../../../../../../shared/src/utils/ethereum/fees')),
     ...(await import('../../../../../../shared/src/utils/pets/actions')),
     ...(await import('../../../../../../shared/src/hooks/pets/usePetCooldowns')),
     useChainCapabilities: () => ({ isConnected: true }),
@@ -159,13 +166,22 @@ describe('TrainPanel', () => {
         expect(screen.getByRole('radio', { name: /Rex/ })).toBeDisabled();
     });
 
-    it('shows the cost once, in the coins, scaled by the level on chain', async () => {
-        petList.pets = [{ id: '1', name: 'Rex', level: 9, chainLevel: 3, readyAt: 0 }];
+    it('shows one flat cost on EVM, in the coins, whatever the level', async () => {
+        petList.pets = [{ id: '1', name: 'Rex', chain: 'evm', level: 9, chainLevel: 3, readyAt: 0 }];
         render(<TrainPanel />);
         await choosePet('Rex');
         expect(screen.getByText(/Cost:/)).toBeInTheDocument();
+        expect(screen.getByText('1000000000000000 ETH')).toBeInTheDocument();
+        expect(screen.getByText(/The fee is the same at every level/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Train' })).toBeInTheDocument();
+    });
+
+    it('scales the cost by the level on chain for a Solana pet', async () => {
+        petList.pets = [{ id: '1', name: 'Rex', chain: 'solana', level: 9, chainLevel: 3, readyAt: 0 }];
+        render(<TrainPanel />);
+        await choosePet('Rex');
         // level 3: 10¹⁵ × (100 + 6) / 100
         expect(screen.getByText('1060000000000000 ETH')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Train' })).toBeInTheDocument();
+        expect(screen.getByText(/The fee rises with level/)).toBeInTheDocument();
     });
 });

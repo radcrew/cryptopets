@@ -53,7 +53,7 @@ type Props = {
  * app knew its art, stats, skill and class the whole time and drew none of them.
  */
 export default function PetCard({ pet, status, equipped, actions }: Props) {
-    const rarityColor = getRarityColor(pet.rarity);
+    const rarityColor = getRarityColor(pet.rarity, pet.chain);
     const skill = getPetSkill(pet.speciesId);
     const xp = getXpNumbers(pet);
     const hp = getLifePercent(pet);
@@ -78,7 +78,7 @@ export default function PetCard({ pet, status, equipped, actions }: Props) {
                 </View>
                 <View style={[styles.rarityBadge, { borderColor: rarityColor }]}>
                     <Text style={[styles.rarityText, { color: rarityColor }]}>
-                        {getRarityName(pet.rarity)}
+                        {getRarityName(pet.rarity, pet.chain)}
                     </Text>
                 </View>
             </View>

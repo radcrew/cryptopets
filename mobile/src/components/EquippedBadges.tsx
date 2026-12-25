@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { IMAGE_SERVICE_URL } from '@env';
-import { getRarityColor, itemArtUrl, type EquippedItem } from '@shared/core';
+import { getItemRarityColor, itemArtUrl, type EquippedItem } from '@shared/core';
 
 import { neon } from '../theme/neon';
 
@@ -42,7 +42,7 @@ export default function EquippedBadges({ equipped, rarity, size = 18 }: Props) {
     // number itself rather than through a lookup, which would rank an unknown fourth slot
     // ahead of the weapon instead of after the trinket.
     const ordered = [...equipped].sort((a, b) => a.slot - b.slot);
-    const tint = getRarityColor(rarity);
+    const tint = getItemRarityColor(rarity);
 
     return (
         <View

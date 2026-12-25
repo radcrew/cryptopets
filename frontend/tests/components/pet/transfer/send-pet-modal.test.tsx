@@ -33,6 +33,7 @@ vi.mock('@shared/core', () => ({
     usePetEquipment: () => petEquipment,
     getRarityColor: () => '#7dd6ff',
     getRarityName: () => 'Rare',
+    getItemRarityColor: () => '#7dd6ff',
     SLOT: { weapon: 0, armor: 1, trinket: 2 },
     useTransferPet: (opts: { onSuccess?: () => void }) => {
         capturedOnSuccess = opts?.onSuccess;

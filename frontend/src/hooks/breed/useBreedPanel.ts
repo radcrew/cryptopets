@@ -9,6 +9,7 @@ import {
     usePendingBreed,
     usePetCooldowns,
     usePetList,
+    useStudFeeFor,
     shortHash,
     type Pet,
     type TxLifecycle,
@@ -179,15 +180,18 @@ export const useBreedPanel = (): UseBreedPanel => {
 
     useErrorAlert(breed.error, 'breed', BREED_FAIL_MESSAGE);
 
+    // The spouse pet's stud fee, which its owner sets on EVM.
+    const studFee = useStudFeeFor(tab === 'spouse' ? spouseId : null);
+
     // What the wallet will be asked for: the breed fee, Pyth Entropy's fee on EVM (sent in the
-    // same transaction), and the stud fee when breeding with a spouse. Null until every part
-    // has loaded, rather than a total that is short.
+    // same transaction), and the spouse pet's stud fee when breeding with a spouse. Null until
+    // every part has loaded, rather than a total that is short.
     const fee = useMemo<BreedFee | null>(() => {
         const isEvm = activeKind === 'evm';
         const withSpouse = tab === 'spouse';
-        if (fees.breedFee == null || (isEvm && fees.entropyFee == null) || (withSpouse && fees.studFee == null)) return null;
+        if (fees.breedFee == null || (isEvm && fees.entropyFee == null) || (withSpouse && studFee == null)) return null;
         const entropy = isEvm ? (fees.entropyFee ?? 0n) : 0n;
-        const stud = withSpouse ? (fees.studFee ?? 0n) : 0n;
+        const stud = withSpouse ? (studFee ?? 0n) : 0n;
         const parts = [
             entropy > 0n ? `${fees.formatAmount(entropy)} for the randomness` : null,
             stud > 0n ? `a ${fees.formatAmount(stud)} stud fee, held for the partner's owner to collect` : null,
@@ -196,7 +200,7 @@ export const useBreedPanel = (): UseBreedPanel => {
             total: fees.formatAmount(fees.breedFee + entropy + stud),
             parts: parts.length ? `Includes ${parts.join(' and ')}.` : null,
         };
-    }, [activeKind, tab, fees]);
+    }, [activeKind, tab, fees, studFee]);
 
     const usesSwitchboardVrf = randomness.provider === 'switchboard';
     const hashHint = usesSwitchboardVrf ? shortHash(breed.hash) : null;

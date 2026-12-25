@@ -2,44 +2,31 @@ import { useMemo } from 'react';
 import { useAccount, useReadContract } from 'wagmi';
 import { usePetsConfig } from '../../../contexts/PetsConfigContext';
 
-// getFeeV2() is confirmed to work via eth_call on Base Sepolia — use it directly.
-// It returns the exact fee the contract reads on-chain (feeInWei + any fee-manager
-// overhead), which is 1 wei MORE than getProviderInfoV2.feeInWei alone.
-// Sending even 1 wei less triggers "Insufficient mint/entropy fee".
-const ENTROPY_V2_ABI = [
-    {
-        inputs: [],
-        name: 'getFeeV2',
-        outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }],
-        stateMutability: 'view',
-        type: 'function' as const,
-    },
-] as const;
-
 export interface EvmFees {
     /** GameConfig.baseMintFee() — base gacha mint fee before per-wallet escalation. */
     baseMintFee?: bigint;
-    /** GameConfig.levelUpFee() — base fee for PetCore.levelUp, scaled by level on-chain. */
-    levelUpFee?: bigint;
-    /** GameConfig.breedFee() — same-owner breed fee (stud fee is v2.1/marriage). */
+    /** GameConfig.breedFee() — the fee for every breed, on top of any stud fee. */
     breedFee?: bigint;
-    /** GameConfig.trainFee() — base train fee, scaled by level on-chain. */
+    /** GameConfig.trainFee() — one flat price per session, whatever the pet's level. */
     trainFee?: bigint;
-    /** GameConfig.studFee() — added to breedFee for cross-owner (married) breeding. */
+    /**
+     * GameConfig.studFee() — the default stud fee, charged for a pet whose owner set none. A
+     * cross-owner breed pays the spouse pet's own fee (`GameLogic.studFeeFor`, `useStudFeeFor`).
+     */
     studFee?: bigint;
     /** PetCore.walletMintCount(addr) — lifetime mints, drives mint escalation. */
     walletMintCount?: bigint;
     /** GameLogic.mintFeeFor(addr) — next requestMintStarter fee for this wallet:
      *  baseMintFee × (1 + its settled mints + its pending mints). */
     nextMintFee?: bigint;
-    /** Pyth Entropy getFeeV2() — must be added to nextMintFee when calling requestMintStarter. */
+    /** GameLogic.entropyFee() — the Pyth fee every mint and breed request pays on top of its price. */
     entropyFee?: bigint;
 }
 
 /**
  * Reads the v2 fee schedule from GameConfig (+ the caller's mint count from
  * PetCore) so write paths can attach the correct `value`. The v2 payable
- * functions revert when underpaid, so these must resolve before mint/level/breed.
+ * functions revert when underpaid, so these must resolve before mint/train/breed.
  */
 export const useEvmFees = (enabled: boolean): EvmFees => {
     const { evm } = usePetsConfig();
@@ -55,7 +42,6 @@ export const useEvmFees = (enabled: boolean): EvmFees => {
 
     const cfgQuery = { enabled: enabled && Boolean(gameConfig) };
     const { data: baseMintFee } = useReadContract({ address: gameConfig, abi: gameConfigAbi, functionName: 'baseMintFee', chainId, query: cfgQuery });
-    const { data: levelUpFee } = useReadContract({ address: gameConfig, abi: gameConfigAbi, functionName: 'levelUpFee', chainId, query: cfgQuery });
     const { data: breedFee } = useReadContract({ address: gameConfig, abi: gameConfigAbi, functionName: 'breedFee', chainId, query: cfgQuery });
     const { data: trainFee } = useReadContract({ address: gameConfig, abi: gameConfigAbi, functionName: 'trainFee', chainId, query: cfgQuery });
     const { data: studFee } = useReadContract({ address: gameConfig, abi: gameConfigAbi, functionName: 'studFee', chainId, query: cfgQuery });
@@ -82,24 +68,15 @@ export const useEvmFees = (enabled: boolean): EvmFees => {
         query: { enabled: enabled && Boolean(gameLogic && address) },
     });
 
-    // Pyth Entropy address — public getter on GameLogic, set during initialize().
-    const { data: entropyAddress } = useReadContract({
+    // GameLogic reserves gas for Pyth's callback, and Pyth charges more for that gas than its
+    // plain getFeeV2() quotes, so the fee is read from GameLogic, which asks Pyth for the fee at
+    // its own callback gas limit. Sending the plain fee underpays and reverts.
+    const { data: entropyFee } = useReadContract({
         address: gameLogic,
         abi: gameLogicAbi,
-        functionName: 'entropy',
+        functionName: 'entropyFee',
         chainId,
         query: { enabled: enabled && Boolean(gameLogic) },
-    });
-
-    // getFeeV2() returns the exact fee the contract uses (feeInWei + fee-manager
-    // overhead). Reading feeInWei from getProviderInfoV2 misses the overhead by
-    // 1+ wei and causes "Insufficient mint/entropy fee" reverts.
-    const { data: entropyFeeRaw } = useReadContract({
-        address: entropyAddress as `0x${string}` | undefined,
-        abi: ENTROPY_V2_ABI,
-        functionName: 'getFeeV2',
-        chainId,
-        query: { enabled: enabled && Boolean(entropyAddress) },
     });
 
     return useMemo<EvmFees>(() => {
@@ -108,13 +85,12 @@ export const useEvmFees = (enabled: boolean): EvmFees => {
         const fallback = noMintQuote && base != null && mintCount != null ? base * (1n + mintCount) : undefined;
         return {
             baseMintFee: base,
-            levelUpFee: levelUpFee as bigint | undefined,
             breedFee: breedFee as bigint | undefined,
             trainFee: trainFee as bigint | undefined,
             studFee: studFee as bigint | undefined,
             walletMintCount: mintCount,
             nextMintFee: (quotedMintFee as bigint | undefined) ?? fallback,
-            entropyFee: entropyFeeRaw as bigint | undefined,
+            entropyFee: entropyFee as bigint | undefined,
         };
-    }, [baseMintFee, levelUpFee, breedFee, trainFee, studFee, walletMintCount, quotedMintFee, noMintQuote, entropyFeeRaw]);
+    }, [baseMintFee, breedFee, trainFee, studFee, walletMintCount, quotedMintFee, noMintQuote, entropyFee]);
 };

@@ -30,7 +30,6 @@ import {
     BATTLE_PATH,
     BREED_PATH,
     INVENTORY_PATH,
-    LEVELUP_PATH,
     RENAME_PATH,
     TRAIN_PATH,
 } from '@constants/routes';
@@ -45,7 +44,6 @@ import Icon, {
     CrystalIcon,
     EggIcon,
     HeartIcon,
-    LevelUpIcon,
     MuscleIcon,
     QuillIcon,
     SendIcon,
@@ -136,7 +134,7 @@ const PetSheet: React.FC<{ petId: string; onClose: () => void; onBack?: () => vo
                 role="dialog"
                 aria-modal="true"
                 aria-label={pet ? `${pet.name}'s sheet` : 'Pet sheet'}
-                style={pet ? ({ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties) : undefined}
+                style={pet ? ({ '--rc': getRarityColor(pet.rarity, pet.chain) } as React.CSSProperties) : undefined}
             >
                 <div className={styles.topKeys}>
                     {onBack ? (
@@ -182,7 +180,7 @@ const SheetBody: React.FC<{
                         {/* The face turned away is inert, so neither keys nor readers reach it. */}
                         <div className={clsx(styles.face, styles.front)} data-rarity={pet.rarity} inert={flipped}>
                             <PetArt pet={pet} fill emojiClassName={styles.emoji} pose="happy" />
-                            <span className={styles.ribbon}>{getRarityName(pet.rarity)}</span>
+                            <span className={styles.ribbon}>{getRarityName(pet.rarity, pet.chain)}</span>
                             <span className={styles.level}>Lv {pet.level}</span>
                         </div>
                         <div className={clsx(styles.face, styles.back)} data-rarity={pet.rarity} inert={!flipped}>
@@ -269,10 +267,6 @@ const SheetBody: React.FC<{
                     <button type="button" className={clsx(styles.key, styles.train)} onClick={() => go(TRAIN_PATH)}>
                         <Icon as={MuscleIcon} glow="none" />
                         Train
-                    </button>
-                    <button type="button" className={clsx(styles.key, styles.levelUp)} onClick={() => go(LEVELUP_PATH)}>
-                        <Icon as={LevelUpIcon} glow="none" />
-                        Level up
                     </button>
                     <button type="button" className={clsx(styles.key, styles.breed)} onClick={() => go(BREED_PATH)}>
                         <Icon as={EggIcon} glow="none" />

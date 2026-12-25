@@ -399,8 +399,17 @@
 /* ── Actions ───────────────────────────────────────────────────────────── */
 .actions {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Five keys: three across the first row and two wider ones under them, so no gap is left. */
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 10px;
+}
+
+.actions > :nth-child(-n + 3) {
+    grid-column: span 2;
+}
+
+.actions > :nth-child(n + 4) {
+    grid-column: span 3;
 }
 
 .key {
@@ -435,11 +444,6 @@
 .battle {
     --face: linear-gradient(180deg, #ff9ad8, #d6409c);
     --edge: #6e1650;
-}
-
-.levelUp {
-    --face: linear-gradient(180deg, #cfb3ff, #8a62ff);
-    --edge: #43278f;
 }
 
 .breed {

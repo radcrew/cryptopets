@@ -4,7 +4,7 @@ import type { RouteProp } from '@react-navigation/native';
 import { useRoute } from '@react-navigation/native';
 import {
     describeItemEffect,
-    getRarityColor,
+    getItemRarityColor,
     SLOT,
     useChainCapabilities,
     useEquipItem,
@@ -158,7 +158,7 @@ export default function EquipScreen() {
                                         <Text
                                             style={[
                                                 styles.wornName,
-                                                { color: getRarityColor(worn.item.rarity) },
+                                                { color: getItemRarityColor(worn.item.rarity) },
                                             ]}
                                         >
                                             {worn.item.name}

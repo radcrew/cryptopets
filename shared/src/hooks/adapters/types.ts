@@ -28,8 +28,6 @@ export interface ChainCapabilities {
         placeholder: string;
         isValid(value: string): boolean;
     };
-    /** null when the action is free on this chain. */
-    levelUpFee: { amount: string; symbol: string } | null;
     /** Minimum pet level before rename is allowed. */
     renameMinLevel: number;
     randomness: {
@@ -62,11 +60,10 @@ export interface ChainAdapter {
     // DNA/rarity are derived from VRF randomness at settle time on both chains,
     // so mint takes only a name.
     createPet:   AdapterMutation<{ name: string }>;
-    levelUpPet:  AdapterMutation<{ petId: string }>;
-    /** v2 train: pay a level-scaled fee for flat XP. */
+    /** Train: pay a fee for flat XP, once per cooldown. Flat on EVM, level-scaled on Solana. */
     trainPet:    AdapterMutation<{ petId: string }>;
     renamePet:   AdapterMutation<{ petId: string; name: string }>;
     transferPet: AdapterMutation<{ petId: string; to: string }>;
-    // crossOwner adds the stud fee (EVM married cross-owner breeding); ignored on Solana.
+    // crossOwner adds the spouse pet's stud fee (EVM married cross-owner breeding); ignored on Solana.
     breedPets:   AdapterMutation<{ parentId1: string; parentId2: string; name: string; crossOwner?: boolean }>;
 }

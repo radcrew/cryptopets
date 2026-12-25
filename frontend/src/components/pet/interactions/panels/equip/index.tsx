@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import {
     describeItemEffect,
-    getRarityColor,
+    getItemRarityColor,
     SLOT,
     useChainCapabilities,
     useEquipItem,
@@ -202,7 +202,7 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                                         className={clsx(styles.slot, styles[area])}
                                         style={
                                             equipped
-                                                ? ({ '--rarity': getRarityColor(equipped.item.rarity) } as React.CSSProperties)
+                                                ? ({ '--rarity': getItemRarityColor(equipped.item.rarity) } as React.CSSProperties)
                                                 : undefined
                                         }
                                     >
