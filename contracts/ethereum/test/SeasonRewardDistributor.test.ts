@@ -424,6 +424,80 @@ describe("SeasonRewardDistributor", async function () {
         });
     });
 
+    describe("a pause cannot shorten a claim window", () => {
+        // Pausing until a window ran out, then sweeping, used to take what players had not had
+        // the chance to claim.
+        it("moves the close by the time paused, and refuses to sweep while paused", async () => {
+            const [, alice, bob] = await viem.getWalletClients();
+            const testClient = await viem.getTestClient();
+            const publicClient = await viem.getPublicClient();
+            const now = (await publicClient.getBlock()).timestamp;
+            const { distributor, token, owner, tree } = await openSeasonWith(
+                [
+                    { wallet: alice.account.address, amount: 100n },
+                    { wallet: bob.account.address, amount: 100n },
+                ],
+                { closesAt: now + 100n },
+            );
+
+            await distributor.write.pause();
+            await testClient.increaseTime({ seconds: 500 });
+            await testClient.mine({ blocks: 1 });
+            await rejectsWithError(distributor.write.sweepUnclaimed([SEASON, owner.account.address]), "EnforcedPause()");
+
+            // The window's own close has passed, but the time spent paused was added to it.
+            await distributor.write.unpause();
+            assert(await distributor.read.effectiveClaimsCloseAt([SEASON]) > now + 500n);
+            await distributor.write.claim([SEASON, alice.account.address, 100n, tree.proofFor(0)]);
+            assert.equal(await token.read.balanceOf([alice.account.address]), 100n);
+            await rejectsWithError(distributor.write.sweepUnclaimed([SEASON, owner.account.address]), "ClaimsStillOpen()");
+
+            // Once the moved close passes, the sweep goes ahead, and no claim follows it.
+            await testClient.increaseTime({ seconds: 1000 });
+            await testClient.mine({ blocks: 1 });
+            await distributor.write.sweepUnclaimed([SEASON, owner.account.address]);
+            await rejectsWithError(
+                distributor.write.claim([SEASON, bob.account.address, 100n, tree.proofFor(1)]),
+                "ClaimsClosed()",
+            );
+        });
+
+        it("does not reopen a swept season when a later pause moves its close", async () => {
+            const [, alice] = await viem.getWalletClients();
+            const testClient = await viem.getTestClient();
+            const publicClient = await viem.getPublicClient();
+            const now = (await publicClient.getBlock()).timestamp;
+            const { distributor, owner, tree } = await openSeasonWith([{ wallet: alice.account.address, amount: 100n }], {
+                closesAt: now + 100n,
+            });
+
+            await testClient.increaseTime({ seconds: 200 });
+            await testClient.mine({ blocks: 1 });
+            await distributor.write.sweepUnclaimed([SEASON, owner.account.address]);
+
+            await distributor.write.pause();
+            await testClient.increaseTime({ seconds: 500 });
+            await testClient.mine({ blocks: 1 });
+            await distributor.write.unpause();
+            await rejectsWithError(
+                distributor.write.claim([SEASON, alice.account.address, 100n, tree.proofFor(0)]),
+                "ClaimsClosed()",
+            );
+        });
+    });
+
+    describe("ownership", () => {
+        it("hands over in two steps and cannot be renounced", async () => {
+            const { distributor, owner, alice } = await deploy();
+            await distributor.write.transferOwnership([alice.account.address]);
+            assert.equal((await distributor.read.owner()).toLowerCase(), owner.account.address.toLowerCase());
+
+            await distributor.write.acceptOwnership({ account: alice.account });
+            assert.equal((await distributor.read.owner()).toLowerCase(), alice.account.address.toLowerCase());
+            await assert.rejects(distributor.read.renounceOwnership(), /Renouncing ownership is disabled/);
+        });
+    });
+
     describe("nullifiers", () => {
         it("differs per wallet and per season", async () => {
             const { distributor, alice, bob } = await deploy();

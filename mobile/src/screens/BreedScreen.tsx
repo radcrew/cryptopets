@@ -171,7 +171,7 @@ export default function BreedScreen() {
                         <Text style={styles.warning}>
                             A breed is already pending for one of these pets. Settle it once the
                             randomness is ready, which mints the offspring, or cancel it if it has
-                            not arrived.
+                            still not arrived an hour after the request.
                         </Text>
                         <View style={styles.stuckRow}>
                             {(

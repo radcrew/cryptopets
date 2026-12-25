@@ -128,6 +128,29 @@ if (!skipUpgrade) {
         functionName: 'VERSION',
     });
     console.log(`- proxy now reports VERSION ${String(version)}`);
+
+    // 2.1.0 refuses to transfer a pet with a breed in progress, by asking GameLogic. Until
+    // this pointer is set the check does nothing, so set it the first time the upgrade lands.
+    const gameLogicPointer = (await publicClient.readContract({
+        address: proxyAddress,
+        abi: petCoreArtifact.abi,
+        functionName: 'gameLogic',
+    })) as `0x${string}`;
+    const gameLogicProxy = deployedAddresses['CryptoPetsV2Live#GameLogicProxy'] as `0x${string}` | undefined;
+    if (/^0x0{40}$/i.test(gameLogicPointer) && gameLogicProxy) {
+        console.log(`Pointing PetCore at GameLogicProxy ${gameLogicProxy} for the pending-breed transfer check...`);
+        const pointHash = await wallet.writeContract({
+            address: proxyAddress,
+            abi: petCoreArtifact.abi,
+            functionName: 'setGameLogic',
+            args: [gameLogicProxy],
+        });
+        const pointReceipt = await publicClient.waitForTransactionReceipt({ hash: pointHash });
+        console.log(`- setGameLogic ${pointReceipt.status === 'success' ? 'confirmed ✓' : 'REVERTED'}`);
+        if (pointReceipt.status !== 'success') process.exit(1);
+    } else if (!gameLogicProxy) {
+        console.warn('! GameLogicProxy is not in the deployment record, so setGameLogic was not called.');
+    }
 }
 
 if (baseUri !== undefined) {

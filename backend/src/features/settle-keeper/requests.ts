@@ -50,10 +50,11 @@ export function isSettledEvent(eventName: string): boolean {
  * window. Used for keeper startup backfill, so a keeper restart after
  * downtime self-heals instead of losing track of anything left pending.
  *
- * Note this can't distinguish a settled request from a *cancelled* one —
- * cancelBreed/cancelMint emit no event. That's fine: the
- * settle-simulation step (see submitter.ts) is the authoritative pending
- * check, and simulating a cancelled request simply fails harmlessly.
+ * Note this can't distinguish a settled request from a *cancelled* one:
+ * cancelBreed/cancelMint emitted no event before GameLogic 2.2.0, and the
+ * BreedCancelled/MintCancelled events it added are not read here. That's
+ * fine: the settle-simulation step (see submitter.ts) is the authoritative
+ * pending check, and simulating a cancelled request simply fails harmlessly.
  */
 export function buildPendingMap(
     requestLogs: DecodedGameLogicLog[],

@@ -18,6 +18,12 @@ import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
  */
 const CryptoPetsV2LiveModule = buildModule("CryptoPetsV2Live", (m) => {
     const entropyAddress = m.getParameter("entropyAddress");
+    // GameConfig's own defaults are the production timings, and these default to the same
+    // values. A test network that wants short ones gets them from its parameters file, which
+    // `scripts/deploy.ts` writes for networks marked `devTimings` in scripts/networks.ts.
+    const trainCooldown = m.getParameter("trainCooldown", 24 * 60 * 60);
+    const marriageCooldown = m.getParameter("marriageCooldown", 24 * 60 * 60);
+    const proposalTTL = m.getParameter("proposalTTL", 7 * 24 * 60 * 60);
 
     const deployer = m.getAccount(0);
 
@@ -87,7 +93,16 @@ const CryptoPetsV2LiveModule = buildModule("CryptoPetsV2Live", (m) => {
     });
 
     // ── wire up ──────────────────────────────────────────────────────────────
+    m.call(config, "setTrainCooldown", [trainCooldown]);
+    m.call(config, "setMarriageCooldown", [marriageCooldown]);
+    m.call(config, "setProposalTTL", [proposalTTL]);
+
     m.call(petCore, "authorizeCaller", [gameLogicProxy]);
+    // A pet with a breed in progress cannot be transferred: PetCore reads petBreedRequestId
+    // here on every transfer. Unset, the check does nothing, and a buyer can be handed a pet
+    // bound to someone else's breed. Like setItemCore below, an existing deployment needs the
+    // PetCore 2.1.0 implementation before this call can run.
+    m.call(petCore, "setGameLogic", [gameLogicProxy]);
     // Pets and items are separate assets, and this is what makes that true on chain rather
     // than only in the UI: PetCore reads equipmentOf on every transfer and refuses to move a
     // pet with a filled slot. Wired here so a fresh network cannot come up without it —

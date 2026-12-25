@@ -345,6 +345,83 @@ describe("ItemCore", async function () {
             assert.equal(await ctx.itemCore.read.balanceOf([ctx.bob.account.address, SWORD]), 1n);
             assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, SWORD]), 0n);
         });
+
+        // For an owner whose own wallet can no longer take ERC-1155 tokens: unequip's delivery
+        // check would revert, and a geared pet cannot be transferred, so the pet would be stuck.
+        it("sends the item where the pet's owner names with unequipTo", async function () {
+            const ctx = await deploy();
+            await grant(ctx, ctx.alice.account.address, SWORD, 1n);
+            await ctx.itemCore.write.equip([1n, SLOT_WEAPON, SWORD], { account: ctx.alice.account });
+
+            await ctx.itemCore.write.unequipTo([1n, SLOT_WEAPON, ctx.bob.account.address], { account: ctx.alice.account });
+
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.bob.account.address, SWORD]), 1n);
+            assert.equal(await ctx.itemCore.read.equippedItem([1n, SLOT_WEAPON]), 0n);
+        });
+
+        it("refuses unequipTo from anyone but the pet's owner, and to the zero address", async function () {
+            const ctx = await deploy();
+            await grant(ctx, ctx.alice.account.address, SWORD, 1n);
+            await ctx.itemCore.write.equip([1n, SLOT_WEAPON, SWORD], { account: ctx.alice.account });
+
+            await rejectsWith(
+                ctx.itemCore.write.unequipTo([1n, SLOT_WEAPON, ctx.bob.account.address], { account: ctx.bob.account }),
+                "Not the owner of this pet",
+            );
+            await rejectsWith(
+                ctx.itemCore.write.unequipTo([1n, SLOT_WEAPON, ZERO_ADDRESS], { account: ctx.alice.account }),
+                "Zero address",
+            );
+        });
+    });
+
+    /**
+     * Nothing that arrives here outside equip could ever leave: another contract's tokens have
+     * no way out, and an item of ours sent directly has no slot for unequip to return it from.
+     */
+    describe("deposits", function () {
+        it("refuses an item sent in directly rather than equipped", async function () {
+            const ctx = await deploy();
+            await grant(ctx, ctx.alice.account.address, SWORD, 1n);
+            await rejectsWith(
+                ctx.itemCore.write.safeTransferFrom(
+                    [ctx.alice.account.address, ctx.itemCore.address, SWORD, 1n, "0x"],
+                    { account: ctx.alice.account },
+                ),
+                "ItemCore only escrows equipped items",
+            );
+            await rejectsWith(
+                ctx.itemCore.write.safeBatchTransferFrom(
+                    [ctx.alice.account.address, ctx.itemCore.address, [SWORD], [1n], "0x"],
+                    { account: ctx.alice.account },
+                ),
+                "ItemCore only escrows equipped items",
+            );
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, SWORD]), 1n);
+        });
+
+        it("refuses another contract's ERC-1155 tokens", async function () {
+            const ctx = await deploy();
+            const otherImpl = await viem.deployContract("ItemCore");
+            const otherProxy = await viem.deployContract("ERC1967Proxy", [
+                otherImpl.address,
+                encodeFunctionData({
+                    abi: otherImpl.abi,
+                    functionName: "initialize",
+                    args: [ctx.petCore.address, ctx.owner.account.address],
+                }),
+            ]);
+            const other = await viem.getContractAt("ItemCore", otherProxy.address);
+            await other.write.mintTo([ctx.alice.account.address, SWORD, 1n]);
+
+            await rejectsWith(
+                other.write.safeTransferFrom(
+                    [ctx.alice.account.address, ctx.itemCore.address, SWORD, 1n, "0x"],
+                    { account: ctx.alice.account },
+                ),
+                "ItemCore only escrows equipped items",
+            );
+        });
     });
 
     /**

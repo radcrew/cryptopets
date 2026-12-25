@@ -5,7 +5,8 @@ import "@openzeppelin/contracts-upgradeable/token/ERC1155/ERC1155Upgradeable.sol
 import "@openzeppelin/contracts-upgradeable/token/ERC1155/utils/ERC1155HolderUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/token/ERC721/IERC721Upgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/proxy/utils/UUPSUpgradeable.sol";
-import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
+
+import "./SafeOwnableUpgradeable.sol";
 
 /**
  * @title ItemCore
@@ -27,8 +28,12 @@ import "@openzeppelin/contracts-upgradeable/access/OwnableUpgradeable.sol";
  *      Storage layout is append-only, with new variables taking a slot off `__gap` rather
  *      than being appended after it.
  */
-contract ItemCore is ERC1155Upgradeable, ERC1155HolderUpgradeable, UUPSUpgradeable, OwnableUpgradeable {
-    string public constant VERSION = "1.0.0";
+contract ItemCore is ERC1155Upgradeable, ERC1155HolderUpgradeable, UUPSUpgradeable, SafeOwnableUpgradeable {
+    string public constant VERSION = "1.1.0";
+
+    /// @dev Sent as the data of equip's escrow transfer, so the receiver hook can tell it
+    ///      from a transfer someone made into this contract by mistake (1.1.0).
+    bytes32 private constant EQUIP_ESCROW = keccak256("CRYPTOPETS_ITEM_EQUIP_ESCROW");
 
     event ItemsMinted(address indexed to, uint256 indexed itemType, uint256 quantity);
     event ItemsBurned(address indexed from, uint256 indexed itemType, uint256 quantity);
@@ -116,6 +121,35 @@ contract ItemCore is ERC1155Upgradeable, ERC1155HolderUpgradeable, UUPSUpgradeab
         returns (bool)
     {
         return super.supportsInterface(interfaceId);
+    }
+
+    /// @dev Accepts only equip's own escrow transfer (1.1.0). Nothing else that arrives here
+    ///      could ever leave: another contract's tokens have no path out, and an item of ours
+    ///      sent directly has no `_equipped` record for unequip to return. Refusing them makes
+    ///      the sender's transfer revert, so the tokens stay where they were.
+    function onERC1155Received(
+        address operator,
+        address from,
+        uint256 id,
+        uint256 value,
+        bytes memory data
+    ) public virtual override returns (bytes4) {
+        require(
+            msg.sender == address(this) && keccak256(data) == keccak256(abi.encode(EQUIP_ESCROW)),
+            "ItemCore only escrows equipped items"
+        );
+        return super.onERC1155Received(operator, from, id, value, data);
+    }
+
+    /// @dev Equip escrows one item at a time, so no batch is ever expected.
+    function onERC1155BatchReceived(
+        address,
+        address,
+        uint256[] memory,
+        uint256[] memory,
+        bytes memory
+    ) public pure override returns (bytes4) {
+        revert("ItemCore only escrows equipped items");
     }
 
     // ─── owner configuration ──────────────────────────────────────────────────
@@ -222,19 +256,33 @@ contract ItemCore is ERC1155Upgradeable, ERC1155HolderUpgradeable, UUPSUpgradeab
         _equipped[petId][slot] = itemType;
         // Reverts on an insufficient balance, so holding the item is checked here rather
         // than by a separate require that could disagree with the transfer.
-        _safeTransferFrom(msg.sender, address(this), itemType, 1, "");
+        _safeTransferFrom(msg.sender, address(this), itemType, 1, abi.encode(EQUIP_ESCROW));
         emit ItemEquipped(petId, slot, itemType, msg.sender);
     }
 
     /// @notice Return the item in `petId`'s `slot` to the pet's current owner.
     function unequip(uint256 petId, uint8 slot) external {
+        _unequip(petId, slot, msg.sender);
+    }
+
+    /// @notice Return the item in `petId`'s `slot` to an address the pet's owner chooses (1.1.0).
+    /// @dev    For an owner whose own wallet can no longer take ERC-1155 tokens, such as a
+    ///         smart wallet whose code has changed since it equipped. unequip's delivery check
+    ///         would revert for that wallet, and since a geared pet cannot be transferred, the
+    ///         pet would be stuck until the wallet changed back.
+    function unequipTo(uint256 petId, uint8 slot, address to) external {
+        require(to != address(0), "Zero address");
+        _unequip(petId, slot, to);
+    }
+
+    function _unequip(uint256 petId, uint8 slot, address to) private {
         address petOwner = _petOwner(petId);
         require(msg.sender == petOwner, "Not the owner of this pet");
         uint256 itemType = _equipped[petId][slot];
         require(itemType != 0, "Slot is empty");
 
         delete _equipped[petId][slot];
-        _safeTransferFrom(address(this), petOwner, itemType, 1, "");
+        _safeTransferFrom(address(this), to, itemType, 1, "");
         emit ItemUnequipped(petId, slot, itemType, petOwner);
     }
 

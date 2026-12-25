@@ -22,6 +22,12 @@ export interface NetworkSpec {
     chainId: number;
     /** Pyth Entropy V2 contract address for this network. If unset, env override is required. */
     defaultEntropyAddress?: `0x${string}`;
+    /**
+     * Deploy with 60-second training, marriage and proposal timings instead of GameConfig's
+     * production ones (24 hours, 24 hours and 7 days), so a team testing can repeat them.
+     * Only for the test networks the team plays on.
+     */
+    devTimings?: boolean;
 }
 
 export const NETWORKS: NetworkSpec[] = [
@@ -31,6 +37,7 @@ export const NETWORKS: NetworkSpec[] = [
         chainId: 11155111,
         // Pyth Entropy V2 on Sepolia — verify at https://docs.pyth.network/entropy/chainlist
         defaultEntropyAddress: "0x41c9e39574f40ad34c79f1c99b66a45efb830d4c",
+        devTimings: true,
     },
     { name: "mainnet", envPrefix: "MAINNET", chainId: 1 },
     { name: "bsc", envPrefix: "BSC", chainId: 56 },
@@ -50,6 +57,7 @@ export const NETWORKS: NetworkSpec[] = [
         chainId: 84532,
         // Pyth Entropy V2 on Base Sepolia — verify at https://docs.pyth.network/entropy/chainlist
         // defaultEntropyAddress: "0x...",  // set BASE_SEPOLIA_ENTROPY_ADDRESS in .env until confirmed
+        devTimings: true,
     },
 ];
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/access/Ownable2Step.sol";
 import "@openzeppelin/contracts/utils/Pausable.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -28,8 +28,14 @@ import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
  *
  *      Not upgradeable, and holds only what has been deposited for the seasons it knows
  *      about.
+ *
+ *      **A pause cannot shorten a claim window.** The owner may pause claims in an
+ *      emergency, and may sweep a season once its window has closed. Together those used to
+ *      let the owner pause until a window ran out and then sweep what players had not had the
+ *      chance to claim. Every second spent paused now moves each open season's close later by
+ *      a second, and nothing can be swept while paused.
  */
-contract SeasonRewardDistributor is Ownable, Pausable {
+contract SeasonRewardDistributor is Ownable2Step, Pausable {
     using SafeERC20 for IERC20;
 
     /// @dev `keccak256("CRYPTOPETS_MERKLE_REWARD_LEAF_V1")` — must equal the protocol's
@@ -63,6 +69,13 @@ contract SeasonRewardDistributor is Ownable, Pausable {
     mapping(IERC20 => uint256) public reserved;
     /// @notice Whether a season's unclaimed tokens have been swept. A season sweeps once.
     mapping(uint32 => bool) public swept;
+    /// @notice When the current pause began, or 0 while claims are not paused.
+    uint64 public pausedAt;
+    /// @notice Seconds spent paused across every pause that has ended.
+    uint64 public totalPausedTime;
+    /// @dev Paused seconds already counted when each season opened, so only later ones
+    ///      move its close.
+    mapping(uint32 => uint64) private _pausedTimeAtOpen;
 
     event SeasonOpened(
         uint32 indexed seasonId,
@@ -90,6 +103,11 @@ contract SeasonRewardDistributor is Ownable, Pausable {
     error AlreadySwept();
 
     constructor(address initialOwner) Ownable(initialOwner) {}
+
+    /// @notice Always reverts. Without an owner no season could be opened or swept again.
+    function renounceOwnership() public pure override {
+        revert("Renouncing ownership is disabled");
+    }
 
     /**
      * @notice Opens a season with its root and its caps.
@@ -126,6 +144,7 @@ contract SeasonRewardDistributor is Ownable, Pausable {
             claimsCloseAt: claimsCloseAt
         });
         reserved[token] += seasonCap;
+        _pausedTimeAtOpen[seasonId] = _pausedTimeSoFar();
 
         emit SeasonOpened(seasonId, merkleRoot, address(token), perWalletCap, seasonCap, claimsOpenAt, claimsCloseAt);
     }
@@ -149,7 +168,8 @@ contract SeasonRewardDistributor is Ownable, Pausable {
         Season storage season = _seasons[seasonId];
         if (season.merkleRoot == bytes32(0)) revert SeasonUnknown();
         if (block.timestamp < season.claimsOpenAt) revert ClaimsNotOpen();
-        if (block.timestamp >= season.claimsCloseAt) revert ClaimsClosed();
+        // A pause after a sweep still moves the close, but the swept share is gone.
+        if (swept[seasonId] || block.timestamp >= effectiveClaimsCloseAt(seasonId)) revert ClaimsClosed();
 
         bytes32 nullifier = claimNullifier(seasonId, wallet);
         if (claimed[nullifier]) revert AlreadyClaimed();
@@ -178,11 +198,14 @@ contract SeasonRewardDistributor is Ownable, Pausable {
      *      this a sweep sent all of it, including what open seasons still owed. A season
      *      funded below its cap may sweep less than its share; what it leaves stays for a
      *      later season's sweep.
+     *
+     *      "After the window shuts" means after effectiveClaimsCloseAt, which a pause moves
+     *      later, and never while paused, so a pause can only delay a sweep.
      */
-    function sweepUnclaimed(uint32 seasonId, address to) external onlyOwner {
+    function sweepUnclaimed(uint32 seasonId, address to) external onlyOwner whenNotPaused {
         Season storage season = _seasons[seasonId];
         if (season.merkleRoot == bytes32(0)) revert SeasonUnknown();
-        if (block.timestamp < season.claimsCloseAt) revert ClaimsStillOpen();
+        if (block.timestamp < effectiveClaimsCloseAt(seasonId)) revert ClaimsStillOpen();
         if (swept[seasonId]) revert AlreadySwept();
         swept[seasonId] = true;
 
@@ -201,14 +224,30 @@ contract SeasonRewardDistributor is Ownable, Pausable {
 
     function pause() external onlyOwner {
         _pause();
+        pausedAt = uint64(block.timestamp);
     }
 
     function unpause() external onlyOwner {
         _unpause();
+        totalPausedTime += uint64(block.timestamp) - pausedAt;
+        pausedAt = 0;
     }
 
     function getSeason(uint32 seasonId) external view returns (Season memory) {
         return _seasons[seasonId];
+    }
+
+    /// @notice When claims for a season really close: its claimsCloseAt moved later by every
+    ///         second claims have been paused since it opened, the current pause included.
+    /// @dev    A pause before the window opened, or after it closed, also counts. Both only
+    ///         give players longer, and a season already swept stays closed regardless.
+    ///         uint256 so a season opened with a far-future close cannot overflow.
+    function effectiveClaimsCloseAt(uint32 seasonId) public view returns (uint256) {
+        return uint256(_seasons[seasonId].claimsCloseAt) + _pausedTimeSoFar() - _pausedTimeAtOpen[seasonId];
+    }
+
+    function _pausedTimeSoFar() private view returns (uint64) {
+        return totalPausedTime + (paused() ? uint64(block.timestamp) - pausedAt : 0);
     }
 
     /// @notice Whether this wallet has already claimed this season.

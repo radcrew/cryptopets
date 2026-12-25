@@ -164,6 +164,26 @@ describe("BattleBatchRegistry", async function () {
             await rejectsWithError(publish(registry, publisher, 1n, ZERO, ROOT_1, 100n, 1n), "BadSequenceRange()");
         });
 
+        it("refuses a batch that would run the sequence up to its limit", async () => {
+            // A batch ending at the uint64 maximum leaves no start for the next one, so one
+            // careless or hostile publish would end the registry for good.
+            const { registry, publisher } = await deploy();
+            const MAX = 2n ** 64n - 1n;
+            const SPAN = await registry.read.MAX_BATCH_SPAN();
+            await rejectsWithError(publish(registry, publisher, 1n, ZERO, ROOT_1, 1n, MAX), "BadSequenceRange()");
+            await rejectsWithError(publish(registry, publisher, 1n, ZERO, ROOT_1, 1n, SPAN + 1n), "BadSequenceRange()");
+            await rejectsWithError(
+                publish(registry, publisher, 1n, ZERO, ROOT_1, MAX - 1n, MAX - 1n),
+                "BadSequenceRange()",
+            );
+
+            // The largest batch allowed, from the highest allowed start, still leaves room.
+            const start = await registry.read.MAX_FIRST_SEQUENCE();
+            await publish(registry, publisher, 1n, ZERO, ROOT_1, start, start + SPAN - 1n);
+            await publish(registry, publisher, 2n, ROOT_1, ROOT_2, start + SPAN, start + SPAN);
+            assert.equal(await registry.read.latestBatchNumber(), 2n);
+        });
+
         it("accepts a single-receipt batch", async () => {
             const { registry, publisher } = await deploy();
             await publish(registry, publisher, 1n, ZERO, ROOT_1, 7n, 7n);
@@ -233,6 +253,18 @@ describe("BattleBatchRegistry", async function () {
                 registry.write.pause({ account: publisher.account }),
                 "OwnableUnauthorizedAccount(address)",
             );
+        });
+    });
+
+    describe("ownership", () => {
+        it("hands over in two steps and cannot be renounced", async () => {
+            const { registry, owner, publisher } = await deploy();
+            await registry.write.transferOwnership([publisher.account.address]);
+            assert.equal((await registry.read.owner()).toLowerCase(), owner.account.address.toLowerCase());
+
+            await registry.write.acceptOwnership({ account: publisher.account });
+            assert.equal((await registry.read.owner()).toLowerCase(), publisher.account.address.toLowerCase());
+            await assert.rejects(registry.read.renounceOwnership(), /Renouncing ownership is disabled/);
         });
     });
 

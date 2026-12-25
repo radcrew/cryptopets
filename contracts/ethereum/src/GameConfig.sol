@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/access/Ownable2Step.sol";
 
 
 /**
@@ -9,8 +9,12 @@ import "@openzeppelin/contracts/access/Ownable.sol";
  * @dev Single source of truth for all tunables. Not behind a proxy — upgrading the
  *      config means deploying a new GameConfig and calling setGameConfig
  *      on the proxy. Owned by the same Safe/timelock that owns the proxies.
+ *
+ *      The defaults are the production values. A test network that wants short cooldowns
+ *      sets them after deploying (the Ignition module's timing parameters), so a deployment
+ *      that forgets ends up with the safe values rather than the testing ones.
  */
-contract GameConfig is Ownable {
+contract GameConfig is Ownable2Step {
     uint256 public levelUpFee          = 0.004 ether; // level-scaled: baseFee * (100 + (L-1)^2) / 100, capped at maxLevel; 1->99 total > train's 1->99 total
     uint256 public breedFee            = 0.0005 ether;
     uint256 public baseMintFee         = 0.001 ether;
@@ -25,14 +29,14 @@ contract GameConfig is Ownable {
     uint8   public generationCap       = 20;          // max child generation (§4.1)
 
     uint256 public trainFee            = 0.001 ether; // level-scaled: baseFee * (100 + 2*L) / 100 (§3.4)
-    uint256 public trainCooldown       = 60 seconds;  // per-pet train lockout (§5 dev: 60s, prod: 24h)
+    uint256 public trainCooldown       = 24 hours;    // per-pet train lockout (§5 prod: 24h, dev: 60s)
     uint32  public trainXp             = 100;         // flat XP per train (§3.4)
 
     uint32  public maxLevel            = 100;         // hard cap; no XP/level-up beyond this (§3.4)
 
     uint256 public studFee             = 0.001 ether; // cross-owner breed: payer → other parent's owner (§4.4)
-    uint256 public marriageCooldown    = 60 seconds;  // lockout after divorce/stale (§5 dev: 60s, prod: 24h)
-    uint256 public proposalTTL         = 60 seconds;  // marriage proposal expiry (§5 dev: 60s, prod: 7 days)
+    uint256 public marriageCooldown    = 24 hours;    // lockout after divorce (§5 prod: 24h, dev: 60s)
+    uint256 public proposalTTL         = 7 days;      // marriage proposal expiry (§5 prod: 7 days, dev: 60s)
 
     // Species pool sizes per rarity tier (1-5); speciesId = digitPair % poolSizes[rarity] (§3.7).
     mapping(uint8 => uint8) public poolSizes;
@@ -79,6 +83,11 @@ contract GameConfig is Ownable {
         }
     }
 
+    /// @notice Always reverts. Without an owner no fee or cooldown could ever be changed again.
+    function renounceOwnership() public pure override {
+        revert("Renouncing ownership is disabled");
+    }
+
     function setLevelUpFee(uint256 fee) external onlyOwner {
         levelUpFee = fee;
         emit LevelUpFeeUpdated(fee);
@@ -99,7 +108,10 @@ contract GameConfig is Ownable {
         emit BreedCooldownBaseUpdated(cooldown);
     }
 
+    /// @dev Bounded because settleBreed applies it: a value past PetCore's uint32 clock would
+    ///      make every breed's settle revert and hold its parents.
     function setNewbornCooldown(uint256 cooldown) external onlyOwner {
+        require(cooldown <= 365 days, "Cooldown too long");
         newbornCooldown = cooldown;
         emit NewbornCooldownUpdated(cooldown);
     }

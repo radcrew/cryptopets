@@ -76,9 +76,14 @@ async function deployToNetwork(networkName: string): Promise<void> {
     const paramsDir = join(process.cwd(), 'ignition', 'parameters');
     mkdirSync(paramsDir, { recursive: true });
     const paramsPath = join(paramsDir, `.runtime-${network.name}.json`);
+    // Short cooldowns only where the network asks for them. Everywhere else the module's
+    // defaults apply, which are GameConfig's production timings.
+    const devTimings = network.devTimings
+        ? { trainCooldown: 60, marriageCooldown: 60, proposalTTL: 60 }
+        : {};
     writeFileSync(
         paramsPath,
-        JSON.stringify({ CryptoPetsV2Live: { entropyAddress: entropy.entropyAddress } }, null, 2)
+        JSON.stringify({ CryptoPetsV2Live: { entropyAddress: entropy.entropyAddress, ...devTimings } }, null, 2)
     );
 
     // Ignition keys deployment state by id, defaulting to `chain-<id>`. Re-running against
