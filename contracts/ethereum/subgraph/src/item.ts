@@ -67,13 +67,37 @@ export function handleTransferBatch(event: TransferBatch): void {
 }
 
 export function handleItemEquipped(event: ItemEquipped): void {
-  writeSlot(event.params.petId, event.params.slot, event.params.itemType, event.block.timestamp);
+  writeSlot(
+    event.params.petId,
+    event.params.slot,
+    slotFromChain(event.params.petId, event.params.slot, event.params.itemType),
+    event.block.timestamp
+  );
 }
 
 export function handleItemUnequipped(event: ItemUnequipped): void {
   // Zero, not a delete. The indexer resumes from `updatedAt`, so an entity that stops
   // existing is an entity it never learns about, and it would keep the pet geared forever.
-  writeSlot(event.params.petId, event.params.slot, BigInt.zero(), event.block.timestamp);
+  writeSlot(
+    event.params.petId,
+    event.params.slot,
+    slotFromChain(event.params.petId, event.params.slot, BigInt.zero()),
+    event.block.timestamp
+  );
+}
+
+/**
+ * The slot's contents as ItemCore holds them, read rather than taken from the event.
+ *
+ * A contract wallet can re-equip a slot from inside the transfer that unequips it, so the
+ * log can carry `ItemEquipped` before the `ItemUnequipped` it follows. Applying event
+ * parameters in log order would then leave the slot empty while the chain holds an item, and
+ * battle snapshots would leave that gear out. Calls see the block's final state, so the read
+ * is right whatever the order. `fallback` is used only if the call reverts.
+ */
+function slotFromChain(petId: BigInt, slot: i32, fallback: BigInt): BigInt {
+  const read = ItemCore.bind(ITEMCORE_ADDRESS).try_equippedItem(petId, slot);
+  return read.reverted ? fallback : read.value;
 }
 
 /**

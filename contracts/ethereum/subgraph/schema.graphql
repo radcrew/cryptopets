@@ -12,10 +12,11 @@ type Pet @entity(immutable: false) {
 
   name: String!
 
-  "On-chain DNA (uint256, 16 decimal digits)."
+  "On-chain DNA (uint256, 24 decimal digits since PetCore 3.0.0; 16 before)."
   dna: BigInt!
 
   level: Int!
+  "Tier the pet was born with, 1 (Common) to 7 (Fable) since 3.0.0."
   rarity: Int!
 
   """
@@ -38,7 +39,7 @@ type Pet @entity(immutable: false) {
   parent2Id: BigInt!
   "Times used as a breeding parent (cooldown curve)."
   breedCount: Int!
-  "Resolved at mint from DNA + rarity tier; 0 until species pools land."
+  "Species set at birth since 3.0.0: skill + 8 x animal (0 to 119 today), skill = speciesId % 8."
   speciesId: Int!
   "Marriage spouse pet id (PetCore.marriageOf); 0 = unmarried."
   spouseId: BigInt!
