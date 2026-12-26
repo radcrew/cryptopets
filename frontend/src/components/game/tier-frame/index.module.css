@@ -11,6 +11,8 @@
     width: 100%;
     height: 100%;
     object-fit: fill;
+    /* It stands on the page as an object of its own, as the frame on a card would. */
+    filter: drop-shadow(0 6px 10px rgb(30 15 5 / 45%));
 }
 
 /* The born-Fable seal: a pearl star on a round token at the middle of the frame's foot. */

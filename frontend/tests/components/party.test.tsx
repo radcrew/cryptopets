@@ -25,7 +25,8 @@ vi.mock('@shared/core', () => ({
     SLOT_NAMES: { 0: 'weapon', 1: 'armor', 2: 'trinket' },
     getGeneration: () => 1,
     petKindName: () => 'Nature Beast',
-    getPetProperties: () => ({ attack: 51, intelligence: 54, defense: 67, life: 96 }),
+    // A 3.0 EVM pet has Speed as its sixth stat; a Solana pet has none.
+    battleStats: (p: { chain: string }) => ({ hp: 296n, atk: 51n, def: 67n, int: 54n, mdef: 43n, element: 0n, spd: p.chain === 'evm' ? 77n : null, tier: 3 }),
     getPetSkill: () => ({ name: 'Cunning', description: 'Strikes first' }),
     getRarityColor: () => '#ffd700',
     getRarityName: () => 'Rare',
@@ -143,7 +144,7 @@ describe('The party', () => {
 });
 
 describe("A pet's sheet", () => {
-    it('shows the same numbers the collection card did, and the gear it wears', async () => {
+    it('shows its battle stats, Speed among them, and the gear it wears', async () => {
         resting.onCooldown = true;
         resting.battleOnCooldown = true;
         resting.battleLabel = '5m';
@@ -151,8 +152,12 @@ describe("A pet's sheet", () => {
         await userEvent.click(screen.getByRole('button', { name: 'open Sparring' }));
 
         const sheet = screen.getByRole('dialog', { name: "Sparring's sheet" });
-        for (const text of ['Lv 5', 'Rare', 'Cunning', 'Nature Beast · Gen 1', '40 / 200', '4W', '1L', '80% win rate', '67', 'Sunder Maul', 'Battle in 5m']) {
+        for (const text of ['Lv 5', 'Rare', 'Cunning', 'Nature Beast · Gen 1', '40 / 200', '4W', '1L', '80% win rate', 'Sunder Maul', 'Battle in 5m']) {
             expect(sheet).toHaveTextContent(text);
+        }
+        const statList = within(sheet).getByRole('list', { name: 'Stats' });
+        for (const [label, value] of [['HP', '296'], ['ATK', '51'], ['DEF', '67'], ['INT', '54'], ['MDEF', '43'], ['SPD', '77']]) {
+            expect(within(statList).getByText(label).closest('li')).toHaveTextContent(value);
         }
     });
 

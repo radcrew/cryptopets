@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
 import {
+    battleStats,
     getGeneration,
     petKindName,
-    getPetProperties,
     getPetSkill,
     getRarityColor,
     getRarityName,
@@ -20,6 +20,7 @@ import {
     type EquippedItem,
     type Pet,
     type PetCooldownStatus,
+    type PetGrowth,
 } from '@shared/core';
 
 import ItemArt from '@components/item/item-art';
@@ -46,26 +47,41 @@ import Icon, {
     CrystalIcon,
     EggIcon,
     HeartIcon,
+    MagicIcon,
     MuscleIcon,
     QuillIcon,
     SendIcon,
     ShieldIcon,
     SpellbookIcon,
     TalkIcon,
+    WingfootIcon,
 } from '@components/ui/icon';
 
 const SLOT_ICONS: Record<string, IconType> = { weapon: BattleIcon, armor: ShieldIcon, trinket: CrystalIcon };
 
-/** The four stats derived from the pet's DNA. AGI has no backing in the data model, so the
- *  fourth is VIT (life). */
-const stats = (pet: Pet) => {
-    const p = getPetProperties(pet);
-    return [
-        { label: 'STR', value: p.attack, icon: BattleIcon },
-        { label: 'INT', value: p.intelligence, icon: BrainIcon },
-        { label: 'DEF', value: p.defense, icon: ShieldIcon },
-        { label: 'VIT', value: p.life, icon: HeartIcon },
+/**
+ * The pet's battle stats as a fight starts from them, before gear and skill, named as the gene
+ * board names them. A 3.0 EVM pet has six, Speed among them, from its birth genes plus trained
+ * points, its current tier and its Bond (`battleStats`); a Solana pet has no Speed, so five.
+ */
+const stats = (pet: Pet, growth: PetGrowth | null) => {
+    const s = battleStats({
+        chain: pet.chain,
+        dna: pet.dna,
+        rarity: pet.rarity,
+        level: pet.level,
+        trained: growth?.trained,
+        bond: growth?.bond,
+    });
+    const list = [
+        { label: 'HP', title: 'Health', value: s.hp, icon: HeartIcon },
+        { label: 'ATK', title: 'Attack', value: s.atk, icon: BattleIcon },
+        { label: 'DEF', title: 'Defence', value: s.def, icon: ShieldIcon },
+        { label: 'INT', title: 'Intelligence', value: s.int, icon: BrainIcon },
+        { label: 'MDEF', title: 'Magic defence', value: s.mdef, icon: MagicIcon },
     ];
+    if (s.spd !== null) list.push({ label: 'SPD', title: 'Speed, which decides who strikes first', value: s.spd, icon: WingfootIcon });
+    return list;
 };
 
 type Overlay = 'send' | 'story' | 'talk' | null;
@@ -188,7 +204,15 @@ const SheetBody: React.FC<{
                             data-rarity={pet.rarity}
                             inert={flipped}
                         >
-                            <PetArt pet={pet} fill emojiClassName={styles.emoji} pose="happy" />
+                            {growth ? (
+                                // Framed, the sky shows only through the frame's opening, as on the
+                                // pet's NFT picture, rather than as a tile round the frame.
+                                <span className={styles.window}>
+                                    <PetArt pet={pet} fill emojiClassName={styles.emoji} pose="happy" />
+                                </span>
+                            ) : (
+                                <PetArt pet={pet} fill emojiClassName={styles.emoji} pose="happy" />
+                            )}
                             {/* The painted frame of its current tier, which rises as it trains; a pet
                                 born Fable also carries the seal. */}
                             {growth && <TierFrame tier={tier} bornFable={growth.birthTier === 7} />}
@@ -197,10 +221,10 @@ const SheetBody: React.FC<{
                         </div>
                         <div className={clsx(styles.face, styles.back)} data-rarity={pet.rarity} inert={!flipped}>
                             <ul className={styles.stats} aria-label="Stats">
-                                {stats(pet).map((s) => (
-                                    <li key={s.label} className={styles.stat}>
+                                {stats(pet, growth).map((s) => (
+                                    <li key={s.label} className={styles.stat} title={s.title}>
                                         <Icon as={s.icon} glow="none" noGap />
-                                        <b>{s.value}</b>
+                                        <b>{String(s.value)}</b>
                                         <small>{s.label}</small>
                                     </li>
                                 ))}
