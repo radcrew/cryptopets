@@ -12,7 +12,7 @@ const useAuth = vi.fn();
 const navigate = vi.fn();
 const itemArtUrl = vi.fn<(itemType: string) => string | null>(() => null);
 const usePetEquipmentForPets = vi.fn();
-const equip = vi.fn();
+const setLoadout = vi.fn();
 const idleTx = { phase: 'idle' as const, error: null, reset: vi.fn() };
 
 vi.mock('react-router-dom', async () => {
@@ -37,7 +37,7 @@ vi.mock('@shared/core', () => ({
     usePetEquipmentForPets: () => usePetEquipmentForPets(),
     // The bag's own equip dialog: one pet's gear read and the equip itself.
     usePetEquipment: () => ({ equipped: [], bySlot: new Map(), isLoading: false, error: null, refetch: vi.fn() }),
-    useEquipItem: () => ({ canEquip: true, equip, unequip: vi.fn(), equipLifecycle: idleTx, unequipLifecycle: idleTx, isPending: false }),
+    useEquipItem: () => ({ canEquip: true, setLoadout, loadoutLifecycle: idleTx, isPending: false }),
     sameEffectWorn: () => null,
     describeItemEffect: (effect: { kind: string; atk?: number } | null) => (effect?.kind === 'stat_bonus' ? `+${effect.atk} ATK` : null),
     useSpendItem: () => useSpendItem(),
@@ -333,10 +333,11 @@ describe('the bag', () => {
         // The pets to choose from, by name, with the first chosen and where the item goes said.
         expect(dialog.getByRole('radio', { name: /Rex/ })).toBeChecked();
         expect(dialog.getByText("Goes in Rex's weapon slot.")).toBeInTheDocument();
-        // Nothing is asked of the wallet until Confirm.
-        expect(equip).not.toHaveBeenCalled();
+        // Nothing is asked of the wallet until Confirm, and then the pet's whole loadout goes as
+        // one transaction with the item in its slot.
+        expect(setLoadout).not.toHaveBeenCalled();
         await userEvent.click(dialog.getByRole('button', { name: 'Confirm' }));
-        expect(equip).toHaveBeenCalledWith(0, '1');
+        expect(setLoadout).toHaveBeenCalledWith(['1', null, null]);
         expect(navigate).not.toHaveBeenCalled();
     });
 

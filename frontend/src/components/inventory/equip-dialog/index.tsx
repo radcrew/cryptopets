@@ -31,10 +31,10 @@ type EquipDialogProps = {
  * by picture and name, where it goes on the chosen pet and what stands in the way, and a Confirm
  * key, the only thing here that asks the wallet.
  *
- * ItemCore only equips into an empty slot, so a slot the pet already fills offers its item's
- * removal first, as its own signature, rather than chaining two wallet prompts behind one key.
- * Once a transaction confirms, the dialog believes the chain: the slot it emptied reads as empty
- * at once, and an equip reads as done, while the indexed gear catches up in the background.
+ * Confirm sends the pet's whole loadout with this item in its slot (`ItemCore.setLoadout`), so
+ * putting it on, or swapping it for what the pet wears there, is one signature. Once the
+ * transaction confirms, the dialog believes the chain and says it is done, while the indexed
+ * gear catches up in the background.
  */
 const EquipDialog: React.FC<EquipDialogProps> = ({ onClose, item, pets, chain }) => {
     const [petId, setPetId] = useState<string>(pets[0] ? String(pets[0].id) : '');
@@ -43,42 +43,41 @@ const EquipDialog: React.FC<EquipDialogProps> = ({ onClose, item, pets, chain })
     const slotName = SLOT_NAMES[slot] ?? 'gear';
 
     const { bySlot, isLoading } = usePetEquipment({ chain, petId: petId || null });
-    const { canEquip, equip, unequip, equipLifecycle, unequipLifecycle, isPending } = useEquipItem({ chain, petId: petId || null });
-    useErrorAlert(equipLifecycle.error ?? unequipLifecycle.error, 'equip', 'The gear could not be changed. Please try again.');
+    const { canEquip, setLoadout, loadoutLifecycle, isPending } = useEquipItem({ chain, petId: petId || null });
+    useErrorAlert(loadoutLifecycle.error, 'equip', 'The gear could not be changed. Please try again.');
 
-    // What the chain has done that the indexed gear may not show yet: the slot emptied for this
-    // pet, and the equip itself.
-    const [cleared, setCleared] = useState<string | null>(null);
+    // Sent, and then done on chain: the dialog says so once the receipt is in.
+    const [sending, setSending] = useState(false);
     const [equipped, setEquipped] = useState(false);
-    const [step, setStep] = useState<'idle' | 'clearing' | 'equipping'>('idle');
     useEffect(() => {
-        if (step === 'clearing' && unequipLifecycle.phase === 'success') {
-            setCleared(petId);
-            setStep('idle');
-        } else if (step === 'equipping' && equipLifecycle.phase === 'success') {
+        if (!sending) return;
+        if (loadoutLifecycle.phase === 'success') {
             setEquipped(true);
-            setStep('idle');
-        } else if ((step === 'clearing' && unequipLifecycle.phase === 'error') || (step === 'equipping' && equipLifecycle.phase === 'error')) {
-            setStep('idle');
+            setSending(false);
+        } else if (loadoutLifecycle.phase === 'error') {
+            setSending(false);
         }
-    }, [step, petId, equipLifecycle.phase, unequipLifecycle.phase]);
-    // Another pet starts afresh.
-    useEffect(() => setCleared(null), [petId]);
+    }, [sending, loadoutLifecycle.phase]);
 
-    const occupant = cleared === petId ? null : (bySlot.get(slot)?.item ?? null);
+    const occupant = bySlot.get(slot)?.item ?? null;
+    const alreadyWorn = occupant?.itemType === item.itemType;
     const worn = [...bySlot.entries()].filter(([s]) => s !== slot).map(([, e]) => e.item);
     const clash = sameEffectWorn(item, worn);
-    const working = step !== 'idle' || isPending;
-    const phase = step === 'clearing' ? unequipLifecycle.phase : equipLifecycle.phase;
+    const working = sending || isPending;
 
-    const run = async (which: 'clearing' | 'equipping') => {
-        (which === 'clearing' ? unequipLifecycle : equipLifecycle).reset();
-        setStep(which);
+    const confirm = async () => {
+        loadoutLifecycle.reset();
+        setSending(true);
+        // The pet's loadout as it is, with this item in its slot: one transaction, swap included.
+        const loadout = [0, 1, 2].map((s) => (s === slot ? item.itemType : (bySlot.get(s)?.item.itemType ?? null))) as [
+            string | null,
+            string | null,
+            string | null,
+        ];
         try {
-            if (which === 'clearing') await unequip(slot);
-            else await equip(slot, item.itemType);
+            await setLoadout(loadout);
         } catch (err) {
-            setStep('idle');
+            setSending(false);
             console.error('[equip]', err);
         }
     };
@@ -88,9 +87,11 @@ const EquipDialog: React.FC<EquipDialogProps> = ({ onClose, item, pets, chain })
         ? 'Choose a pet to wear it.'
         : !canEquip
           ? 'Equipping is not available on this deployment yet.'
-          : clash
-            ? `${pet.name} already wears ${clash.name}, which has the same effect. Take that off first.`
-            : null;
+          : alreadyWorn
+            ? `${pet.name} already wears it.`
+            : clash
+              ? `${pet.name} already wears ${clash.name}, which has the same effect. Take that off first.`
+              : null;
 
     return (
         <NeonModal isOpen onRequestClose={onClose} title={`Equip ${item.name}`} className={styles.dialog} contentClassName={styles.body}>
@@ -138,13 +139,13 @@ const EquipDialog: React.FC<EquipDialogProps> = ({ onClose, item, pets, chain })
                             (isLoading
                                 ? `Reading what ${pet?.name} wears…`
                                 : occupant
-                                  ? `${pet?.name} wears ${occupant.name} in its ${slotName} slot. Take it off first, then confirm.`
+                                  ? `Replaces ${occupant.name} in ${pet?.name}'s ${slotName} slot. ${occupant.name} goes back to your bag.`
                                   : `Goes in ${pet?.name}'s ${slotName} slot.`)}
                     </p>
 
                     {working && (
                         <p className={styles.where} role="status">
-                            {phase === 'awaiting-wallet' ? 'Confirm in your wallet…' : 'Waiting for the chain…'}
+                            {loadoutLifecycle.phase === 'awaiting-wallet' ? 'Confirm in your wallet…' : 'Waiting for the chain…'}
                         </p>
                     )}
 
@@ -152,20 +153,9 @@ const EquipDialog: React.FC<EquipDialogProps> = ({ onClose, item, pets, chain })
                         <NeonButton tone="ghost" size="sm" onClick={onClose} disabled={working}>
                             Cancel
                         </NeonButton>
-                        {occupant && !blocker ? (
-                            <NeonButton tone="amber" size="sm" onClick={() => void run('clearing')} disabled={working || isLoading}>
-                                Take off {occupant.name}
-                            </NeonButton>
-                        ) : (
-                            <NeonButton
-                                tone="amber"
-                                size="sm"
-                                onClick={() => void run('equipping')}
-                                disabled={working || isLoading || blocker !== null}
-                            >
-                                Confirm
-                            </NeonButton>
-                        )}
+                        <NeonButton tone="amber" size="sm" onClick={() => void confirm()} disabled={working || isLoading || blocker !== null}>
+                            Confirm
+                        </NeonButton>
                     </span>
                 </>
             )}

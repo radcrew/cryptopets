@@ -32,8 +32,11 @@ export interface UseEquipItemResult {
     canEquip: boolean;
     equip(slot: number, itemType: string): Promise<void>;
     unequip(slot: number): Promise<void>;
+    /** The pet's whole loadout, by slot (null for none), in one transaction (ItemCore 1.3.0). */
+    setLoadout(itemTypes: readonly [string | null, string | null, string | null]): Promise<void>;
     equipLifecycle: TxLifecycle;
     unequipLifecycle: TxLifecycle;
+    loadoutLifecycle: TxLifecycle;
     isPending: boolean;
 }
 
@@ -76,8 +79,14 @@ export const useEquipItem = ({ chain, petId }: UseEquipItemOptions): UseEquipIte
             await adapter.unequip.mutateAsync({ petId, slot });
             await refresh();
         },
+        setLoadout: async (itemTypes) => {
+            if (!petId) throw new Error('No pet selected');
+            await adapter.setLoadout.mutateAsync({ petId, itemTypes });
+            await refresh();
+        },
         equipLifecycle: adapter.equip.lifecycle,
         unequipLifecycle: adapter.unequip.lifecycle,
-        isPending: adapter.equip.isPending || adapter.unequip.isPending,
+        loadoutLifecycle: adapter.setLoadout.lifecycle,
+        isPending: adapter.equip.isPending || adapter.unequip.isPending || adapter.setLoadout.isPending,
     };
 };

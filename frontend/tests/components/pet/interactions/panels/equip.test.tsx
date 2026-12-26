@@ -50,23 +50,42 @@ const PLATE = { ...BLADE, itemType: '11', key: 'scale_mail', slot: 1, name: 'Sca
 const POTION = { ...BLADE, itemType: '100', category: 'consumable', slot: null, name: 'Lesser Tonic' };
 
 const idle = { phase: 'idle' as const, error: null, reset: vi.fn() };
-const equip = vi.fn();
-const unequip = vi.fn();
+const setLoadout = vi.fn();
+
+/** The equip hook as the panel reads it, with the loadout transaction in `phase`. */
+const equipHook = (over: Record<string, unknown> = {}) => ({
+    canEquip: true,
+    equip: vi.fn(),
+    unequip: vi.fn(),
+    setLoadout,
+    equipLifecycle: idle,
+    unequipLifecycle: idle,
+    loadoutLifecycle: idle,
+    isPending: false,
+    ...over,
+});
+
+const bag = (...items: (typeof BLADE)[]) => ({
+    entries: items.map((item) => ({ item, quantity: '1' })),
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+});
+const wearing = (...worn: [number, typeof BLADE][]) => ({
+    equipped: worn.map(([slot, item]) => ({ slot, item })),
+    bySlot: new Map(worn.map(([slot, item]) => [slot, { slot, item }])),
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+});
 
 beforeEach(() => {
     vi.clearAllMocks();
     useChainCapabilities.mockReturnValue({ activeKind: 'evm', isConnected: true });
     usePetList.mockReturnValue({ pets: [{ id: '7', name: 'Rex', dna: '1234567890123456', level: 10 }] });
-    useInventory.mockReturnValue({ entries: [], isLoading: false, error: null, refetch: vi.fn() });
-    usePetEquipment.mockReturnValue({ equipped: [], bySlot: new Map(), isLoading: false, error: null, refetch: vi.fn() });
-    useEquipItem.mockReturnValue({
-        canEquip: true,
-        equip,
-        unequip,
-        equipLifecycle: idle,
-        unequipLifecycle: idle,
-        isPending: false,
-    });
+    useInventory.mockReturnValue(bag());
+    usePetEquipment.mockReturnValue(wearing());
+    useEquipItem.mockReturnValue(equipHook());
 });
 
 /** Renders the panel with Rex chosen from the tray of portraits, which the slot rows require. */
@@ -79,16 +98,15 @@ async function renderWithPet() {
 const row = (label: string) => within(screen.getByText(label, { selector: 'span' }).closest('li')!);
 
 /** Opens a slot's chooser; returns the dialog of item tiles. */
-async function openChooser(label: string) {
-    await userEvent.click(row(label).getByRole('button', { name: `Choose a ${label.toLowerCase()}` }));
+async function openChooser(label: string, key = `Choose a ${label.toLowerCase()}`) {
+    await userEvent.click(row(label).getByRole('button', { name: key }));
     return within(screen.getByRole('dialog', { name: `Choose a ${label.toLowerCase()}` }));
 }
 
-/** Chooses an item for a slot from its tiles, then confirms it, as a player does. */
-async function chooseAndConfirm(label: string, itemName: string) {
-    const dialog = await openChooser(label);
+/** Plans an item for a slot from its tiles, as a player does. */
+async function plan(label: string, itemName: string, key?: string) {
+    const dialog = await openChooser(label, key);
     await userEvent.click(dialog.getByRole('button', { name: new RegExp(`^${itemName},`) }));
-    await userEvent.click(row(label).getByRole('button', { name: 'Confirm' }));
 }
 
 describe('slots', () => {
@@ -105,16 +123,7 @@ describe('slots', () => {
     // Options come from the bag already on screen, filtered by the slot the item declares,
     // rather than a second query the client could answer itself.
     it('offers only the items that fit each slot', async () => {
-        useInventory.mockReturnValue({
-            entries: [
-                { item: BLADE, quantity: '1' },
-                { item: PLATE, quantity: '1' },
-                { item: POTION, quantity: '5' },
-            ],
-            isLoading: false,
-            error: null,
-            refetch: vi.fn(),
-        });
+        useInventory.mockReturnValue({ ...bag(BLADE, PLATE), entries: [...bag(BLADE, PLATE).entries, { item: POTION, quantity: '5' }] });
 
         await renderWithPet();
 
@@ -130,42 +139,52 @@ describe('slots', () => {
 
     it('says so when a slot has nothing to put in it', async () => {
         await renderWithPet();
-        expect(screen.getAllByText('Nothing for this slot').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Nothing in your bag for this slot.').length).toBeGreaterThan(0);
     });
+});
 
-    it('equips the chosen item into its slot', async () => {
-        useInventory.mockReturnValue({
-            entries: [{ item: BLADE, quantity: '1' }],
-            isLoading: false,
-            error: null,
-            refetch: vi.fn(),
-        });
+/** The whole loadout is planned first and sent as one setLoadout: one signature however many slots change. */
+describe('planning a loadout', () => {
+    it('asks nothing of the wallet while planning, and sends one slot\'s change with one Confirm', async () => {
+        useInventory.mockReturnValue(bag(BLADE));
 
         await renderWithPet();
-        // Chosen, the item is only staged: nothing is asked of the wallet until Confirm.
-        const weapons = await openChooser('Weapon');
-        await userEvent.click(weapons.getByRole('button', { name: /^Iron Fang,/ }));
-        expect(row('Weapon').getByText('Confirm to put it on.')).toBeInTheDocument();
-        expect(equip).not.toHaveBeenCalled();
+        await plan('Weapon', 'Iron Fang');
+        expect(row('Weapon').getByText('Planned. Confirm below.')).toBeInTheDocument();
+        expect(screen.getByRole('status', { name: '' }).textContent).toMatch(/Wear Iron Fang/);
+        expect(setLoadout).not.toHaveBeenCalled();
 
-        await userEvent.click(row('Weapon').getByRole('button', { name: 'Confirm' }));
-        expect(equip).toHaveBeenCalledWith(0, '1');
+        await userEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
+        expect(setLoadout).toHaveBeenCalledWith(['1', null, null]);
     });
 
-    it('shows what is worn and offers to take it off', async () => {
-        usePetEquipment.mockReturnValue({
-            equipped: [{ slot: 0, item: BLADE }],
-            bySlot: new Map([[0, { slot: 0, item: BLADE }]]),
-            isLoading: false,
-            error: null,
-            refetch: vi.fn(),
-        });
+    it('sends changes to several slots, a swap and a removal among them, as one transaction', async () => {
+        const AXE = { ...BLADE, itemType: '5', key: 'axe', name: 'Woodsman Axe' };
+        const RING = { ...BLADE, itemType: '21', key: 'ring', slot: 2, name: 'Focus Ring' };
+        useInventory.mockReturnValue(bag(AXE, PLATE));
+        usePetEquipment.mockReturnValue(wearing([0, BLADE], [2, RING]));
 
         await renderWithPet();
+        await plan('Weapon', 'Woodsman Axe', 'Change');
+        await plan('Armor', 'Scale Mail');
+        await userEvent.click(row('Trinket').getByRole('button', { name: 'Take off' }));
 
-        expect(screen.getByText('Iron Fang')).toBeInTheDocument();
-        await userEvent.click(screen.getByRole('button', { name: 'Unequip' }));
-        expect(unequip).toHaveBeenCalledWith(0);
+        expect(screen.getByText(/Swap Iron Fang for Woodsman Axe\. Wear Scale Mail\. Take off Focus Ring\./)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Confirm 3 changes' }));
+        expect(setLoadout).toHaveBeenCalledTimes(1);
+        expect(setLoadout).toHaveBeenCalledWith(['5', '11', null]);
+    });
+
+    it('undoes one slot\'s plan, and cancels the rest', async () => {
+        useInventory.mockReturnValue(bag(BLADE, PLATE));
+
+        await renderWithPet();
+        await plan('Weapon', 'Iron Fang');
+        await plan('Armor', 'Scale Mail');
+        await userEvent.click(row('Weapon').getByRole('button', { name: 'Undo' }));
+        expect(screen.getByRole('button', { name: 'Confirm change' })).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        expect(screen.queryByRole('button', { name: /^Confirm/ })).toBeNull();
     });
 });
 
@@ -173,80 +192,61 @@ describe('when the chain cannot equip', () => {
     // A sentence rather than a dead control: on Solana there is no item contract, and on
     // EVM the address may simply be unset.
     it('explains instead of offering a button that reverts', async () => {
-        useEquipItem.mockReturnValue({
-            canEquip: false,
-            equip,
-            unequip,
-            equipLifecycle: idle,
-            unequipLifecycle: idle,
-            isPending: false,
-        });
+        useEquipItem.mockReturnValue(equipHook({ canEquip: false }));
 
         await renderWithPet();
 
         expect(screen.getByText(/not available on this deployment/i)).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Confirm/ })).not.toBeInTheDocument();
     });
 });
 
 describe('while a transaction is in flight', () => {
-    // The rows come from the indexed projection, so a confirmed transaction shows up once
-    // the indexer has seen it. Saying so beats a screen that looks broken for a few seconds,
-    // but only from the receipt: before it the wallet is still open and nothing is mined.
-    it('shows an equip from the wallet to the receipt, then worn while the indexed gear catches up', async () => {
+    // The rows come from the indexed projection, which can lag the chain by minutes after a
+    // busy spell. Once the receipt is in the change is done, so it shows at once and the panel
+    // is free, while the gear is read back in the background.
+    it('shows a loadout from the wallet to the receipt, then worn while the indexed gear catches up', async () => {
         const refetchGear = vi.fn();
         const refetchInventory = vi.fn();
-        useInventory.mockReturnValue({ entries: [{ item: BLADE, quantity: '1' }], isLoading: false, error: null, refetch: refetchInventory });
-        usePetEquipment.mockReturnValue({ equipped: [], bySlot: new Map(), isLoading: false, error: null, refetch: refetchGear });
-        equip.mockResolvedValue(undefined);
+        useInventory.mockReturnValue({ ...bag(BLADE), refetch: refetchInventory });
+        usePetEquipment.mockReturnValue({ ...wearing(), refetch: refetchGear });
+        setLoadout.mockResolvedValue(undefined);
 
         const { rerender } = render(<EquipPanel />);
         await userEvent.click(screen.getByRole('radio', { name: /Rex/ }));
-        await chooseAndConfirm('Weapon', 'Iron Fang');
+        await plan('Weapon', 'Iron Fang');
+        await userEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
 
-        // Handed to the wallet, not mined: the slot says so, and offers nothing to send twice.
-        expect(screen.getByText('Equipping Iron Fang…')).toBeInTheDocument();
-        expect(row('Weapon').queryByRole('button', { name: 'Confirm' })).toBeNull();
+        // Handed to the wallet, not mined: said on the bar, with nothing offered to send twice.
+        expect(screen.getByText('Waiting for the wallet and the chain…')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Confirm change' })).toBeDisabled();
 
-        // The receipt lands: done on chain, so the slot shows it worn at once and the panel is
-        // free, while the gear is read again and the lag is named rather than waited on.
-        useEquipItem.mockReturnValue({
-            canEquip: true,
-            equip,
-            unequip,
-            equipLifecycle: { phase: 'success', error: null, reset: vi.fn() },
-            unequipLifecycle: idle,
-            isPending: false,
-        });
+        // The receipt lands: shown worn at once, the gear read again, and the lag named.
+        useEquipItem.mockReturnValue(equipHook({ loadoutLifecycle: { phase: 'success', error: null, reset: vi.fn() } }));
         rerender(<EquipPanel />);
         expect(row('Weapon').getByText('Iron Fang')).toBeInTheDocument();
-        expect(row('Weapon').getByRole('button', { name: 'Unequip' })).toBeEnabled();
+        expect(screen.queryByRole('button', { name: /^Confirm/ })).toBeNull();
         expect(screen.getByText(/catches up with the chain/i)).toBeInTheDocument();
         expect(refetchGear).toHaveBeenCalled();
 
         // The indexer has written it: the note goes, and the bag is read again.
         refetchInventory.mockClear();
-        usePetEquipment.mockReturnValue({
-            equipped: [{ slot: 0, item: BLADE }],
-            bySlot: new Map([[0, { slot: 0, item: BLADE }]]),
-            isLoading: false,
-            error: null,
-            refetch: refetchGear,
-        });
+        usePetEquipment.mockReturnValue({ ...wearing([0, BLADE]), refetch: refetchGear });
         rerender(<EquipPanel />);
         expect(screen.queryByText(/catches up with the chain/i)).toBeNull();
-        expect(row('Weapon').getByRole('button', { name: 'Unequip' })).toBeInTheDocument();
+        expect(row('Weapon').getByRole('button', { name: 'Take off' })).toBeInTheDocument();
         expect(refetchInventory).toHaveBeenCalled();
     });
 
-    it('keeps the choice staged when the wallet request fails, ready to confirm again', async () => {
-        useInventory.mockReturnValue({ entries: [{ item: BLADE, quantity: '1' }], isLoading: false, error: null, refetch: vi.fn() });
-        equip.mockRejectedValue(new Error('User rejected the request.'));
+    it('keeps the plan when the wallet request fails, ready to confirm again', async () => {
+        useInventory.mockReturnValue(bag(BLADE));
+        setLoadout.mockRejectedValue(new Error('User rejected the request.'));
 
         await renderWithPet();
-        await chooseAndConfirm('Weapon', 'Iron Fang');
+        await plan('Weapon', 'Iron Fang');
+        await userEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
 
-        expect(row('Weapon').getByRole('button', { name: 'Confirm' })).toBeEnabled();
+        expect(screen.getByRole('button', { name: 'Confirm change' })).toBeEnabled();
     });
 });
 
@@ -265,30 +265,17 @@ describe('Pulse Armory effects', () => {
     const BELL = armory('1311', 2, 'Thorn Bell', 'thorns');
 
     it('offers a second item of one effect as a disabled tile, naming the one worn', async () => {
-        useInventory.mockReturnValue({
-            entries: [{ item: CHARM, quantity: '1' }, { item: BELL, quantity: '1' }],
-            isLoading: false,
-            error: null,
-            refetch: vi.fn(),
-        });
-        usePetEquipment.mockReturnValue({
-            equipped: [{ slot: 0, item: FANG }],
-            bySlot: new Map([[0, { slot: 0, item: FANG }]]),
-            isLoading: false,
-            error: null,
-            refetch: vi.fn(),
-        });
+        useInventory.mockReturnValue(bag(CHARM as typeof BLADE, BELL as typeof BLADE));
+        usePetEquipment.mockReturnValue(wearing([0, FANG as typeof BLADE]));
 
         await renderWithPet();
         const trinkets = await openChooser('Trinket');
         const charm = trinkets.getByRole('button', { name: /^Blood Charm,/ });
         expect(charm).toBeDisabled();
         expect(charm).toHaveAccessibleName(/Same effect as Leech Fang/);
-        // An item of another effect is offered as usual, and equips once confirmed.
-        const bell = trinkets.getByRole('button', { name: /^Thorn Bell,/ });
-        expect(bell).toBeEnabled();
-        await userEvent.click(bell);
-        await userEvent.click(row('Trinket').getByRole('button', { name: 'Confirm' }));
-        expect(equip).toHaveBeenCalledWith(2, '1311');
+        // An item of another effect is offered as usual, and goes into the one loadout.
+        await userEvent.click(trinkets.getByRole('button', { name: /^Thorn Bell,/ }));
+        await userEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
+        expect(setLoadout).toHaveBeenCalledWith(['1110', null, '1311']);
     });
 });

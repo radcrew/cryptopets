@@ -28,7 +28,7 @@ import styles from './index.module.css';
  *
  * Composes the shared hooks directly and keeps its state local, rather than sitting on a
  * controller hook. Per CLAUDE.md the test for a controller is a multi-step state machine
- * the player watches — request, reveal, settle — and this has none: an equip is one
+ * the player watches — request, reveal, settle — and this has none: a change of gear is one
  * transaction whose only intermediate state is the wallet, which `TransactionStatus`
  * already renders.
  *
@@ -36,9 +36,10 @@ import styles from './index.module.css';
  * put something here"), and rendering only what is equipped would make a bare pet look
  * like a pet with no slots.
  *
- * An empty slot's item is chosen from tiles (`ItemChooser`: picture, name and tier's frame,
- * since a dropdown of 123 names told nothing apart) and staged in the slot, and only its
- * Confirm key asks the wallet, so every signature is one the player chose to make.
+ * The player plans the whole loadout first: an item for any slot from tiles (`ItemChooser`:
+ * picture, name and tier's frame), a worn item taken off, a slot changed back. One Confirm then
+ * sends it all as `ItemCore.setLoadout`, so a whole change of gear, swaps included, is one
+ * signature rather than one a slot.
  */
 
 const SLOTS = [
@@ -50,8 +51,8 @@ const SLOTS = [
 /** How often the pet's gear is read again while a confirmed change waits to be indexed. */
 const INDEX_POLL_MS = 2_000;
 
-/** An equip or unequip sent to the wallet: its slot, and the item going in (null when one comes off). */
-type Change = { slot: number; item: ItemDefinition | null };
+/** By slot, what the player plans: an item to wear, or null to take one off. A slot not listed keeps what it has. */
+type Plan = Partial<Record<number, ItemDefinition | null>>;
 
 export type EquipPanelProps = {
     /**
@@ -74,74 +75,74 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
     useEffect(() => {
         if (initialPetId) setSelectedPet(initialPetId);
     }, [initialPetId]);
-    /** Which item is staged per slot, before the player confirms it. */
-    const [choice, setChoice] = useState<Record<number, string>>({});
+    const [plan, setPlan] = useState<Plan>({});
     /** The slot whose chooser is open. */
     const [choosing, setChoosing] = useState<number | null>(null);
 
     const petId = selectedPet || null;
     const { entries, refetch: refetchInventory } = useInventory({ chain });
     const { bySlot, isLoading: slotsLoading, refetch: refetchGear } = usePetEquipment({ chain, petId });
-    const { canEquip, equip, unequip, equipLifecycle, unequipLifecycle, isPending } = useEquipItem({
-        chain,
-        petId,
-    });
+    const { canEquip, setLoadout, loadoutLifecycle, isPending } = useEquipItem({ chain, petId });
 
-    useErrorAlert(equipLifecycle.error ?? unequipLifecycle.error, 'equip', 'The gear could not be changed. Please try again.');
+    useErrorAlert(loadoutLifecycle.error, 'equip', 'The gear could not be changed. Please try again.');
 
-    // The change sent, followed from the wallet to its receipt. `equip` and `unequip` resolve
-    // when the wallet hands the transaction over, not when it is mined. Once the receipt is in,
-    // the change is done on chain, so the slot shows it at once (`landed`) and the panel is
-    // free again; the indexed gear, which can lag the chain by minutes after a busy spell, is
-    // read again every couple of seconds until it agrees, and then the overlay goes.
-    const [change, setChange] = useState<Change | null>(null);
-    const [landed, setLanded] = useState<ReadonlyMap<number, ItemDefinition | null>>(new Map());
-    const changeLifecycle = change ? (change.item ? equipLifecycle : unequipLifecycle) : null;
+    // The loadout sent, followed from the wallet to its receipt. `setLoadout` resolves when the
+    // wallet hands the transaction over, not when it is mined. Once the receipt is in, the change
+    // is done on chain, so the slots show it at once (`landed`) and the panel is free again; the
+    // indexed gear, which can lag the chain by minutes after a busy spell, is read again every
+    // couple of seconds until it agrees, and then the overlay goes.
+    const [sent, setSent] = useState<Plan | null>(null);
+    const [landed, setLanded] = useState<Plan>({});
     const reads = useRef({ refetchGear, refetchInventory });
     reads.current = { refetchGear, refetchInventory };
 
     useEffect(() => {
-        if (!change || !changeLifecycle) return;
-        if (changeLifecycle.phase === 'success') {
-            setLanded((current) => new Map(current).set(change.slot, change.item));
-            setChoice((current) => ({ ...current, [change.slot]: '' }));
-            setChange(null);
+        if (!sent) return;
+        if (loadoutLifecycle.phase === 'success') {
+            setLanded((current) => ({ ...current, ...sent }));
+            setPlan({});
+            setSent(null);
             reads.current.refetchGear();
             reads.current.refetchInventory();
-        } else if (changeLifecycle.phase === 'error') {
-            setChange(null);
+        } else if (loadoutLifecycle.phase === 'error') {
+            setSent(null);
         }
-    }, [change, changeLifecycle]);
+    }, [sent, loadoutLifecycle.phase]);
 
-    // Each landed change goes once the indexed gear shows it.
+    // Each landed slot goes once the indexed gear shows it.
     useEffect(() => {
-        if (landed.size === 0) return;
-        const caughtUp = [...landed].filter(([slot, item]) => (item ? bySlot.get(slot)?.item.itemType === item.itemType : !bySlot.has(slot)));
-        if (caughtUp.length > 0) {
-            setLanded((current) => {
-                const next = new Map(current);
-                for (const [slot] of caughtUp) next.delete(slot);
-                return next;
-            });
-            reads.current.refetchInventory();
-        }
+        const caughtUp = Object.entries(landed).filter(([slot, item]) =>
+            item ? bySlot.get(Number(slot))?.item.itemType === item.itemType : !bySlot.has(Number(slot)),
+        );
+        if (caughtUp.length === 0) return;
+        setLanded((current) => {
+            const next = { ...current };
+            for (const [slot] of caughtUp) delete next[Number(slot)];
+            return next;
+        });
+        reads.current.refetchInventory();
     }, [landed, bySlot]);
+    const waiting = Object.keys(landed).length > 0;
     useEffect(() => {
-        if (landed.size === 0) return undefined;
+        if (!waiting) return undefined;
         const poll = setInterval(() => reads.current.refetchGear(), INDEX_POLL_MS);
         return () => clearInterval(poll);
-    }, [landed.size]);
+    }, [waiting]);
 
-    // Another pet's slots are another story: what the last pet had pending stops being shown.
+    // Another pet's slots are another story: what the last pet had planned or pending goes.
     useEffect(() => {
-        setChange(null);
-        setLanded(new Map());
-        setChoice({});
+        setPlan({});
+        setSent(null);
+        setLanded({});
     }, [petId]);
 
-    /** What a slot holds as far as the player is concerned: a confirmed change, or the indexed gear. */
+    /** What a slot holds now as far as the player is concerned: a confirmed change, or the indexed gear. */
     const wornAt = (slot: number): ItemDefinition | null =>
-        landed.has(slot) ? (landed.get(slot) ?? null) : (bySlot.get(slot)?.item ?? null);
+        slot in landed ? (landed[slot] ?? null) : (bySlot.get(slot)?.item ?? null);
+    /** What a slot will hold once the plan is confirmed. */
+    const plannedAt = (slot: number): ItemDefinition | null => (slot in plan ? (plan[slot] ?? null) : wornAt(slot));
+    /** The slots whose planned item differs from the one worn. */
+    const changes = SLOTS.filter(({ index }) => plannedAt(index)?.itemType !== wornAt(index)?.itemType);
 
     /**
      * Held equipment, bucketed by the slot it goes in, with how many are held.
@@ -164,31 +165,34 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
 
     const selectedPetObj = pets.find((pet) => String(pet.id) === selectedPet) ?? null;
 
-    const busy = isPending || change != null;
+    const busy = isPending || sent !== null;
 
-    const send = async (slot: number, item: ItemDefinition | null) => {
-        // The keys are disabled for each of these; this only stops a double tap racing a re-render.
-        if (busy || !selectedPet) return;
-        // A lifecycle still showing the last change's success would read as this one mined.
-        (item ? equipLifecycle : unequipLifecycle).reset();
-        setChange({ slot, item });
-        try {
-            if (item) await equip(slot, item.itemType);
-            else await unequip(slot);
-        } catch (err) {
-            setChange(null);
-            console.error('[equip]', err);
-        }
-    };
-
-    /** An item already worn in another slot with `item`'s effect, which a battle would refuse. */
+    /** An item planned for another slot with `item`'s effect, which a battle would refuse. */
     const clashFor = (slot: number, item: ItemDefinition) =>
         sameEffectWorn(
             item,
             SLOTS.filter((s) => s.index !== slot)
-                .map((s) => wornAt(s.index))
-                .filter((worn): worn is ItemDefinition => worn !== null),
+                .map((s) => plannedAt(s.index))
+                .filter((planned): planned is ItemDefinition => planned !== null),
         );
+    const clashes = SLOTS.map(({ index }) => {
+        const planned = plannedAt(index);
+        return planned ? clashFor(index, planned) : null;
+    }).filter((clash): clash is ItemDefinition => clash !== null);
+
+    const confirm = async () => {
+        // The key is disabled for this; this only stops a double tap racing a re-render.
+        if (busy || !selectedPet || changes.length === 0 || clashes.length > 0) return;
+        loadoutLifecycle.reset();
+        const loadout = SLOTS.map(({ index }) => plannedAt(index)?.itemType ?? null) as [string | null, string | null, string | null];
+        setSent(Object.fromEntries(changes.map(({ index }) => [index, plannedAt(index)])));
+        try {
+            await setLoadout(loadout);
+        } catch (err) {
+            setSent(null);
+            console.error('[equip]', err);
+        }
+    };
 
     const chooserSlot = SLOTS.find((s) => s.index === choosing);
     const chooserOptions: ItemOption[] =
@@ -198,6 +202,16 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                   const clash = clashFor(choosing, item);
                   return { item, quantity, blockedBy: clash ? `Same effect as ${clash.name}` : null };
               });
+
+    /** The plan in words, for the bar and for screen readers: "Wear Chainspark Rod. Take off Oracle Lens." */
+    const summary = changes
+        .map(({ index }) => {
+            const planned = plannedAt(index);
+            const worn = wornAt(index);
+            if (!planned) return `Take off ${worn?.name ?? 'the item'}`;
+            return worn ? `Swap ${worn.name} for ${planned.name}` : `Wear ${planned.name}`;
+        })
+        .join('. ');
 
     return (
         <>
@@ -228,12 +242,12 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                         <ul className={styles.slots}>
                             {SLOTS.map(({ index, label, area }) => {
                                 const worn = wornAt(index);
+                                const planned = plannedAt(index);
+                                const changed = planned?.itemType !== worn?.itemType;
                                 const options = bySlotChoices.get(index) ?? [];
-                                const staged = options.find((held) => held.item.itemType === choice[index])?.item ?? null;
-                                const stagedClash = staged ? clashFor(index, staged) : null;
-                                const changing = change?.slot === index ? change : null;
-                                // The well shows what is worn, or, faded, the item staged for it.
-                                const pictured = worn ?? staged;
+                                // The well shows what the slot will hold, faded while it is only
+                                // planned, or, for an item coming off, the worn one faded.
+                                const pictured = planned ?? (changed ? worn : null);
                                 return (
                                     <li
                                         key={index}
@@ -247,75 +261,78 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                                         <span className={styles.slotLabel}>{label}</span>
 
                                         {/* The slot itself: what is worn there, its effect on a tag,
-                                            what is staged for it, or an empty well. */}
-                                        <span className={clsx(styles.well, worn && styles.filled, !worn && staged && styles.staged)} aria-hidden>
+                                            what is planned for it, or an empty well. */}
+                                        <span className={clsx(styles.well, !changed && worn && styles.filled, changed && pictured && styles.staged)} aria-hidden>
                                             {pictured ? (
                                                 <>
                                                     <ItemArt item={pictured} />
-                                                    {describeItemEffect(pictured.effect) && (
-                                                        <span className={styles.tag}>{describeItemEffect(pictured.effect)}</span>
-                                                    )}
+                                                    <span className={styles.tag}>
+                                                        {changed && !planned ? 'Coming off' : describeItemEffect(pictured.effect) ?? pictured.name}
+                                                    </span>
                                                 </>
                                             ) : null}
                                         </span>
 
-                                        {changing ? (
-                                            // Sent and not yet confirmed: said in the slot it is for,
-                                            // with nothing offered that would race it.
-                                            <span className={styles.equipped} role="status">
-                                                <span className={styles.equippedName}>
-                                                    {changing.item ? `Equipping ${changing.item.name}…` : `Taking off ${worn?.name ?? 'the item'}…`}
-                                                </span>
-                                                <span className={styles.equippedEffect}>Waiting for the wallet and the chain.</span>
+                                        <span className={styles.equipped}>
+                                            <span className={styles.equippedName}>{planned?.name ?? (changed ? `Taking off ${worn?.name}` : 'Empty')}</span>
+                                            <span className={styles.equippedEffect}>
+                                                {changed ? 'Planned. Confirm below.' : planned ? describeItemEffect(planned.effect) : options.length === 0 ? 'Nothing in your bag for this slot.' : ''}
                                             </span>
-                                        ) : worn ? (
-                                            <>
-                                                <span className={styles.equipped}>
-                                                    <span className={styles.equippedName}>{worn.name}</span>
-                                                    <span className={styles.equippedEffect}>{describeItemEffect(worn.effect)}</span>
-                                                </span>
-                                                <NeonButton tone="ghost" size="sm" onClick={() => void send(index, null)} disabled={busy || !isConnected}>
-                                                    Unequip
+                                        </span>
+
+                                        <span className={styles.keys}>
+                                            {changed ? (
+                                                <NeonButton
+                                                    tone="ghost"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setPlan((current) => {
+                                                            const next = { ...current };
+                                                            delete next[index];
+                                                            return next;
+                                                        })
+                                                    }
+                                                    disabled={busy}
+                                                >
+                                                    Undo
                                                 </NeonButton>
-                                            </>
-                                        ) : staged ? (
-                                            <>
-                                                <span className={styles.equipped}>
-                                                    <span className={styles.equippedName}>{staged.name}</span>
-                                                    <span className={styles.equippedEffect}>
-                                                        {stagedClash ? `Same effect as ${stagedClash.name}` : 'Confirm to put it on.'}
-                                                    </span>
-                                                </span>
-                                                <span className={styles.keys}>
-                                                    <NeonButton
-                                                        tone="ghost"
-                                                        size="sm"
-                                                        onClick={() => setChoice((current) => ({ ...current, [index]: '' }))}
-                                                        disabled={busy}
-                                                    >
-                                                        Cancel
-                                                    </NeonButton>
-                                                    <NeonButton
-                                                        tone="amber"
-                                                        size="sm"
-                                                        onClick={() => void send(index, staged)}
-                                                        disabled={busy || !isConnected || stagedClash !== null}
-                                                    >
-                                                        Confirm
-                                                    </NeonButton>
-                                                </span>
-                                            </>
-                                        ) : (
+                                            ) : planned ? (
+                                                <NeonButton tone="ghost" size="sm" onClick={() => setPlan((current) => ({ ...current, [index]: null }))} disabled={busy}>
+                                                    Take off
+                                                </NeonButton>
+                                            ) : null}
                                             <NeonButton size="sm" onClick={() => setChoosing(index)} disabled={options.length === 0 || busy}>
-                                                {options.length === 0 ? 'Nothing for this slot' : `Choose a ${label.toLowerCase()}`}
+                                                {planned ? 'Change' : `Choose a ${label.toLowerCase()}`}
                                             </NeonButton>
-                                        )}
+                                        </span>
                                     </li>
                                 );
                             })}
                         </ul>
                     )}
                 </div>
+
+                {/* One Confirm for the whole plan: every slot's change in one transaction, so the
+                    wallet asks once however many slots change. */}
+                {selectedPet && canEquip && changes.length > 0 && (
+                    <div className={styles.confirmBar}>
+                        <p className={styles.plan} role="status">
+                            {busy
+                                ? 'Waiting for the wallet and the chain…'
+                                : clashes.length > 0
+                                  ? `${clashes[0]!.name} has the same effect as another planned item. A pet can wear only one of each effect.`
+                                  : `${summary}.`}
+                        </p>
+                        <span className={styles.keys}>
+                            <NeonButton tone="ghost" size="sm" onClick={() => setPlan({})} disabled={busy}>
+                                Cancel
+                            </NeonButton>
+                            <NeonButton tone="amber" size="sm" onClick={() => void confirm()} disabled={busy || !isConnected || clashes.length > 0}>
+                                {changes.length === 1 ? 'Confirm change' : `Confirm ${changes.length} changes`}
+                            </NeonButton>
+                        </span>
+                    </div>
+                )}
 
                 {/* In the pets tray, above the dock: the same place on every screen. */}
                 <PetTray label="Your roster">
@@ -324,7 +341,7 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                             pets={pets.map((pet) => ({ id: String(pet.id), pet }))}
                             value={selectedPet}
                             onChange={setSelectedPet}
-                            disabled={isPending}
+                            disabled={busy}
                             label="Pet to equip"
                             emptyHint="You have no pets yet."
                             layout="strip"
@@ -338,9 +355,9 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                     </p>
                 )}
 
-                {/* Done on chain and shown in its slot; the indexed list it is read back from can
+                {/* Done on chain and shown in its slots; the indexed list it is read back from can
                     lag the chain after a busy spell, so the lag is named rather than waited on. */}
-                {landed.size > 0 && (
+                {waiting && (
                     <p className={styles.status} role="status">
                         Done. Your gear list catches up with the chain in a moment.
                     </p>
@@ -352,13 +369,13 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                 onClose={() => setChoosing(null)}
                 title={`Choose a ${chooserSlot?.label.toLowerCase() ?? 'item'}`}
                 options={chooserOptions}
-                selected={choosing === null ? null : choice[choosing] || null}
+                selected={choosing === null ? null : (plannedAt(choosing)?.itemType ?? null)}
                 onPick={(item) => {
-                    if (choosing !== null) setChoice((current) => ({ ...current, [choosing]: item.itemType }));
+                    if (choosing !== null) setPlan((current) => ({ ...current, [choosing]: item }));
                 }}
             />
 
-            <TransactionStatus lifecycle={equipLifecycle.phase !== 'idle' ? equipLifecycle : unequipLifecycle} />
+            <TransactionStatus lifecycle={loadoutLifecycle} />
         </>
     );
 };

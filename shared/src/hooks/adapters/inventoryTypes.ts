@@ -9,7 +9,7 @@ import type { AdapterMutation } from './types';
  * interface itself. The practical reason is that `ChainAdapter` is about pets, and a
  * consumer holding one should not have to know whether items exist.
  *
- * Only equip and unequip live here, and the boundary is not arbitrary. `ItemCore.equip`
+ * Only equip, unequip and setting a whole loadout live here, and the boundary is not arbitrary. `ItemCore.equip`
  * requires `msg.sender` to be the pet's owner, so those two can only ever be sent by the
  * player's own wallet. Everything else — spending a consumable, claiming a drop — is
  * settled by the backend's authorized wallet and reaches the server over REST, which is
@@ -30,6 +30,13 @@ export interface UnequipArgs {
     slot: number;
 }
 
+/** A pet's whole loadout (ItemCore 1.3.0, `setLoadout`): by slot, the item type to wear, or null for none. */
+export interface LoadoutArgs {
+    petId: string;
+    /** Weapon, armour and trinket, in slot order. */
+    itemTypes: readonly [string | null, string | null, string | null];
+}
+
 export interface InventoryAdapter {
     kind: 'evm' | 'solana' | 'none';
     /**
@@ -42,4 +49,6 @@ export interface InventoryAdapter {
     canEquip: boolean;
     equip: AdapterMutation<EquipArgs>;
     unequip: AdapterMutation<UnequipArgs>;
+    /** Every slot in one transaction, so a whole change of gear is one signature. */
+    setLoadout: AdapterMutation<LoadoutArgs>;
 }

@@ -416,6 +416,119 @@ describe("ItemCore", async function () {
         });
     });
 
+    /**
+     * setLoadout (1.3.0): a pet's whole loadout in one transaction, so the player signs once
+     * for any mix of new gear, swaps and removals.
+     */
+    describe("setting a whole loadout", function () {
+        const RING = 4n;
+        const AXE = 5n;
+        async function geared() {
+            const ctx = await deploy();
+            await ctx.itemCore.write.registerItemSlot([RING, SLOT_TRINKET]);
+            await ctx.itemCore.write.registerItemSlot([AXE, SLOT_WEAPON]);
+            for (const item of [SWORD, PLATE, RING, AXE]) await grant(ctx, ctx.alice.account.address, item, 1n);
+            return ctx;
+        }
+        const events = async (ctx: Awaited<ReturnType<typeof deploy>>, hash: `0x${string}`) => {
+            const receipt = await publicClient.waitForTransactionReceipt({ hash });
+            return parseEventLogs({ abi: ctx.itemCore.abi, logs: receipt.logs })
+                .filter((l) => l.eventName === "ItemEquipped" || l.eventName === "ItemUnequipped")
+                .map((l) => `${l.eventName}:${(l.args as { slot: number }).slot}:${(l.args as { itemType: bigint }).itemType}`);
+        };
+
+        it("fills all three slots at once, escrowing each item", async function () {
+            const ctx = await geared();
+            await ctx.itemCore.write.setLoadout([1n, [SWORD, PLATE, RING]], { account: ctx.alice.account });
+
+            assert.deepEqual(await ctx.itemCore.read.equipmentOf([1n]), [SWORD, PLATE, RING]);
+            for (const item of [SWORD, PLATE, RING]) {
+                assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, item]), 0n);
+                assert.equal(await ctx.itemCore.read.balanceOf([ctx.itemCore.address, item]), 1n);
+            }
+        });
+
+        it("swaps a filled slot, empties another and leaves an unchanged one alone, in one transaction", async function () {
+            const ctx = await geared();
+            await ctx.itemCore.write.setLoadout([1n, [SWORD, PLATE, RING]], { account: ctx.alice.account });
+
+            const hash = await ctx.itemCore.write.setLoadout([1n, [AXE, PLATE, 0n]], { account: ctx.alice.account });
+
+            assert.deepEqual(await ctx.itemCore.read.equipmentOf([1n]), [AXE, PLATE, 0n]);
+            // The sword and the ring came back; the plate never moved.
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, SWORD]), 1n);
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, RING]), 1n);
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, AXE]), 0n);
+            // Every removal is logged before any equip, so the indexer replays to the same state.
+            assert.deepEqual(await events(ctx, hash), [
+                `ItemUnequipped:${SLOT_WEAPON}:${SWORD}`,
+                `ItemUnequipped:${SLOT_TRINKET}:${RING}`,
+                `ItemEquipped:${SLOT_WEAPON}:${AXE}`,
+            ]);
+        });
+
+        it("does nothing for a loadout the pet already wears", async function () {
+            const ctx = await geared();
+            await ctx.itemCore.write.setLoadout([1n, [SWORD, 0n, 0n]], { account: ctx.alice.account });
+            const hash = await ctx.itemCore.write.setLoadout([1n, [SWORD, 0n, 0n]], { account: ctx.alice.account });
+            assert.deepEqual(await events(ctx, hash), []);
+            assert.deepEqual(await ctx.itemCore.read.equipmentOf([1n]), [SWORD, 0n, 0n]);
+        });
+
+        it("refuses another wallet's pet", async function () {
+            const ctx = await geared();
+            await rejectsWith(
+                ctx.itemCore.write.setLoadout([3n, [SWORD, 0n, 0n]], { account: ctx.alice.account }),
+                "Not the owner of this pet",
+            );
+        });
+
+        it("refuses an item in the wrong slot, or one that is not equipment, before anything moves", async function () {
+            const ctx = await geared();
+            await ctx.itemCore.write.setLoadout([1n, [SWORD, 0n, 0n]], { account: ctx.alice.account });
+            await rejectsWith(
+                ctx.itemCore.write.setLoadout([1n, [AXE, SWORD, 0n]], { account: ctx.alice.account }),
+                "Wrong slot for this item",
+            );
+            await grant(ctx, ctx.alice.account.address, POTION, 1n);
+            await rejectsWith(
+                ctx.itemCore.write.setLoadout([1n, [AXE, 0n, POTION]], { account: ctx.alice.account }),
+                "Item is not equipment",
+            );
+            // The refused calls changed nothing: the sword is still worn and the axe still held.
+            assert.deepEqual(await ctx.itemCore.read.equipmentOf([1n]), [SWORD, 0n, 0n]);
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, AXE]), 1n);
+        });
+
+        it("refuses one item type in two slots", async function () {
+            const ctx = await geared();
+            // Re-registered to the trinket slot, the sword could otherwise be asked for twice.
+            await grant(ctx, ctx.alice.account.address, SWORD, 1n);
+            await rejectsWith(
+                ctx.itemCore.write.setLoadout([1n, [SWORD, 0n, SWORD]], { account: ctx.alice.account }),
+                "Item already worn by this pet",
+            );
+        });
+
+        it("reverts the whole loadout when one item is not held, so nothing is half done", async function () {
+            const ctx = await geared();
+            await ctx.itemCore.write.setLoadout([1n, [SWORD, 0n, 0n]], { account: ctx.alice.account });
+            // Pet 2 has no plate of its own to take: alice's only plate is about to be asked for twice.
+            await ctx.itemCore.write.setLoadout([2n, [0n, PLATE, 0n]], { account: ctx.alice.account });
+            await assert.rejects(ctx.itemCore.write.setLoadout([1n, [AXE, PLATE, 0n]], { account: ctx.alice.account }));
+            assert.deepEqual(await ctx.itemCore.read.equipmentOf([1n]), [SWORD, 0n, 0n]);
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.alice.account.address, AXE]), 1n);
+        });
+
+        it("still keeps a geared pet from being transferred", async function () {
+            const ctx = await geared();
+            await ctx.itemCore.write.setLoadout([1n, [0n, PLATE, 0n]], { account: ctx.alice.account });
+            assert.equal(await ctx.itemCore.read.hasEquipment([1n]), true);
+            await ctx.itemCore.write.setLoadout([1n, [0n, 0n, 0n]], { account: ctx.alice.account });
+            assert.equal(await ctx.itemCore.read.hasEquipment([1n]), false);
+        });
+    });
+
     describe("unequipping", function () {
         it("returns the item to the pet's owner", async function () {
             const ctx = await deploy();

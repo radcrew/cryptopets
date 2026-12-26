@@ -29,7 +29,7 @@ import "./SafeOwnableUpgradeable.sol";
  *      than being appended after it.
  */
 contract ItemCore is ERC1155Upgradeable, ERC1155HolderUpgradeable, UUPSUpgradeable, SafeOwnableUpgradeable {
-    string public constant VERSION = "1.2.0";
+    string public constant VERSION = "1.3.0";
 
     event ItemsMinted(address indexed to, uint256 indexed itemType, uint256 quantity);
     event ItemsBurned(address indexed from, uint256 indexed itemType, uint256 quantity);
@@ -340,6 +340,58 @@ contract ItemCore is ERC1155Upgradeable, ERC1155HolderUpgradeable, UUPSUpgradeab
     function unequipTo(uint256 petId, uint8 slot, address to) external {
         require(to != address(0), "Zero address");
         _unequip(petId, slot, to);
+    }
+
+    /// @notice Set every slot of `petId` in one transaction (1.3.0): `itemTypes[slot]` is the
+    ///         item to wear there, or 0 for none. A slot already holding its item is left alone;
+    ///         any other is emptied, its item returned to the pet's owner, and then filled. So a
+    ///         whole loadout, swaps and removals included, costs the owner one signature, where
+    ///         equip and unequip cost one per slot and equip refuses a filled slot.
+    /// @dev    Every check runs before any token moves, so a bad slot reverts the lot. Every
+    ///         changed slot is emptied before any is filled, so the events replay in the order
+    ///         the state changed (each ItemUnequipped, then each ItemEquipped) and the indexer
+    ///         ends on the chain's state. A return transfer calls the owner's receiver hook,
+    ///         which could re-enter and fill a slot mid-way; filling therefore requires the slot
+    ///         to be empty at that moment, so such a hook can only revert its own owner's call,
+    ///         never strand an item by overwriting it.
+    function setLoadout(uint256 petId, uint256[SLOT_COUNT] calldata itemTypes) external {
+        address petOwner = _petOwner(petId);
+        require(msg.sender == petOwner, "Not the owner of this pet");
+
+        uint256[SLOT_COUNT] memory before;
+        for (uint8 slot = 0; slot < SLOT_COUNT; slot++) {
+            before[slot] = _equipped[petId][slot];
+            uint256 want = itemTypes[slot];
+            if (want == 0) continue;
+            // One item type in one slot of a pet at a time, as equip requires.
+            for (uint8 other = 0; other < slot; other++) {
+                require(itemTypes[other] != want, "Item already worn by this pet");
+            }
+            if (want == before[slot]) continue;
+            (bool isEquipment, uint8 itemSlot) = slotOf(want);
+            require(isEquipment, "Item is not equipment");
+            require(itemSlot == slot, "Wrong slot for this item");
+        }
+
+        for (uint8 slot = 0; slot < SLOT_COUNT; slot++) {
+            uint256 current = before[slot];
+            if (current == 0 || current == itemTypes[slot]) continue;
+            delete _equipped[petId][slot];
+            emit ItemUnequipped(petId, slot, current, petOwner);
+            _safeTransferFrom(address(this), petOwner, current, 1, "");
+        }
+
+        for (uint8 slot = 0; slot < SLOT_COUNT; slot++) {
+            uint256 want = itemTypes[slot];
+            if (want == 0 || want == before[slot]) continue;
+            require(_equipped[petId][slot] == 0, "Slot already filled");
+            _equipped[petId][slot] = want;
+            emit ItemEquipped(petId, slot, want, petOwner);
+            // Reverts on an insufficient balance, as equip does.
+            _escrowing = true;
+            _safeTransferFrom(petOwner, address(this), want, 1, "");
+            _escrowing = false;
+        }
     }
 
     function _unequip(uint256 petId, uint8 slot, address to) private {

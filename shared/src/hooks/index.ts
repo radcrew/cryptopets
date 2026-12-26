@@ -276,7 +276,7 @@ export {
     type UsePetEquipmentForPetsResult,
 } from './inventory/usePetEquipmentForPets';
 export { useInventoryAdapter } from './adapters/useInventoryAdapter';
-export type { EquipArgs, InventoryAdapter, UnequipArgs } from './adapters/inventoryTypes';
+export type { EquipArgs, InventoryAdapter, LoadoutArgs, UnequipArgs } from './adapters/inventoryTypes';
 export {
     armoryEffectName,
     describeItemEffect,

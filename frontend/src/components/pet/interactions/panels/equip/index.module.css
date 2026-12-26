@@ -182,6 +182,37 @@
     color: #fff1d0;
 }
 
+/* The plan and its one Confirm, on a wooden board floating above the pets tray where the status
+   pill stands; the two never show together, since a confirmed plan is cleared. */
+.confirmBar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--dock-space, 100px) + var(--tray-h, 0px) + 10px);
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
+    padding: 8px 10px 8px 16px;
+    border-radius: var(--cp-r-box);
+    background: var(--cp-soft-fill);
+    box-shadow: var(--cp-soft-rim), var(--cp-soft-drop);
+    transform: translateX(-50%);
+}
+
+.plan {
+    max-width: 440px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #fff1d0;
+}
+
 /* Said while the gear is read, or while a change waits to be indexed: a pill floating above the
    pets tray. Under the screen, in the page's flow, it was cut off at the page's foot. */
 .status {
