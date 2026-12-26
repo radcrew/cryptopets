@@ -893,8 +893,9 @@ wearing one of them do not double it.
    round began. Each of these is **outside damage**: it passes shields
    by, and a pet takes no more of it in a fight than `startHp · outsideCap / 10000`; the excess is
    lost. Then regeneration heals `taken · a / 10000` (twice that while its HP share is below
-   `b`), where `taken` is the HP the pet lost in round `r − 1`; then the side's medic heals its
-   standing pet with the lowest HP share, the lower slot on a tie, by `startHp · a / 10000`;
+   `b`), where `taken` is the HP the pet lost in round `r − 1`; then, side 0 first, the strongest
+   medic among a side's standing fighters heals its standing pet with the lowest HP share, the
+   lower slot on a tie, by `startHp · a / 10000`;
    then a cleanse with `R % a = 0` clears the wearer's pending stun, or else its slow, or else a
    burn with rounds still to come. Every heal here is **item healing** (below). A pet knocked out
    here does not act this round, and when a side has no standing fighter left the battle ends,
@@ -919,8 +920,9 @@ when an effect needs it, and since each slot is its own hash, reading one never 
    enemy takes an area hit (step 12) at share `a`, with no rolls, and the strike ends.
 2. **Type.** Magic when the type roll is below `10000 · INT / (ATK + INT)`, as now. A silenced
    `u` strikes physically, and its silence drops by one action.
-3. **Fizzle.** A magic strike whose enemies' side still holds an unspent fizzle deals nothing and
-   sets off nothing; the fizzle is spent.
+3. **Fizzle.** A side holds one fizzle from the start when any of its fighters wears one. A magic
+   strike whose enemies' side still holds its fizzle deals nothing and sets off nothing; the
+   fizzle is spent.
 4. **Target.** Reach as now. While `r` is below a reachable enemy's taunt `a`, the lowest-slot
    such enemy is the target; otherwise the tactic chooses, as now.
 5. **Dodge.** A physical strike without true strike on a target wearing a dodge is dodged when
@@ -946,21 +948,23 @@ when an effect needs it, and since each slot is its own hash, reading one never 
      bonus, a magic ward's `a` on magic, the strongest shield wall among the target's standing
      neighbours, a second life's cut while it lasts, and the duel cut, together at most `cutCap`.
      `d = d · (10000 − C) / 10000`.
-   - Then the target's **block**: `DEF · a / 10000`, doubled when the block roll is below `b`, at
-     most `d · blockShareCap / 10000`, taken off `d`.
+   - Then the target's **block**: its own DEF stat (before auras, break and pierce) `· a / 10000`,
+     doubled when the block roll is below `b`, at most `d · blockShareCap / 10000`, taken off `d`.
    - Then at least 1.
 7. **Bookkeeping,** combos and Cunning's mark, as now.
 8. **Twin.** When `u` wears a twin, the strike lands as two hits of `max(1, d · a / 10000)`,
-   each taken through steps 9 to 11 in turn, and each heals `u` by its damage `· b / 10000` as
-   item healing. On-hit effects then run once, with the two hits' sum as the damage.
+   each taken through steps 9 to 11 in turn while the target stands, and each heals `u` by its
+   damage `· b / 10000` as item healing. On-hit effects then run once, with the hits' sum as the
+   damage and the last hit's victim as the victim.
 9. **Who takes it.** The lowest-slot standing neighbour of the target wearing a guardian takes
-   `d · a / 10000` of it into its own shield and HP, without cutting it again, and `d` loses that
-   share. Then the guard, as now, when `target.hp + target.shield ≤ d`. The pet that takes the
+   `d · a / 10000` of it, when that is above 0, into its own shield and HP, without cutting it
+   again, and `d` loses that share. Then the guard, as now, when `target.hp + target.shield ≤ d`. The pet that takes the
    rest is the victim `v`. A victim wearing a spell mirror with `b = 1` that has not used it takes
    none of a magic strike; `u` takes all of `d` as outside damage, the mirror is spent, and the
    strike ends.
 10. **The hit.** The victim's shield absorbs first, then its HP falls, as now; `u` is the last
-    fighter to damage it. Lifelink as now.
+    fighter to damage it. Lifelink as now, on each hit, cut by the healed pet's heal cut before it
+    is topped at its starting HP.
 11. **Saves,** in order, while the victim's HP is 0: the skill's second chance as now; then a
     second life not yet used, which sets HP to `max(1, startHp · a / 10000)` and gives the cut
     `b` for `c` rounds. Then, while it stands: a barrier
@@ -968,26 +972,30 @@ when an effect needs it, and since each slot is its own hash, reading one never 
     `startHp · a / 10000`; a last stand not yet used, once its HP share is below `b`, raises its
     shield to that amount and arms its burn `c` for the rest of the fight. A pet still at 0 is
     knocked out, as now. Saves follow every kind of damage, not only strikes.
-12. **On hit,** only when the strike dealt damage, in this order:
+12. **On hit,** only when the strike dealt damage, in this order. Effects 2 to 7 land only on a
+    victim still standing:
     1. Lifesteal: `u` heals `d · min(a, lifestealCap) / 10000` when its `b` matches the strike's
-       type, as item healing.
-    2. Stun (or the extra strike's stun, on roll set 1): when the stun roll is below
-       `min(a, stunCap)`, the victim stands, is not stun-guarded (`r` below its guard's `a`) or
-       unstoppable, and `r − lastStun ≥ stunGapRounds`, the victim gets a pending stun; with
-       `c = 1`, also one action of silence.
-    3. Silence: when the silence roll is below `min(a, silenceCap)` and the victim has no magic
-       ward with `b = 1`, its silence becomes at least `b` actions.
-    4. Slow: the victim, unless unstoppable, takes `u`'s slow, one stack more up to `b` (a
-       different slow replaces it, at one stack), lasting `slowRounds` rounds.
-    5. Armour break: the same, with `breakRounds`.
-    6. Burn: the victim's burn becomes `d · a / 10000` a round for `burnRounds` rounds, replacing
-       any burn it had.
+       type (0 physical, 1 magic, 2 either), as item healing.
+    2. Stun (or the extra strike's stun, on roll set 1, at the larger of the stun's `a` and the
+       extra strike's `b`): when the victim has no pending stun, is not stun-guarded (`r` below
+       its guard's `a`) or unstoppable, `r − lastStun ≥ stunGapRounds`, and the stun roll is below
+       `min(chance, stunCap)`, the victim gets a pending stun; with `c = 1`, and no magic ward
+       with `b = 1`, also one action of silence.
+    3. Silence: when the victim has no magic ward with `b = 1` and the silence roll is below
+       `min(a, silenceCap)`, its silence becomes at least `b` actions.
+    4. Slow, with `b > 0`: the victim, unless unstoppable, takes `u`'s slow, one stack more up to
+       `b` while it still carries `u`'s slow (any other slow is replaced, at one stack), lasting
+       `slowRounds` rounds from now.
+    5. Armour break, with `b > 0`: the same, with `breakRounds`.
+    6. Burn: when `d · a / 10000` is above 0, the victim's burn becomes that much a round for
+       `burnRounds` rounds, lit by `u`, replacing any burn it had.
     7. Heal cut: the victim's healing is cut by `a` for `healCutRounds` rounds, and it loses
        `shield · b / 10000` of its shield.
-    8. Thorns, on a physical strike: `u` takes `d · min(a, thornsCap) / 10000` from the victim's
-       thorns as outside damage. A victim with an armed last stand also burns `u` for
-       `d · c / 10000` a round.
-    9. Spell mirror, on a magic strike: `u` takes `d · min(a, mirrorCap) / 10000` as outside damage.
+    8. Thorns, on a physical strike, even when the hit knocked the victim out: `u` takes
+       `d · min(a, thornsCap) / 10000` from the victim's thorns as outside damage. A victim with
+       an armed last stand also burns `u` for `d · c / 10000` a round, when that is above 0.
+    9. Spell mirror with `a > 0`, on a magic strike: `u` takes `d · min(a, mirrorCap) / 10000` as
+       outside damage.
     10. Area, centred on the victim: splash on its standing neighbours; sweep on the rest of its
         column; row on the standing enemies in its row further from the middle, nearest first,
         at `a` and then `b`; cleave on the enemy one column further from the middle in its row;
@@ -1017,8 +1025,34 @@ at the starting HP, as layout 4 logs it.
 Flag bits: 0 magic, 1 crit, 2 dodged, 3 long shot, 4 fury, 5 temperament, 6 exposed, 7 guarded,
 8 second chance, 9 second life, 10 knocked out, 11 stun applied, 12 silence applied, 13 slow
 applied, 14 armour broken, 15 burn applied, 16 heal cut applied, 17 block doubled, 18 execute,
-19 duel bonus, 20 last stand, 21 barrier renewed, 22 taunted. A strike's own event comes first,
-then the events it set off, in step 12's order. Layout 5 battles write the schema tables
+19 duel bonus, 20 last stand, 21 barrier renewed, 22 taunted. Events come in the order they
+happen; a strike's own event comes first, then the events it set off.
+
+**What each event holds.** Unless listed, `target` is the `victim`, `flags`, `damage`,
+`absorbed`, `combo` and `heal` are 0, `elementMult` is 100, `healed` is none, and `victimHpAfter`
+is the victim's HP after the event.
+
+- **Strike and extra strike:** actor `u`; target `t`; victim the pet that took the last hit;
+  `flags` every bit that fired, the saves' and step 12's included (the duel bonus only when it is
+  above 0); `damage` the hits' damage after shields, summed and not held to HP; `absorbed` the
+  shields' share; `elementMult` the factor used; `combo`; `heal` Lifelink's healing after heal
+  cut and before it is topped, and `healed` the slot it went to. A dodged strike holds the dodged
+  bit and the target's HP. A strike sent back whole holds the reflecting victim and no damage.
+- **Area and volley hits:** actor `u`, victim the pet hit; the magic bit on a magic strike and
+  the saves' bits; `damage` and `absorbed` as a strike's.
+- **Guardian share:** actor `u`, target `t`, victim the guardian; `damage`, `absorbed` and the
+  saves' bits.
+- **Burn, decay, blast, thorns, spell mirror and whole reflection:** the actor is the pet that
+  lit the burn, the strongest wearer of the decay or blast, or the thorns' or mirror's wearer;
+  `damage` the HP actually lost, after `outsideCap`; the saves' bits. Logged even when the cap
+  leaves nothing to deal.
+- **Regeneration, medic and lifesteal (a twin's healing too):** actor the wearer; victim and
+  `healed` the healed pet; `heal` the HP restored. Logged only when it is above 0.
+- **Cleanse:** actor and victim the wearer; `flags` the bit of what it cleared (stun, slow or
+  burn). Logged only when it cleared one.
+- **Lost turn:** actor and victim the stunned pet; `flags` the stun bit.
+- **Fizzle:** actor `u`, victim side the enemies'; target and victim 255; `flags` the magic bit;
+  `victimHpAfter` 0. Layout 5 battles write the schema tables
 `EFFECTS_DUEL_SCHEMA_VERSIONS` (intent 1, snapshot 4, receipt 3, combat log 3) and
 `EFFECTS_TEAM_SCHEMA_VERSIONS` (intent 2, defence plan 2, snapshot 5, receipt 4, combat log 3).
 

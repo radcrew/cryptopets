@@ -36,6 +36,7 @@ import {
     resolveAttributes,
     simulateEffects,
     SKILL_REBIRTH,
+    SKILL_SHELL,
     SKILL_TANK,
     type Tactic,
     tierFor,
@@ -133,12 +134,15 @@ interface Case {
     defenders: Pet[];
     /** The effect shows in this fight's log. */
     shows: (o: EffectsOutcome) => boolean;
-    /** Off by default: the same fight with these fighters' items taken off must differ. */
+    /** Normally the same fight with these fighters' items taken off must differ. With this set it
+     *  must be the same instead: the case pins that an item changes nothing where it must not. */
     sameWithout?: boolean;
     /** Which fighters' items to take off for the comparison: side then slot. */
     remove?: [0 | 1, number][];
     /** Effect configuration values this case changes from the file's. */
     config?: Partial<EffectConfig>;
+    /** A copy of the case with one rule's number changed; the fight must differ from it. */
+    variant?: () => Case;
 }
 
 const has = (o: EffectsOutcome, kind: number) => o.log.some((e) => e.kind === kind);
@@ -208,7 +212,17 @@ const CASES: Case[] = [
     duelCase('stun-guard', 'Kind 28: cannot be stunned in the first a rounds, against a stunning attacker.', [item(K.stunGuard, 3)], always, { onDefender: true, attacker: { effects: [item(K.stun, 2000)] } }),
     duelCase('cleanse', 'Kind 29: every a-th round clears a stun, a slow or a burn.', [item(K.cleanse, 2)], (o) => has(o, EV.cleanse), { onDefender: true, attacker: { effects: [item(K.burn, 2000)] } }),
     duelCase('unstoppable', 'Kind 30: immune to stun and slow, and strikes a share weaker.', [item(K.unstoppable, 1000)], always, { onDefender: true, attacker: { effects: [item(K.stun, 2000)] } }),
-    duelCase('second-life', 'Kind 31: survives a lethal hit with a share of max HP, then a cut.', [item(K.secondLife, 2500, 3000, 2)], (o) => flagged(o, FL.secondLife), { onDefender: true }),
+    duelCase(
+        'second-life',
+        'Kind 31: survives a lethal hit with a share of max HP, then a cut for c rounds, which a later hit meets.',
+        [item(K.secondLife, 2500, 3000, 2)],
+        (o) =>
+            o.log.some((save, i) =>
+                (save.flags & FL.secondLife) !== 0 &&
+                o.log.some((e, j) => j > i && e.kind === EV.strike && e.victimSide === 1 && e.victim === 0 && e.damage > 0n && e.round <= save.round + 2),
+            ),
+        { onDefender: true },
+    ),
     duelCase('element-tune', 'Kind 32: the wearer\'s element hits its advantage harder.', [item(K.elementTune, 1, 125, 90)], always, { attacker: { element: 1 }, defender: { element: 2 } }),
     duelCase('element-floor', 'Kind 33: the wearer\'s strikes never fall below 100.', [item(K.elementFloor)], always, { attacker: { element: 2 }, defender: { element: 1 } }),
     teamCase('splash', 'Kind 34: physical hits splash the target\'s neighbours.', [{ ...brawler, effects: [item(K.splash, 3500)] }], [], (o) => has(o, EV.area), [[0, 0]]),
@@ -219,8 +233,8 @@ const CASES: Case[] = [
     teamCase('volley', 'Kind 39: every b-th round the strike hits every enemy at a share.', [{ ...brawler, effects: [item(K.volley, 4000, 3)] }], [], (o) => has(o, EV.volley), [[0, 0]]),
     teamCase('rally', 'Kind 40: neighbours\' ATK is raised.', [{ effects: [item(K.rally, 2000)] }, brawler], [], always, [[0, 0]]),
     teamCase('shield-wall', 'Kind 41: neighbours take less damage. The banner stands beside slot 0, which Focus strikes first.', [], [{}, { effects: [item(K.shieldWall, 2000)] }], always, [[1, 1]]),
-    teamCase('formation', 'Kind 42: the whole team is faster, so it overtakes the faster defenders.', [{ effects: [item(K.formation, 2500)] }], [{ spd: 56 }, { spd: 56 }, { spd: 56 }], always, [[0, 0]]),
-    teamCase('medic', 'Kind 43: each round heals the teammate with the lowest HP share.', [], [{ effects: [item(K.medic, 400)] }], (o) => has(o, EV.medic), [[1, 0]]),
+    teamCase('formation', 'Kind 42: the whole team is faster, so it overtakes the faster defenders.', [{ effects: [item(K.formation, 2500)] }], [{ spd: 72, hp: 28 }, { spd: 72, hp: 28 }, { spd: 72, hp: 28 }], always, [[0, 0]]),
+    teamCase('medic', 'Kind 43: each round heals the teammate with the lowest HP share. The wearer stands beside slot 0, which Focus strikes first, so it heals another pet.', [], [{}, { effects: [item(K.medic, 400)] }], (o) => o.log.some((e) => e.kind === EV.medic && e.victim !== e.actor), [[1, 1]]),
     teamCase('taunt', 'Kind 44: enemies that can reach the wearer must target it.', [], [{ col: 2, row: 0, effects: [item(K.taunt, 2)] }], (o) => flagged(o, FL.taunted), [[1, 0]]),
     teamCase('guardian', 'Kind 45: takes a share of the damage aimed at its neighbours. It stands beside slot 0, which Focus strikes first.', [], [{}, { effects: [item(K.guardian, 2500)] }], (o) => has(o, EV.guardian), [[1, 1]]),
     duelCase('twin', 'Kind 46: each strike lands as two hits, each healing a share.', [item(K.twin, 6000, 1000)], (o) => has(o, EV.lifesteal)),
@@ -239,25 +253,133 @@ const CASES: Case[] = [
     duelCase('bonus-duel-cut', 'Bonus 11: in a battle that began one-on-one, hits are cut.', [item(K.shieldWall, 2000, 0, 0, B.duelCut, 1000)], always, { onDefender: true }),
 
     // The edges.
+    {
+        ...duelCase('dodge-never-on-magic', 'Dodges skip magic strikes: with every physical strike dodged, magic strikes still land.', [item(K.dodge, 10000)], (o) => o.log.some((e) => e.kind === EV.strike && e.side === 0 && (e.flags & FL.magic) !== 0 && e.damage > 0n), { onDefender: true, attacker: magician }),
+        config: { dodgeCap: 10000 },
+    },
+    teamCase('block-uses-own-def', 'A block reads the own DEF of its wearer, not the DEF that the aura of a Shell neighbour raises.', [brawler], [{ effects: [item(K.block, 3000)] }, { skill: SKILL_SHELL }], always, [[1, 0]]),
+    {
+        ...duelCase('silence-two-actions', 'Void Choker silences for two actions: the fight differs from a one-action silence.', [item(K.silence, 1500, 2)], (o) => flagged(o, FL.silence), { defender: { int: 99, atk: 0 } }),
+        variant: () => duelCase('silence-two-actions', '', [item(K.silence, 1500, 1)], always, { defender: { int: 99, atk: 0 } }),
+    },
+    {
+        ...duelCase('stun-silence-against-ward', 'A ward with b = 1 also stops the silence a stun brings: without the ward the fight differs.', [item(K.stun, 2000, 0, 1)], (o) => flagged(o, FL.stun), { defender: { int: 99, atk: 0, effects: [item(K.magicWard, 0, 1)] } }),
+        remove: [[1, 0]],
+    },
+    duelCase('fizzle-ignores-physical', 'A fizzle waits for the first magic strike: physical strikes before it land.', [item(K.fizzle)], (o) => {
+        const first = o.log.find((e) => e.side === 0 && (e.kind === EV.strike || e.kind === EV.fizzle));
+        return first?.kind === EV.strike && (first.flags & FL.magic) === 0 && first.damage > 0n && has(o, EV.fizzle);
+    }, { onDefender: true }),
+    duelCase('dodge-at-cap', 'A dodge chance past dodgeCap rolls at the cap.', [item(K.dodge, 9000)], (o) => flagged(o, FL.dodged), { onDefender: true, attacker: brawler }),
+    duelCase('unstoppable-against-slow-all', 'Unstoppable shrugs off a slow on every enemy, so the slower pet keeps its turn.', [item(K.unstoppable, 0)], always, { onDefender: true, attacker: { spd: 50, effects: [item(K.slowAll, 3000)] }, defender: { spd: 55 } }),
+    {
+        ...duelCase(
+        'regeneration-doubles',
+        'Regeneration heals twice as much while the pet is below its threshold. healCap is lifted so the cap cannot hide the doubling.',
+        [item(K.regeneration, 1000, 5000)],
+        (o) => o.log.some((e) => e.kind === EV.regeneration && ((e.victimHpAfter - e.heal) * 10000n) / (o.startHp[e.victimSide]?.[e.victim] ?? 1n) < 5000n),
+        { onDefender: true },
+        ),
+        config: { healCap: 10000 },
+    },
+    { ...duelCase('lifesteal-at-cap', 'A lifesteal share past lifestealCap heals at the cap. healCap is lifted so it cannot hide the difference.', [item(K.lifesteal, 9000)], (o) => has(o, EV.lifesteal), { attacker: brawler }), config: { healCap: 10000 } },
+    teamCase(
+        'heal-cut-runs-its-length',
+        'A heal cut lasts healCutRounds rounds after it was set, even after its cutter stops striking: the regeneration of its victim in the last of them is still cut.',
+        [{ hp: 1, def: 1, effects: [item(K.healCut, 7500)] }, { hp: 95, def: 95 }, { hp: 95, def: 95 }],
+        [
+            { hp: 95, atk: 95, effects: [item(K.regeneration, 3000)] },
+            { hp: 95, atk: 95, effects: [item(K.regeneration, 3000)] },
+            { hp: 95, atk: 95, effects: [item(K.regeneration, 3000)] },
+        ],
+        (o) =>
+            o.log.some((cut) => {
+                if (cut.kind !== EV.strike || cut.side !== 0 || cut.actor !== 0 || (cut.flags & FL.healCut) === 0) return false;
+                const recut = o.log.some((e) => e.kind === EV.strike && e.side === 0 && e.actor === 0 && e.victim === cut.victim && e.round > cut.round && e.round <= cut.round + 3);
+                const healed = o.log.some((e) => e.kind === EV.regeneration && e.victimSide === 1 && e.victim === cut.victim && e.round === cut.round + 3);
+                return !recut && healed;
+            }),
+        [[0, 0]],
+    ),
+    teamCase(
+        'burn-runs-its-length',
+        'A burn ticks at the start of each of the burnRounds rounds after it was lit, even after its burner stops striking.',
+        [{ hp: 1, def: 1, effects: [item(K.burn, 3000)] }, { hp: 95, def: 95 }, { hp: 95, def: 95 }],
+        [{ hp: 95, atk: 95 }, { hp: 95, atk: 95 }, { hp: 95, atk: 95 }],
+        (o) =>
+            o.log.some((lit) => {
+                if (lit.kind !== EV.strike || lit.side !== 0 || lit.actor !== 0 || (lit.flags & FL.burn) === 0) return false;
+                const relit = o.log.some((e) => e.kind === EV.strike && e.side === 0 && e.actor === 0 && e.victim === lit.victim && e.round > lit.round && e.round <= lit.round + 3);
+                const ticks = [1, 2, 3].every((n) => o.log.some((e) => e.kind === EV.burn && e.victimSide === 1 && e.victim === lit.victim && e.round === lit.round + n));
+                return !relit && ticks;
+            }),
+        [[0, 0]],
+    ),
     duelCase('stun-at-cap', 'A stun chance past stunCap rolls at the cap.', [item(K.stun, 9000)], (o) => has(o, EV.lostTurn)),
+    {
+        ...duelCase(
+            'stun-gap-exact',
+            'A pet can be stunned again exactly stunGapRounds after it lost its turn, not sooner. stunCap is lifted so every allowed stun lands.',
+            [item(K.stun, 10000)],
+            (o) => o.log.some((lost) => lost.kind === EV.lostTurn && o.log.some((s) => s.kind === EV.strike && (s.flags & FL.stun) !== 0 && s.round === lost.round + 2)),
+        ),
+        config: { stunCap: 10000 },
+    },
     duelCase('burn-at-one-hp', 'A burn on a pet held at 1 HP by Rebirth.', [item(K.burn, 3000)], (o) => has(o, EV.burn) && flagged(o, FL.secondChance), { defender: { skill: SKILL_REBIRTH } }),
     duelCase('thorns-on-a-killing-blow', 'Thorns still return a share when the hit knocks the wearer out.', [item(K.thorns, 3000)], (o) => o.log.some((e, i) => e.kind === EV.thorns && (o.log[i - 1]?.flags ?? 0) & FL.knockedOut), { onDefender: true, attacker: brawler }),
     duelCase('heal-cap', 'Item healing stops at healCap a fight.', [item(K.lifesteal, 3500), bonusOnly(B.strike, 5000)], (o) => has(o, EV.lifesteal), { attacker: brawler, defender: { hp: 95, def: 95 } }),
     duelCase('outside-cap', 'Outside damage stops at outsideCap a fight.', [item(K.decay, 1000)], (o) => has(o, EV.decay)),
     { ...duelCase('second-life-by-burn', 'A burn sets off a second life. outsideCap is lifted for this case, so a burn can be the lethal damage.', [item(K.secondLife, 2000)], (o) => o.log.some((e) => e.kind === EV.burn && (e.flags & FL.secondLife) !== 0), { onDefender: true, attacker: { effects: [item(K.burn, 6000)] } }), config: { outsideCap: 10000 } },
     duelCase('second-chance-then-second-life', 'Rebirth saves first, the item after.', [item(K.secondLife, 2000)], (o) => flagged(o, FL.secondChance) && flagged(o, FL.secondLife), { onDefender: true, defender: { skill: SKILL_REBIRTH } }),
-    teamCase('area-next-to-a-guarding-tank', 'When a Tank guards, the splash centres on the Tank.', [{ ...brawler, atk: 99, effects: [item(K.splash, 3500)] }], [{ hp: 5 }, { skill: SKILL_TANK }], (o) => flagged(o, FL.guarded) && has(o, EV.area), [[0, 0]]),
+    teamCase('area-next-to-a-guarding-tank', 'When a Tank guards, the splash centres on the Tank: the guarded strike itself splashes.', [{ ...brawler, atk: 99, effects: [item(K.splash, 3500)] }], [{ hp: 5 }, { skill: SKILL_TANK }], (o) => o.log.some((e, i) => e.kind === EV.strike && e.side === 0 && e.actor === 0 && (e.flags & FL.guarded) !== 0 && o.log[i + 1]?.kind === EV.area), [[0, 0]]),
     teamCase('duel-bonus-not-in-teams', 'A duel bonus in a team battle is never applied.', [{ effects: [item(K.splash, 3000, 0, 0, B.duelStrike, 5000)] }], [], (o) => !flagged(o, FL.duelBonus) && has(o, EV.area), [[0, 0]]),
     teamCase('side-wide-counts-once', 'Two decays on one side count once.', [{ effects: [item(K.decay, 300)] }, { effects: [item(K.decay, 200)] }], [], (o) => has(o, EV.decay), [[0, 0]]),
     duelCase('dodge-against-true-strike', 'True strike beats a dodge.', [item(K.trueStrike), bonusOnly(B.atk, 1000)], (o) => !flagged(o, FL.dodged), { attacker: brawler, defender: { effects: [item(K.dodge, 2500)] } }),
     duelCase('fizzle-only-once', 'Only the first enemy magic strike fizzles.', [item(K.fizzle)], (o) => o.log.filter((e) => e.kind === EV.fizzle).length === 1 && o.log.some((e) => e.kind === EV.strike && e.side === 0 && (e.flags & FL.magic) !== 0), { onDefender: true, attacker: magician }),
     duelCase('extra-strike-lost-to-stun', 'A stunned wearer loses its extra strike too.', [item(K.extraStrike, 2)], (o) => has(o, EV.lostTurn), { defender: { effects: [item(K.stun, 2000)] } }),
-    duelCase('haste-at-cap', 'Speed raises stop at hasteCap.', [item(K.haste, 9000)], always, { attacker: { spd: 30 }, defender: { spd: 45 } }),
+    {
+        ...duelCase('haste-at-cap', 'Speed raises stop at hasteCap: capped at 30%, the attacker stays slower and the fight is unchanged; uncapped it would overtake.', [item(K.haste, 9000)], always, { attacker: { spd: 30 }, defender: { spd: 99 } }),
+        sameWithout: true,
+    },
+    duelCase('slow-all-for-two-rounds', 'A slow on every enemy for b rounds ends after them.', [item(K.slowAll, 3000, 2)], always, { attacker: { spd: 45 }, defender: { spd: 50 } }),
+    duelCase('silence-against-ward', 'A magic ward with b = 1 cannot be silenced.', [item(K.magicWard, 0, 1)], always, { onDefender: true, attacker: { effects: [item(K.silence, 1500, 2)] }, defender: magician }),
+    {
+        ...teamCase(
+            'taunt-out-of-reach',
+            'A taunt binds only enemies that can reach it: melee strikes on the front line ignore a taunter at the back.',
+            [{ ...brawler, int: 1 }, { ...brawler, int: 1 }, { ...brawler, int: 1, col: 2, row: 2 }],
+            [{ col: 2, row: 0 }, { col: 2, row: 1 }, { col: 0, row: 1, effects: [item(K.taunt, 2)] }],
+            (o) => !flagged(o, FL.taunted),
+            [[1, 2]],
+        ),
+        sameWithout: true,
+    },
+    teamCase('area-meets-cuts', 'An area hit is cut by its victim’s damage cuts.', [{ ...brawler, effects: [item(K.splash, 5000)] }], [{ effects: [item(K.damageCut, 2500)] }, { effects: [item(K.damageCut, 2500)] }, { effects: [item(K.damageCut, 2500)] }], (o) => has(o, EV.area), [[0, 0]]),
+    teamCase('duel-cut-not-in-teams', 'A duel cut in a team battle is never applied.', [], [{ effects: [item(K.damageCut, 1000, 0, 0, B.duelCut, 5000)] }], always, [[1, 0]]),
     duelCase('slow-at-cap', 'Speed lowers stop at slowCap.', [item(K.slowAll, 9000)], always, { attacker: { spd: 45 }, defender: { spd: 60 } }),
     duelCase('pierce-at-cap', 'Pierce stops at pierceCap.', [item(K.pierce, 9000)], always, { attacker: brawler, defender: { def: 95 } }),
     duelCase('block-at-cap', 'A block stops at blockShareCap of the hit.', [item(K.block, 9000)], always, { onDefender: true, attacker: brawler, defender: { def: 99 } }),
     duelCase('cuts-past-cap', 'Cuts together stop at cutCap.', [item(K.damageCut, 9000, 0, 0, B.cut, 5000)], always, { onDefender: true }),
-    duelCase('cleanse-order', 'A cleanse clears a pending stun before a slow or a burn. The faster defender carries the stun into the next round.', [item(K.cleanse, 2)], (o) => o.log.some((e) => e.kind === EV.cleanse && e.flags === FL.stun), { onDefender: true, attacker: { effects: [item(K.stun, 2000), item(K.burn, 2000)] }, defender: { spd: 75 } }),
+    duelCase(
+        'cleanse-order',
+        'A cleanse clears a pending stun before a slow or a burn. The faster defender carries the stun into the next round, slowed and burning too.',
+        [item(K.cleanse, 2)],
+        (o) => o.log.some((c) => c.kind === EV.cleanse && c.flags === FL.stun && o.log.some((e) => e.kind === EV.strike && e.side === 0 && (e.flags & FL.slow) !== 0 && e.round === c.round - 1)),
+        { onDefender: true, attacker: { effects: [item(K.stun, 2000), item(K.burn, 2000), item(K.slow, 1000, 1)] }, defender: { spd: 75 } },
+    ),
+    duelCase('slow-stacks', 'Slow stacks: one stack leaves the defender first, two put the attacker first.', [item(K.slow, 500, 3)], always, { attacker: { spd: 42, hp: 58 } }),
+    { ...duelCase('thorns-at-cap', 'A thorns share past thornsCap returns at the cap. outsideCap is lifted so it cannot hide the difference.', [item(K.thorns, 9000)], (o) => has(o, EV.thorns), { onDefender: true, attacker: brawler }), config: { outsideCap: 10000 } },
+    { ...duelCase('mirror-at-cap', 'A spell mirror share past mirrorCap returns at the cap. outsideCap is lifted so it cannot hide the difference.', [item(K.spellMirror, 9000)], (o) => has(o, EV.spellMirror), { onDefender: true, attacker: magician }), config: { outsideCap: 10000 } },
+    duelCase('heal-cut-strips-shields', 'A heal cut also strips a share of the shield of its target.', [item(K.healCut, 7500, 5000)], (o) => flagged(o, FL.healCut), { defender: { effects: [item(K.barrier, 3000)] } }),
+    {
+        ...duelCase(
+            'stun-bonus-on-a-stunned-target',
+            'A stunner hits a target with a pending stun harder: its extra strike lands before the target loses its turn. stunCap is lifted so the stun always lands.',
+            [item(K.stun, 10000, 5000), item(K.extraStrike, 1)],
+            (o) => o.log.some((e, i) => e.kind === EV.extraStrike && o.log[i - 1]?.kind === EV.strike && ((o.log[i - 1]?.flags ?? 0) & FL.stun) !== 0),
+        ),
+        config: { stunCap: 10000 },
+    },
     teamCase('taunt-two-taunters', 'With two taunters in reach, the lower slot is the target.', [], [{ col: 2, row: 0, effects: [item(K.taunt, 2)] }, { col: 2, row: 1, effects: [item(K.taunt, 2)] }], (o) => flagged(o, FL.taunted), [[1, 0], [1, 1]]),
 ];
 
@@ -276,7 +398,9 @@ function pin(c: Case): { seed: bigint; outcome: EffectsOutcome } {
         const outcome = run(c, seed);
         if (!c.shows(outcome)) continue;
         const without = run(c, seed, c.remove ?? []);
-        if (JSON.stringify(without.log, big) === JSON.stringify(outcome.log, big)) continue;
+        const same = JSON.stringify(without.log, big) === JSON.stringify(outcome.log, big);
+        if (same !== Boolean(c.sameWithout)) continue;
+        if (c.variant && JSON.stringify(run(c.variant(), seed).log, big) === JSON.stringify(outcome.log, big)) continue;
         return { seed, outcome };
     }
     throw new Error(`${c.name}: its rule never shows`);

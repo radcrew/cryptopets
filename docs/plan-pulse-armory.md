@@ -297,7 +297,11 @@ Each step ends on a check that must pass before the next starts.
    combat log version 3, and `effects.json` (84 cases) from `scripts/gen-effect-vectors.ts`. Check: every `battle.json`,
    `equipment.json`, `team.json` and `attributes.json` case still passes unchanged, which
    proves layout 5 costs an ungeared fight nothing.
-3. **Go engine.** Written from the spec, not from the TypeScript. Check: `effects.json` and every
+3. **Go engine.** Done (2026-12-26): `services/indexer-go/internal/combat/effects.go`, written from
+   the spec after the spec's gaps were closed (when a stun or an on-hit effect applies, what each
+   event holds), and `effects_golden_test.go`, which replays `effects.json` and the layout 4
+   reductions. Planting bugs in it one at a time grew the file to 106 cases, until every planted
+   bug that changes a result fails one. Check: `effects.json` and every
    older vector file pass in `go test ./internal/combat`.
 4. **Verifier.** The equipment check covers effects. Check: a receipt whose snapshot claims an
    effect the catalog does not declare is rejected.
