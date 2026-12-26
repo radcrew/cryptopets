@@ -74,13 +74,25 @@
     animation: art-in 0.7s var(--cp-ease-spring);
 }
 
-/* The bottom of the shell a hatchling stands in. */
+/* The bottom of the shell a hatchling stands in: its inside behind the pet, its front lip in front.
+   The pet's picture is raised over the inside, which as a positioned element would otherwise
+   paint over it. */
 .shell {
     position: absolute;
     left: 50%;
     bottom: 2%;
     width: 66%;
     translate: -50% 0;
+}
+
+.inShell > :not(svg) {
+    position: relative;
+}
+
+/* The lip's broken edge, outlined like the rest of the shell. */
+.shellFront {
+    z-index: 1;
+    filter: drop-shadow(0 -1.5px 0 #b98a4c);
 }
 
 /* The title on a wooden ribbon with notched tails across the top of the card. */
@@ -153,6 +165,12 @@
 
 .opening .egg {
     animation: burst 0.65s ease-in forwards;
+}
+
+/* Cracked, and waiting for what hatches out of it to load: rocking and glowing, about to burst. */
+.hatching .egg {
+    animation: wobble 0.9s ease-in-out infinite;
+    filter: brightness(1.12) drop-shadow(0 0 18px rgb(255 214 120 / 85%));
 }
 
 .hint {

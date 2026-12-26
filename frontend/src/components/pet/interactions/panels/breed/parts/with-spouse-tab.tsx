@@ -36,8 +36,12 @@ export type WithSpouseTabProps = {
     /** A breed is on its way: the pet and the name hold still until it lands. */
     busy: boolean;
     areRelated: boolean;
+    /** The egg is laid and waiting on its randomness, so it hatches in the nest. */
+    hatching: boolean;
     /** Hide the pending-breed recovery notice while a breed is settling. */
     showPendingNotices: boolean;
+    /** A recovery notice settled an interrupted breed, so its egg hatches too. */
+    onPendingSettled: (petId: string) => void;
     /** Breed action button, rendered in the nest once the pet is married. */
     breedAction?: React.ReactNode;
 };
@@ -59,7 +63,9 @@ const WithSpouseTab: React.FC<WithSpouseTabProps> = ({
     fee,
     busy,
     areRelated,
+    hatching,
     showPendingNotices,
+    onPendingSettled,
     breedAction,
 }) => {
     const navigate = useIsleNavigate();
@@ -117,6 +123,7 @@ const WithSpouseTab: React.FC<WithSpouseTabProps> = ({
                     ready={Boolean(spouseId)}
                     fee={fee}
                     spending={busy}
+                    hatching={hatching}
                     warning={
                         !unpaired && spouseId && (areRelated || blockReason) ? (
                             <>
@@ -162,7 +169,11 @@ const WithSpouseTab: React.FC<WithSpouseTabProps> = ({
                 flag while the breed is in flight, but the user can't settle or cancel it, and
                 showing those keys there is confusing. */}
             {spouseId && showPendingNotices && (
-                <PendingBreedNotice petId={spousePetId || undefined} label={selected?.name ?? `#${spousePetId}`} />
+                <PendingBreedNotice
+                    petId={spousePetId || undefined}
+                    label={selected?.name ?? `#${spousePetId}`}
+                    onSettled={onPendingSettled}
+                />
             )}
 
             {/* The married pets, in the pets tray above the dock, where every page keeps its pets. */}

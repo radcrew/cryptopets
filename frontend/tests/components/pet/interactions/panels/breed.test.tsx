@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const navigate = vi.fn();
@@ -36,6 +36,9 @@ const petList = {
         readyAt?: number;
         breedReadyAt?: number;
         spouseId?: number;
+        parent1Id?: string;
+        parent2Id?: string;
+        generation?: number;
     }>,
     refetch: vi.fn(),
 };
@@ -76,6 +79,8 @@ vi.mock('@shared/core', async () => ({
     useStudFeeFor: (petId?: string | null) => studFeeFor(petId),
     useSetStudFee: () => ({ setFee: vi.fn(), isPending: false, error: null, reset: vi.fn() }),
     useSpousePet: () => ({ name: undefined, level: undefined }),
+    // Parents outside the player's list are named from the roster; these tests breed their own.
+    usePetNames: () => new Map(),
     // Married by the pet's own spouseId, as Solana reads it.
     useMarriageStatuses: (pets: { id: string; spouseId?: number }[]) => ({
         byPet: new Map(
@@ -220,8 +225,10 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
         expect(errorAlert).toHaveBeenCalledWith(null, 'breed', expect.any(String));
     });
 
-    it('hatches the offspring from an egg cracked in three taps', async () => {
-        render(<BreedPanel />);
+    it('hatches the offspring from an egg cracked in three taps, opening on the pet and its details', async () => {
+        const { rerender } = render(<BreedPanel />);
+        await userEvent.type(screen.getByRole('textbox', { name: 'Name the egg' }), 'Junior');
+        await userEvent.click(screen.getByRole('button', { name: 'Breed Pets' }));
         act(() => {
             capturedOnSuccess?.({ name: 'Junior' });
         });
@@ -229,8 +236,47 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
         for (let i = 0; i < 3; i++) {
             await userEvent.click(screen.getByRole('button', { name: /Tap the egg/ }));
         }
-        // The child is not in the mocked list, so the reveal names it without art.
-        expect(await screen.findByText('Meet Junior')).toBeInTheDocument();
+        // The list has not shown the child yet: the cracked egg stays shut rather than open on
+        // a name alone, as it did when the one read made on success came back without it.
+        expect(screen.getByText('Hatching…')).toBeInTheDocument();
+        expect(screen.queryByText(/Meet Junior/)).toBeNull();
+
+        // Found by its parents, so a pet of the same name elsewhere in the list cannot stand in.
+        petList.pets = [
+            ...DEFAULT_PETS,
+            { id: '7', name: 'Junior', level: 3, readyAt: 0 },
+            { id: '8', name: 'Junior', level: 1, readyAt: 0, parent1Id: '2', parent2Id: '1', generation: 1 },
+        ];
+        rerender(<BreedPanel />);
+
+        expect(await screen.findByText('Meet Junior, a Common pet')).toBeInTheDocument();
+        expect(screen.getByText('Warrior · Gen 1')).toBeInTheDocument();
+        expect(screen.getByRole('list', { name: 'Stats' })).toBeInTheDocument();
+        expect(screen.getByText('Child of Beta and Alpha')).toBeInTheDocument();
+    });
+
+    it('opens on the name alone when the list never shows the child, after reading it again', () => {
+        vi.useFakeTimers();
+        try {
+            render(<BreedPanel />);
+            act(() => {
+                capturedOnSuccess?.({ name: 'Junior' });
+            });
+            for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: /Tap the egg/ }));
+            expect(screen.getByText('Hatching…')).toBeInTheDocument();
+
+            act(() => {
+                vi.advanceTimersByTime(30_000);
+            });
+            // Read on success, then again every two seconds while it waited.
+            expect(petList.refetch.mock.calls.length).toBeGreaterThan(10);
+            act(() => {
+                vi.advanceTimersByTime(700);
+            });
+            expect(screen.getByText('Meet Junior')).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('shows the awaiting-fulfillment label and hint', () => {
@@ -239,7 +285,9 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
 
         expect(screen.getByRole('button', { name: 'Creating…' })).toBeInTheDocument();
         // Raised as an alert over the nest, not a line under it.
-        expect(infoAlert).toHaveBeenCalledWith('Hang tight—your new pet will show up in a moment.', 'Hatching');
+        expect(infoAlert).toHaveBeenCalledWith('Your egg is warming in the nest. It hatches in a moment.', 'Hatching');
+        // The egg rocks in the nest meanwhile, and its tag says so.
+        expect(screen.getByText('Hatching…')).toHaveAttribute('role', 'status');
     });
 
     it('uses Switchboard VRF labels and shows a tx hash hint', () => {

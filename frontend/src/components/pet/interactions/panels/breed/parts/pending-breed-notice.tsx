@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { usePendingBreed, usePendingSolanaBreed } from '@shared/core';
 import NeonButton from '@components/ui/neon-button';
 import { useErrorAlert } from '@hooks/useErrorAlert';
@@ -14,6 +14,8 @@ type PendingBreedNoticeProps = {
      * request. Pass only once per breed panel to avoid duplicate banners.
      */
     checkSolana?: boolean;
+    /** Called once its Settle key's transaction confirms, so the page can hatch the egg. */
+    onSettled?: (petId: string) => void;
 };
 
 /**
@@ -27,8 +29,17 @@ const PendingBreedNotice: React.FC<PendingBreedNoticeProps> = ({
     petId,
     label,
     checkSolana = false,
+    onSettled,
 }) => {
     const pending = usePendingBreed(petId);
+    // Once per settle sent from here: the notice hides as soon as the breed is no longer pending.
+    const settledRef = useRef<string | null>(null);
+    const settledHash = pending.settle.done ? pending.settle.hash ?? null : null;
+    useEffect(() => {
+        if (!settledHash || !petId || settledRef.current === settledHash) return;
+        settledRef.current = settledHash;
+        onSettled?.(petId);
+    }, [settledHash, petId, onSettled]);
     const solanaPending = usePendingSolanaBreed(checkSolana);
     useErrorAlert(
         pending.settle.error ?? pending.cancel.error ?? solanaPending.cancel.error,

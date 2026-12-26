@@ -23,6 +23,9 @@ type NestProps = {
     /** What stops the egg being laid, said in place of its cost and the rarity note: the nest is
      *  sized to the window, and a warning under them pushed the parents out of the panel. */
     warning?: React.ReactNode;
+    /** The egg is laid and waiting on its randomness: it rocks in the nest, glowing warmer, and
+     *  the tag says it is hatching (the tag is all a phone shows of the nest). */
+    hatching?: boolean;
 };
 
 /**
@@ -43,16 +46,19 @@ const Nest: React.FC<NestProps> = ({
     fee,
     spending = false,
     warning,
+    hatching = false,
 }) => {
     const generation =
         petA && petB ? Math.max(petA.generation ?? getGeneration(petA.dna), petB.generation ?? getGeneration(petB.dna)) + 1 : null;
 
     return (
         <div className={styles.nest}>
-            <div className={clsx(styles.eggSpot, !ready && styles.eggWaiting)}>
+            <div className={clsx(styles.eggSpot, !ready && !hatching && styles.eggWaiting, hatching && styles.eggHatching)}>
                 <span className={styles.glow} aria-hidden />
                 <img className={styles.nestArt} src={nestArt} alt="" draggable={false} />
-                <span className={styles.gen}>{generation ? `Gen ${generation}` : waiting}</span>
+                <span className={styles.gen} role={hatching ? 'status' : undefined}>
+                    {hatching ? 'Hatching…' : generation ? `Gen ${generation}` : waiting}
+                </span>
             </div>
             {children}
             {warning ?? (

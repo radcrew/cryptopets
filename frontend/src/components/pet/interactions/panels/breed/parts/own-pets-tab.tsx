@@ -28,8 +28,12 @@ export type OwnPetsTabProps = {
     fee: BreedFee | null;
     /** A breed is on its way: the parents and the name hold still until it lands. */
     busy: boolean;
+    /** The egg is laid and waiting on its randomness, so it hatches in the nest. */
+    hatching: boolean;
     /** Hide the pending-breed recovery notices while a breed is settling. */
     showPendingNotices: boolean;
+    /** A recovery notice settled an interrupted breed, so its egg hatches too. */
+    onPendingSettled: (petId: string) => void;
     /** Breed action button, rendered in the nest between the two pets. */
     breedAction?: React.ReactNode;
 };
@@ -54,7 +58,9 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
     blockReason,
     fee,
     busy,
+    hatching,
     showPendingNotices,
+    onPendingSettled,
     breedAction,
 }) => {
     // Which parent's roster a phone shows; on a wider screen both show and this is moot.
@@ -110,6 +116,7 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                     petB={parentB}
                     fee={fee}
                     spending={busy}
+                    hatching={hatching}
                     warning={
                         areRelated || blockReason ? (
                             <>
@@ -186,8 +193,8 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
 
             {showPendingNotices && (
                 <>
-                    <PendingBreedNotice petId={pet1 || undefined} label={`#${pet1}`} checkSolana />
-                    <PendingBreedNotice petId={pet2 || undefined} label={`#${pet2}`} />
+                    <PendingBreedNotice petId={pet1 || undefined} label={`#${pet1}`} checkSolana onSettled={onPendingSettled} />
+                    <PendingBreedNotice petId={pet2 || undefined} label={`#${pet2}`} onSettled={onPendingSettled} />
                 </>
             )}
         </div>

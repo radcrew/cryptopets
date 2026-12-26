@@ -181,6 +181,19 @@
     animation: none;
 }
 
+/* The egg is laid and waiting on its randomness: it rocks in the nest, and the glow behind it
+   grows warmer and beats faster, until it hatches. */
+.eggHatching .nestArt {
+    transform-origin: 50% 85%;
+    animation: rock 1.1s ease-in-out infinite;
+}
+
+.eggHatching .glow {
+    inset: -4% 14% 14%;
+    background: radial-gradient(circle, rgb(255 226 140 / 90%), transparent 65%);
+    animation-duration: 0.9s;
+}
+
 .gen {
     position: absolute;
     top: 6%;
@@ -335,8 +348,22 @@
     }
 }
 
+@keyframes rock {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+    25% {
+        transform: rotate(-2.5deg);
+    }
+    75% {
+        transform: rotate(2.5deg);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .glow {
+    .glow,
+    .eggHatching .nestArt {
         animation: none;
     }
 

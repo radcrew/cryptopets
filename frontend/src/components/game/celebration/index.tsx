@@ -26,6 +26,9 @@ type CelebrationProps = {
     sound: SoundName;
     /** A tap-to-open moment before the reveal: crack an egg, or open a chest. */
     intro?: 'egg' | 'chest';
+    /** Whether what the intro opens onto has loaded. Until it has, a cracked egg stays shut,
+     *  rocking, rather than opening onto a card with nothing in it. Defaults to true. */
+    ready?: boolean;
     onClose: () => void;
     /** Anything extra under the subtitle, such as an XP bar. */
     children?: React.ReactNode;
@@ -40,7 +43,7 @@ type CelebrationProps = {
  * a success the feature already reported, and closing it changes nothing. Escape closes it
  * at any stage, so the egg and the chest never stand between a player and the page.
  */
-const Celebration: React.FC<CelebrationProps> = ({ title, sub, art, tone, sound, intro, onClose, children }) => {
+const Celebration: React.FC<CelebrationProps> = ({ title, sub, art, tone, sound, intro, ready = true, onClose, children }) => {
     const { play } = useSound();
     const [stage, setStage] = useState<Stage>(intro ? 'intro' : 'reveal');
     const [taps, setTaps] = useState(0);
@@ -50,10 +53,11 @@ const Celebration: React.FC<CelebrationProps> = ({ title, sub, art, tone, sound,
     closeRef.current = onClose;
 
     useEffect(() => {
-        if (stage !== 'opening') return undefined;
+        if (stage !== 'opening' || !ready) return undefined;
         const timer = setTimeout(() => setStage('reveal'), OPEN_MS);
         return () => clearTimeout(timer);
-    }, [stage]);
+    }, [stage, ready]);
+    const hatching = stage === 'opening' && !ready;
 
     useEffect(() => {
         if (stage === 'reveal') play(sound);
@@ -98,9 +102,10 @@ const Celebration: React.FC<CelebrationProps> = ({ title, sub, art, tone, sound,
                         <h2 className={styles.title}>{title}</h2>
                         <span className={styles.rays} aria-hidden />
                         {art && (
-                            <div className={styles.art}>
-                                {art}
+                            <div className={clsx(styles.art, intro === 'egg' && styles.inShell)}>
                                 {intro === 'egg' && <Shell />}
+                                {art}
+                                {intro === 'egg' && <Shell front />}
                             </div>
                         )}
                         {sub && <p className={styles.sub}>{sub}</p>}
@@ -113,7 +118,7 @@ const Celebration: React.FC<CelebrationProps> = ({ title, sub, art, tone, sound,
                     <>
                         <button
                             type="button"
-                            className={clsx(styles.intro, stage === 'opening' && styles.opening)}
+                            className={clsx(styles.intro, stage === 'opening' && (hatching ? styles.hatching : styles.opening))}
                             onClick={tapIntro}
                             disabled={stage === 'opening'}
                             aria-label={
@@ -124,8 +129,8 @@ const Celebration: React.FC<CelebrationProps> = ({ title, sub, art, tone, sound,
                         >
                             {intro === 'egg' ? <Egg cracks={taps} /> : <Chest open={stage === 'opening'} />}
                         </button>
-                        <p className={styles.hint}>
-                            {intro === 'egg' ? `Tap the egg · ${taps} / ${EGG_TAPS}` : 'Tap to open'}
+                        <p className={styles.hint} role={hatching ? 'status' : undefined}>
+                            {hatching ? 'Hatching…' : intro === 'egg' ? `Tap the egg · ${taps} / ${EGG_TAPS}` : 'Tap to open'}
                         </p>
                     </>
                 )}
@@ -168,22 +173,48 @@ const Egg: React.FC<{ cracks: number }> = ({ cracks }) => (
 );
 
 /** The bottom of the cracked egg, in front of the hatchling standing in it. */
-const Shell: React.FC = () => (
-    <svg className={styles.shell} viewBox="0 0 100 60" aria-hidden>
+/** The shell's bottom half, its rim broken where the hatchling came out. */
+const SHELL = 'M4 14 L14 4 L24 15 L35 2 L46 14 L57 3 L67 15 L78 4 L88 15 L96 8 C99 38 80 58 50 58 C20 58 1 38 4 14 Z';
+/** Its front lip: the part in front of the hatchling's feet, broken off jaggedly. */
+const LIP = 'M0 46 L9 40 L18 47 L28 39 L38 46 L48 38 L58 46 L68 39 L78 47 L88 40 L100 45 L100 60 L0 60 Z';
+
+/**
+ * The shell a hatchling stands in: its inside, shaded, behind the pet, and only its front lip in
+ * front, over the feet. The whole shell drawn in front hid a low animal, a snail or a crab,
+ * almost entirely.
+ */
+const Shell: React.FC<{ front?: boolean }> = ({ front = false }) => (
+    <svg className={clsx(styles.shell, front && styles.shellFront)} viewBox="0 0 100 60" aria-hidden>
         <defs>
-            <linearGradient id="celebration-shell" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#fffaf0" />
-                <stop offset="1" stopColor="#ecd3a0" />
-            </linearGradient>
+            {front ? (
+                <>
+                    <linearGradient id="celebration-shell" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stopColor="#fffaf0" />
+                        <stop offset="1" stopColor="#ecd3a0" />
+                    </linearGradient>
+                    <clipPath id="celebration-shell-lip">
+                        <path d={LIP} />
+                    </clipPath>
+                </>
+            ) : (
+                <linearGradient id="celebration-shell-inside" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#f3dfb4" />
+                    <stop offset="1" stopColor="#c99f62" />
+                </linearGradient>
+            )}
         </defs>
-        <path
-            d="M4 14 L14 4 L24 15 L35 2 L46 14 L57 3 L67 15 L78 4 L88 15 L96 8 C99 38 80 58 50 58 C20 58 1 38 4 14 Z"
-            fill="url(#celebration-shell)"
-            stroke="#b98a4c"
-            strokeWidth="2"
-            strokeLinejoin="round"
-        />
-        <path d="M14 30 C22 44 36 50 50 51" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".6" />
+        <g clipPath={front ? 'url(#celebration-shell-lip)' : undefined}>
+            <path
+                d={SHELL}
+                fill={front ? 'url(#celebration-shell)' : 'url(#celebration-shell-inside)'}
+                stroke="#b98a4c"
+                strokeWidth="2"
+                strokeLinejoin="round"
+            />
+            {front && (
+                <path d="M14 30 C22 44 36 50 50 51" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".6" />
+            )}
+        </g>
     </svg>
 );
 

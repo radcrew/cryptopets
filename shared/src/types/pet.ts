@@ -21,8 +21,12 @@ export interface Pet {
     // v2 fields — optional while not every chain/mapper supplies them.
     /** Cumulative experience points (v2 XP/leveling). */
     xp?: number;
-    /** Breeding generation: 1 for starters, +1 per generation bred. */
+    /** Breeding generation: 0 for a starter (or an airdropped pet), one above its older parent
+     *  for a bred one, on both chains. */
     generation?: number;
+    /** A bred pet's parents' ids; absent for a starter. */
+    parent1Id?: string;
+    parent2Id?: string;
     /** Times this pet has been bred (drives the cooldown curve). */
     breedCount?: number;
     /** Species id → tier/skill archetype (v2.1 species grid). */

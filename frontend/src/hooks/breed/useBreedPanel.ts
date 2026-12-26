@@ -9,6 +9,7 @@ import {
     usePendingBreed,
     usePetCooldowns,
     usePetList,
+    usePetNames,
     useStudFeeFor,
     shortHash,
     type Pet,
@@ -21,6 +22,27 @@ import type { WithSpouseTabProps } from '@components/pet/interactions/panels/bre
 import type { BreedTab } from '@components/pet/interactions/panels/breed/types';
 
 const BREED_FAIL_MESSAGE = 'Failed to breed pets. Please try again.';
+
+/** How often the pet list is read again while a hatched egg's pet is not in it yet, and for how
+ *  long. The settle's receipt can arrive before the endpoint's reads include the new pet, and
+ *  the one read made on success then returned the list without it, so the reveal had no pet. */
+const HATCH_POLL_MS = 2_000;
+const HATCH_WAIT_MS = 30_000;
+
+type Hatch = {
+    /** The name it was given, or '' when a recovery notice settled it, which does not know it. */
+    name: string;
+    /** The parents it comes from: both for a breed from this page, one for a recovery. */
+    parents: string[];
+    /** The pets in the list before it hatched: the child is the one that is not among them. */
+    knownIds: string[];
+    /** The list did not show it within HATCH_WAIT_MS, so the reveal goes on without it. */
+    gaveUp: boolean;
+};
+
+/** Whether every one of these is among the pet's parents. */
+const bredFrom = (pet: Pet, parents: string[]) =>
+    parents.length > 0 && parents.every((id) => id === pet.parent1Id || id === pet.parent2Id);
 
 /** What a breed costs, as the wallet will be asked for it, and what it is made of. */
 export type BreedFee = {
@@ -42,9 +64,11 @@ export interface UseBreedPanel {
     isAwaitingFulfillment: boolean;
     /**
      * The pet that just hatched, for the egg-cracking celebration. `pet` is null until the
-     * refreshed list contains it: found by name among pets that did not exist before the breed.
+     * refreshed list contains it: the new pet bred from these parents, or by its name where the
+     * list carries no parents. `ready` keeps the cracked egg shut until then, or until the
+     * wait gives up, so the reveal opens on the pet rather than on a name alone.
      */
-    hatchling: { name: string; pet: Pet | null } | null;
+    hatchling: { name: string; pet: Pet | null; parentNames: string[]; ready: boolean } | null;
     onHatchlingSeen: () => void;
     hashHint: string | null;
     receipt: TxLifecycle;
@@ -62,7 +86,10 @@ export const useBreedPanel = (): UseBreedPanel => {
     const marriages = useMarriageStatuses(pets);
 
     const [tab, setTab] = useState<BreedTab>('own');
-    const [hatch, setHatch] = useState<{ name: string; knownIds: string[] } | null>(null);
+    const [hatch, setHatch] = useState<Hatch | null>(null);
+    // What the breed on its way was laid from, taken when it was asked for: by the time it
+    // settles, a read of the list may already hold the child, which would then count as known.
+    const laying = useRef<Pick<Hatch, 'parents' | 'knownIds'>>({ parents: [], knownIds: [] });
     const autoSwitched = useRef(false);
     // Each tab fills itself in once, when the page opens. Never again after a breed: the two
     // pets it would pick are the two that just bred, now resting, and putting them straight
@@ -155,7 +182,7 @@ export const useBreedPanel = (): UseBreedPanel => {
 
     const handleSuccess = useCallback(
         ({ name }: { name: string }) => {
-            setHatch({ name, knownIds: pets.map((p) => p.id) });
+            setHatch({ name, ...laying.current, gaveUp: false });
             setOwnPet1('');
             setOwnPet2('');
             setOwnChildName('');
@@ -163,17 +190,54 @@ export const useBreedPanel = (): UseBreedPanel => {
             setSpouseChildName('');
             void refetch();
         },
-        [pets, refetch, setOwnPet1],
+        [refetch, setOwnPet1],
     );
 
-    const hatchling = useMemo(
-        () =>
-            hatch && {
-                name: hatch.name,
-                pet: pets.find((p) => p.name === hatch.name && !hatch.knownIds.includes(p.id)) ?? null,
-            },
-        [hatch, pets],
+    // A recovery notice settled an interrupted breed: its egg hatches the same way, found by the
+    // one parent the notice knows.
+    const onPendingSettled = useCallback(
+        (petId: string) => {
+            setHatch({ name: '', parents: [petId], knownIds: pets.map((p) => p.id), gaveUp: false });
+            void refetch();
+        },
+        [pets, refetch],
     );
+
+    const hatchedPet = useMemo(() => {
+        if (!hatch) return null;
+        const born = pets.filter((p) => !hatch.knownIds.includes(p.id));
+        return born.find((p) => bredFrom(p, hatch.parents)) ?? (hatch.name ? born.find((p) => p.name === hatch.name) : undefined) ?? null;
+    }, [hatch, pets]);
+
+    // Read the list again until the child is in it, or the wait gives up.
+    const refetchRef = useRef(refetch);
+    refetchRef.current = refetch;
+    const awaitingChild = Boolean(hatch && !hatch.gaveUp && !hatchedPet);
+    useEffect(() => {
+        if (!awaitingChild) return undefined;
+        const poll = setInterval(() => refetchRef.current(), HATCH_POLL_MS);
+        const stop = setTimeout(() => setHatch((h) => h && { ...h, gaveUp: true }), HATCH_WAIT_MS);
+        return () => {
+            clearInterval(poll);
+            clearTimeout(stop);
+        };
+    }, [awaitingChild]);
+
+    // Its parents' names: the player's own from the list, a spouse's pet from the roster.
+    const parentIds = useMemo(() => {
+        if (hatchedPet?.parent1Id && hatchedPet.parent2Id) return [hatchedPet.parent1Id, hatchedPet.parent2Id];
+        return hatch?.parents ?? [];
+    }, [hatch, hatchedPet]);
+    const otherParents = useMemo(() => parentIds.filter((id) => !pets.some((p) => p.id === id)), [parentIds, pets]);
+    const otherNames = usePetNames(activeKind, otherParents);
+
+    const hatchling = useMemo(() => {
+        if (!hatch) return null;
+        const parentNames = parentIds
+            .map((id) => pets.find((p) => p.id === id)?.name ?? otherNames.get(id))
+            .filter((name): name is string => Boolean(name));
+        return { name: hatchedPet?.name ?? hatch.name, pet: hatchedPet, parentNames, ready: Boolean(hatchedPet) || hatch.gaveUp };
+    }, [hatch, hatchedPet, parentIds, pets, otherNames]);
     const onHatchlingSeen = useCallback(() => setHatch(null), []);
 
     const breed = useBreedPets({ onSuccess: handleSuccess });
@@ -229,6 +293,10 @@ export const useBreedPanel = (): UseBreedPanel => {
         breed.clearErrors();
         if (!canSubmit) return;
 
+        laying.current = {
+            parents: tab === 'own' ? [ownPet1, ownPet2] : [spousePetId, spouseId ?? ''],
+            knownIds: pets.map((p) => p.id),
+        };
         if (tab === 'own') {
             void breed.mutate({
                 parentId1: ownPet1,
@@ -266,7 +334,9 @@ export const useBreedPanel = (): UseBreedPanel => {
             blockReason: ownRest ?? ownNameProblem,
             fee,
             busy,
+            hatching: breed.isAwaitingFulfillment,
             showPendingNotices,
+            onPendingSettled,
         },
         withSpouseTab: {
             marriedPets,
@@ -284,7 +354,9 @@ export const useBreedPanel = (): UseBreedPanel => {
             fee,
             busy,
             areRelated,
+            hatching: breed.isAwaitingFulfillment,
             showPendingNotices,
+            onPendingSettled,
         },
         breedButtonLabel,
         breedDisabled,

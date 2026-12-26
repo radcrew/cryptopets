@@ -8,6 +8,8 @@ export interface PendingBreedTx {
     isPending: boolean;
     error: Error | null;
     hash?: `0x${string}`;
+    /** The transaction has confirmed: for a settle, the offspring is minted. */
+    done: boolean;
 }
 
 export interface PendingBreed {
@@ -67,6 +69,7 @@ export const usePendingBreed = (petId?: string): PendingBreed => {
         isPending: settleW.isPending || (!!settleW.data && !settleR.isSuccess && !settleR.isError),
         error: (settleW.error as Error | null) ?? (settleR.isError ? (settleR.error as Error) : null),
         hash: settleW.data,
+        done: settleR.isSuccess,
     };
 
     const cancel: PendingBreedTx = {
@@ -77,6 +80,7 @@ export const usePendingBreed = (petId?: string): PendingBreed => {
         isPending: cancelW.isPending || (!!cancelW.data && !cancelR.isSuccess && !cancelR.isError),
         error: (cancelW.error as Error | null) ?? (cancelR.isError ? (cancelR.error as Error) : null),
         hash: cancelW.data,
+        done: cancelR.isSuccess,
     };
 
     return { requestId, isPending, settle, cancel, refetch };
