@@ -74,27 +74,42 @@ export function usePaintedFloor(panel: HTMLElement | null, floor: number | Floor
         };
         frame();
         if (typeof ResizeObserver === 'undefined') return undefined;
+        // Later framings wait for the next frame and happen once in it, however many changes asked
+        // for one: a fight changes the scene on every strike, and each framing measures every mark.
+        let queued = 0;
+        const reframe = () => {
+            if (queued) return;
+            queued = requestAnimationFrame(() => {
+                queued = 0;
+                frame();
+            });
+        };
+        const holdsMark = (node: Node) => node instanceof Element && (node.matches('[data-ground]') || node.querySelector('[data-ground]') !== null);
         // Framed again as the panel or anything the pets stand on changes size, and as marks come
         // and go (a result's pets arrive with its outcome).
-        const watcher = new ResizeObserver(frame);
+        const watcher = new ResizeObserver(reframe);
         const watchAll = () => {
             watcher.disconnect();
             watcher.observe(panel);
             panel.querySelectorAll('[data-ground]').forEach((mark) => watcher.observe(mark));
         };
         watchAll();
-        const marks = new MutationObserver(() => {
+        const marks = new MutationObserver((records) => {
+            if (!records.some((r) => [...r.addedNodes, ...r.removedNodes].some(holdsMark))) return;
             watchAll();
-            frame();
+            reframe();
         });
         marks.observe(panel, { childList: true, subtree: true });
-        // Moved without changing size, as a scene's parts settle from their entrance.
+        // Moved without changing size, as the scene or the parts the pets stand on settle from
+        // their entrance; a strike's pop or a health bar's slide moves nothing they stand on.
         const settled = (event: Event) => {
-            if (event.target instanceof Node && (event.target.contains(panel) || panel.contains(event.target))) frame();
+            const target = event.target;
+            if (target instanceof Node && (target.contains(panel) || (panel.contains(target) && holdsMark(target)))) reframe();
         };
         document.addEventListener('animationend', settled, true);
         document.addEventListener('transitionend', settled, true);
         return () => {
+            cancelAnimationFrame(queued);
             watcher.disconnect();
             marks.disconnect();
             document.removeEventListener('animationend', settled, true);

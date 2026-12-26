@@ -104,6 +104,22 @@ export async function findUnclaimedEntitlements(chain: string, owner: string): P
 /** `item_entitlement.source` for a drop earned in a battle, whose `sourceRef` is the battle id. */
 const BATTLE_DROP_SOURCE = 'battle_drop';
 
+/**
+ * Whether an entitlement belongs to the served deployment: a battle drop only when its battle
+ * was fought there, anything else always. The claim asks this as the listing does, so a drop
+ * from the previous contracts can neither be seen nor minted on the current ItemCore.
+ */
+export async function isServedEntitlement(row: { source: string; sourceRef: string }): Promise<boolean> {
+    if (row.source !== BATTLE_DROP_SOURCE) {
+        return true;
+    }
+    const battle = await prisma.battleLedger.findFirst({
+        where: { battleId: row.sourceRef, deploymentId: servedDeploymentId() },
+        select: { battleId: true },
+    });
+    return battle !== null;
+}
+
 /** One pet's filled slots. Item type "0" means empty, so those are dropped. */
 export function findEquipment(chain: string, petId: string): Promise<EquipmentSlotRow[]> {
     return prisma.petEquipment.findMany({

@@ -242,15 +242,16 @@ describe('GET /image/:chain/:tokenId.png', () => {
     it("serves the pet's earlier picture briefly while the quota is spent, and says which version it is", async () => {
         const store = new MemoryImageStore();
         const input = { dna: PET.dna, rarity: PET.rarity, speciesId: PET.speciesId! };
-        // Two versions back: the version just before is carried forward rather than standing in.
-        await store.put(petImageKeyAt(input, ART_VERSION - 2), { bytes: paintedPet(3), contentType: 'image/png' });
+        // Three versions back: the two before are carried forward rather than standing in (9 from
+        // 8, and 8 from 7), and 7 painted every pet anew, so a version 6 picture only stands in.
+        await store.put(petImageKeyAt(input, ART_VERSION - 3), { bytes: paintedPet(3), contentType: 'image/png' });
         const gate = createGenerationGate();
         gate.record(new WorkersAiError('429', { kind: 'quota', status: 429 }));
 
         const response = await handleRequest(deps({ store, gate }), 'GET', '/image/evm/7.png');
 
         expect(response.status).toBe(200);
-        expect(response.headers['x-art-stale-from']).toBe(String(ART_VERSION - 2));
+        expect(response.headers['x-art-stale-from']).toBe(String(ART_VERSION - 3));
         expect(response.headers['cache-control']).toBe('public, max-age=300');
     });
 

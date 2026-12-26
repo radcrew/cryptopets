@@ -1,9 +1,30 @@
 import type { Request, Response } from 'express';
 
 import type { AuthenticatedRequest } from '@middleware/auth';
+import { isSupportedChain } from '@typings/chain';
 
 import { type AllocateFailure, allocateGenePoints } from './allocate';
 import { AllocateSchema } from './progression.schema';
+import { readProgress } from './read';
+
+/** An EVM token id or a Solana asset key: letters and digits only. */
+const PET_ID = /^[A-Za-z0-9]{1,64}$/;
+
+/**
+ * GET /api/progression/:chain/:petId: one pet's progress, with no session. The image service
+ * reads it to compose a 3.0 pet's picture and metadata at its current tier, and `/graphql`
+ * takes only signed-in requests. Everything here is public anyway: signed battle receipts carry
+ * the same level, trained points and Bond. `progress` is null for a pet that has none yet.
+ */
+export async function getProgress(req: Request, res: Response): Promise<void> {
+    const { chain, petId } = req.params;
+    if (!chain || !isSupportedChain(chain) || !petId || !PET_ID.test(petId)) {
+        res.status(400).json({ error: 'Invalid request' });
+        return;
+    }
+    const [progress] = await readProgress(chain, [petId]);
+    res.json({ progress: progress ?? null });
+}
 
 /**
  * HTTP surface for spending gene points. JWT-gated at the router, and the acting wallet is

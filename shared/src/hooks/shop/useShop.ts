@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePublicClient, useReadContracts, useWriteContract } from 'wagmi';
 import { useApiClient } from '../../contexts/ApiClientContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { usePetsConfig } from '../../contexts/PetsConfigContext';
 import { ITEM_FIELDS, inventoryQueryKey, toItemDefinition, type WireItem } from '../inventory/useInventory';
 import type { ItemDefinition } from '../../types/item';
@@ -63,12 +64,17 @@ export function shopStock(catalog: readonly CatalogItem[], prices: readonly (big
         );
 }
 
-/** The whole item catalog. Public content, so it needs no session. */
+/**
+ * The whole item catalog. It is public content, but `/graphql` takes only signed-in requests,
+ * so it waits for a session: asked before one, it failed three times and kept that error.
+ */
 export const useItemCatalog = () => {
     const apiClient = useApiClient();
+    const { isAuthenticated } = useAuth();
     const baseURL = apiClient.defaults.baseURL ?? '';
     return useQuery({
         queryKey: itemCatalogQueryKey(baseURL),
+        enabled: isAuthenticated,
         staleTime: 5 * 60_000,
         queryFn: async (): Promise<CatalogItem[]> => {
             const { data } = await apiClient.post<CatalogResponse>('/graphql', { query: CATALOG_QUERY });

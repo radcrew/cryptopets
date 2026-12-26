@@ -3,7 +3,7 @@ import { applyXp, normalizeAccount } from '@cryptopets/protocol';
 import { env } from '@config/env';
 import { prisma } from '@config/prisma';
 import { servedChainIdForFamily } from '@repositories/battleProgress.overlay';
-import { findBalance, findDefinitionByType } from '@repositories/inventory.repository';
+import { findBalance, findDefinitionByType, isServedEntitlement } from '@repositories/inventory.repository';
 import { servedDeploymentId } from '@features/battle/ledger';
 
 import { asItemEffect } from './catalog';
@@ -225,8 +225,9 @@ export async function claimEntitlement(caller: string, entitlementId: string): P
     const owner = normalizeAccount(caller);
     const entitlement = await prisma.itemEntitlement.findUnique({ where: { id: entitlementId } });
     // A row belonging to someone else reads as absent, so an id cannot be probed for
-    // existence by whether the error changes.
-    if (!entitlement || normalizeAccount(entitlement.owner) !== owner) {
+    // existence by whether the error changes. So does a drop from another deployment, which
+    // the bag never lists: its item belongs to that deployment's ItemCore, not this one.
+    if (!entitlement || normalizeAccount(entitlement.owner) !== owner || !(await isServedEntitlement(entitlement))) {
         return 'unknown-entitlement';
     }
     if (entitlement.claimedAt) {

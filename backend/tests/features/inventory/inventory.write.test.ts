@@ -13,10 +13,11 @@ vi.mock('@features/inventory/inventory.chain', async () => ({
     getItemCoreClient: () => chain.getItemCoreClient(),
 }));
 
-const repo = { findBalance: vi.fn(), findDefinitionByType: vi.fn() };
+const repo = { findBalance: vi.fn(), findDefinitionByType: vi.fn(), isServedEntitlement: vi.fn(async () => true) };
 vi.mock('@repositories/inventory.repository', () => ({
     findBalance: (c: string, o: string, t: string) => repo.findBalance(c, o, t),
     findDefinitionByType: (t: string) => repo.findDefinitionByType(t),
+    isServedEntitlement: (row: unknown) => repo.isServedEntitlement(row),
 }));
 
 vi.mock('@repositories/battleProgress.overlay', () => ({
@@ -265,6 +266,18 @@ describe('claimEntitlement', () => {
         expect(prisma.itemEntitlement.update).toHaveBeenCalledWith({
             where: { id: 'e1' }, data: { txHash: '0xmint' },
         });
+    });
+
+    // The bag hides a drop from the previous deployment; claimed by its id anyway, it must not
+    // mint that deployment's item on this ItemCore.
+    it('refuses a drop from another deployment as if it did not exist, minting nothing', async () => {
+        vi.mocked(prisma.itemEntitlement.findUnique).mockResolvedValue({ ...ROW, source: 'battle_drop', sourceRef: 'btl_old' } as never);
+        repo.isServedEntitlement.mockResolvedValueOnce(false);
+
+        expect(await claimEntitlement(OWNER, 'e1')).toBe('unknown-entitlement');
+        expect(repo.isServedEntitlement).toHaveBeenCalledWith(expect.objectContaining({ sourceRef: 'btl_old' }));
+        expect(prisma.itemEntitlement.updateMany).not.toHaveBeenCalled();
+        expect(client.mintTo).not.toHaveBeenCalled();
     });
 
     // Both callers pass the read; only one updates a row, and the loser stops before

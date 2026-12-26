@@ -209,15 +209,16 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose, mode }
                     // exactly as the islands and its sheet show it. The art service's picture is the
                     // NFT image, framed and composed, or for an older pet a painting whose animal
                     // came from the DNA rather than the species, so it was not the pet the player met.
+                    // Centred in its round portal, with no ground to stand on (grounded={false}).
                     <div className={styles.portrait}>
-                        <PetArt pet={newPet} fill whole pose="happy" emojiClassName={styles.portraitMark} />
+                        <PetArt pet={newPet} fill whole grounded={false} pose="happy" emojiClassName={styles.portraitMark} />
                     </div>
                 ) : (
                     <MintedPetArt
                         petId={portraitId}
                         chain={kind === 'solana' ? 'solana' : 'evm'}
                         assetKey={newPet?.assetKey}
-                        fallback={newPet ? <PetArt pet={newPet} fill whole pose="happy" emojiClassName={styles.portraitMark} /> : undefined}
+                        fallback={newPet ? <PetArt pet={newPet} fill whole grounded={false} pose="happy" emojiClassName={styles.portraitMark} /> : undefined}
                     />
                 )}
 

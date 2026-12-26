@@ -16,32 +16,33 @@ const ROW = {
 };
 
 describe('BackendProgressReader', () => {
-    it("asks the backend's GraphQL for one pet and returns its progress", async () => {
-        const fetchImpl = vi.fn(async () => answer({ data: { battleProgress: [ROW] } }));
+    // The public route, with no session: `/graphql` refused every read made without one.
+    it("asks the backend's public progress route for one pet, with no session, and returns its progress", async () => {
+        const fetchImpl = vi.fn(async () => answer({ progress: ROW }));
         const reader = new BackendProgressReader('http://localhost:3001/', fetchImpl as unknown as typeof fetch);
         const { id: _id, ...progress } = ROW;
         expect(await reader.read('evm', '7')).toEqual(progress);
         const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-        expect(url).toBe('http://localhost:3001/graphql');
-        expect(JSON.parse(init.body as string).variables).toEqual({ chain: 'evm', ids: ['7'] });
+        expect(url).toBe('http://localhost:3001/api/progression/evm/7');
+        expect(new Headers(init.headers).has('authorization')).toBe(false);
     });
 
     it('answers null for a pet the backend holds nothing for', async () => {
-        const reader = new BackendProgressReader('http://b', (async () => answer({ data: { battleProgress: [] } })) as unknown as typeof fetch);
+        const reader = new BackendProgressReader('http://b', (async () => answer({ progress: null })) as unknown as typeof fetch);
         expect(await reader.read('evm', '7')).toBeNull();
     });
 
     it('keeps a null tier when the backend has no growth for the pet', async () => {
         const row = { ...ROW, tier: null, bond: null, trainedGenes: null };
-        const reader = new BackendProgressReader('http://b', (async () => answer({ data: { battleProgress: [row] } })) as unknown as typeof fetch);
+        const reader = new BackendProgressReader('http://b', (async () => answer({ progress: row })) as unknown as typeof fetch);
         expect((await reader.read('evm', '7'))?.tier).toBeNull();
     });
 
-    it('throws for a failing backend or a refused query', async () => {
+    it('throws for a failing or refusing backend', async () => {
         const down = new BackendProgressReader('http://b', (async () => answer({}, 502)) as unknown as typeof fetch);
         await expect(down.read('evm', '7')).rejects.toThrow(/502/);
-        const refused = new BackendProgressReader('http://b', (async () => answer({ errors: [{ message: 'nope' }] })) as unknown as typeof fetch);
-        await expect(refused.read('evm', '7')).rejects.toThrow(/nope/);
+        const refused = new BackendProgressReader('http://b', (async () => answer({ error: 'No token provided' }, 401)) as unknown as typeof fetch);
+        await expect(refused.read('evm', '7')).rejects.toThrow(/401/);
     });
 });
 

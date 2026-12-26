@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import {
     emptyGenes,
@@ -16,6 +16,7 @@ import {
 
 import NeonButton from '@components/ui/neon-button';
 import NeonModal from '@components/ui/neon-modal';
+import { useDialogFocus } from '@hooks/useDialogFocus';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 import styles from './gene-points.module.css';
 
@@ -148,20 +149,10 @@ const GenePoints: React.FC<GenePointsProps> = ({ pet, growth, isOpen, onClose })
             </p>
 
             {confirming ? (
-                <div className={styles.confirm} role="alertdialog" aria-label="Confirm spending gene points">
-                    <p>
-                        Spend {plan.spent} point{plan.spent === 1 ? '' : 's'} on {pet.name}?
-                        {plan.tier > growth.tier && ` It rises to ${tierName(plan.tier)}.`} This cannot be undone.
-                    </p>
-                    <div className={styles.actions}>
-                        <NeonButton tone="ghost" onClick={() => setConfirming(false)} disabled={isPending}>
-                            Back
-                        </NeonButton>
-                        <NeonButton tone="amber" onClick={() => void send()} disabled={isPending}>
-                            {isPending ? 'Spending…' : 'Spend them'}
-                        </NeonButton>
-                    </div>
-                </div>
+                <ConfirmSpend pending={isPending} onBack={() => setConfirming(false)} onSpend={() => void send()}>
+                    Spend {plan.spent} point{plan.spent === 1 ? '' : 's'} on {pet.name}?
+                    {plan.tier > growth.tier && ` It rises to ${tierName(plan.tier)}.`} This cannot be undone.
+                </ConfirmSpend>
             ) : (
                 <div className={styles.actions}>
                     {spent !== null && (
@@ -191,3 +182,33 @@ const GenePoints: React.FC<GenePointsProps> = ({ pet, growth, isOpen, onClose })
 };
 
 export default GenePoints;
+
+/**
+ * The step before a spend, which is never refunded: an alert dialog that takes focus on Back, the
+ * safe answer, keeps it inside until answered, and hands it back afterwards.
+ */
+const ConfirmSpend: React.FC<{ children: React.ReactNode; pending: boolean; onBack: () => void; onSpend: () => void }> = ({
+    children,
+    pending,
+    onBack,
+    onSpend,
+}) => {
+    const ref = useRef<HTMLDivElement>(null);
+    useDialogFocus(ref);
+    useEffect(() => {
+        ref.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    }, []);
+    return (
+        <div ref={ref} className={styles.confirm} role="alertdialog" aria-label="Confirm spending gene points">
+            <p>{children}</p>
+            <div className={styles.actions}>
+                <NeonButton tone="ghost" onClick={onBack} disabled={pending}>
+                    Back
+                </NeonButton>
+                <NeonButton tone="amber" onClick={onSpend} disabled={pending}>
+                    {pending ? 'Spending…' : 'Spend them'}
+                </NeonButton>
+            </div>
+        </div>
+    );
+};

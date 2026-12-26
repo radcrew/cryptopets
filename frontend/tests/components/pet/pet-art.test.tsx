@@ -245,6 +245,13 @@ describe('PetArt', () => {
             expect(shifts[0]).toBeGreaterThan(20);
         });
 
+        // The summon dialog's round portal has no ground: there the footline put a manta ray down
+        // in the curve, clipped.
+        it('keeps a whole picture centred where there is no ground to stand on', () => {
+            const { container } = render(<PetArt pet={animal(5, 10)} fill whole grounded={false} />);
+            expect(container.querySelector('img')!.style.translate).toBe('');
+        });
+
         it('zooms a portrait on the animal rather than moving it', () => {
             const { container } = render(<PetArt pet={animal(2, 0)} fill />);
             const img = container.querySelector('img')!;

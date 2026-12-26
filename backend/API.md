@@ -380,6 +380,19 @@ Idempotent under a retried receipt transaction: the entitlement's unique key is
 `(source_ref, owner, item_type)` with `source_ref` the battle id, so a replay collides with
 its own earlier row rather than paying twice.
 
+### Progression (3.0)
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/progression/allocate` | JWT | Body `{ chain, petId, points }`. Spends gene points on one of the caller's pets; never refunded |
+| GET | `/api/progression/:chain/:petId` | none | One pet's progress: `{ progress: { id, level, xp, winCount, lossCount, readyAt, trainedGenes, unspentGenePoints, bond, tier } \| null }`, null for a pet with no progress row yet |
+
+The GET route serves the same fields as GraphQL's `battleProgress`, from the same reading
+(`readProgress`), for one pet and with no session. The image service needs it: it composes a
+3.0 pet's picture and metadata at the pet's current tier, and `/graphql` takes only signed-in
+requests. Nothing in it is private, since signed battle receipts carry the same level, trained
+points and Bond.
+
 ### Battle data
 
 `battle_history` carries `loserPetId, seed (0x-hex), rounds, winnerHpRemaining,

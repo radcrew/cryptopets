@@ -84,6 +84,14 @@ export const ART_VERSION = 9;
  */
 export const CARRIED_FROM_VERSION: number | null = 8;
 
+/**
+ * The version each carrying version carried from, as `CARRIED_FROM_VERSION` read when it shipped:
+ * 6 from 5, 8 from 7 and 9 from 8. A carry walks back through these, so a pet last painted at 7
+ * and never asked for under 8 is carried on to 9 rather than painted anew. It stops at 7, which
+ * painted every pet anew.
+ */
+export const CARRIED_BEFORE: Readonly<Record<number, number>> = { 6: 5, 8: 7, 9: 8 };
+
 export interface StoredObject {
     bytes: Buffer;
     contentType: string;

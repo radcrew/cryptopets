@@ -130,6 +130,12 @@ type PetArtProps = {
      * picture is moved so its feet land on `FOOTLINE`, the same line for every species.
      */
     whole?: boolean;
+    /**
+     * With `whole`, false keeps the frame centred rather than standing the feet on the footline:
+     * for a whole picture in a window with no ground under it, such as the summon dialog's round
+     * portal, where the footline put a species with high feet down in the curve, clipped.
+     */
+    grounded?: boolean;
 };
 
 /** The moods a pet about the islands changes to besides its idle one, decoded ahead so changing
@@ -147,7 +153,7 @@ const warm = (sheet: PoseSheet) => {
     }
 };
 
-const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle', warm: warmAhead = false, whole = false }) => {
+const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle', warm: warmAhead = false, whole = false, grounded = true }) => {
     const [failed, setFailed] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -186,7 +192,9 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     const focus: React.CSSProperties = !sheet
         ? {}
         : whole
-          ? { translate: `0 ${((FOOTLINE - sheet.foot) * 100).toFixed(1)}%` }
+          ? grounded
+              ? { translate: `0 ${((FOOTLINE - sheet.foot) * 100).toFixed(1)}%` }
+              : {}
           : { scale: String(sheet.portrait.zoom), transformOrigin: `${sheet.portrait.x * 100}% ${sheet.portrait.y * 100}%` };
 
     const onError = () => {

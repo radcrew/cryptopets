@@ -1,7 +1,7 @@
 /**
  * A 3.0 pet's progress, which lives off chain: its level, record, Bond, the gene points it has
- * trained and the tier they give it. The backend serves it (the public `battleProgress`
- * GraphQL field), and a composed picture's frame follows the current tier.
+ * trained and the tier they give it. The backend serves it on a public route
+ * (`GET /api/progression/:chain/:petId`), and a composed picture's frame follows the current tier.
  *
  * The chain stays the source of what a pet *is* (its DNA and species, read in chain.ts). Only
  * what a pet has *become* comes from here, and when the backend cannot say (no backend
@@ -34,39 +34,32 @@ export interface ProgressReader {
     read(chain: string, petId: string): Promise<PetProgress | null>;
 }
 
-const QUERY = `query Progress($chain: String!, $ids: [String!]!) {
-    battleProgress(chain: $chain, petIds: $ids) {
-        id level winCount lossCount tier bond
-        trainedGenes { hp atk def int mdef spd }
-    }
-}`;
-
 interface ProgressRow extends PetProgress {
     id: string;
 }
 
+/**
+ * Reads the backend's public progress route, `GET /api/progression/:chain/:petId`. Not GraphQL's
+ * `battleProgress`, which serves the same fields: `/graphql` takes only signed-in requests, so
+ * every read here was refused and every picture kept its birth tier.
+ */
 export class BackendProgressReader implements ProgressReader {
-    private readonly endpoint: string;
+    private readonly base: string;
 
     constructor(
         backendUrl: string,
         private readonly fetchImpl: typeof fetch = fetch,
         private readonly timeoutMs = 3_000,
     ) {
-        this.endpoint = `${backendUrl.replace(/\/+$/, '')}/graphql`;
+        this.base = `${backendUrl.replace(/\/+$/, '')}/api/progression`;
     }
 
     async read(chain: string, petId: string): Promise<PetProgress | null> {
-        const response = await this.fetchImpl(this.endpoint, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ query: QUERY, variables: { chain, ids: [petId] } }),
-            signal: AbortSignal.timeout(this.timeoutMs),
-        });
+        const url = `${this.base}/${encodeURIComponent(chain)}/${encodeURIComponent(petId)}`;
+        const response = await this.fetchImpl(url, { signal: AbortSignal.timeout(this.timeoutMs) });
         if (!response.ok) throw new Error(`Backend answered ${response.status} for the progress of ${chain} pet ${petId}`);
-        const body = (await response.json()) as { data?: { battleProgress?: ProgressRow[] }; errors?: { message: string }[] };
-        if (body.errors?.length) throw new Error(`Backend refused the progress query: ${body.errors[0]!.message}`);
-        const row = body.data?.battleProgress?.find((r) => r.id === petId);
+        const body = (await response.json()) as { progress?: ProgressRow | null };
+        const row = body.progress;
         if (!row) return null;
         return {
             level: row.level,

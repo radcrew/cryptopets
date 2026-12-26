@@ -42,6 +42,7 @@ import type { Limiter } from './retry.js';
 import type { ArtManifest, ImageStore, StoredObject } from './store.js';
 import {
     ART_VERSION,
+    CARRIED_BEFORE,
     CARRIED_FROM_VERSION,
     encodeManifest,
     petFailedKey,
@@ -236,7 +237,8 @@ const readEarlier = async (deps: PipelineDeps, input: PetArtInput): Promise<PetI
 };
 
 /**
- * A pet painted at `CARRIED_FROM_VERSION` and not yet at this version: its stored picture, stored
+ * A pet painted at `CARRIED_FROM_VERSION`, or at a version that one carried from (`CARRIED_BEFORE`),
+ * and not yet at this version: its stored picture, stored
  * as this version's with nothing painted, so a version that paints pets as the earlier one did, or
  * changes only what is done with a painting, costs no generation for pets already painted. A
  * picture cleaned before (its manifest records what the cleaning took, from version 6 on) is
@@ -245,12 +247,19 @@ const readEarlier = async (deps: PipelineDeps, input: PetArtInput): Promise<PetI
  * since then, no picture there, or bytes there that are not a picture.
  */
 const carryForward = async (deps: PipelineDeps, input: PetArtInput, key: string): Promise<PetImageResult | null> => {
-    const from = deps.carryFrom === undefined ? CARRIED_FROM_VERSION : deps.carryFrom;
-    if (from === null) return null;
+    const newest = deps.carryFrom === undefined ? CARRIED_FROM_VERSION : deps.carryFrom;
+    if (newest === null) return null;
     const traits = derivePetVisualTraits(input);
-    if (animalChangedSince(traits, from)) return null;
-    const earlier = await deps.store.get(petImageKeyAt(input, from));
-    if (!earlier) return null;
+    // The newest picture along the chain of versions that each carried from the one before, so
+    // a pet last painted two such versions back is carried rather than painted anew.
+    let from: number | undefined = newest;
+    let earlier: StoredObject | null = null;
+    for (; from !== undefined; from = CARRIED_BEFORE[from]) {
+        if (animalChangedSince(traits, from)) return null;
+        earlier = await deps.store.get(petImageKeyAt(input, from));
+        if (earlier) break;
+    }
+    if (!earlier || from === undefined) return null;
     let picture: ReturnType<typeof decodePicture>;
     try {
         picture = decodePicture(earlier.bytes);

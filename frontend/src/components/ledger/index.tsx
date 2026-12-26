@@ -42,7 +42,7 @@ const roundsText = (rounds: number) => `${rounds} ${rounds === 1 ? 'round' : 'ro
  * animal is its species id, and until it arrives the picture is the pet's own, not a guess.
  */
 const Face: React.FC<{ pet: LedgerStonePet; chain: PetChain; name: string; speciesId?: number }> = ({ pet, chain, name, speciesId }) => (
-    <span className={styles.face} style={{ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties}>
+    <span className={styles.face} style={{ '--rc': getRarityColor(pet.rarity, chain) } as React.CSSProperties}>
         <PetArt pet={{ id: pet.petId, chain, dna: BigInt(pet.dna), name, speciesId }} />
     </span>
 );

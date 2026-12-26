@@ -56,13 +56,18 @@ const StudFeeDialog: React.FC<{ pets: Pet[]; onClose: () => void }> = ({ pets, o
     const { setFee, isPending, error, reset } = useSetStudFee();
     useErrorAlert(error, 'stud-fee', 'The stud fee could not be set. Please try again.');
 
-    // Each pet starts from its current fee.
+    // Another pet starts afresh. A save refreshes the fee read, so that alone must not clear
+    // "Saved." as the new fee arrives.
     useEffect(() => {
         setSaved(false);
         reset();
-        setText(current !== undefined ? formatEther(current) : '');
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [petId, current]);
+    }, [petId]);
+
+    // Each pet's field shows its current fee, and the new one once a save lands.
+    useEffect(() => {
+        setText(current !== undefined ? formatEther(current) : '');
+    }, [current]);
 
     const fee = parseFeeInput(text);
     const unchanged = fee !== null && current !== undefined && fee === current;

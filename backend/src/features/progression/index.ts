@@ -14,4 +14,5 @@ export {
     type TrainedColumns,
 } from './genes';
 export { findGrowth } from './growth';
-export { postAllocate } from './progression.controller';
+export { getProgress, postAllocate } from './progression.controller';
+export { readProgress, type ProgressView } from './read';

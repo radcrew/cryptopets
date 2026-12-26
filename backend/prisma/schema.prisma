@@ -735,8 +735,8 @@ model PetBattleProgress {
   trainedSpd  Int @default(0) @map("trained_spd")
   /// Bond, 0 to 1000. It belongs to one owner: `bondOwner` records who earned it, and a read
   /// treats it as 0 whenever the pet's current owner is someone else, so a sale resets it
-  /// without a revocation step that could be forgotten. Nothing raises it yet; battles will,
-  /// through the receipt, once the engines carry it.
+  /// without a revocation step that could be forgotten. Each layout 4 battle sets it, and
+  /// `bondOwner`, from its receipt's progression (sign.worker and team.worker).
   bond      Int     @default(0)
   bondOwner String? @map("bond_owner")
 
