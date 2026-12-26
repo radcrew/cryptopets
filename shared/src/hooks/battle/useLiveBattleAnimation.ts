@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { describeEffect, type DuelPlaybackEntry, effectLabel } from '../../utils/effectsPlayback';
+import { describeEffect, type DuelPlaybackEntry, effectLabel, eventStaging } from '../../utils/effectsPlayback';
 
 /** Time each strike stays on screen before the next one plays. */
 const STRIKE_INTERVAL_MS = 700;
@@ -17,6 +17,12 @@ export interface LiveBattleTiming {
      * fall and the winner's cheer. 0, the default, reports done the moment the last strike begins.
      */
     tailMs?: number;
+    /**
+     * Milliseconds an entry that is not a strike stays on screen before the next begins: under
+     * ruleset layout 5, a burn's tick, a heal or a lost turn, which nobody winds up for. Unset, it
+     * takes a strike's time.
+     */
+    quickMs?: number;
 }
 
 export interface LiveBattleAnimationState {
@@ -64,6 +70,7 @@ export function useLiveBattleAnimation(
 ): LiveBattleAnimationState {
     const impactMs = timing.impactMs ?? 0;
     const tailMs = timing.tailMs ?? 0;
+    const quickMs = timing.quickMs ?? STRIKE_INTERVAL_MS;
     // Strikes begun, and strikes whose blow has landed. The two differ only by the impact delay.
     const [index, setIndex] = useState(0);
     const [landed, setLanded] = useState(0);
@@ -84,9 +91,12 @@ export function useLiveBattleAnimation(
 
     useEffect(() => {
         if (!active || !log || index >= end) return;
-        const timer = setTimeout(() => setIndex((i) => i + 1), index < log.length ? STRIKE_INTERVAL_MS : tailMs);
+        // The entry playing now sets how long it stays: a strike its full time, any other event less.
+        const playing = index > 0 ? log[index - 1] : undefined;
+        const step = playing && eventStaging(playing.effect) !== 'strike' ? quickMs : STRIKE_INTERVAL_MS;
+        const timer = setTimeout(() => setIndex((i) => i + 1), index < log.length ? step : tailMs);
         return () => clearTimeout(timer);
-    }, [active, log, index, end, tailMs]);
+    }, [active, log, index, end, tailMs, quickMs]);
 
     const begun = Math.min(index, length);
     useEffect(() => {

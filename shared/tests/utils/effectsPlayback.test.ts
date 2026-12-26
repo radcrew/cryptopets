@@ -134,7 +134,10 @@ describe('how each event is shown', () => {
 
     it('stages only strikes as attacks', () => {
         const attacks = kinds.filter(([, kind]) => eventStaging(effect(kind)) === 'strike').map(([name]) => name);
-        expect(attacks.sort()).toEqual(['area', 'extraStrike', 'guardian', 'strike', 'volley']);
+        expect(attacks.sort()).toEqual(['extraStrike', 'strike']);
+        // A splash, a volley and a guardian's share land on their pet, not as a second attack.
+        const spills = kinds.filter(([, kind]) => eventStaging(effect(kind)) === 'spill').map(([name]) => name);
+        expect(spills.sort()).toEqual(['area', 'guardian', 'volley']);
         // A strike from an earlier layout carries no effect, and is a strike.
         expect(eventStaging(undefined)).toBe('strike');
     });

@@ -21,11 +21,15 @@
 // chunk.
 import Phaser from 'phaser';
 
+import { EVENT_FLAGS, EVENT_KINDS } from '@shared/core';
+
 import type { StrikeShow } from './choreography';
 
 type Point = { x: number; y: number };
 type Burst = Phaser.Types.GameObjects.Particles.ParticleEmitterConfig;
 type GameObject = Phaser.GameObjects.GameObject;
+/** A pet an event touches: where its middle is, where its feet are, and how big it is drawn. */
+export type EventSpot = { at: Point; feet: Point; size: number };
 type Particle = Phaser.GameObjects.Particles.Particle;
 
 /** The elements, in the order a pet's traits number them. */
@@ -1221,6 +1225,146 @@ export class StrikeEffects {
             this.scene.tweens.add({ targets: layer, alpha: 0, delay: 140, duration: 240 });
         }
         this.spend(layers, 400);
+    }
+
+    /**
+     * A ruleset layout 5 event that is not a blow, drawn on the pet it happened to (`v`), from the
+     * pet it came from (`a`, the same pet for a heal on itself, a cleanse or a lost turn). Each kind
+     * has a look and a name of its own:
+     * - a splash or volley hit (`spill:hit`) bursts in its strike's colours from the striker's side,
+     *   and a guardian's share (`guardian:shield`) breaks on a ring of blue light;
+     * - a burn (`burn:tick`) licks up in flames, decay (`decay:tick`) rises in dark wisps over a
+     *   sickly ring, and a blast (`blast:wave`) runs out over the floor as a shockwave;
+     * - thorns (`thorns:barbs`) fly back at the striker, a spell mirror (`mirror:return`) flashes
+     *   violet on the wearer and the caster, and a whole reflection (`reflect:return`) in gold;
+     * - regeneration (`regen:motes`) rises in green motes, a medic's mending (`medic:mend`) in a
+     *   column of soft light, and lifesteal (`lifesteal:drain`) in crimson;
+     * - a cleanse (`cleanse:wash`) washes over its pet in white, a lost turn (`stun:stars`) circles
+     *   its head with stars, and a fizzle (`fizzle:puff`) puffs grey off the caster.
+     */
+    event(kind: number, a: EventSpot, v: EventSpot, palette: readonly number[]) {
+        const u = this.unit(v.size);
+        const room = this.room(v.size);
+        const head = { x: v.at.x, y: v.at.y - v.size * 0.35 };
+        // From the pet the event came from toward the one it reached, for anything sent across.
+        const dx = v.at.x - a.at.x;
+        const dy = v.at.y - a.at.y;
+        const away = dx === 0 && dy === 0 ? -90 : (Math.atan2(dy, dx) * 180) / Math.PI;
+        const streaks = (at: Point, tint: number[], count: number, angle = AROUND) =>
+            this.burst(at, 'cp-fx-streak', count, { lifespan: { min: 180, max: 420 }, speed: { min: 200 * u, max: 460 * u }, angle, rotate: ALONG, scale: { start: 0.6 * u, end: 0.1 * u }, alpha: FADE, tint, blendMode: ADD }, 420);
+        const rising = (at: Point, texture: string, tint: number[], count: number) =>
+            this.burst(at, texture, count, { x: { min: -0.25 * room, max: 0.25 * room }, lifespan: { min: 600, max: 1000 }, speed: { min: 40 * u, max: 110 * u }, angle: { min: -105, max: -75 }, gravityY: -60 * u, scale: { start: 0.55 * u, end: 0.05 * u }, alpha: FADE, tint, blendMode: ADD }, 1000);
+        switch (kind) {
+            case EVENT_KINDS.area:
+            case EVENT_KINDS.volley:
+                streaks(v.at, [...palette], 10, { min: away - 35, max: away + 35 });
+                this.cross(v.at, palette[0] ?? 0xfff3d6, room * 0.7, 220, 'spill:hit');
+                break;
+            case EVENT_KINDS.guardian:
+                this.ring(v.at, 0x7dd6ff, room * 0.75, 420, false, 'guardian:shield');
+                this.cross(v.at, 0xd6f2ff, room * 0.6, 220, 'guardian:shield');
+                break;
+            case EVENT_KINDS.burn:
+                this.burst(v.feet, 'cp-fx-flame', 9, { x: { min: -0.25 * room, max: 0.25 * room }, lifespan: { min: 320, max: 560 }, speed: { min: 80 * u, max: 180 * u }, angle: { min: -100, max: -80 }, gravityY: -160 * u, rotate: UPRIGHT, scale: { start: 1.1 * u, end: 0.2 * u }, alpha: FADE, tint: [0xffd27a, 0xff8a3c, 0xff5a2a], blendMode: NORMAL }, 560);
+                this.cross(v.at, 0xff8a3c, room * 0.55, 220, 'burn:tick');
+                break;
+            case EVENT_KINDS.decay:
+                rising(v.at, 'cp-fx-wisp', [0x3a2a44, 0x5a7a3a, 0x2a2030], 7);
+                this.ring(v.feet, 0x6a8a3a, room * 0.7, 480, true, 'decay:tick');
+                break;
+            case EVENT_KINDS.blast:
+                this.quake(v.feet, 0xffb347, room * 1.2, 'blast:wave');
+                this.cross(v.at, 0xfff3d6, room * 0.85, 240, 'blast:wave');
+                streaks(v.at, [0xffb347, 0xfff3d6], 12);
+                break;
+            case EVENT_KINDS.thorns:
+                this.fling(a, v, [0x3f8f2a, 0x8fd16a, 0xd8f5b0], 10, 0x8fd16a, 'thorns:barbs');
+                break;
+            case EVENT_KINDS.spellMirror:
+                this.ring(a.at, 0xb58cff, this.room(a.size) * 0.6, 360, false, 'mirror:return');
+                this.fling(a, v, [0xb58cff, 0xe8dcff], 8, 0xb58cff, 'mirror:return');
+                break;
+            case EVENT_KINDS.reflect:
+                this.ring(a.at, 0xffd25a, this.room(a.size) * 0.75, 420, false, 'reflect:return');
+                this.fling(a, v, [0xffd25a, 0xfff3b0], 14, 0xfff3b0, 'reflect:return');
+                break;
+            case EVENT_KINDS.regeneration:
+                rising(v.at, 'cp-spark', [0x74e3ad, 0xc8ff8a], 12);
+                this.ring(v.feet, 0x74e3ad, room * 0.6, 520, true, 'regen:motes');
+                break;
+            case EVENT_KINDS.medic:
+                this.column(v.feet, 0x74e3ad, room * 0.5, room * 1.6, 620, 'medic:mend', 0xffffff);
+                rising(v.at, 'cp-spark', [0x74e3ad, 0xffffff], 8);
+                break;
+            case EVENT_KINDS.lifesteal:
+                rising(v.at, 'cp-spark', [0xff5a6a, 0xffa0a8], 12);
+                this.cross(v.at, 0xff5a6a, room * 0.45, 260, 'lifesteal:drain');
+                break;
+            case EVENT_KINDS.cleanse:
+                this.ring(v.at, 0xffffff, room * 0.9, 520, false, 'cleanse:wash');
+                rising(v.at, 'cp-fx-star', [0xffffff, 0xe8e2ff], 8);
+                break;
+            case EVENT_KINDS.lostTurn:
+                this.stars(head, u);
+                break;
+            case EVENT_KINDS.fizzle:
+                rising(a.at, 'cp-fx-wisp', [0x9a96a8, 0xc8c4d4], 6);
+                this.ring(a.at, 0x9a96a8, this.room(a.size) * 0.4, 360, false, 'fizzle:puff');
+                break;
+        }
+    }
+
+    /**
+     * What an item made of a blow, drawn over the struck pet with the blow itself: a dodge
+     * (`dodge:whiff`), a stun's stars (`stun:stars`), a silence's seal (`silence:seal`), a doubled
+     * block (`block:shield`), armour breaking (`break:shards`), a wound that cuts healing
+     * (`wound:mark`), an ignite (`burn:ignite`), a slow (`slow:frost`), a second life rising
+     * (`life:rise`), a last stand holding (`stand:hold`) and an execute (`execute:slash`).
+     */
+    marks(flags: number, v: EventSpot) {
+        const u = this.unit(v.size);
+        const room = this.room(v.size);
+        const head = { x: v.at.x, y: v.at.y - v.size * 0.35 };
+        const has = (bit: number) => (flags & bit) !== 0;
+        if (has(EVENT_FLAGS.dodged)) {
+            this.burst(v.at, 'cp-fx-streak', 6, { lifespan: { min: 160, max: 300 }, speed: { min: 260 * u, max: 420 * u }, angle: { min: -20, max: 20 }, rotate: ALONG, scale: { start: 0.5 * u, end: 0.1 * u }, alpha: FADE, tint: [0xffffff, 0xd6f2ff], blendMode: ADD }, 300);
+            this.ring(v.at, 0xffffff, room * 0.5, 260, false, 'dodge:whiff');
+        }
+        if (has(EVENT_FLAGS.stun)) this.stars(head, u);
+        if (has(EVENT_FLAGS.silence)) this.ring(head, 0xb58cff, room * 0.4, 420, false, 'silence:seal');
+        if (has(EVENT_FLAGS.blockDoubled)) this.cross(v.at, 0x7dd6ff, room * 0.7, 240, 'block:shield');
+        if (has(EVENT_FLAGS.armourBreak)) {
+            this.burst(v.at, 'cp-fx-streak', 10, { lifespan: { min: 300, max: 600 }, speed: { min: 120 * u, max: 300 * u }, angle: { min: 20, max: 160 }, gravityY: 600 * u, rotate: ALONG, scale: { start: 0.5 * u, end: 0.1 * u }, alpha: FADE, tint: [0xb8b8c8, 0x8a8a9a], blendMode: NORMAL }, 600);
+            this.cross(v.at, 0xb8b8c8, room * 0.55, 220, 'break:shards');
+        }
+        if (has(EVENT_FLAGS.healCut)) this.cross(v.at, 0x8a1a2a, room * 0.5, 320, 'wound:mark');
+        if (has(EVENT_FLAGS.burn)) this.cross(v.at, 0xff8a3c, room * 0.45, 260, 'burn:ignite');
+        if (has(EVENT_FLAGS.slow)) this.ring(v.feet, 0xb8e8ff, room * 0.8, 520, true, 'slow:frost');
+        if (has(EVENT_FLAGS.secondLife)) this.column(v.feet, 0xffd25a, room * 0.6, room * 2, 700, 'life:rise', 0xfff3b0);
+        if (has(EVENT_FLAGS.lastStand)) this.ring(v.at, 0xffd25a, room * 0.6, 520, false, 'stand:hold');
+        if (has(EVENT_FLAGS.execute)) this.cross(v.at, 0xff3a3a, room * 1.1, 300, 'execute:slash');
+    }
+
+    /**
+     * A volley flung from `a` at `v`, arriving as one, then breaking on `v` in a cross of
+     * `flare`'s colour, all named `name`: what is sent back at a striker.
+     */
+    private fling(a: EventSpot, v: EventSpot, tint: number[], count: number, flare: number, name: string) {
+        const u = this.unit(a.size);
+        const dist = Math.hypot(v.at.x - a.at.x, v.at.y - a.at.y);
+        const angle = (Math.atan2(v.at.y - a.at.y, v.at.x - a.at.x) * 180) / Math.PI;
+        const flightMs = 260;
+        // Fast enough to cover the distance in the flight, so the volley lands as one.
+        const speed = (dist / flightMs) * 1000;
+        this.burst(a.at, 'cp-fx-streak', count, { lifespan: { min: flightMs, max: flightMs + 40 }, speed: { min: speed * 0.95, max: speed * 1.05 }, angle: { min: angle - 6, max: angle + 6 }, rotate: ALONG, scale: { start: 0.9 * u, end: 0.5 * u }, alpha: { start: 1, end: 0.6 }, tint, blendMode: ADD }, flightMs + 40);
+        this.flash(a.at, flare, 0.6 * u, 200, name);
+        this.host.later(flightMs - 20, () => this.cross(v.at, flare, this.room(v.size) * 0.7, 240, name));
+    }
+
+    /** Stars circling over a stunned pet's head, `stun:stars`. */
+    private stars(head: Point, u: number) {
+        this.burst(head, 'cp-fx-star', 6, { lifespan: { min: 650, max: 850 }, speed: { min: 30 * u, max: 60 * u }, angle: AROUND, scale: { start: 0.8 * u, end: 0.35 * u }, alpha: FADE, rotate: { min: 0, max: 360 }, tint: [0xffe94a, 0xfff3b0], blendMode: ADD }, 850);
+        this.ring(head, 0xffe94a, 36 * u, 650, false, 'stun:stars');
     }
 
     /**

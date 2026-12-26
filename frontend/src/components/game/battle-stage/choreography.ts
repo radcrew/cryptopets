@@ -1,4 +1,4 @@
-import { type DuelPlaybackEntry, eventSpot, eventStaging, type EventStaging, type TeamStrikeView } from '@shared/core';
+import { type DuelPlaybackEntry, eventSpot, eventStaging, type EventStaging, type PlaybackEffect, type TeamStrikeView } from '@shared/core';
 
 export type Side = 'fighter' | 'enemy';
 
@@ -16,6 +16,8 @@ export type StrikeShow = {
     delivery: Motion;
     /** What kind of event this is (`eventStaging`): a strike, or a layout 5 effect. */
     staging: EventStaging;
+    /** Under ruleset layout 5, the event's kind and the flags that fired, which pick its visual. */
+    effect?: { kind: number; flags: number };
     /** False for a blow that did no damage: it lands with a puff rather than a burst. */
     landed: boolean;
     /** How big the impact is drawn, 1 for a plain blow: an element advantage and a critical hit
@@ -56,6 +58,9 @@ export const RECOIL_MS = 80;
 /** A long weapon's lunge goes this share of the way a short one's does; its sweep reaches the
  *  rest. */
 export const REACH_LUNGE = 0.55;
+/** How long after a blow lands its item marks (a stun's stars, armour breaking) are drawn: as the
+ *  blow's own burst fades, which would swallow them if they came with it. */
+export const MARK_DELAY_MS = 180;
 /** After the impact (and any hold), the time both pets take to settle back. */
 export const RECOVER_MS = 240;
 /** The struck pet is knocked back, held and wobbles back into place this long after the impact,
@@ -101,6 +106,8 @@ type StrikeFacts = {
     range?: Delivery;
     /** What kind of event this is; a strike when the log predates layout 5. */
     staging?: EventStaging;
+    /** The layout 5 event behind it, where there is one. */
+    effect?: PlaybackEffect;
 };
 
 /**
@@ -117,6 +124,7 @@ const stage = (s: StrikeFacts): StrikeShow => {
     const landed = Number(s.damage) > 0;
     const element = s.elementMult === 115 ? 1.3 : s.elementMult === 85 ? 0.7 : 1;
     const base = (s.crit ? 44 : 22) * (s.knockout ? 1.3 : 1);
+    // A spill keeps the colours of the strike it came from.
     const colours =
         staging === 'aura' ? AURA : staging === 'return' ? RETURN : staging === 'status' ? STATUS : staging === 'heal' ? [HEAL_COLOR] : s.isMagic ? MAGIC : PHYSICAL;
     return {
@@ -136,6 +144,7 @@ const stage = (s: StrikeFacts): StrikeShow => {
         heal: Number(s.heal) > 0,
         fury: s.fury,
         rebirth: s.rebirth,
+        ...(s.effect && { effect: { kind: s.effect.kind, flags: s.effect.flags } }),
     };
 };
 
@@ -167,6 +176,7 @@ export const choreograph = (entry: DuelPlaybackEntry, styles: Partial<Record<Sid
             rebirth: entry.rebirthTriggered,
             range: styles[attacker],
             staging: eventStaging(entry.effect),
+            effect: entry.effect,
         }),
     };
 };
@@ -186,6 +196,7 @@ export const choreographTeam = (strike: TeamStrikeView, range?: Delivery): Strik
         knockout: strike.knockedOut,
         range: range ?? (strike.longShot ? 'ranged' : 'melee'),
         staging: eventStaging(strike.effect),
+        effect: strike.effect,
     });
 
 /**

@@ -425,8 +425,13 @@ Each step ends on a check that must pass before the next starts.
    short name for the Equipment tab's tag and lists (`armoryEffectName`), its sentence with the
    numbers is the description the Bag's and the shop's "?" explain, the Equipment tab offers a
    second item of one effect disabled, naming the one worn (`sameEffectWorn`), and the image
-   service serves the 123 painted pictures from `assets/items` ahead of its store. Left: one stage
-   visual per effect.
+   service serves the 123 painted pictures from `assets/items` ahead of its store. Stage visuals
+   done the same day: every event kind but a blow has a named look of its own on the Phaser stage
+   (`StrikeEffects.event`), built from the stage's existing pieces, and a strike's item flags draw
+   their marks over the struck pet as its burst fades (`StrikeEffects.marks`); a splash, volley or
+   guardian hit is a `spill` rather than a second lunge, and an event that is not a blow takes a
+   shorter beat. Checked on the real stage in a preview page: burns, thorns, a medic, a lost turn
+   and a stunning, armour-breaking strike each read as what they are. Step 7 is done.
 8. **Ship.** In order: restart indexer-go so it answers `VerifyEffectsBattle`; run
    `pnpm tsx scripts/seed-item-catalog.ts --with-chain` from `backend/` (the 123 definitions and
    their ItemCore slots); run `set-shop-prices.ts --prices=scripts/shop-prices-armory.json`; then

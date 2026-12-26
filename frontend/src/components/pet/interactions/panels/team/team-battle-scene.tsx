@@ -17,6 +17,7 @@ import { usePaintedFloor } from '@hooks/battle/usePaintedFloor';
 import {
     describeStrike,
     eventSpot,
+    eventStaging,
     getPetAvatar,
     hasKnownSpecies,
     petVisualTraits,
@@ -25,7 +26,7 @@ import {
     type TeamBattleResult,
 } from '@shared/core';
 
-import { teamFinishTail } from '../battle/battle-timing';
+import { QUICK_STEP_MS, teamFinishTail } from '../battle/battle-timing';
 import duel from '../battle/index.module.css';
 import { teamPetArt } from './art';
 import { BattleBoard, FightTags, type BoardFighter } from './team-board';
@@ -136,9 +137,12 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
 
     useEffect(() => {
         if (!result || !playing || finished) return undefined;
-        const timer = setTimeout(() => setIndex((i) => i + 1), index < frames.length ? stepMs : tail);
+        // A frame that is not a strike (a burn's tick, a heal, a lost turn) stays a shorter while.
+        const current = index > 0 ? frames[index - 1]?.strike : undefined;
+        const step = current && eventStaging(current.effect) !== 'strike' ? Math.min(stepMs, QUICK_STEP_MS + 100) : stepMs;
+        const timer = setTimeout(() => setIndex((i) => i + 1), index < frames.length ? step : tail);
         return () => clearTimeout(timer);
-    }, [finished, frames.length, index, playing, result, stepMs, tail]);
+    }, [finished, frames, index, playing, result, stepMs, tail]);
 
     const shown = Math.min(index, frames.length);
     const frame = shown > 0 ? frames[shown - 1] : undefined;

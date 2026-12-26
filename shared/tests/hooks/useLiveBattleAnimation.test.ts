@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import type { StrikeLogEntry } from '@cryptopets/protocol';
+import { EVENT_KINDS, type StrikeLogEntry } from '@cryptopets/protocol';
 import {
     useLiveBattleAnimation,
     describeMechanicalLogEntry,
@@ -264,5 +264,29 @@ describe('describeMechanicalLogEntry', () => {
     it('shows "no damage" when the strike dealt none', () => {
         const line = describeMechanicalLogEntry(entry({ round: 1, damage: 0n }), 'Rex', 'Blaze');
         expect(line).toBe('Round 1 — Rex strikes Blaze for no damage');
+    });
+});
+
+/** Ruleset layout 5: an event that is not a blow stays on screen a shorter while. */
+describe('pacing layout 5 events', () => {
+    const burn = { ...entry({ attacker: 2, damage: 6n, hp1After: 84n }), effect: { kind: EVENT_KINDS.burn, flags: 0, absorbed: 0, victimSide: 0 as const, victim: 0 } };
+    const log = [entry({}), burn, entry({ hp2After: 80n })];
+
+    it('moves on after quickMs when the entry playing is not a strike, and after a full beat otherwise', () => {
+        const { result } = renderHook(() => useLiveBattleAnimation(log, 100n, 100n, true, { quickMs: 300 }));
+        act(() => vi.advanceTimersByTime(700));
+        expect(result.current.strikeCount).toBe(1);
+        // The first entry is a strike: a full beat before the burn begins.
+        act(() => vi.advanceTimersByTime(699));
+        expect(result.current.strikeCount).toBe(1);
+        act(() => vi.advanceTimersByTime(1));
+        expect(result.current.strikeCount).toBe(2);
+        // The burn is not: the next strike begins quickMs later.
+        act(() => vi.advanceTimersByTime(300));
+        expect(result.current.strikeCount).toBe(3);
+    });
+
+    it('words a burn as what it is, not as a strike', () => {
+        expect(describeMechanicalLogEntry(burn, 'Rex', 'Sly')).toBe('Round 0 — Rex burns for 6.');
     });
 });

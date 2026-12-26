@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PetVisualTraits } from '@shared/core';
+import { EVENT_FLAGS, EVENT_KINDS, type PetVisualTraits } from '@shared/core';
 
-import { FIRE_MS, IMPACT_MS, REACH_LUNGE, showLength, type StrikeShow } from '@components/game/battle-stage/choreography';
+import { FIRE_MS, IMPACT_MS, MARK_DELAY_MS, REACH_LUNGE, showLength, type StrikeShow } from '@components/game/battle-stage/choreography';
 import { ELEMENTS, type Element } from '@components/game/battle-stage/effects';
 import { createBattleStage, type PetRig, type RigKit, type Spot, type StagePet } from '@components/game/battle-stage/stage';
 
@@ -325,5 +325,73 @@ describe('a hidden tab', () => {
             expect(flying.map((effect) => effect.clears)).toEqual(clears);
             expect(named(`${element}:impact`)).toEqual([]);
         }
+    });
+});
+
+/**
+ * Ruleset layout 5's events (docs/battle-protocol.md §F, "Item effects: ruleset layout 5"): each
+ * kind that is not a blow plays `still` on its pet with a look of its own, and a blow draws what
+ * its item flags say over the struck pet.
+ */
+describe('layout 5 events', () => {
+    const still = (kind: number, staging: StrikeShow['staging'], flags = 0, landed = true): StrikeShow =>
+        showOf({ delivery: 'still', staging, landed, effect: { kind, flags } });
+    const LOOKS: [keyof typeof EVENT_KINDS, StrikeShow['staging'], string][] = [
+        ['area', 'spill', 'spill:hit'],
+        ['volley', 'spill', 'spill:hit'],
+        ['guardian', 'spill', 'guardian:shield'],
+        ['burn', 'aura', 'burn:tick'],
+        ['decay', 'aura', 'decay:tick'],
+        ['blast', 'aura', 'blast:wave'],
+        ['thorns', 'return', 'thorns:barbs'],
+        ['spellMirror', 'return', 'mirror:return'],
+        ['reflect', 'return', 'reflect:return'],
+        ['regeneration', 'heal', 'regen:motes'],
+        ['medic', 'heal', 'medic:mend'],
+        ['lifesteal', 'heal', 'lifesteal:drain'],
+        ['cleanse', 'status', 'cleanse:wash'],
+        ['lostTurn', 'status', 'stun:stars'],
+        ['fizzle', 'status', 'fizzle:puff'],
+    ];
+
+    it.each(LOOKS)('draws a %s as %s, named %s, with nobody lunging', async (kind, staging, name) => {
+        const { stage, scene, actor, named } = await start(castOf('fire', 'water'));
+        const a = actor('fighter');
+        stage.strike('fighter', 'enemy', still(EVENT_KINDS[kind], staging, 0, staging !== 'heal' && staging !== 'status'));
+        // Nothing winds up: the pet it came from never moves.
+        expect(scene.tweens.of(a.root).filter((t) => typeof t.props.x === 'number')).toEqual([]);
+        expect(named(name)).toEqual([]);
+        scene.time.advance(IMPACT_MS);
+        expect(named(name).length).toBeGreaterThan(0);
+        // It is not drawn as a blow in either pet's element.
+        expect(named('fire:impact')).toEqual([]);
+        scene.time.advance(1500);
+        expect(scene.objects.filter((o) => o.name && !o.destroyed)).toEqual([]);
+    });
+
+    it('gives every event kind but a blow a look of its own', () => {
+        const drawn = new Set(LOOKS.map(([kind]) => kind));
+        const blows = new Set(['strike', 'extraStrike']);
+        expect(Object.keys(EVENT_KINDS).filter((kind) => !blows.has(kind) && !drawn.has(kind as keyof typeof EVENT_KINDS))).toEqual([]);
+    });
+
+    it("draws what an item made of a blow over the struck pet, beside the blow's own impact", async () => {
+        const { stage, scene, names } = await start(castOf('fire', 'water'));
+        const flags = EVENT_FLAGS.stun | EVENT_FLAGS.armourBreak | EVENT_FLAGS.secondLife | EVENT_FLAGS.execute;
+        stage.strike('fighter', 'enemy', showOf({ staging: 'strike', effect: { kind: EVENT_KINDS.strike, flags } }));
+        scene.time.advance(IMPACT_MS);
+        expect(names()).toContain('fire:impact');
+        // The marks come as the blow's burst fades, which would swallow them.
+        expect(names().has('stun:stars')).toBe(false);
+        scene.time.advance(MARK_DELAY_MS);
+        for (const name of ['stun:stars', 'break:shards', 'life:rise', 'execute:slash']) expect(names()).toContain(name);
+        expect(names().has('silence:seal')).toBe(false);
+    });
+
+    it('marks a dodged blow and draws no blow landing', async () => {
+        const { stage, scene, names } = await start(castOf('fire', 'water'));
+        stage.strike('fighter', 'enemy', showOf({ staging: 'strike', landed: false, damage: 0, effect: { kind: EVENT_KINDS.strike, flags: EVENT_FLAGS.dodged } } as Partial<StrikeShow>));
+        scene.time.advance(IMPACT_MS + MARK_DELAY_MS);
+        expect(names()).toContain('dodge:whiff');
     });
 });

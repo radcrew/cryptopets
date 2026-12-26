@@ -51,21 +51,22 @@ export interface DuelPlayback {
 
 /**
  * How a screen shows an event:
- * - `strike`: an attack, made the attacker's own way (strikes, extra strikes, area and volley hits,
- *   and a strike a guardian took over).
+ * - `strike`: an attack, made the attacker's own way (a strike or an extra strike).
+ * - `spill`: a strike's damage carried on to another pet (an area or volley hit, or the share a
+ *   guardian took over), which lands where that pet stands rather than as a second attack.
  * - `aura`: damage with no blow behind it (a burn, decay or blast).
  * - `return`: damage sent back by what was struck (thorns, a spell mirror, a whole reflection).
  * - `heal`: health restored (regeneration, a medic, lifesteal).
  * - `status`: nothing changes hands (a cleanse, a lost turn, a fizzled spell).
  */
-export type EventStaging = 'strike' | 'aura' | 'return' | 'heal' | 'status';
+export type EventStaging = 'strike' | 'spill' | 'aura' | 'return' | 'heal' | 'status';
 
 const STAGING: Record<number, EventStaging> = {
     [EVENT_KINDS.strike]: 'strike',
     [EVENT_KINDS.extraStrike]: 'strike',
-    [EVENT_KINDS.area]: 'strike',
-    [EVENT_KINDS.volley]: 'strike',
-    [EVENT_KINDS.guardian]: 'strike',
+    [EVENT_KINDS.area]: 'spill',
+    [EVENT_KINDS.volley]: 'spill',
+    [EVENT_KINDS.guardian]: 'spill',
     [EVENT_KINDS.burn]: 'aura',
     [EVENT_KINDS.decay]: 'aura',
     [EVENT_KINDS.blast]: 'aura',

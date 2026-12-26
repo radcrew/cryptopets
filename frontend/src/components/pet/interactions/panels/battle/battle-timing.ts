@@ -1,4 +1,4 @@
-import type { StrikeLogEntry, TeamStrikeView } from '@shared/core';
+import type { DuelPlaybackEntry, TeamStrikeView } from '@shared/core';
 
 import {
     choreograph,
@@ -37,9 +37,16 @@ export const finishTail = (show: StrikeShow | null): number => {
 export const impactDelay = (): number => (prefersStill() ? 0 : IMPACT_MS);
 
 /** A duel's playback timing for `useLiveBattleAnimation`: each blow on its impact, the last held. */
-export const duelTiming = (log: readonly StrikeLogEntry[] | null): { impactMs: number; tailMs: number } => {
+/**
+ * How long an event that is not a strike stays on screen: a burn's tick, a heal or a lost turn,
+ * which nobody winds up for. Its effect lands at the impact, as a blow's does, and the rest is
+ * time to read its pop, since a fight with items has many more of them than blows.
+ */
+export const QUICK_STEP_MS = 500;
+
+export const duelTiming = (log: readonly DuelPlaybackEntry[] | null): { impactMs: number; tailMs: number; quickMs: number } => {
     const last = log && log.length > 0 ? log[log.length - 1] : undefined;
-    return { impactMs: impactDelay(), tailMs: finishTail(last ? choreograph(last) : null) };
+    return { impactMs: impactDelay(), tailMs: finishTail(last ? choreograph(last) : null), quickMs: QUICK_STEP_MS };
 };
 
 /** How long a team battle's last strike stays on screen before its result. */
