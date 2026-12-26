@@ -1,0 +1,96 @@
+/* CSS Module: class names are local; reference via `import styles from './index.module.css'`.
+   The item on a cream card framed in its tier's colour (`--rarity`), the pets to choose from,
+   where it goes, and the keys. */
+/* Wider than the modal's 440px, so four tiles (or the item beside its facts) stand in a row.
+   Specificity bumped to win against `.neon-modal .dialog`, as the network switcher does. */
+:global(.neon-modal .dialog).dialog {
+    width: min(100%, 600px);
+}
+
+.body {
+    display: grid;
+    gap: 12px;
+}
+
+.item {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    padding: 10px;
+    border: 3px solid var(--rarity);
+    border-radius: var(--cp-r-box);
+    background: linear-gradient(180deg, #fff6de, #f1dfb4);
+    box-shadow: 0 0 0 2px #6a3e18;
+    color: #3e2408;
+}
+
+.art {
+    display: block;
+}
+
+.facts {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.rarity {
+    justify-self: start;
+    border-radius: 999px;
+    padding: 1px 8px;
+    background: var(--rarity);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: capitalize;
+    text-shadow: 0 1px 0 rgb(0 0 0 / 35%);
+}
+
+.effect {
+    font: 400 16px / 1.15 var(--cp-display-font);
+}
+
+.description {
+    font-size: 13px;
+    line-height: 1.35;
+    color: #5a3a1a;
+}
+
+.pets {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.label {
+    font: 400 14px var(--cp-display-font);
+    color: #fff3d6;
+    text-shadow: 0 2px 0 #3a1d0a;
+}
+
+.where,
+.done {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: rgb(255 241 208 / 92%);
+}
+
+.done {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.keys {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+@media (max-width: 520px) {
+    .item {
+        grid-template-columns: 84px minmax(0, 1fr);
+    }
+}

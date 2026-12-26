@@ -21,6 +21,7 @@ import SessionGate from '@components/common/session-gate';
 import ItemArt, { hasItemArt } from '@components/item/item-art';
 import Celebration from '@components/game/celebration';
 import EquipPanel from '@components/pet/interactions/panels/equip';
+import EquipDialog from './equip-dialog';
 import PetPicker from '@components/ui/pet-picker';
 import PetTray, { TrayList } from '@components/layout/pet-tray';
 import Icon, { MuscleIcon } from '@components/ui/icon';
@@ -149,6 +150,8 @@ const Inventory: React.FC = () => {
     /** The drop just claimed, opened like a chest. */
     const [loot, setLoot] = useState<PendingItem | null>(null);
     const { pets } = usePetList();
+    /** The item being equipped from the bag, in its own dialog. */
+    const [equipping, setEquipping] = useState<ItemDefinition | null>(null);
     const { spend, isPending: isSpending, error: spendError } = useSpendItem();
 
     /**
@@ -288,7 +291,7 @@ const Inventory: React.FC = () => {
                     className={styles.slotButton}
                     aria-label={`Equip ${entry.item.name} on a pet`}
                     title="Equip on a pet"
-                    onClick={() => setTab({ name: 'equipment', petId: null })}
+                    onClick={() => setEquipping(entry.item)}
                 >
                     <Icon as={MuscleIcon} size="0.95em" noGap />
                 </button>
@@ -334,16 +337,15 @@ const Inventory: React.FC = () => {
             );
         }
         if (entry.item.category === 'equipment') {
-            // Equipping is a wallet signature against one pet, so it belongs on the pet
-            // rather than in the bag. A link, not a note: telling a player where to go
-            // without taking them there is a dead end.
+            // Equipping is a wallet signature against one pet, chosen in its own dialog by
+            // picture and name, and confirmed there before the wallet is asked.
             return (
                 <NeonButton
                     tone="amber"
                     size="sm"
                     onClick={() => {
                         setSelected(null);
-                        setTab({ name: 'equipment', petId: null });
+                        setEquipping(entry.item);
                     }}
                 >
                     <Icon as={MuscleIcon} size="1.05em" noGap />
@@ -582,6 +584,8 @@ const Inventory: React.FC = () => {
                     action={actionFor(selected)}
                 />
             ) : null}
+
+            {equipping ? <EquipDialog item={equipping} pets={pets} chain={chain} onClose={() => setEquipping(null)} /> : null}
 
             {loot && (
                 <Celebration

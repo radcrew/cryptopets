@@ -17,6 +17,7 @@ vi.mock('@shared/core', async () => ({
     petKindName: () => 'Ember',
     getRarityColor: () => '#FFD700',
     getItemRarityColor: () => '#FFD700',
+    getItemRarityName: () => 'Rare',
     // The real slot indices: the panel draws one row per slot and the mapping to
     // weapon/armor/trinket is what ItemCore enforces.
     SLOT: { weapon: 0, armor: 1, trinket: 2 },
@@ -74,6 +75,22 @@ async function renderWithPet() {
     await userEvent.click(screen.getByRole('radio', { name: /Rex/ }));
 }
 
+/** A slot's row, by its label. */
+const row = (label: string) => within(screen.getByText(label, { selector: 'span' }).closest('li')!);
+
+/** Opens a slot's chooser; returns the dialog of item tiles. */
+async function openChooser(label: string) {
+    await userEvent.click(row(label).getByRole('button', { name: `Choose a ${label.toLowerCase()}` }));
+    return within(screen.getByRole('dialog', { name: `Choose a ${label.toLowerCase()}` }));
+}
+
+/** Chooses an item for a slot from its tiles, then confirms it, as a player does. */
+async function chooseAndConfirm(label: string, itemName: string) {
+    const dialog = await openChooser(label);
+    await userEvent.click(dialog.getByRole('button', { name: new RegExp(`^${itemName},`) }));
+    await userEvent.click(row(label).getByRole('button', { name: 'Confirm' }));
+}
+
 describe('slots', () => {
     // All three are drawn whether filled or not: an empty slot is information, and showing
     // only what is worn would make a bare pet look like a pet with no slots.
@@ -101,10 +118,14 @@ describe('slots', () => {
 
         await renderWithPet();
 
-        expect(within(screen.getByLabelText('Weapon to equip')).queryByText(/Iron Fang/)).toBeTruthy();
-        expect(within(screen.getByLabelText('Weapon to equip')).queryByText(/Scale Mail/)).toBeFalsy();
+        const weapons = await openChooser('Weapon');
+        expect(weapons.queryByText('Iron Fang')).toBeTruthy();
+        expect(weapons.queryByText('Scale Mail')).toBeFalsy();
+        await userEvent.click(weapons.getByRole('button', { name: 'Close modal' }));
         // A consumable is not equipment and belongs in no slot at all.
-        expect(within(screen.getByLabelText('Armor to equip')).queryByText(/Lesser Tonic/)).toBeFalsy();
+        const armour = await openChooser('Armor');
+        expect(armour.queryByText('Scale Mail')).toBeTruthy();
+        expect(armour.queryByText('Lesser Tonic')).toBeFalsy();
     });
 
     it('says so when a slot has nothing to put in it', async () => {
@@ -121,12 +142,13 @@ describe('slots', () => {
         });
 
         await renderWithPet();
-        // Scoped to the weapon row: all three slots carry an Equip button, and the point of
-        // this case is that the item lands in the slot it was chosen for.
-        const weaponRow = within(screen.getByLabelText('Weapon to equip').closest('li')!);
-        await userEvent.selectOptions(screen.getByLabelText('Weapon to equip'), '1');
-        await userEvent.click(weaponRow.getByRole('button', { name: 'Equip' }));
+        // Chosen, the item is only staged: nothing is asked of the wallet until Confirm.
+        const weapons = await openChooser('Weapon');
+        await userEvent.click(weapons.getByRole('button', { name: /^Iron Fang,/ }));
+        expect(row('Weapon').getByText('Confirm to put it on.')).toBeInTheDocument();
+        expect(equip).not.toHaveBeenCalled();
 
+        await userEvent.click(row('Weapon').getByRole('button', { name: 'Confirm' }));
         expect(equip).toHaveBeenCalledWith(0, '1');
     });
 
@@ -163,7 +185,7 @@ describe('when the chain cannot equip', () => {
         await renderWithPet();
 
         expect(screen.getByText(/not available on this deployment/i)).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'Equip' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
     });
 });
 
@@ -171,7 +193,7 @@ describe('while a transaction is in flight', () => {
     // The rows come from the indexed projection, so a confirmed transaction shows up once
     // the indexer has seen it. Saying so beats a screen that looks broken for a few seconds,
     // but only from the receipt: before it the wallet is still open and nothing is mined.
-    it('follows an equip from the wallet to the receipt to the indexed gear', async () => {
+    it('shows an equip from the wallet to the receipt, then worn while the indexed gear catches up', async () => {
         const refetchGear = vi.fn();
         const refetchInventory = vi.fn();
         useInventory.mockReturnValue({ entries: [{ item: BLADE, quantity: '1' }], isLoading: false, error: null, refetch: refetchInventory });
@@ -180,15 +202,14 @@ describe('while a transaction is in flight', () => {
 
         const { rerender } = render(<EquipPanel />);
         await userEvent.click(screen.getByRole('radio', { name: /Rex/ }));
-        await userEvent.selectOptions(screen.getByLabelText('Weapon to equip'), '1');
-        await userEvent.click(within(screen.getByLabelText('Weapon to equip').closest('li')!).getByRole('button', { name: 'Equip' }));
+        await chooseAndConfirm('Weapon', 'Iron Fang');
 
         // Handed to the wallet, not mined: the slot says so, and offers nothing to send twice.
         expect(screen.getByText('Equipping Iron Fang…')).toBeInTheDocument();
-        expect(screen.queryByText(/Waiting for the change to be indexed/i)).toBeNull();
-        expect(screen.queryByLabelText('Weapon to equip')).toBeNull();
+        expect(row('Weapon').queryByRole('button', { name: 'Confirm' })).toBeNull();
 
-        // The receipt lands: the gear is read again, and the lag is named.
+        // The receipt lands: done on chain, so the slot shows it worn at once and the panel is
+        // free, while the gear is read again and the lag is named rather than waited on.
         useEquipItem.mockReturnValue({
             canEquip: true,
             equip,
@@ -198,10 +219,13 @@ describe('while a transaction is in flight', () => {
             isPending: false,
         });
         rerender(<EquipPanel />);
-        expect(screen.getByText(/Waiting for the change to be indexed/i)).toBeInTheDocument();
+        expect(row('Weapon').getByText('Iron Fang')).toBeInTheDocument();
+        expect(row('Weapon').getByRole('button', { name: 'Unequip' })).toBeEnabled();
+        expect(screen.getByText(/catches up with the chain/i)).toBeInTheDocument();
         expect(refetchGear).toHaveBeenCalled();
 
-        // The indexer has written it: the item is worn, and the bag is read again.
+        // The indexer has written it: the note goes, and the bag is read again.
+        refetchInventory.mockClear();
         usePetEquipment.mockReturnValue({
             equipped: [{ slot: 0, item: BLADE }],
             bySlot: new Map([[0, { slot: 0, item: BLADE }]]),
@@ -210,20 +234,19 @@ describe('while a transaction is in flight', () => {
             refetch: refetchGear,
         });
         rerender(<EquipPanel />);
-        expect(screen.queryByText(/Waiting for the change to be indexed/i)).toBeNull();
-        expect(screen.getByRole('button', { name: 'Unequip' })).toBeInTheDocument();
+        expect(screen.queryByText(/catches up with the chain/i)).toBeNull();
+        expect(row('Weapon').getByRole('button', { name: 'Unequip' })).toBeInTheDocument();
         expect(refetchInventory).toHaveBeenCalled();
     });
 
-    it('lets the slot go back to choosing when the wallet request fails', async () => {
+    it('keeps the choice staged when the wallet request fails, ready to confirm again', async () => {
         useInventory.mockReturnValue({ entries: [{ item: BLADE, quantity: '1' }], isLoading: false, error: null, refetch: vi.fn() });
         equip.mockRejectedValue(new Error('User rejected the request.'));
 
         await renderWithPet();
-        await userEvent.selectOptions(screen.getByLabelText('Weapon to equip'), '1');
-        await userEvent.click(within(screen.getByLabelText('Weapon to equip').closest('li')!).getByRole('button', { name: 'Equip' }));
+        await chooseAndConfirm('Weapon', 'Iron Fang');
 
-        expect(screen.getByLabelText('Weapon to equip')).toBeInTheDocument();
+        expect(row('Weapon').getByRole('button', { name: 'Confirm' })).toBeEnabled();
     });
 });
 
@@ -241,7 +264,7 @@ describe('Pulse Armory effects', () => {
     const CHARM = armory('1310', 2, 'Blood Charm', 'lifesteal');
     const BELL = armory('1311', 2, 'Thorn Bell', 'thorns');
 
-    it('offers a second item of one effect disabled, naming the one worn, and will not equip it', async () => {
+    it('offers a second item of one effect as a disabled tile, naming the one worn', async () => {
         useInventory.mockReturnValue({
             entries: [{ item: CHARM, quantity: '1' }, { item: BELL, quantity: '1' }],
             isLoading: false,
@@ -257,15 +280,15 @@ describe('Pulse Armory effects', () => {
         });
 
         await renderWithPet();
-        const select = screen.getByLabelText('Trinket to equip');
-        const charm = within(select).getByRole('option', { name: /Blood Charm/ }) as HTMLOptionElement;
-        expect(charm.disabled).toBe(true);
-        expect(charm.textContent).toMatch(/same effect as Leech Fang/);
-        // An item of another effect is offered as usual, and equips.
-        const bell = within(select).getByRole('option', { name: /Thorn Bell/ }) as HTMLOptionElement;
-        expect(bell.disabled).toBe(false);
-        await userEvent.selectOptions(select, '1311');
-        await userEvent.click(within(select.closest('li')!).getByRole('button', { name: 'Equip' }));
+        const trinkets = await openChooser('Trinket');
+        const charm = trinkets.getByRole('button', { name: /^Blood Charm,/ });
+        expect(charm).toBeDisabled();
+        expect(charm).toHaveAccessibleName(/Same effect as Leech Fang/);
+        // An item of another effect is offered as usual, and equips once confirmed.
+        const bell = trinkets.getByRole('button', { name: /^Thorn Bell,/ });
+        expect(bell).toBeEnabled();
+        await userEvent.click(bell);
+        await userEvent.click(row('Trinket').getByRole('button', { name: 'Confirm' }));
         expect(equip).toHaveBeenCalledWith(2, '1311');
     });
 });
