@@ -48,7 +48,9 @@ export function useBattleRoomSocket(options: UseBattleRoomSocketOptions): { conn
         if (!url || !roomId) return;
 
         let disposed = false;
-        let socket: WebSocket | null = null;
+        // The constructor's own instance type: mobile's typecheck sees React Native's and Node's
+        // WebSocket together, and the declared global interface is not what `new` returns there.
+        let socket: InstanceType<typeof WebSocket> | null = null;
         let retryTimer: ReturnType<typeof setTimeout> | null = null;
         let retryDelay = INITIAL_RETRY_MS;
         let hasConnectedBefore = false;

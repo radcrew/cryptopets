@@ -191,6 +191,29 @@ describe('startKeeper', () => {
         handle.stop();
     });
 
+    it('settles a request whose reveal was read before the request itself', async () => {
+        // The two polls run apart, and Pyth reveals within a couple of seconds of the request,
+        // so the reveal's poll can read it first. It used to be dropped, leaving the request to
+        // the 30-second retry while the player's browser gave up after 15 and asked the wallet.
+        const handle = await startKeeper(baseConfig);
+        await flush();
+        submit.mockClear();
+
+        currentBlock = 101n;
+        entropyLiveLogs = [
+            { eventName: 'Revealed', args: { caller: GAME_LOGIC, sequenceNumber: 21n, callbackFailed: false, randomNumber: '0x01' } },
+        ];
+        await vi.advanceTimersByTimeAsync(4_000);
+        expect(submit).not.toHaveBeenCalled();
+
+        currentBlock = 102n;
+        gameLogicLiveLogs = [{ eventName: 'BreedRandomnessRequested', args: { requestId: 21n } }];
+        await vi.advanceTimersByTimeAsync(4_000);
+
+        expect(submit).toHaveBeenCalledWith('settleBreed', 21n);
+        handle.stop();
+    });
+
     it('skips settling when the entropy callback failed', async () => {
         const handle = await startKeeper(baseConfig);
         await flush();

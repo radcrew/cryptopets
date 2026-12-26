@@ -85,7 +85,9 @@ export const useBattleTaunts = () => {
                         ...(token ? { Authorization: `Bearer ${token}` } : {}),
                     },
                     body: JSON.stringify(vars),
-                    signal: controller.signal,
+                    // Typed as fetch's own: mobile's typecheck sees React Native's AbortSignal and
+                    // Node's together, and they disagree only on `onabort`'s declared type.
+                    signal: controller.signal as RequestInit['signal'],
                 });
 
                 if (!res.ok) {

@@ -171,8 +171,10 @@
     margin: 0;
 }
 
-/* A phone: the dock fills the screen's width, so the key stands above it and the pets tray, and
-   the window opens across the screen above the key. */
+/* A phone: the dock fills the screen's width and the pets tray stands over it, and the key above
+   them covered a page's own keys (the duel's Clear). So it stands in the HUD's row, a round key
+   like the quests and the sound beside it, and the window opens across the screen under the HUD.
+   The corner placement stays for a page drawn without the HUD. */
 @media (max-width: 600px) {
     .launcher {
         right: 10px;
@@ -181,12 +183,39 @@
         height: 54px;
     }
 
+    .launcher.inHud {
+        position: static;
+        flex-shrink: 0;
+        width: 40px;
+        height: 40px;
+        /* The HUD's round keys: a wooden disc in a thick brass ring with a dark outline. */
+        background: radial-gradient(circle at 50% 30%, #b0723a, #6a3d1b 72%);
+        box-shadow:
+            inset 0 0 0 3px var(--isle-brass),
+            inset 0 0 0 4.5px rgb(60 30 8 / 55%),
+            inset 0 5px 4px rgb(255 255 255 / 16%),
+            0 0 0 1.5px #4a2608,
+            0 3px 0 1.5px #4a2608,
+            0 8px 14px rgb(30 15 4 / 40%);
+    }
+
+    .launcher.inHud.launcherOpen {
+        box-shadow:
+            inset 0 0 0 3px var(--isle-brass-hi),
+            inset 0 0 0 4.5px rgb(60 30 8 / 55%),
+            0 0 0 1.5px #4a2608,
+            0 3px 0 1.5px #4a2608,
+            0 0 16px color-mix(in srgb, var(--isle-lantern) 75%, transparent);
+    }
+
     .window {
+        top: calc(var(--hud-space, 112px) + 6px);
         left: 8px;
         right: 8px;
-        bottom: calc(var(--dock-space, 96px) + var(--tray-space, 0px) + 70px);
+        bottom: auto;
         width: auto;
-        height: min(520px, calc(100dvh - var(--hud-space, 66px) - var(--dock-space, 96px) - var(--tray-space, 0px) - 84px));
+        height: min(520px, calc(100dvh - var(--hud-space, 112px) - var(--dock-space, 96px) - 18px));
+        transform-origin: calc(100% - 120px) 0;
     }
 }
 

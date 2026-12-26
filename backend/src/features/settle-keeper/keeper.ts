@@ -57,6 +57,9 @@ const BALANCE_CHECK_INTERVAL_MS = 10 * 60_000;
  *  harmless no-op. */
 const RETRY_INTERVAL_MS = 30_000;
 
+/** At most this many reveals are remembered for requests not yet seen (see `revealedEarly`). */
+const MAX_EARLY_REVEALS = 1_000;
+
 /**
  * Drop-in replacement for viem's `publicClient.watchContractEvent` that never touches
  * eth_newFilter/eth_getFilterChanges. viem's own watcher tries to create a filter first and
@@ -137,12 +140,32 @@ export async function startKeeper(config: SettleKeeperConfig): Promise<SettleKee
 
     const submitter = createSubmitter(publicClient, walletClient, config.gameLogicAddress);
     const pending = new Map<bigint, TrackedRequestType>();
+    /**
+     * Reveals that arrived before their request was tracked. Requests and reveals are read by
+     * two separate polls, and Pyth now reveals within a couple of seconds of the request, so
+     * the reveal's poll often ran first. Such a reveal was dropped, and the request waited for
+     * the 30-second retry, by which time the player's own browser had given up on the keeper
+     * after its 15-second wait and asked their wallet to settle.
+     */
+    const revealedEarly = new Set<bigint>();
 
     function track(requestId: bigint, type: TrackedRequestType): void {
         pending.set(requestId, type);
+        if (revealedEarly.delete(requestId)) trySettle(requestId);
     }
     function untrack(requestId: bigint): void {
         pending.delete(requestId);
+        revealedEarly.delete(requestId);
+    }
+    function revealed(requestId: bigint): void {
+        if (pending.has(requestId)) {
+            trySettle(requestId);
+            return;
+        }
+        revealedEarly.add(requestId);
+        // Oldest first, as a Set keeps insertion order. A reveal for a request this keeper never
+        // tracks (one older than its backfill) would otherwise be kept for good.
+        if (revealedEarly.size > MAX_EARLY_REVEALS) revealedEarly.delete(revealedEarly.values().next().value as bigint);
     }
     function trySettle(requestId: bigint): void {
         const type = pending.get(requestId);
@@ -252,7 +275,7 @@ export async function startKeeper(config: SettleKeeperConfig): Promise<SettleKee
                     );
                     continue;
                 }
-                trySettle(sequenceNumber);
+                revealed(sequenceNumber);
             }
         },
         latestBlock + 1n,

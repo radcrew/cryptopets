@@ -57,7 +57,8 @@ const mockState = {
 };
 
 const mockRefreshConsent = jest.fn();
-const mockApproveSession = jest.fn(async () => ({ address: '0xkey' }));
+// Null is what a refused signature resolves to.
+const mockApproveSession = jest.fn(async (): Promise<{ address: string } | null> => ({ address: '0xkey' }));
 const mockRevokeSession = jest.fn(async () => undefined);
 const mockGrant = jest.fn(async () => '0xhash');
 const mockRevoke = jest.fn(async () => true);

@@ -188,6 +188,12 @@ const styles = StyleSheet.create({
         color: neon.textMuted,
         textAlign: 'center',
     },
+    // A failed search, said under the field. It had no style, so it showed in the default black.
+    error: {
+        paddingTop: 8,
+        fontSize: 13,
+        color: neon.danger,
+    },
     result: {
         flexDirection: 'row',
         alignItems: 'center',

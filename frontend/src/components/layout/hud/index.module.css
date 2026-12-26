@@ -112,6 +112,11 @@
     flex: 1;
 }
 
+/* Where a phone's messages key stands: no box of its own, so the key is one of the row's keys. */
+.messagesSlot {
+    display: contents;
+}
+
 /* Round icon keys: quests and sound. */
 .key {
     display: grid;
