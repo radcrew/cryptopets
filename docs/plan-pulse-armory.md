@@ -303,18 +303,29 @@ Each step ends on a check that must pass before the next starts.
    reductions. Planting bugs in it one at a time grew the file to 106 cases, until every planted
    bug that changes a result fails one. Check: `effects.json` and every
    older vector file pass in `go test ./internal/combat`.
-4. **Verifier.** The equipment check covers effects. Check: a receipt whose snapshot claims an
-   effect the catalog does not declare is rejected.
+4. **Verifier.** Done (2026-12-26): `replayEffectsBattle` in `protocol/src/snapshot/effects.ts` is the
+   one layout 5 replay (duels and team battles, effects looked up from the ruleset by item type),
+   and `replayDuelBattle` and `replayTeamBattle` refuse layout 5 rather than replay it under
+   layout 4's rules. `@cryptopets/verifier` replays layout 5 receipts with it and hashes combat
+   log 3, its equipment check reports a pet wearing two items of one effect kind
+   (`findEffectConflicts`), and `EFFECTS_SOURCE_DEFAULT_RULESET` is pinned among its built-in
+   bundles. Checked: a fight run with a stronger effect than the named bundle declares fails the
+   replay, and every `effects.json` case rebuilt as a snapshot and ruleset replays exactly.
 5. **Balance on the engine.** Set all 123 items' numbers against the TypeScript engine itself,
    with skills, in duels and in team battles; area and aura items are budgeted by their team
    swing, and their duel bonus by the duel budget. Check: every item within 2 points of its rarity's average
    at each level, and each counter (heal cut against lifesteal and regeneration, true strike
    against dodge) cuts its target's swing at least in half.
-6. **Backend.** Catalog entries in a new id range (1000 to 1999) with their effects, layout 5
+6. **Backend.** The battle workers replay layout 5 with `replayEffectsBattle`; indexer-go's verify
+   path (`VerifyTeam`, `Verify` and the gRPC messages in `proto/`) gains layout 5, carrying each
+   fighter's effects and the effect configuration, so the circuit breaker covers it; acceptance
+   runs `findEffectConflicts` beside `findEquipmentMismatches`. Catalog entries in a new id range (1000 to 1999) with their effects, layout 5
    served for EVM, `ItemCore.registerItemSlot` for every new id, and shop prices. Check: the
    backend suite, and a duel and a team battle between geared pets on a local stack whose
    receipts pass the verifier.
-7. **Frontend.** Effect text in the Bag, the shop and the Equipment tab; one stage visual per
+7. **Frontend.** The Ledger's playback (`useVerifiedBattleReceipt`) replays duels with
+   `replayDuelBattle`, which refuses layout 5: it needs `replayEffectsBattle` and a playback that
+   reads combat log 3's events. Effect text in the Bag, the shop and the Equipment tab; one stage visual per
    effect; the item pictures from `.claude/armory/items`. Check: frontend suite, and each screen
    at the usual window sizes.
 8. **Ship.** Restart the backend on the new ruleset; defenders see their consent needs signing

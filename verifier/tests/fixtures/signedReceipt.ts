@@ -8,14 +8,19 @@ import {
     type BattleSnapshot,
     computeProgression,
     deriveBattleSeed,
+    EFFECT_KINDS,
+    EFFECTS_SOURCE_DEFAULT_RULESET,
     hashBattleReceipt,
     hashBattleSnapshot,
     hashCombatLog,
+    hashEffectsCombatLog,
     hashRuleset,
+    isEffectsRuleset,
     type Ruleset,
     type Hex,
     QUICKNET,
     replayDuelBattle,
+    replayEffectsBattle,
     roundTime,
     SOURCE_DEFAULT_RULESET,
 } from '@cryptopets/protocol';
@@ -124,6 +129,39 @@ export function attributesSnapshot(): BattleSnapshot {
             level: 21,
             trained: { hp: 0, atk: 0, def: 0, int: 0, mdef: 0, spd: 0 },
             bond: 0,
+        },
+    };
+}
+
+/**
+ * Layout 5, the Pulse Armory (docs/battle-protocol.md §F, "Item effects: ruleset layout 5"): the
+ * layout 4 duel above with the attacker wearing a lifesteal weapon and a thorns armour, whose
+ * effects the ruleset declares by item type.
+ */
+export const EFFECTS_RULESET: Ruleset = {
+    ...EFFECTS_SOURCE_DEFAULT_RULESET,
+    itemCatalog: [
+        { itemType: 1001n, slot: 0, hp: 0, atk: 0, def: 0, int: 0, mdef: 0 },
+        { itemType: 1002n, slot: 1, hp: 0, atk: 0, def: 0, int: 0, mdef: 0 },
+        { itemType: 1003n, slot: 2, hp: 0, atk: 0, def: 0, int: 0, mdef: 0 },
+    ],
+    itemEffects: [
+        { itemType: 1001n, kind: EFFECT_KINDS.lifesteal, a: 2500, b: 2, c: 0, bonusKind: 0, bonus: 0 },
+        { itemType: 1002n, kind: EFFECT_KINDS.thorns, a: 2000, b: 0, c: 0, bonusKind: 0, bonus: 0 },
+        { itemType: 1003n, kind: EFFECT_KINDS.lifesteal, a: 1000, b: 2, c: 0, bonusKind: 0, bonus: 0 },
+    ],
+};
+
+export function effectsSnapshot(): BattleSnapshot {
+    const base = attributesSnapshot();
+    return {
+        ...base,
+        attacker: {
+            ...base.attacker,
+            equipment: [
+                { slot: 0, itemType: 1001n, hp: 0, atk: 0, def: 0, int: 0, mdef: 0 },
+                { slot: 1, itemType: 1002n, hp: 0, atk: 0, def: 0, int: 0, mdef: 0 },
+            ],
         },
     };
 }
@@ -242,9 +280,18 @@ export function buildReceipt(overrides: ReceiptOverrides = {}): BattleReceipt {
         snapshotHash: hashBattleSnapshot(snapshot),
         rulesetHash,
     });
-    // The replay the backend computes with: today's `simulate` before layout 4, and the
-    // Attributes 2.0 stats and Speed order under it.
-    const outcome = replayDuelBattle(snapshot, seed.hex, ruleset);
+    // The replay the backend computes with: today's `simulate` before layout 4, the Attributes
+    // 2.0 stats and Speed order under it, and the item effects engine under layout 5.
+    const fight = isEffectsRuleset(ruleset)
+        ? (() => {
+              const o = replayEffectsBattle(snapshot, seed.hex, ruleset);
+              return { result: { firstWins: o.result.attackerWins, rounds: o.result.rounds, winnerHpRemaining: o.result.winnerHpRemaining }, logHash: hashEffectsCombatLog(o) };
+          })()
+        : (() => {
+              const o = replayDuelBattle(snapshot, seed.hex, ruleset);
+              return { result: o.result, logHash: hashCombatLog(o) };
+          })();
+    const outcome = { result: fight.result };
     const attributes = snapshot.schemaVersion === ATTRIBUTES_DUEL_SCHEMA_VERSIONS.snapshot;
     return {
         // A layout 4 duel is receipt 3; every other duel stays receipt 1, which writes no field.
@@ -264,7 +311,7 @@ export function buildReceipt(overrides: ReceiptOverrides = {}): BattleReceipt {
             rounds: outcome.result.rounds,
             winnerHpRemaining: outcome.result.winnerHpRemaining,
         },
-        combatLogHash: hashCombatLog(outcome),
+        combatLogHash: fight.logHash,
         progression: computeProgression(
             snapshot,
             outcome.result.firstWins,

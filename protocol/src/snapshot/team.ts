@@ -152,6 +152,10 @@ export function replayTeamBattle(snapshot: TeamBattleSnapshot, seed: Hex, rulese
         throw new Error(`ruleset version ${ruleset.version} has no team rules`);
     }
     const layout = ruleset.schemaVersion ?? 1;
+    if (layout >= 5) {
+        // Layout 5 runs another engine; replaying it here would quietly use layout 4's rules.
+        throw new Error('a ruleset layout 5 battle is replayed with replayEffectsBattle');
+    }
     const attributes = checked.schemaVersion === ATTRIBUTES_TEAM_SCHEMA_VERSIONS.snapshot;
     if (attributes !== layout >= 4) {
         throw new Error(`a version ${checked.schemaVersion} team snapshot cannot be replayed under ruleset layout ${layout}`);
@@ -184,7 +188,8 @@ export function attributesPetOf(pet: PetSnapshot): AttributesPet {
     return { dna: pet.dna, level: pet.level, trained: pet.trained, bond: pet.bond };
 }
 
-function toAttributesFighter(member: SquadMember, config: AttributesConfig): TeamFighter {
+/** A layout 4 team fighter from a squad member: shared with the layout 5 replay (`./effects`). */
+export function toAttributesFighter(member: SquadMember, config: AttributesConfig): TeamFighter {
     const resolved = resolveAttributes(attributesPetOf(member.pet), config);
     return {
         ...toFighter(member),

@@ -26,6 +26,10 @@ export function replayDuelBattle(snapshot: BattleSnapshot, seed: Hex, ruleset: R
     const checked = assertBattleSnapshot(snapshot);
     const { attacker, defender } = checked;
     const layout = ruleset.schemaVersion ?? 1;
+    if (layout >= 5) {
+        // Layout 5 runs another engine; replaying it here would quietly use layout 4's rules.
+        throw new Error('a ruleset layout 5 battle is replayed with replayEffectsBattle');
+    }
     const attributes = checked.schemaVersion === ATTRIBUTES_DUEL_SCHEMA_VERSIONS.snapshot;
     if (attributes !== layout >= 4) {
         throw new Error(`a version ${checked.schemaVersion ?? 1} duel snapshot cannot be replayed under ruleset layout ${layout}`);

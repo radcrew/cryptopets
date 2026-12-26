@@ -1,5 +1,6 @@
 import {
     ATTRIBUTES_SOURCE_DEFAULT_RULESET,
+    EFFECTS_SOURCE_DEFAULT_RULESET,
     hashRuleset,
     parseRulesetBundle,
     type Ruleset,
@@ -30,7 +31,7 @@ export type RulesetRegistry = ReadonlyMap<string, Ruleset>;
  */
 export function builtInRulesets(): Map<string, Ruleset> {
     return new Map(
-        [SOURCE_DEFAULT_RULESET, TEAM_SOURCE_DEFAULT_RULESET, ATTRIBUTES_SOURCE_DEFAULT_RULESET].map((ruleset) => [
+        [SOURCE_DEFAULT_RULESET, TEAM_SOURCE_DEFAULT_RULESET, ATTRIBUTES_SOURCE_DEFAULT_RULESET, EFFECTS_SOURCE_DEFAULT_RULESET].map((ruleset) => [
             hashRuleset(ruleset).toLowerCase(),
             ruleset,
         ]),

@@ -2,6 +2,7 @@ import {
     type AnyBattleReceipt,
     bonusFromEquipment,
     type EquipmentBearer,
+    findEffectConflicts,
     findEquipmentMismatches,
     isTeamBattleReceipt,
     type Ruleset,
@@ -38,7 +39,9 @@ export function checkEquipment(receipt: AnyBattleReceipt, ruleset: Ruleset): Che
               { role: 'attacker', equipment: receipt.snapshot.attacker.equipment },
               { role: 'defender', equipment: receipt.snapshot.defender.equipment },
           ];
-    const mismatches = findEquipmentMismatches(bearers, ruleset);
+    // Under layout 5 a pet may also not wear two items of one effect kind, which the
+    // specification refuses; it is reported here rather than as a replay that would not run.
+    const mismatches = [...findEquipmentMismatches(bearers, ruleset), ...findEffectConflicts(bearers, ruleset)];
 
     return mismatches.length === 0 ? { check, ok: true } : { check, ok: false, detail: mismatches.join('; ') };
 }
