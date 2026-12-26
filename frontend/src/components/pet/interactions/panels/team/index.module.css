@@ -1998,6 +1998,44 @@ button.lineupWho:focus-visible {
     display: none;
 }
 
+/* Its gear a line a slot, so the board stays short enough to leave the save key above the tray:
+   the slot, the item and its effect in a row. */
+.planDetails .gearRow {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 6px;
+    padding: 2px 6px 2px 2px;
+    border-width: 1.5px;
+    border-radius: 8px;
+}
+
+.planDetails .gearArt {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+}
+
+.planDetails .gearText {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.planDetails .gearText > * {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Effect names are short ("Element tuning" at most), and say what the item does: the item's own
+   name is the part cut short. */
+.planDetails .gearSlot,
+.planDetails .gearEffect {
+    flex-shrink: 0;
+}
+
 /* A short window: the keys stand under your team's sign, so the battlefield has the centre's whole
    height. */
 @media (max-height: 820px) and (min-width: 601px) {

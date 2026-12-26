@@ -93,6 +93,10 @@ export const usePetEquipmentForPets = ({
     const query = useQuery({
         queryKey: petEquipmentForPetsQueryKey(baseURL, chain, petIds),
         enabled: enabled && chain != null && petIds.length > 0 && isAuthenticated,
+        // A changed list of pets (one added to a team) keeps the last answer while the new one
+        // loads, so the pets still in it keep showing their gear rather than blinking bare. The
+        // map is keyed by pet, so a pet new to the list finds nothing until its gear arrives.
+        placeholderData: (previous) => previous,
         queryFn: async () => {
             const { data } = await apiClient.post<GraphQLResponse>('/graphql', {
                 query: PET_EQUIPMENT_FOR_PETS_QUERY,

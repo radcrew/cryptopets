@@ -15,6 +15,7 @@ import {
     useChainCapabilities,
     useDefensePlan,
     usePetCooldowns,
+    usePetEquipmentForPets,
     usePetList,
 } from '@shared/core';
 
@@ -104,6 +105,12 @@ const TeamPlan: React.FC = () => {
     const art = (petId: string): ArtPet =>
         pets.find((p) => p.id === petId) ?? teamPetArt(activeKind === 'solana' ? 'solana' : 'evm', petId, 0n, name(petId));
     const rosterIds = roster.map((d) => d.petId);
+    // What each defending pet wears, for its tile and its details board.
+    const { byPet: gearByPet } = usePetEquipmentForPets({
+        chain: activeKind === 'evm' || activeKind === 'solana' ? activeKind : null,
+        petIds: rosterIds,
+    });
+    const gearOf = (petId: string) => gearByPet.get(petId) ?? [];
 
     const add = (petId: string) =>
         setRoster((current) => {
@@ -212,6 +219,7 @@ const TeamPlan: React.FC = () => {
                         <div className={styles.planDetails}>
                             <TeamPetDetails
                                 selection={selection}
+                                gear={gearOf(selection.petId)}
                                 onTacticChange={(tactic) => setTactic(selection.petId, tactic)}
                             />
                         </div>
@@ -234,6 +242,7 @@ const TeamPlan: React.FC = () => {
                                     art: art(d.petId),
                                     label: name(d.petId),
                                     sub: tacticShort(d.tactic),
+                                    gear: gearOf(d.petId).map((worn) => worn.item),
                                 }))}
                                 selectedPetId={selection ? selected : null}
                                 onPetClick={toggleSelected}

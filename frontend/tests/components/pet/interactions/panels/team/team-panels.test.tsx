@@ -4,8 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const save = vi.fn();
 const revoke = vi.fn();
+/** What each pet wears, by pet id: Pet 1 wields a rod. */
+const gear = vi.hoisted(() => ({
+    byPet: new Map([
+        ['1', [{ slot: 0, item: { itemType: '1103', key: 'chainspark_rod', category: 'equipment', slot: 0, rarity: 3, name: 'Chainspark Rod', description: '', effect: null } }]],
+    ]),
+}));
+
 vi.mock('@shared/core', async () => ({
     ...(await vi.importActual<object>('@shared/core')),
+    usePetEquipmentForPets: () => ({ byPet: gear.byPet, isLoading: false, error: null, refetch: () => undefined }),
     // Species ids come from the backend's roster, which these tests do not run.
     usePetSpecies: () => new Map(),
     usePetList: () => ({
@@ -64,6 +72,9 @@ describe('TeamPlan', () => {
         expect(details).toHaveTextContent('Pet 1');
         // DNA 1 at rarity 1 and level 10 has every stat gene at 0: HP is 100 + 6 * 10, ATK 10 + 2 * 10.
         expect(within(details).getByRole('list', { name: 'Base stats' })).toHaveTextContent('160HP30ATK');
+        // Its gear, on the board and at its feet on the field.
+        expect(within(within(details).getByRole('list', { name: 'Gear' })).getByText('Chainspark Rod')).toBeInTheDocument();
+        expect(screen.getByLabelText('Wears Chainspark Rod')).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Move here: back column, top row' }));
         expect(screen.getByRole('button', { name: 'Pet 1, back column, top row' })).toBeInTheDocument();
