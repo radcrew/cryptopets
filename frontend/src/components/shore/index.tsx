@@ -156,6 +156,15 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [groupsKey, walkway, starts, petPx, scale],
     );
+    // Out of sight the pets stop where their steps end, and set off again when the tab is back:
+    // left walking, they slid about the islands on return (Crowd.setPaused).
+    useEffect(() => {
+        const { crowd } = placement;
+        const sync = () => crowd.setPaused(document.visibilityState === 'hidden');
+        sync();
+        document.addEventListener('visibilitychange', sync);
+        return () => document.removeEventListener('visibilitychange', sync);
+    }, [placement]);
     const placed = groups.flatMap((group: Pet[], i) => {
         const spot = placement.spots[i];
         return spot ? [{ group, ...spot }] : [];
