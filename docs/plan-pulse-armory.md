@@ -1,8 +1,9 @@
-# Pulse Armory, phase 1
+# Pulse Armory
 
 Battle gear with effects: items that change how a fight plays, not only its numbers. The full
-proposal (123 items, pictures, balance audit) is the Pulse Armory page; this plan is what phase 1
-builds, and the rules both live combat engines implement.
+proposal (123 items, pictures, balance audit) is the Pulse Armory page. This plan builds all 123
+into both live combat engines as ruleset layout 5, switched on once, and holds the rules those
+engines implement.
 
 ## Decisions (2026-12-26)
 
@@ -14,7 +15,11 @@ builds, and the rules both live combat engines implement.
   code.
 - Each item rarity has a power budget: its duel win-rate swing at level 60 against an equal
   ungeared pet is 3, 5, 8, 11 or 14 points (Common to Legendary).
-- Phase 1 is 12 effects and 44 items. Team auras, area damage and the rest of the 123 follow.
+- All 123 items ship together in layout 5, so every defender signs consent once (decided later
+  the same day, replacing a first phase of 44). They are built in steps, family by family, and
+  nothing is sold until the whole set is in both engines.
+- An item that needs a teammate or a second enemy (area damage and the auras that act on
+  neighbours) carries a small duel bonus, so no item is dead weight in a duel (rule 29).
 - The shop sells all five rarities, Legendary priced high.
 - Three slots stay (weapon, armour, trinket); no relic slot.
 - The 8 stat-only items already sold (Iron Fang to Focus Sigil) stay plain stat gear.
@@ -55,7 +60,7 @@ case for each, before either engine is written.
 3. **Rolls.** The strike keeps its two rolls (type, then crit). A dodge and a stun each take a
    roll of their own from slots after every strike slot of the round, so a fight with no effect
    items rolls exactly as it does under layout 4.
-4. **Order in a strike.** Type roll; dodge (physical only, skipped by true strike); base damage
+4. **Order in a strike** (phase 1's families; rule 20 gives the full order). Type roll; dodge (physical only, skipped by true strike); base damage
    with pierce on DEF; element and skill multipliers as now; crit, at 150% plus crit power; the
    strike's damage bonus; the target's damage cut (all cuts together at most 60%); the target's
    shield; HP. Then, on the target, in this order: lifesteal, stun, burn, heal cut, thorns.
@@ -75,13 +80,130 @@ case for each, before either engine is written.
    rounds, counted from the stun.
 10. **Caps** per item: lifesteal 35%, dodge 25%, stun 20%, pierce 30%, thorns 30%, damage cut
     30% (60% all told).
-11. **No death saves, no execute and no area** in phase 1; a pet at 0 HP is out, as now.
+11. **A pet at 0 HP is out**, as now, unless its skill's second chance or an item's second life
+    saves it (rule 24).
 12. **Team battles** apply the same rules per strike and per target. Thorns hit the striker;
     burn and heal cut sit on the struck pet.
 
-## Phase 1 items
+### The other fourteen families
 
-Swing is percentage points of win rate added against an equal ungeared pet, from the harness at
+13. **Every effect is a share, never a flat amount.** The cards that still give a number of
+    points become shares, for the reason the balance model found: a shield as a share of the
+    wearer's max HP, regeneration as a share of the damage taken, block as a share of the
+    wearer's own DEF, armour break as a share of the target's DEF, haste and slow as a share of
+    Speed, and every second bonus such as "+3 ATK" as a share of that stat. Step 5 sets each share.
+14. **More rolls, the same layout 4 fight.** Silence, Riveted Tower's double block, and an extra
+    strike's own type, crit, dodge and stun each take a roll from a fixed slot after every strike
+    slot of the round, one block of slots per striker. A fight with no effect items still rolls
+    exactly as it does under layout 4.
+15. **Speed.** Haste raises the wearer's SPD by a share, and Formation Drum every teammate's,
+    the wearer's included. Slow lowers a struck target's SPD by a share for 2 rounds, stacking
+    to the item's limit. Tar Flask lowers every enemy's SPD for the first 2 rounds, and Winter
+    Crown for the whole fight. All raises together are at most +30%, all lowers at most −30%.
+    The turn order is worked out from these at the start of each round and holds for the round.
+16. **Round start, in this order:** burns and Plague Lantern's decay deal their damage; Tremor
+    Totem strikes at the start of the second round and Starfall Orb at the start of the third;
+    regeneration and Medic's Satchel heal; Purifying Bead clears, every third round. A pet
+    knocked out here does not act in that round.
+17. **Extra strikes.** Quicksilver Band and Storm Heart of the Pulse give the wearer an extra
+    strike every 4th round, and Storm Runner's Heart every 3rd (rounds 3, 6, 9 and so on), straight
+    after its own strike, with its own rolls and every rule of a strike. A pet that loses its
+    action to a stun loses the extra strike too. At most one extra strike a round.
+18. **Silence.** A silenced pet's next strike (two, for Void Choker) is physical whatever its
+    type roll says. Muffle Bell makes the first magic strike any enemy makes in the fight deal
+    nothing and set off nothing. Worldstopper Mace's stun also silences the target's next action
+    after it. Hexproof Talisman's wearer cannot be silenced.
+19. **Taunt.** For the first 2 rounds, an enemy that can reach Taunt Horn's wearer must target
+    it, whatever its tactic. With two taunting enemies in reach, the lower slot.
+20. **The whole strike, in order:** silence; the type roll; the target (taunt first, then the
+    tactic); dodge (physical only, skipped by true strike); base damage, with the attacker's ATK
+    raised by Rally Banner neighbours and the target's DEF or MDEF lowered by armour break and
+    then pierce; the element factor, with sigils and Prism of Balance; skill multipliers as now;
+    the crit at 150% plus crit power (Final Verse: always a crit on a target below its
+    threshold); the strike's bonuses and penalties added together (an item's damage bonus,
+    execute, Skybreaker Hammer on a stunned target, Cloudstep Sash after a dodge, Unbroken Seal's
+    penalty, a duel bonus); the target's cuts added together, at most 60% (damage cut, magic ward
+    against magic, Shield Wall Standard neighbours, Undying Coin after it saves); block; Guardian
+    Link's share; the Tank's guard; the victim's shield; HP. Then: second chance and second life;
+    lifesteal; stun; silence; slow; armour break; burn; heal cut (Ashen Thorn also strips a share
+    of the target's shield); thorns; spell mirror; and last, area damage to the other enemies.
+21. **Execute** reads the target's HP share before the strike, and its bonus or Final Verse's
+    sure crit applies below the item's threshold.
+22. **Block** takes a share of the wearer's own DEF off every hit, after the cuts, and never more
+    than half the hit. Riveted Tower doubles it on a roll.
+23. **Armour break** lowers the target's DEF by a share for each stack (Ruinbringer its MDEF
+    too). Each hit adds a stack, up to the item's limit, and keeps every stack for 3 more rounds.
+    All stacks together are at most 30%. Pierce then ignores a share of what is left, for that
+    strike only, also at most 30%.
+24. **Second life.** When a hit would knock the wearer out and its skill's second chance is
+    spent or absent, it survives with a share of its max HP, at least 1, once a fight. Any damage
+    can set it off: a strike, a burn, thorns or an area hit. Undying Coin then cuts the damage
+    the wearer takes for 2 rounds.
+25. **Spell mirror** returns a share of the magic damage the wearer takes to the caster, as
+    thorns do for physical damage. Starglass Mantle also sends the first magic strike it takes
+    back whole: the caster takes that strike's damage and the wearer none. Both count toward the
+    15% cap on item damage outside strikes.
+26. **Area damage is plain damage.** Splash (the enemies next to the target), sweep (the rest of
+    the target's column), Railspear (the target's row, further back), chain (the nearest other
+    enemy, then the next), Cleave Halberd (the enemy behind the target) and Volley Bow (every
+    enemy, every 3rd round, each at a share instead of one at full) deal a share of the strike's
+    base damage, worked out against each victim's own DEF or MDEF and then that victim's cuts,
+    block and shield. Area damage never crits, is not counted against the 15% cap, and sets off
+    nothing: no lifesteal, stun, burn, thorns or mirror. When a Tank guards, the area centres on
+    the pet that took the hit. "Next to", "column", "row" and "behind" use the board's geometry:
+    neighbours on the target's side, the same `x`, the same row, and one column further from the
+    middle. Chain picks the standing enemy nearest the last one it hit, by `|Δx| + |Δrow|`, then
+    the lower slot.
+27. **Blasts and decay.** Tremor Totem (the front column), Starfall Orb (every enemy) and Plague
+    Lantern (every enemy, each round) take a share of each victim's max HP. Like burns, they pass
+    shields by, and they count toward the 15% cap.
+28. **Team auras act on standing teammates.** Rally Banner raises its neighbours' ATK; Shield
+    Wall Standard adds to its neighbours' damage cut, within the 60%; Formation Drum is rule 15;
+    Medic's Satchel heals the standing teammate with the lowest HP share, the wearer included, by
+    a share of that pet's max HP at each round start; Sky Whale Bell starts every teammate with a
+    shield of a share of its own max HP; Guardian Link takes a share of the damage each neighbour
+    would take, after that neighbour's cuts, into its own shield and HP, without cutting it again.
+    A pet next to two banners of one kind gains once.
+29. **Duel bonuses.** Splash, sweep, Railspear, chain, Cleave Halberd, Volley Bow, Taunt Horn,
+    Rally Banner, Shield Wall Standard and Guardian Link each carry a duel bonus (a damage bonus,
+    or a damage cut for the defensive ones), which applies only when both sides began the battle
+    with one fighter. In a team battle it never applies, even after teammates fall.
+30. **Element tuners.** A sigil works only for a pet of its own element: its strikes with the
+    advantage use 125 instead of 115, and with the disadvantage 90 instead of 85. Prism of
+    Balance raises the wearer's own strikes to at least 100, as a Sage's magic strikes are now.
+31. **Unstoppable.** Anchor Charm's wearer cannot be stunned in the first 3 rounds. Purifying
+    Bead clears one of the wearer's own afflictions every third round, a stun first, then a slow,
+    then a burn. Unbroken Seal's wearer cannot be stunned or slowed, and its strikes deal a share
+    less.
+32. **Signatures.** Twin Fang Blades land each strike as two hits of a share each, with one type,
+    crit and dodge roll for both, and each hit heals a share of its damage. Kindled Mail, once a
+    fight, when a hit takes the wearer below 30% HP, gives it a shield of a share of its max HP,
+    and from then on burns each physical striker for a share of its hit. Sky Whale Bell is rule
+    28; Storm Heart of the Pulse is rule 17, with a stun chance on its extra strikes only.
+33. **Caps for the new families.** Phase 1's caps stay (rule 10). Added: haste +30% and slow −30%
+    (rule 15), armour break and pierce 30% each (rule 23), block at most half a hit (rule 22), and
+    silence at most 15% a strike. The 60% cut total covers magic ward, Shield Wall Standard and
+    Undying Coin; the 20% healing cap covers Medic's Satchel and Twin Fang Blades; the 15% cap
+    on damage outside strikes covers spell mirror, decay and the blasts.
+
+### Calls made in these rules, for review
+
+- Every card that gives flat points becomes a share (rule 13).
+- Area damage is plain damage: worked out against each victim's own defence, never a crit, and
+  it sets nothing off, so one item cannot stun or burn a whole team (rule 26).
+- A duel bonus applies only to a battle that began one-on-one (rule 29).
+- Second life saves after the skill's second chance, and burns or thorns can set it off
+  (rule 24).
+- Extra strikes come on every 3rd or 4th round and are lost to a stun (rule 17).
+- Taunt overrides tactics for 2 rounds (rule 19).
+- Auras of one kind do not stack on a pet (rule 28).
+- A sigil does nothing for a pet of another element, and Prism of Balance lifts only the
+  wearer's own weak strikes (rule 30).
+
+## Tuned items (44 of 123)
+
+The first 44, tuned before the whole set was chosen. Step 5 retunes them on the engine with the
+rest. Swing is percentage points of win rate added against an equal ungeared pet, from the harness at
 6,000 paired fights per cell; it moves by about one point between runs. Rarity is the item's
 five-step scale.
 
@@ -132,13 +254,44 @@ five-step scale.
 | Bitter Herb Pouch | Trinket | Uncommon | A strike cuts the target's healing by 75% for 3 rounds, and deals 9% more. | 3.3 / 4.1 / 5.5 / 10.6 |
 | Wound Hook | Weapon | Rare | A strike cuts the target's healing by 75% for 3 rounds, and deals 14% more. | 5.1 / 6.4 / 8.6 / 16.1 |
 
+## The other 79 items
+
+Their numbers are set in step 5, on the engine, against the same budgets. What each one does:
+
+- **Phase 1 families, with a twist:** Vampire Moth Charm (lifesteal on magic damage); Mossknit
+  Scarf and Evergreen Heart (regeneration, Evergreen's doubled below 30% HP); Cloud Buckler (a
+  shield and DEF); Mountain Heart Plate (damage cut and HP); Bramble Vest and Hedgehog Fortress
+  (thorns); Cloudstep Sash (dodge, then a stronger next strike); Oracle Lens (true strike and crit
+  chance); Arcane Prism and Unmaker's Wand (MDEF pierce, Unmaker's with INT); Plague Lantern
+  (decay on every enemy); Ashen Thorn (heal cut that strips shields).
+- **Area (10):** Harvest Scythe and Tidewall Scythe (sweep), Ripple Hammer and Shockwave Maul
+  (splash), Chainspark Rod and Stormweave Staff (chain), Railspear (row), Volley Bow (volley),
+  Tremor Totem and Starfall Orb (blasts).
+- **Team auras (7):** Medic's Satchel, Taunt Horn, Rally Banner, Shield Wall Standard, Formation
+  Drum, Cleave Halberd and Guardian Link.
+- **Armour break (5):** Chisel Dagger, Rust Axe, Crushing Pick, Shatterfang, Ruinbringer.
+- **Block (4):** Oak Guard, Bronze Bulwark, Riveted Tower, Gate of Clouds.
+- **Element tuners (7):** the six sigils, one per element, and Prism of Balance.
+- **Execute (3):** Mercy Pin, Reaper's Sickle, Final Verse.
+- **Haste (5):** Swallow Charm, Tailwind Ribbon, Gale Spurs (Speed); Quicksilver Band and Storm
+  Runner's Heart (extra strikes).
+- **Magic ward (4):** Rune Scarf, Warding Hood, Sigil Cloak, Hexproof Talisman.
+- **Second life (3):** Last Breath Bell, Ember Quill, Undying Coin.
+- **Signature (4):** Twin Fang Blades, Kindled Mail, Sky Whale Bell, Storm Heart of the Pulse.
+- **Silence (3):** Hush Dart, Muffle Bell, Void Choker.
+- **Slow (4):** Frost Needle, Tar Flask, Glacier Edge, Winter Crown.
+- **Spell mirror (4):** Mirror Shard, Glimmer Veil, Moon Mirror, Starglass Mantle.
+- **Unstoppable (3):** Anchor Charm, Purifying Bead, Unbroken Seal.
+
 ## Build steps
 
 Each step ends on a check that must pass before the next starts.
 
-1. **Rules.** Write the section above into `docs/battle-protocol.md` §F with ruleset layout 5.
-   Check: every rule has a vector case planned, including the edges (a stun at the cap, a burn on
-   a pet at 1 HP, thorns on a killing blow, heal cut against a full heal, the 20% and 15% caps).
+1. **Rules.** Once the calls above are agreed, write every rule into `docs/battle-protocol.md`
+   §F as ruleset layout 5, with its arithmetic, roll slots and catalog encoding. Check: every rule
+   has a vector case planned, including the edges (a stun at the cap, a burn on a pet at 1 HP,
+   thorns on a killing blow, heal cut against a full heal, the 20% and 15% caps, a second life
+   set off by a burn, an area hit next to a guarding Tank, a duel bonus in a team battle).
 2. **TypeScript engine.** Layout 5 in `protocol/src/combat` (duel and team), the ruleset v3
    catalog with effects, and `effects.json` generated by a script. Check: every `battle.json`,
    `equipment.json`, `team.json` and `attributes.json` case still passes unchanged, which
@@ -147,8 +300,9 @@ Each step ends on a check that must pass before the next starts.
    older vector file pass in `go test ./internal/combat`.
 4. **Verifier.** The equipment check covers effects. Check: a receipt whose snapshot claims an
    effect the catalog does not declare is rejected.
-5. **Rebalance on the engine.** Rerun the budget against the TypeScript engine itself, with
-   skills, and against team battles. Check: every item within 2 points of its rarity's average
+5. **Balance on the engine.** Set all 123 items' numbers against the TypeScript engine itself,
+   with skills, in duels and in team battles; area and aura items are budgeted by their team
+   swing, and their duel bonus by the duel budget. Check: every item within 2 points of its rarity's average
    at each level, and each counter (heal cut against lifesteal and regeneration, true strike
    against dodge) cuts its target's swing at least in half.
 6. **Backend.** Catalog entries in a new id range (1000 to 1999) with their effects, layout 5
