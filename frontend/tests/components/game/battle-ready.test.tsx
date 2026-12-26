@@ -73,6 +73,21 @@ describe('BattleReady', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
+    // A refused request ends the session: the dialog closes rather than failing on every press,
+    // and comes back once the player has signed in again.
+    it('closes when the player is signed out, and offers itself again after signing back in', async () => {
+        const { rerender } = render(<BattleReady />);
+        expect(await screen.findByRole('dialog')).toBeTruthy();
+
+        state.isAuthenticated = false;
+        rerender(<BattleReady />);
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+        state.isAuthenticated = true;
+        rerender(<BattleReady />);
+        expect(await screen.findByRole('button', { name: 'Sign and play' })).toBeInTheDocument();
+    });
+
     it('stays quiet for the tab after "Not now", and waits for signing in', async () => {
         state.isAuthenticated = false;
         const { rerender } = render(<BattleReady />);

@@ -86,6 +86,16 @@ const BattleReady: React.FC = () => {
         setOffer({ consent: needsConsent, session: needsSession });
     }, [offer, entered, knowable, wallet, needsConsent, needsSession]);
 
+    // Signed out while it was open (a refused request ends the session, and a switch to another
+    // wallet drops it): it closes, and is offered again once the player signs back in. Left open,
+    // every press failed the same way with nothing to sign in with.
+    useEffect(() => {
+        if (offer && !isAuthenticated) {
+            setOffer(null);
+            setStep('idle');
+        }
+    }, [offer, isAuthenticated]);
+
     if (!offer) return null;
 
     const close = () => {

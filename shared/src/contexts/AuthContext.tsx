@@ -15,6 +15,7 @@ import {
     getSolanaAuthAddress,
 } from '../auth/solanaAuthStore';
 import { normalizeSolanaSignatureToBase58 } from '../utils/solana/signatureAuthCodec';
+import { sameAccount } from '../utils/common/address';
 
 interface User {
     address: string;
@@ -57,6 +58,17 @@ const isJwtValid = (token: string): boolean => {
         return typeof payload.exp === 'number' && payload.exp > Date.now() / 1000;
     } catch {
         return false;
+    }
+};
+
+/** The wallet a JWT was issued to (its `address` claim), or null when it cannot be read. */
+const tokenWallet = (token: string): string | null => {
+    try {
+        const b64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        const payload = JSON.parse(atob(b64)) as { address?: unknown };
+        return typeof payload.address === 'string' ? payload.address : null;
+    } catch {
+        return null;
     }
 };
 
@@ -142,6 +154,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             }
         }
     }, [address, isConnected, solanaAuthAddress]);
+
+    // A session belongs to the wallet that signed in. Switching to another account in the wallet
+    // kept the first one's session, so the backend acted for one wallet while the wallet signed as
+    // the other, and every signed request (consent, a battle session, a battle) was refused as a
+    // wallet mismatch, with nothing on screen saying why. A session for a wallet no longer
+    // connected is dropped, so the game asks the new wallet to sign in.
+    useEffect(() => {
+        const connected = [isConnected && address ? address : null, solanaAuthAddress].filter((a): a is string => Boolean(a));
+        if (connected.length === 0) return undefined;
+        let cancelled = false;
+        const adapter = getStorageAdapter();
+        Promise.resolve(adapter ? adapter.getToken() : null).then((token) => {
+            if (cancelled || !token) return;
+            const owner = tokenWallet(token);
+            if (owner && connected.some((wallet) => sameAccount(wallet, owner))) return;
+            void adapter?.removeToken();
+            setAuthenticated(false);
+            setUser(null);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [address, isConnected, solanaAuthAddress, isAuthenticated]);
 
     useEffect(() => {
         if (signature && pendingNonce && address && chainId) {
