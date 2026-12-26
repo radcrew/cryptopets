@@ -18,6 +18,8 @@ vi.mock('@shared/core', () => ({
     getItemRarityColor: () => '#ffd700',
     getItemRarityName: () => 'Rare',
     describeItemEffect: (effect: { kind: string; amount?: number } | null) => (effect?.kind === 'grant_xp' ? `Grants ${effect.amount} XP` : null),
+    // The stall's "?" explains each ware in full, as the Bag does.
+    explainItem: (item: { name: string }) => `What ${item.name} does.`,
     useChainCapabilities: () => session,
     useAuth: () => auth,
     useFees:() => ({ formatAmount: (wei: bigint) => `${Number(wei) / 1e18} ETH` }),

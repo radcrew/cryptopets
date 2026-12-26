@@ -95,6 +95,37 @@ export function armoryItemEffect(effect: ArmoryEffect): CombatItemEffect {
     return row;
 }
 
+/** Names that read better than the protocol's word for them. */
+const ARMORY_NAMES: Partial<Record<ArmoryEffectName, string>> = {
+    row: 'Pierce the row',
+    twin: 'Twin strike',
+    elementTune: 'Element tuning',
+    elementFloor: 'Element ward',
+    critPower: 'Crit power',
+};
+
+/**
+ * An armory effect's short name, for a tag or a list ("Lifesteal", "Armour break"). What it does,
+ * with its numbers, is the item's description; this only names it.
+ */
+export function armoryEffectName(effect: ArmoryEffectName): string {
+    const named = ARMORY_NAMES[effect];
+    if (named) return named;
+    const words = effect.replace(/([A-Z])/g, ' $1').toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * The item worn in another slot whose armory effect is the same kind as `item`'s, or null. A pet
+ * may not wear two (a battle would be refused as `equipment-effect-conflict`), so the equip
+ * screen offers the second one disabled, naming the first. `worn` is what the other slots hold.
+ */
+export function sameEffectWorn(item: ItemDefinition, worn: readonly ItemDefinition[]): ItemDefinition | null {
+    if (item.effect?.kind !== 'armory') return null;
+    const kind = item.effect.effect;
+    return worn.find((other) => other.itemType !== item.itemType && other.effect?.kind === 'armory' && other.effect.effect === kind) ?? null;
+}
+
 /**
  * Reads an armory effect off a parsed JSON record, or null when any part of it is not one.
  * Shared by the backend's column read and `parseItemEffect`, so both accept the same shape.
@@ -306,9 +337,9 @@ export function describeItemEffect(effect: ItemEffect | null): string | null {
             return `Grants ${effect.amount} XP`;
         case 'clear_battle_cooldown':
             return 'Clears the battle cooldown';
-        // The catalog's description is the effect's sentence, with its numbers.
+        // A name for a tag; the catalog's description is the effect's sentence, with its numbers.
         case 'armory':
-            return null;
+            return armoryEffectName(effect.effect);
         case 'stat_bonus': {
             const parts = (['hp', 'atk', 'def', 'int', 'mdef'] as const)
                 .filter((field) => effect[field] > 0)

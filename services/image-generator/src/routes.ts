@@ -31,7 +31,7 @@ import type { PetReader } from './chain.js';
 import { UnknownPetError, UnsupportedChainError } from './chain.js';
 import { GenerationPausedError, GenerationUnavailableError } from './generationGate.js';
 import { renderItemSvg } from './itemArt.js';
-import { getOrCreateItemImage } from './itemPipeline.js';
+import { bundledItemArt, getOrCreateItemImage } from './itemPipeline.js';
 import { findItem, type ItemDefinition } from './items.js';
 import { buildItemMetadata } from './itemMetadata.js';
 import { buildComposedPetMetadata, buildPetMetadata } from './metadata.js';
@@ -250,7 +250,8 @@ const serveItemImage = async (
     // has looked at yet.
     try {
         if (probeOnly) {
-            const cached = await deps.store.get(itemImageKey(item.itemType));
+            // A bundled picture is always ready; anything else is ready once it is stored.
+            const cached = (await bundledItemArt(item)) ?? (await deps.store.get(itemImageKey(item.itemType)));
             return cached ? png(cached.bytes, true, cached.contentType) : notReady();
         }
 

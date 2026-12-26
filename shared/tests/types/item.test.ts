@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EFFECT_KINDS } from '@cryptopets/protocol';
 
 import {
+    armoryEffectName,
     armoryItemEffect,
     type ArmoryEffect,
     describeItemEffect,
@@ -10,6 +11,7 @@ import {
     itemStats,
     type ItemDefinition,
     parseItemEffect,
+    sameEffectWorn,
 } from '../../src/types/item';
 
 const item = (over: Partial<ItemDefinition>): ItemDefinition => ({
@@ -113,11 +115,28 @@ describe('armory effects', () => {
         expect(parseItemEffect(JSON.stringify({ ...THORNS, effect: 'healCut', a: 20000 }))).toBeNull();
     });
 
-    it('leaves the chips and label to the description, and explains the rule against doubling up', () => {
+    it('names the effect for a tag, leaves its numbers to the description, and explains the rule against doubling up', () => {
         const coat = item({ slot: 1, effect: THORNS, description: 'Returns 15% of the physical damage it takes.' });
         expect(itemStats(THORNS)).toEqual([]);
-        expect(describeItemEffect(THORNS)).toBeNull();
+        expect(describeItemEffect(THORNS)).toBe('Thorns');
+        expect(armoryEffectName('armourBreak')).toBe('Armour break');
+        expect(armoryEffectName('twin')).toBe('Twin strike');
         expect(explainItem(coat)).toMatch(/^Equipped to a pet's armor slot. Returns 15%/);
         expect(explainItem(coat)).toMatch(/two items with the same effect/);
+    });
+});
+
+describe('sameEffectWorn', () => {
+    const armoryItem = (itemType: string, slot: number, effect: ArmoryEffect['effect']) =>
+        item({ itemType, slot, name: `Item ${itemType}`, effect: { kind: 'armory', effect, a: 1000, b: 2, c: 0, bonus: 'none', amount: 0 } });
+
+    it('finds an item of the same effect worn in another slot, and nothing else', () => {
+        const fang = armoryItem('1110', 0, 'lifesteal');
+        const charm = armoryItem('1310', 2, 'lifesteal');
+        const bell = armoryItem('1311', 2, 'thorns');
+        expect(sameEffectWorn(charm, [fang])).toBe(fang);
+        expect(sameEffectWorn(bell, [fang])).toBeNull();
+        // Plain stat gear never clashes, with anything.
+        expect(sameEffectWorn(item({ effect: { kind: 'stat_bonus', hp: 0, atk: 4, def: 0, int: 0, mdef: 0 } }), [fang])).toBeNull();
     });
 });

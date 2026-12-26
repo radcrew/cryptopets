@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { hasGlyph, renderItemSvg } from './itemArt.js';
-import { ITEM_CATALOG, type ItemDefinition } from './items.js';
+import { ITEM_CATALOG, type ItemDefinition, PAINTED_CATALOG } from './items.js';
 
 describe('renderItemSvg', () => {
     it.each(ITEM_CATALOG.map((i) => [i.key, i] as const))('renders %s as a complete document', (_key, item) => {
@@ -21,8 +21,10 @@ describe('renderItemSvg', () => {
 
     // A fallback exists so a new catalog entry ships plain rather than blank, but nothing
     // currently shipped should be using it.
-    it('has real art for every catalog item, not the fallback', () => {
-        const missing = ITEM_CATALOG.filter((item) => !hasGlyph(item.key)).map((i) => i.key);
+    // The Pulse Armory's pictures ship painted, so the crest stands in for one only if that
+    // picture failed to load; every other item is drawn.
+    it('has real art for every catalog item a model paints, not the fallback', () => {
+        const missing = PAINTED_CATALOG.filter((item) => !hasGlyph(item.key)).map((i) => i.key);
         expect(missing, `these items would render the fallback crest: ${missing.join(', ')}`).toEqual([]);
     });
 

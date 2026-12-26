@@ -16,6 +16,8 @@
  * listing that does not say a sword gives +4 ATK is not describing the item.
  */
 
+import { ARMORY_ITEMS } from './armory.js';
+
 export const SLOT_NAMES: Record<number, string> = { 0: 'Weapon', 1: 'Armor', 2: 'Trinket' };
 
 export type ItemCategory = 'consumable' | 'equipment' | 'collectible' | 'material';
@@ -29,8 +31,23 @@ export interface StatBonus {
     mdef: number;
 }
 
+/**
+ * A Pulse Armory effect (ruleset layout 5): the protocol's names for its effect and second bonus,
+ * and their numbers. This service only describes it; what it does in a fight is the protocol's.
+ */
+export interface ArmoryEffect {
+    kind: 'armory';
+    effect: string;
+    a: number;
+    b: number;
+    c: number;
+    bonus: string;
+    amount: number;
+}
+
 export type ItemEffect =
     | StatBonus
+    | ArmoryEffect
     | { kind: 'grant_xp'; amount: number }
     | { kind: 'clear_battle_cooldown' };
 
@@ -207,9 +224,19 @@ export const ITEM_CATALOG: readonly ItemDefinition[] = [
         name: 'Void Dust',
         description: 'Pools in corners and does not settle.',
     },
+
+    // The Pulse Armory, generated with the backend's copy (armory.ts).
+    ...ARMORY_ITEMS,
 ];
 
 const BY_TYPE = new Map(ITEM_CATALOG.map((item) => [item.itemType, item]));
+
+/** Whether an item's picture ships with the service (the Pulse Armory's, in assets/items), so no
+ *  model ever paints it. */
+export const hasBundledArt = (item: ItemDefinition): boolean => item.effect?.kind === 'armory';
+
+/** The items a model paints: every catalog item but those whose picture ships with the service. */
+export const PAINTED_CATALOG: readonly ItemDefinition[] = ITEM_CATALOG.filter((item) => !hasBundledArt(item));
 
 /** Looks an item up by token id. Undefined for a type nobody defined, which is a 404. */
 export const findItem = (itemType: string): ItemDefinition | undefined => BY_TYPE.get(itemType);

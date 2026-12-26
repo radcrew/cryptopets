@@ -278,13 +278,17 @@ export {
 export { useInventoryAdapter } from './adapters/useInventoryAdapter';
 export type { EquipArgs, InventoryAdapter, UnequipArgs } from './adapters/inventoryTypes';
 export {
+    armoryEffectName,
     describeItemEffect,
     explainItem,
     itemStats,
     ITEM_CATEGORIES,
     parseItemEffect,
+    sameEffectWorn,
     SLOT,
     SLOT_NAMES,
+    type ArmoryEffect,
+    type ArmoryEffectName,
     type EquippedItem,
     type InventoryEntry,
     type ItemCategory,

@@ -65,8 +65,9 @@ const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                     ) : null}
 
                     {/* The flavour line and the mechanical one are different registers, so they
-                        are not run together into one paragraph. */}
-                    <p className={styles.flavour}>{item.description}</p>
+                        are not run together into one paragraph. A Pulse Armory item's description is
+                        not flavour but its effect, which the explanation already carries. */}
+                    {item.effect?.kind !== 'armory' && <p className={styles.flavour}>{item.description}</p>}
                     <p className={styles.explain}>{explainItem(item)}</p>
                 </div>
             </div>

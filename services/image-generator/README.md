@@ -165,6 +165,14 @@ One trap in that identifier pattern: it accepts alphanumerics rather than the
 base58 alphabet, because base58 excludes `0` and would 404 every EVM pet whose id
 contains one.
 
+**The Pulse Armory's pictures are not generated.** Its 123 items (token ids 1101 to 1347, in
+`src/armory.ts`, a copy of the backend's `armory.data.ts` written by the same script) were
+painted before release, and each ships in `assets/items/<key>.webp`. `/items/:id.png` answers
+with that file ahead of the store, so a painting generated before it shipped never stands in for
+it, and never redirects to the bucket; `HEAD` reports it ready, and `warm:items` and the art
+version guard cover only `PAINTED_CATALOG`, the items a model paints. The response is a WebP
+under the `.png` route, as a Phoenix JPEG already is: the content type is what is true.
+
 **Metadata never triggers generation.** A marketplace indexing a whole
 collection hits every metadata URL at once; if that generated images it would
 bill thousands of inferences in a burst. Art is generated when an image is first

@@ -26,7 +26,7 @@ import { COMPOSE_TUNING, COMPOSE_VERSION, DRAWN_LAYERS, NFT_ASSETS_DIR } from '.
 import { MODEL_DEFAULTS, type WorkersAiConfig } from './config.js';
 import { CUTOUT_TUNING, cutOutPet } from './cutout.js';
 import { buildItemPrompt } from './itemPrompt.js';
-import { ITEM_CATALOG } from './items.js';
+import { PAINTED_CATALOG } from './items.js';
 import { buildPetPrompt, PET_PROMPT_SOURCE, PROMPT_RUNGS } from './prompt.js';
 import { ART_VERSION, ITEM_ART_VERSION } from './store.js';
 import { paint, paintedPet, type Rgb } from './testing/pictures.js';
@@ -138,7 +138,8 @@ const composeFingerprint = (): string => {
 };
 
 const itemFingerprints = (): Record<string, string> =>
-    Object.fromEntries(ITEM_CATALOG.map((item) => [item.itemType, sha(buildItemPrompt(item))]));
+    // Only the items a model paints: a picture that ships with the service has no prompt to pin.
+    Object.fromEntries(PAINTED_CATALOG.map((item) => [item.itemType, sha(buildItemPrompt(item))]));
 
 const guard = (what: string, versionName: string, version: number, pinned: { artVersion: number; hash: string }, hash: string, bump: string) => {
     if (version !== pinned.artVersion) {

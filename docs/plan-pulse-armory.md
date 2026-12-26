@@ -421,8 +421,12 @@ Each step ends on a check that must pass before the next starts.
    with how to stage it, its pop and its sentence. Only strikes animate as attacks; burns, thorns,
    heals and statuses play `still` on their pet, in colours of their own, which stand in until
    each effect has its own visual. Every `effects.json` case, played back, ends on the HP both
-   engines wrote. Left: effect text in the Bag, the shop and the Equipment tab, refusing a second
-   item of one effect when equipping, the item pictures, and one stage visual per effect.
+   engines wrote. Text, pictures and the equip rule done the same day: an armory effect has a
+   short name for the Equipment tab's tag and lists (`armoryEffectName`), its sentence with the
+   numbers is the description the Bag's and the shop's "?" explain, the Equipment tab offers a
+   second item of one effect disabled, naming the one worn (`sameEffectWorn`), and the image
+   service serves the 123 painted pictures from `assets/items` ahead of its store. Left: one stage
+   visual per effect.
 8. **Ship.** In order: restart indexer-go so it answers `VerifyEffectsBattle`; run
    `pnpm tsx scripts/seed-item-catalog.ts --with-chain` from `backend/` (the 123 definitions and
    their ItemCore slots); run `set-shop-prices.ts --prices=scripts/shop-prices-armory.json`; then

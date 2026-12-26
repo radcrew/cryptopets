@@ -81,6 +81,11 @@ export const buildItemMetadata = (item: ItemDefinition, options: ItemMetadataOpt
         attributes.push({ trait_type: 'Grants XP', value: effect.amount, display_type: 'number' });
     } else if (effect?.kind === 'clear_battle_cooldown') {
         attributes.push({ trait_type: 'Effect', value: 'Clears battle cooldown' });
+    } else if (effect?.kind === 'armory') {
+        // What it does, with its numbers, is the description; the trait names the effect, so a
+        // marketplace can sort the armory by it ('armourBreak' reads as 'Armour break').
+        const words = effect.effect.replace(/([A-Z])/g, ' $1').toLowerCase();
+        attributes.push({ trait_type: 'Effect', value: words.charAt(0).toUpperCase() + words.slice(1) });
     }
 
     return {

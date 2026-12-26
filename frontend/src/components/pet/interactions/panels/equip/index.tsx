@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import {
     describeItemEffect,
     getItemRarityColor,
+    sameEffectWorn,
     SLOT,
     useChainCapabilities,
     useEquipItem,
@@ -192,6 +193,11 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                             {SLOTS.map(({ index, label, area }) => {
                                 const equipped = bySlot.get(index);
                                 const options = bySlotChoices.get(index) ?? [];
+                                // What the other slots hold: a second item of one Pulse Armory effect
+                                // is offered disabled, since a battle would refuse the pet.
+                                const wornElsewhere = [...bySlot.entries()].filter(([slot]) => slot !== index).map(([, worn]) => worn.item);
+                                const clashOf = (item: ItemDefinition) => sameEffectWorn(item, wornElsewhere);
+                                const chosen = options.find((item) => item.itemType === choice[index]);
                                 const changing = change?.slot === index ? change : null;
                                 const incoming = changing?.itemType
                                     ? options.find((item) => item.itemType === changing.itemType)
@@ -274,20 +280,24 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                                                             ? 'Nothing for this slot'
                                                             : 'Choose an item…'}
                                                     </option>
-                                                    {options.map((item) => (
-                                                        <option key={item.itemType} value={item.itemType}>
-                                                            {item.name}
-                                                            {describeItemEffect(item.effect)
-                                                                ? ` — ${describeItemEffect(item.effect)}`
-                                                                : ''}
-                                                        </option>
-                                                    ))}
+                                                    {options.map((item) => {
+                                                        const clash = clashOf(item);
+                                                        return (
+                                                            <option key={item.itemType} value={item.itemType} disabled={clash !== null}>
+                                                                {item.name}
+                                                                {describeItemEffect(item.effect)
+                                                                    ? ` — ${describeItemEffect(item.effect)}`
+                                                                    : ''}
+                                                                {clash ? ` (same effect as ${clash.name})` : ''}
+                                                            </option>
+                                                        );
+                                                    })}
                                                 </select>
                                                 <NeonButton
                                                     tone="amber"
                                                     size="sm"
                                                     onClick={() => void send(index, choice[index] || null)}
-                                                    disabled={busy || !choice[index] || !isConnected}
+                                                    disabled={busy || !choice[index] || !isConnected || (chosen !== undefined && clashOf(chosen) !== null)}
                                                 >
                                                     Equip
                                                 </NeonButton>

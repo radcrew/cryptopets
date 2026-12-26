@@ -142,6 +142,15 @@
     box-shadow: 0 0 0 3px #7a4a22, 0 0 0 4px var(--rc);
 }
 
+/* The "?" with what an item does in full, in the frame's other top corner from the rarity. */
+.help {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
+    line-height: 0;
+}
+
 /* The art fills the frame; the rarity rides on top of it. */
 .art > :first-child {
     width: 100%;

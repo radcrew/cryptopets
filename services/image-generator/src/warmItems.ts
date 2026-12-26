@@ -14,7 +14,7 @@
  */
 
 import { getOrCreateItemImage } from './itemPipeline.js';
-import { ITEM_CATALOG } from './items.js';
+import { PAINTED_CATALOG } from './items.js';
 import type { PipelineDeps } from './pipeline.js';
 import { itemImageKey } from './store.js';
 import { isRunStopper } from './warm.js';
@@ -68,7 +68,8 @@ export const warmItems = async (
         options.onProgress?.(event);
     };
 
-    for (const item of ITEM_CATALOG) {
+    // Only what a model paints: an item whose picture ships with the service has nothing to warm.
+    for (const item of PAINTED_CATALOG) {
         const base = { itemType: item.itemType, key: item.key, name: item.name };
         // A spent quota answers every item the same way until it resets.
         if (summary.stopped) {

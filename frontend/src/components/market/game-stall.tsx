@@ -2,6 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import {
     describeItemEffect,
+    explainItem,
     getItemRarityColor,
     getItemRarityName,
     useAuth,
@@ -15,6 +16,7 @@ import {
 import AuthActionButton from '@components/common/auth-action-button';
 import GateScene from '@components/game/gate-scene';
 import ItemArt from '@components/item/item-art';
+import InfoTooltip from '@components/ui/info-tooltip';
 import NeonButton from '@components/ui/neon-button';
 import { useToastIfAny } from '@components/ui/toast';
 import { useErrorAlert } from '@hooks/useErrorAlert';
@@ -87,6 +89,13 @@ const GameStall: React.FC = () => {
                             <span className={styles.art}>
                                 <ItemArt item={item} />
                                 <span className={styles.rarity}>{getItemRarityName(item.rarity)}</span>
+                                {/* What it does in full, as in the Bag: the line below has room for
+                                    a name, and a Pulse Armory item's effect is a sentence. */}
+                                <span className={styles.help}>
+                                    <InfoTooltip subject={item.name}>
+                                        <p>{explainItem(item)}</p>
+                                    </InfoTooltip>
+                                </span>
                             </span>
                             <b className={styles.name}>{item.name}</b>
                             <small className={styles.sub}>{effect ?? item.description}</small>

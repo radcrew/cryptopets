@@ -8,7 +8,7 @@ const useInventory = vi.fn();
 const usePetEquipment = vi.fn();
 const usePetList = vi.fn();
 
-vi.mock('@shared/core', () => ({
+vi.mock('@shared/core', async () => ({
     useChainCapabilities: () => useChainCapabilities(),
     useEquipItem: (opts: unknown) => useEquipItem(opts),
     useInventory: (opts: unknown) => useInventory(opts),
@@ -26,6 +26,8 @@ vi.mock('@shared/core', () => ({
     // The worn item's picture in its slot; no image service in tests.
     itemArtUrl: () => null,
     itemFallbackArtUrl: () => null,
+    // The real rule, from its own module: which held item would wear a second of one effect.
+    sameEffectWorn: (await import('../../../../../../shared/src/types/item')).sameEffectWorn,
 }));
 
 vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: vi.fn() }));
@@ -222,5 +224,48 @@ describe('while a transaction is in flight', () => {
         await userEvent.click(within(screen.getByLabelText('Weapon to equip').closest('li')!).getByRole('button', { name: 'Equip' }));
 
         expect(screen.getByLabelText('Weapon to equip')).toBeInTheDocument();
+    });
+});
+
+/** Ruleset layout 5: a pet may not wear two items of one Pulse Armory effect. */
+describe('Pulse Armory effects', () => {
+    const armory = (itemType: string, slot: number, name: string, effect: string) => ({
+        ...BLADE,
+        itemType,
+        key: name.toLowerCase().replace(/ /g, '_'),
+        slot,
+        name,
+        effect: { kind: 'armory', effect, a: 1500, b: 2, c: 0, bonus: 'none', amount: 0 },
+    });
+    const FANG = armory('1110', 0, 'Leech Fang', 'lifesteal');
+    const CHARM = armory('1310', 2, 'Blood Charm', 'lifesteal');
+    const BELL = armory('1311', 2, 'Thorn Bell', 'thorns');
+
+    it('offers a second item of one effect disabled, naming the one worn, and will not equip it', async () => {
+        useInventory.mockReturnValue({
+            entries: [{ item: CHARM, quantity: '1' }, { item: BELL, quantity: '1' }],
+            isLoading: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+        usePetEquipment.mockReturnValue({
+            equipped: [{ slot: 0, item: FANG }],
+            bySlot: new Map([[0, { slot: 0, item: FANG }]]),
+            isLoading: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        await renderWithPet();
+        const select = screen.getByLabelText('Trinket to equip');
+        const charm = within(select).getByRole('option', { name: /Blood Charm/ }) as HTMLOptionElement;
+        expect(charm.disabled).toBe(true);
+        expect(charm.textContent).toMatch(/same effect as Leech Fang/);
+        // An item of another effect is offered as usual, and equips.
+        const bell = within(select).getByRole('option', { name: /Thorn Bell/ }) as HTMLOptionElement;
+        expect(bell.disabled).toBe(false);
+        await userEvent.selectOptions(select, '1311');
+        await userEvent.click(within(select.closest('li')!).getByRole('button', { name: 'Equip' }));
+        expect(equip).toHaveBeenCalledWith(2, '1311');
     });
 });
