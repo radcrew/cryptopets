@@ -21,9 +21,11 @@
  * Usage:
  *   pnpm --prefix contracts/ethereum exec tsx scripts/airdrop.ts --network=base-sepolia \
  *       --deployment-id=<name> --to=0xA,0xB [--pets=every-species|<file>|none] \
- *       [--items=<file>|none] [--start=<n>] [--execute]
+ *       [--items=<file>|none] [--start=<n>] [--adopt=<petId>] [--execute]
  *
- * `--start=n` skips each wallet's first n pets, to carry on a run that stopped part way.
+ * A run that stops part way (a node timing out, say) says how to carry on: `--start=n` skips
+ * each wallet's first n pets, and `--adopt=<petId>` first sends the first wallet a pet the
+ * stopped run created but did not send, which otherwise stays with no owner.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -34,7 +36,7 @@ import { dnaForTier, everySpecies, readPetList, TIER_COUNT, type PlannedPet } fr
 import { arg, openStack, recorded, type StackContext } from './upgrade-common.js';
 
 const usage =
-    'tsx scripts/airdrop.ts --network=<name> --deployment-id=<name> --to=0xA,0xB [--pets=every-species|<file>|none] [--items=<file>|none] [--start=<n>] [--execute]';
+    'tsx scripts/airdrop.ts --network=<name> --deployment-id=<name> --to=0xA,0xB [--pets=every-species|<file>|none] [--items=<file>|none] [--start=<n>] [--adopt=<petId>] [--execute]';
 const execute = process.argv.includes('--execute');
 
 const petCoreAbi = parseAbi([
@@ -86,7 +88,8 @@ function plannedItems(): [bigint, bigint][] {
 /** Sends one write, waits for it and returns its receipt, throwing if it reverts. */
 async function write(stack: StackContext, address: Address, abi: readonly unknown[], functionName: string, args: unknown[]) {
     const hash = await stack.wallet.writeContract({ address, abi, functionName, args } as never);
-    const receipt = await stack.publicClient.waitForTransactionReceipt({ hash });
+    // Each step waits on the last, so the receipt is looked for every second, not every four.
+    const receipt = await stack.publicClient.waitForTransactionReceipt({ hash, pollingInterval: 1_000 });
     if (receipt.status !== 'success') throw new Error(`${functionName} reverted (tx ${hash})`);
     return receipt;
 }
@@ -96,6 +99,8 @@ async function main() {
     const pets = plannedPets();
     const items = plannedItems();
     const start = Number(arg('start') ?? 0);
+    const adopt = arg('adopt');
+    if (adopt !== undefined && !/^[1-9][0-9]*$/.test(adopt)) throw new Error(`--adopt takes a pet id, not "${adopt}"`);
     const stack = openStack(usage);
     const { publicClient } = stack;
     const signer = stack.wallet.account!.address;
@@ -109,33 +114,49 @@ async function main() {
     console.log(`To: ${to.join(', ')}`);
     console.log(`Each wallet: ${pets.length - Math.min(start, pets.length)} pets (${byTier}${start ? `, from #${start}` : ''}), ${items.length} item types`);
     console.log(`Tier cut points on chain: ${cuts.join(', ')} (tiers 1 to ${TIER_COUNT})`);
+    if (adopt) console.log(`First: pet ${adopt}, created by a stopped run, to ${to[0]}`);
     if (!execute) return;
 
     // The owner key, authorized for this run only, and revoked again whatever happens.
     const granted: Address[] = [];
     for (const [address, abi] of [[petCore, petCoreAbi], [itemCore, itemCoreAbi]] as const) {
         const already = await publicClient.readContract({ address, abi, functionName: 'authorizedCallers', args: [signer] });
-        if (already || (address === petCore && pets.length === 0) || (address === itemCore && items.length === 0)) continue;
+        if (already || (address === petCore && pets.length === 0 && !adopt) || (address === itemCore && items.length === 0)) continue;
         await write(stack, address, abi, 'authorizeCaller', [signer]);
         granted.push(address);
         console.log(`Authorized ${signer} on ${address === petCore ? 'PetCore' : 'ItemCore'} for this run`);
     }
+    // Where the run is, so a stop can say how to carry on.
+    let at: { wallet: Address; n: number; created: bigint | null } | null = null;
     try {
+        if (adopt) {
+            await write(stack, petCore, petCoreAbi, 'mintTo', [to[0], BigInt(adopt)]);
+            console.log(`  Pet ${adopt} sent to ${to[0]}`);
+        }
         for (const wallet of to) {
             for (let n = start; n < pets.length; n++) {
                 const pet = pets[n]!;
+                at = { wallet, n, created: null };
                 const dna = dnaForTier(pet.tier, cuts);
                 const created = await write(stack, petCore, petCoreAbi, 'createPet', [pet.name, dna, pet.tier, 0, pet.speciesId, 0n, 0n]);
                 const [event] = parseEventLogs({ abi: petCoreAbi, eventName: 'NewPet', logs: created.logs });
                 if (!event) throw new Error(`createPet for ${pet.name} logged no NewPet`);
+                at.created = event.args.petId;
                 await write(stack, petCore, petCoreAbi, 'mintTo', [wallet, event.args.petId]);
                 console.log(`  #${n} ${pet.name} (${TIER_NAMES[pet.tier - 1]}) is pet ${event.args.petId}, sent to ${wallet}`);
             }
+            at = null;
             for (const [itemType, quantity] of items) {
                 await write(stack, itemCore, itemCoreAbi, 'mintTo', [wallet, itemType, quantity]);
                 console.log(`  ${quantity} of item ${itemType} sent to ${wallet}`);
             }
         }
+    } catch (error) {
+        if (at) {
+            const resume = at.created === null ? `--start=${at.n}` : `--start=${at.n + 1} --adopt=${at.created}`;
+            console.error(`Stopped at pet #${at.n} for ${at.wallet}. To carry on: --to=${at.wallet} ${resume}, then the wallets after it.`);
+        }
+        throw error;
     } finally {
         for (const address of granted) {
             await write(stack, address, address === petCore ? petCoreAbi : itemCoreAbi, 'revokeCaller', [signer]);
