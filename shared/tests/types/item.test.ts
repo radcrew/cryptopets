@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeItemEffect, explainItem, itemStats, type ItemDefinition } from '../../src/types/item';
+import { EFFECT_KINDS } from '@cryptopets/protocol';
+
+import {
+    armoryItemEffect,
+    type ArmoryEffect,
+    describeItemEffect,
+    explainItem,
+    itemStats,
+    type ItemDefinition,
+    parseItemEffect,
+} from '../../src/types/item';
 
 const item = (over: Partial<ItemDefinition>): ItemDefinition => ({
     itemType: '1',
@@ -85,5 +95,29 @@ describe('explainItem', () => {
         for (const category of ['equipment', 'consumable', 'collectible', 'material'] as const) {
             expect(explainItem(item({ category, slot: null })).length).toBeGreaterThan(20);
         }
+    });
+});
+
+/** A Pulse Armory effect (ruleset layout 5), as the API sends it and the ruleset numbers it. */
+describe('armory effects', () => {
+    const THORNS: ArmoryEffect = { kind: 'armory', effect: 'thorns', a: 1500, b: 0, c: 0, bonus: 'def', amount: 300 };
+
+    it('parses from the API and numbers like the ruleset row', () => {
+        expect(parseItemEffect(JSON.stringify(THORNS))).toEqual(THORNS);
+        expect(armoryItemEffect(THORNS)).toEqual({ kind: EFFECT_KINDS.thorns, a: 1500, b: 0, c: 0, bonusKind: 5, bonus: 300 });
+    });
+
+    it('reads an unknown name or an out-of-range number as no effect, rather than failing the bag', () => {
+        expect(parseItemEffect(JSON.stringify({ ...THORNS, effect: 'teleport' }))).toBeNull();
+        expect(parseItemEffect(JSON.stringify({ ...THORNS, amount: -1 }))).toBeNull();
+        expect(parseItemEffect(JSON.stringify({ ...THORNS, effect: 'healCut', a: 20000 }))).toBeNull();
+    });
+
+    it('leaves the chips and label to the description, and explains the rule against doubling up', () => {
+        const coat = item({ slot: 1, effect: THORNS, description: 'Returns 15% of the physical damage it takes.' });
+        expect(itemStats(THORNS)).toEqual([]);
+        expect(describeItemEffect(THORNS)).toBeNull();
+        expect(explainItem(coat)).toMatch(/^Equipped to a pet's armor slot. Returns 15%/);
+        expect(explainItem(coat)).toMatch(/two items with the same effect/);
     });
 });

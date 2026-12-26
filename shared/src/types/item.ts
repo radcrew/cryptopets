@@ -8,10 +8,14 @@
  * first time an effect kind was added, and the symptom would be a client silently rendering
  * nothing rather than an error anyone notices.
  *
- * Not in `@cryptopets/protocol`, deliberately. Nothing here is hashed or signed: a battle
- * snapshot carries resolved stat numbers, not an item's declared effect, so the protocol
- * package never needs this vocabulary and does not take a dependency it cannot have.
+ * Not in `@cryptopets/protocol`, deliberately: this is how the catalog and the clients name an
+ * item's effect, not what the effect does in a fight. A battle snapshot carries resolved stat
+ * numbers, and a Pulse Armory effect reaches a fight through the served ruleset's `itemEffects`,
+ * whose numbers `armoryItemEffect` below derives from the names here. The protocol owns those
+ * numbers' meaning; this file imports its kind tables rather than keeping a copy.
  */
+import { assertItemEffect, BONUS_KINDS, EFFECT_KINDS, type ItemEffect as CombatItemEffect } from '@cryptopets/protocol';
+
 
 /** Equip slots, mirroring ItemCore.SLOT_*. The contract stays authoritative. */
 export const SLOT = { weapon: 0, armor: 1, trinket: 2 } as const;
@@ -39,16 +43,86 @@ export interface StatBonus {
     mdef: number;
 }
 
+/** A Pulse Armory effect kind, by the protocol's name for it. */
+export type ArmoryEffectName = keyof typeof EFFECT_KINDS;
+/** A Pulse Armory second bonus, by the protocol's name for it; 'none' for no bonus. */
+export type ArmoryBonusName = keyof typeof BONUS_KINDS;
+
 /**
- * Every effect v1 can apply.
+ * A Pulse Armory item's effect, which battles under ruleset layout 5 run
+ * (docs/battle-protocol.md §F, "Item effects: ruleset layout 5"). `effect` and `bonus` name the
+ * protocol's effect and bonus kinds; `a`, `b` and `c` mean what that kind's row in the
+ * specification says, and `amount` is the second bonus's size. The item adds no flat stats.
+ */
+export interface ArmoryEffect {
+    kind: 'armory';
+    effect: ArmoryEffectName;
+    a: number;
+    b: number;
+    c: number;
+    bonus: ArmoryBonusName;
+    amount: number;
+}
+
+/**
+ * Every effect an item can carry.
  *
  * Breeding cooldowns are absent on purpose: they are on-chain state, and clearing one needs
  * an authorized `PetCore` call the inventory feature does not have.
  */
 export type ItemEffect =
     | StatBonus
+    | ArmoryEffect
     | { kind: 'grant_xp'; amount: number }
     | { kind: 'clear_battle_cooldown' };
+
+/**
+ * An armory effect as the protocol's `itemEffects` row numbers it, the form the served ruleset
+ * carries and both combat engines read. Throws when the numbers break the specification's
+ * bounds, through the protocol's own check, so a catalog the engines would refuse is refused
+ * when it is written.
+ */
+export function armoryItemEffect(effect: ArmoryEffect): CombatItemEffect {
+    const row: CombatItemEffect = {
+        kind: EFFECT_KINDS[effect.effect],
+        a: effect.a,
+        b: effect.b,
+        c: effect.c,
+        bonusKind: BONUS_KINDS[effect.bonus],
+        bonus: effect.amount,
+    };
+    assertItemEffect(row, `armory effect ${effect.effect}`);
+    return row;
+}
+
+/**
+ * Reads an armory effect off a parsed JSON record, or null when any part of it is not one.
+ * Shared by the backend's column read and `parseItemEffect`, so both accept the same shape.
+ */
+export function readArmoryEffect(record: Record<string, unknown>): ArmoryEffect | null {
+    const { effect, bonus } = record;
+    if (typeof effect !== 'string' || !Object.prototype.hasOwnProperty.call(EFFECT_KINDS, effect)) return null;
+    if (typeof bonus !== 'string' || !Object.prototype.hasOwnProperty.call(BONUS_KINDS, bonus)) return null;
+    const numbers = ['a', 'b', 'c', 'amount'] as const;
+    if (numbers.some((n) => !Number.isInteger(record[n]) || (record[n] as number) < 0 || (record[n] as number) > 0xffff)) {
+        return null;
+    }
+    const read: ArmoryEffect = {
+        kind: 'armory',
+        effect: effect as ArmoryEffectName,
+        a: record.a as number,
+        b: record.b as number,
+        c: record.c as number,
+        bonus: bonus as ArmoryBonusName,
+        amount: record.amount as number,
+    };
+    try {
+        armoryItemEffect(read);
+    } catch {
+        return null;
+    }
+    return read;
+}
 
 /** One catalog entry as the API returns it, with `effect` already parsed. */
 export interface ItemDefinition {
@@ -120,6 +194,8 @@ export function parseItemEffect(value: string | null | undefined): ItemEffect | 
                 : null;
         case 'clear_battle_cooldown':
             return { kind: 'clear_battle_cooldown' };
+        case 'armory':
+            return readArmoryEffect(record);
         default:
             return null;
     }
@@ -151,6 +227,9 @@ export function itemStats(effect: ItemEffect | null): ItemStat[] {
             return [{ label: 'XP', value: effect.amount }];
         case 'clear_battle_cooldown':
             return [];
+        // An effect, not a stat: its sentence is the item's description.
+        case 'armory':
+            return [];
         case 'stat_bonus':
             return (['hp', 'atk', 'def', 'int', 'mdef'] as const)
                 .filter((field) => effect[field] > 0)
@@ -179,6 +258,13 @@ export function explainItem(item: ItemDefinition): string {
         return `Equipped to ${slot}. Adds ${joinWithAnd(parts)} for the whole battle, and keeps working `
             + 'until you unequip it. The bonus is frozen into a battle when it is accepted, so unequipping '
             + 'afterwards cannot change a fight that already happened.';
+    }
+
+    if (effect?.kind === 'armory') {
+        const slot = item.slot === null ? 'a pet' : `a pet's ${SLOT_NAMES[item.slot] ?? 'gear'} slot`;
+        return `Equipped to ${slot}. ${item.description} It works in every battle until you unequip it, and is `
+            + 'frozen into a battle when it is accepted, so unequipping afterwards cannot change a fight that '
+            + 'already happened. A pet cannot wear two items with the same effect.';
     }
 
     if (effect?.kind === 'grant_xp') {
@@ -220,6 +306,9 @@ export function describeItemEffect(effect: ItemEffect | null): string | null {
             return `Grants ${effect.amount} XP`;
         case 'clear_battle_cooldown':
             return 'Clears the battle cooldown';
+        // The catalog's description is the effect's sentence, with its numbers.
+        case 'armory':
+            return null;
         case 'stat_bonus': {
             const parts = (['hp', 'atk', 'def', 'int', 'mdef'] as const)
                 .filter((field) => effect[field] > 0)

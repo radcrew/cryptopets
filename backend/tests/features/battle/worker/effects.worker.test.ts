@@ -214,6 +214,8 @@ describe('verify', () => {
     it('sends a duel placed as the specification places it, with the effects the ruleset declares', async () => {
         const sent = await verify('duel');
         expect(sent).toMatchObject({ duel: true, effectConfig: RULESET.effectConfig, teamConfig: { turnOrder: 'speed' } });
+        // Layout 4's stat block, labelled layout 4: the Go server refuses any other number there.
+        expect(sent?.statRules.layout).toBe(4);
         expect(sent?.attackers.map((p) => [p.placed.col, p.placed.row, p.placed.tactic])).toEqual([[2, 1, 'focus']]);
         // The stat sword has no effect row; the armour's lifesteal comes from the ruleset by item type.
         expect(sent?.attackers[0]?.effects).toEqual([{ kind: EFFECT_KINDS.lifesteal, a: 2500, b: 2, c: 0, bonusKind: 0, bonus: 0 }]);

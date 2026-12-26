@@ -2,14 +2,18 @@ import {
     ATTRIBUTES_SOURCE_DEFAULT_RULESET,
     chainFamily,
     type ChainId,
+    EFFECTS_SOURCE_DEFAULT_RULESET,
     hashRuleset,
     type Hex,
+    type ItemEffectRow,
     type ItemModifier,
     type Ruleset,
     SOURCE_DEFAULT_RULESET,
     TEAM_SOURCE_DEFAULT_RULESET,
 } from '@cryptopets/protocol';
+import { armoryItemEffect } from '@shared/core/node';
 
+import { env } from '@config/env';
 import { getCombatCatalog, itemCatalogGeneration } from '@features/inventory';
 
 /**
@@ -46,7 +50,7 @@ interface Served {
     hash: Hex;
 }
 
-let cached: { duel: Served; team: Served; attributes: Served; generation: number } | null = null;
+let cached: { duel: Served; team: Served; attributes: Served; effects: Served; generation: number } | null = null;
 
 /**
  * Which rules a chain's battles are fought under.
@@ -61,7 +65,9 @@ let cached: { duel: Served; team: Served; attributes: Served; generation: number
  */
 function servedFor(chainId: string, kind: 'duel' | 'team', served: NonNullable<typeof cached>): Served {
     if (chainFamily(chainId as ChainId) === 'evm') {
-        return served.attributes;
+        // One ruleset for EVM duels and team battles alike, so a defender consents once:
+        // layout 5 with the Pulse Armory switched on, layout 4 otherwise.
+        return env.battle.pulseArmoryEnabled ? served.effects : served.attributes;
     }
     return kind === 'duel' ? served.duel : served.team;
 }
@@ -85,7 +91,18 @@ async function buildServed(): Promise<NonNullable<typeof cached>> {
     // every outstanding defence authorization on the strength of one bad column.
     const catalog = await getCombatCatalog();
     const itemCatalog: ItemModifier[] = [];
+    // The Pulse Armory's items (ruleset layout 5): a catalog row with no flat stats, which is
+    // how the ruleset knows their slot, and the effect both engines run. Only layout 5 lists
+    // them, so the layout 4 ruleset, and every consent bound to its hash, stays as it was.
+    const armoryCatalog: ItemModifier[] = [];
+    const itemEffects: ItemEffectRow[] = [];
     for (const item of catalog) {
+        if (item.effect?.kind === 'armory' && item.slot !== null) {
+            const itemType = BigInt(item.itemType);
+            armoryCatalog.push({ itemType, slot: item.slot, hp: 0, atk: 0, def: 0, int: 0, mdef: 0 });
+            itemEffects.push({ itemType, ...armoryItemEffect(item.effect) });
+            continue;
+        }
         if (item.effect?.kind !== 'stat_bonus' || item.slot === null) {
             continue;
         }
@@ -103,7 +120,9 @@ async function buildServed(): Promise<NonNullable<typeof cached>> {
     // Ascending by item type, which the protocol requires: the order is part of the
     // ruleset digest, and `assertRuleset` refuses to sort silently so a duplicate item
     // type surfaces rather than being tidied away.
-    itemCatalog.sort((a, b) => (a.itemType < b.itemType ? -1 : a.itemType > b.itemType ? 1 : 0));
+    const ascending = (a: { itemType: bigint }, b: { itemType: bigint }) => (a.itemType < b.itemType ? -1 : a.itemType > b.itemType ? 1 : 0);
+    itemCatalog.sort(ascending);
+    itemEffects.sort(ascending);
 
     // The team and Attributes 2.0 rulesets are built here, from the same catalog read and
     // stamped with the same generation, rather than in caches of their own: two caches over
@@ -112,10 +131,16 @@ async function buildServed(): Promise<NonNullable<typeof cached>> {
         const ruleset: Ruleset = { ...base, itemCatalog };
         return { ruleset, hash: hashRuleset(ruleset) };
     };
+    const effectsRuleset: Ruleset = {
+        ...EFFECTS_SOURCE_DEFAULT_RULESET,
+        itemCatalog: [...itemCatalog, ...armoryCatalog].sort(ascending),
+        itemEffects,
+    };
     cached = {
         duel: served(SOURCE_DEFAULT_RULESET),
         team: served(TEAM_SOURCE_DEFAULT_RULESET),
         attributes: served(ATTRIBUTES_SOURCE_DEFAULT_RULESET),
+        effects: { ruleset: effectsRuleset, hash: hashRuleset(effectsRuleset) },
         generation,
     };
     return cached;

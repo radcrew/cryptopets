@@ -1,7 +1,9 @@
 import {
+    armoryItemEffect,
     ITEM_CATEGORIES,
     type ItemCategory,
     type ItemEffect,
+    readArmoryEffect,
     type SlotName,
     type StatBonus,
 } from '@shared/core/node';
@@ -134,11 +136,22 @@ function assertItem(item: ItemDefinitionSeed): void {
         if (item.slot === undefined) {
             throw new Error(`${label}: equipment needs a slot`);
         }
+        if (item.effect?.kind === 'armory') {
+            // A Pulse Armory item (ruleset layout 5): no flat stats, an effect the combat
+            // engines run. Checked by the protocol's own bounds, so a catalog the engines
+            // would refuse fails here rather than when the ruleset is built.
+            try {
+                armoryItemEffect(item.effect);
+            } catch (error) {
+                throw new Error(`${label}: ${(error as Error).message}`);
+            }
+            return;
+        }
         if (item.effect?.kind !== 'stat_bonus') {
             // Equipment with no modifier would be a cosmetic, and cosmetics are out of
             // the v1 catalog. Letting one in would mean a geared snapshot whose entry
             // resolves to nothing, which reads as a bug rather than as a choice.
-            throw new Error(`${label}: equipment needs a stat_bonus effect`);
+            throw new Error(`${label}: equipment needs a stat_bonus or armory effect`);
         }
         assertStatBonus(item.effect, label);
         return;
@@ -152,8 +165,8 @@ function assertItem(item: ItemDefinitionSeed): void {
         if (!item.effect) {
             throw new Error(`${label}: a consumable needs an effect`);
         }
-        if (item.effect.kind === 'stat_bonus') {
-            throw new Error(`${label}: stat_bonus is an equipment effect, not a consumable one`);
+        if (item.effect.kind === 'stat_bonus' || item.effect.kind === 'armory') {
+            throw new Error(`${label}: ${item.effect.kind} is an equipment effect, not a consumable one`);
         }
         if (item.effect.kind === 'grant_xp') {
             if (!Number.isInteger(item.effect.amount) || item.effect.amount < 1 || item.effect.amount > MAX_XP_GRANT) {
@@ -207,6 +220,8 @@ export function asItemEffect(value: unknown): ItemEffect | null {
                 : null;
         case 'clear_battle_cooldown':
             return { kind: 'clear_battle_cooldown' };
+        case 'armory':
+            return readArmoryEffect(record);
         default:
             return null;
     }

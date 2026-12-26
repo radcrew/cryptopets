@@ -247,6 +247,13 @@ export const env = {
          * same reason backend mode's reads do.
          */
         teamEnabled: process.env.TEAM_BATTLES_ENABLED?.trim().toLowerCase() === 'true',
+        /**
+         * The Pulse Armory (docs/plan-pulse-armory.md): EVM duels and team battles are served
+         * ruleset layout 5, whose items carry effects, instead of layout 4. Off by default.
+         * Turning it on moves the served `rulesetHash`, so every defender signs consent again,
+         * and the ruleset is built once per process, so a change needs a restart.
+         */
+        pulseArmoryEnabled: process.env.PULSE_ARMORY_ENABLED?.trim().toLowerCase() === 'true',
         deploymentId: process.env.BATTLE_DEPLOYMENT_ID?.trim() || 'local-dev',
         /** Comma-separated protocol chain ids, e.g. `eip155:84532,solana:devnet`. */
         chainIds: (process.env.BATTLE_CHAIN_IDS?.trim() || 'eip155:31337,solana:localnet')

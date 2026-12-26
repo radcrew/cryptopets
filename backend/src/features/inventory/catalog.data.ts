@@ -1,3 +1,4 @@
+import { ARMORY_CATALOG } from './armory.data';
 import type { ItemDefinitionSeed } from './catalog';
 
 /**
@@ -17,6 +18,7 @@ import type { ItemDefinitionSeed } from './catalog';
  *   100-199  consumables
  *   200-299  collectibles
  *   300-399  crafting materials
+ *   1101-1399  Pulse Armory equipment, banded by slot (`armory.data.ts`)
  *
  * Rarity reuses the game's five tiers verbatim (shared/src/utils/pets/cosmetics.ts), so
  * pets and items share one vocabulary rather than inventing a second scale.
@@ -196,4 +198,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         name: 'Void Dust',
         description: 'Pools in corners and does not settle.',
     },
+
+    // ─── equipment: the Pulse Armory (ruleset layout 5) ───────────────────────
+    ...ARMORY_CATALOG,
 ];

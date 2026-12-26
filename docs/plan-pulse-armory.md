@@ -394,11 +394,30 @@ Each step ends on a check that must pass before the next starts.
    case passes through the wire), the duel and team workers hand a layout 5 battle to
    `worker/effects.worker.ts`, which fights it with `replayEffectsBattle`, stores combat log 3
    with its start HP and checks Go's answer, and acceptance refuses a pet wearing two items of
-   one effect kind (`equipment-effect-conflict`). Left: the catalog, serving and the chain.
+   one effect kind (`equipment-effect-conflict`). Second half done the same day: the 123 items are
+   in the catalog (`backend/src/features/inventory/armory.data.ts`, written by
+   `.claude/armory/audit/gen-catalog.mjs` from `engine-tuned.json`; ids 1101 to 1148 weapons,
+   1201 to 1228 armour, 1301 to 1347 trinkets), each an `armory` effect that names the protocol's
+   effect and bonus kinds and is held to its bounds when the catalog is written. With
+   `PULSE_ARMORY_ENABLED` on, EVM duels and team battles are served one layout 5 ruleset; off, the
+   armory items reach no ruleset, so the layout 4 hash does not move. The seeder's `--with-chain`
+   registers their slots on ItemCore, and their prices are in
+   `contracts/ethereum/scripts/shop-prices-armory.json`, apart from `shop-prices.json`. Checked
+   without a chain: 2,000 random loadouts (1,500 duels, 500 team battles, all 123 items worn) passed
+   acceptance's gear checks and were fought by the TypeScript engine as the compute worker fights
+   them, recomputed by the Go engine over gRPC through the worker's own request, and compared by
+   its own comparison, with no disagreement. That run found one bug the unit tests had mocked
+   away: the stat rules went out labelled layout 5, which Go refuses. The on-chain check (geared
+   pets on a running stack, receipts through the verifier) moves to step 8, since it needs the
+   items registered and on sale.
 7. **Frontend.** The Ledger's playback (`useVerifiedBattleReceipt`) replays duels with
    `replayDuelBattle`, which refuses layout 5: it needs `replayEffectsBattle` and a playback that
    reads combat log 3's events. Effect text in the Bag, the shop and the Equipment tab; one stage visual per
    effect; the item pictures from `.claude/armory/items`. Check: frontend suite, and each screen
    at the usual window sizes.
-8. **Ship.** Restart the backend on the new ruleset; defenders see their consent needs signing
-   again. Check: a defender's old authorization is refused and a new one accepted.
+8. **Ship.** In order: restart indexer-go so it answers `VerifyEffectsBattle`; run
+   `pnpm tsx scripts/seed-item-catalog.ts --with-chain` from `backend/` (the 123 definitions and
+   their ItemCore slots); run `set-shop-prices.ts --prices=scripts/shop-prices-armory.json`; then
+   set `PULSE_ARMORY_ENABLED=true` and restart the backend. Defenders see their consent needs
+   signing again. Check: a defender's old authorization is refused and a new one accepted, and a
+   duel and a team battle between geared pets settle with receipts that pass the verifier.

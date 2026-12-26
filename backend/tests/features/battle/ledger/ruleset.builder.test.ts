@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const catalog = vi.fn();
+const battleEnv = vi.hoisted(() => ({ pulseArmoryEnabled: false }));
+vi.mock('@config/env', () => ({ env: { battle: battleEnv } }));
 // The catalog module is stubbed wholesale here, so no generation is ever bumped and
 // `resetServedRuleset` is the seam these cases use. A fixed generation keeps the memo
 // behaving as it does in production between seeder runs.
@@ -11,6 +13,9 @@ import {
     ATTRIBUTES_SOURCE_DEFAULT_RULESET,
     ATTRIBUTES_TEAM_SCHEMA_VERSIONS,
     DUEL_SCHEMA_VERSIONS,
+    EFFECT_KINDS,
+    EFFECTS_DUEL_SCHEMA_VERSIONS,
+    EFFECTS_SOURCE_DEFAULT_RULESET,
     hashRuleset,
     SOURCE_DEFAULT_RULESET,
     TEAM_SCHEMA_VERSIONS,
@@ -25,6 +30,8 @@ import {
     servedTeamRulesetHash,
 } from '@features/battle/ledger/ruleset.builder';
 import { duelSchemaFor, isAttributesRuleset, teamSchemaFor } from '@features/battle/ledger/rulesetLayout';
+import { ITEM_CATALOG } from '@features/inventory/catalog.data';
+import { SLOT } from '@features/inventory/catalog';
 
 /** A Solana chain, which keeps the rulesets it has always fought under. */
 const SOLANA = 'solana:devnet';
@@ -71,6 +78,7 @@ const BADGE = { ...POTION, itemType: '201', key: 'founders_badge', category: 'co
 beforeEach(() => {
     vi.clearAllMocks();
     resetServedRuleset();
+    battleEnv.pulseArmoryEnabled = false;
 });
 
 describe('servedRuleset', () => {
@@ -243,5 +251,70 @@ describe('the layouts a ruleset writes', () => {
         catalog.mockResolvedValue([]);
         expect(teamSchemaFor(await servedTeamRuleset(EVM))).toBe(ATTRIBUTES_TEAM_SCHEMA_VERSIONS);
         expect(teamSchemaFor(await servedTeamRuleset(SOLANA))).toBe(TEAM_SCHEMA_VERSIONS);
+    });
+});
+
+/**
+ * The Pulse Armory (docs/plan-pulse-armory.md): EVM battles are served ruleset layout 5 once it is
+ * switched on. Until then its items must not reach the layout 4 ruleset, since anything that moves
+ * that hash re-prompts every defender.
+ */
+describe('the Pulse Armory', () => {
+    // A Pulse Armory armour: no flat stats, an effect the engines run.
+    const THORNS = {
+        ...BLADE,
+        itemType: '1201',
+        key: 'bramble_coat',
+        slot: 1,
+        rarity: 2,
+        effect: { kind: 'armory' as const, effect: 'thorns' as const, a: 1500, b: 0, c: 0, bonus: 'def' as const, amount: 300 },
+        name: 'Bramble Coat',
+    };
+
+    it('leaves the layout 4 ruleset and its hash alone while switched off', async () => {
+        catalog.mockResolvedValue([BLADE, PLATE]);
+        const without = await servedRulesetHash(EVM);
+        resetServedRuleset();
+        catalog.mockResolvedValue([BLADE, PLATE, THORNS]);
+
+        expect(await servedRulesetHash(EVM)).toBe(without);
+        expect((await servedRuleset(EVM)).schemaVersion).toBe(4);
+    });
+
+    it('serves EVM duels and team battles one layout 5 ruleset when switched on', async () => {
+        battleEnv.pulseArmoryEnabled = true;
+        catalog.mockResolvedValue([THORNS, BLADE]);
+        const ruleset = await servedRuleset(EVM);
+
+        expect(ruleset.schemaVersion).toBe(5);
+        expect(ruleset.effectConfig).toEqual(EFFECTS_SOURCE_DEFAULT_RULESET.effectConfig);
+        // The armour stands in the catalog with its slot and no stats, after the blade by type.
+        expect(ruleset.itemCatalog).toEqual([
+            { itemType: 1n, slot: 0, hp: 0, atk: 4, def: 0, int: 0, mdef: 0 },
+            { itemType: 1201n, slot: 1, hp: 0, atk: 0, def: 0, int: 0, mdef: 0 },
+        ]);
+        expect(ruleset.itemEffects).toEqual([{ itemType: 1201n, kind: EFFECT_KINDS.thorns, a: 1500, b: 0, c: 0, bonusKind: 5, bonus: 300 }]);
+        expect(await servedTeamRulesetHash(EVM)).toBe(await servedRulesetHash(EVM));
+        expect(await servedRulesetHash(EVM)).toBe(hashRuleset(ruleset));
+        // The snapshot and receipt layouts stay layout 4's: layout 5 adds no field to either.
+        expect(duelSchemaFor(ruleset).snapshot).toBe(EFFECTS_DUEL_SCHEMA_VERSIONS.snapshot);
+    });
+
+    it('leaves Solana on its own rulesets when switched on', async () => {
+        battleEnv.pulseArmoryEnabled = true;
+        catalog.mockResolvedValue([BLADE, THORNS]);
+        expect((await servedRuleset(SOLANA)).schemaVersion ?? 1).toBeLessThan(4);
+        expect((await servedTeamRuleset(SOLANA)).itemEffects).toBeUndefined();
+    });
+
+    it('builds a valid layout 5 ruleset from the shipped catalog, with all 123 effects', async () => {
+        battleEnv.pulseArmoryEnabled = true;
+        catalog.mockResolvedValue(
+            ITEM_CATALOG.map((item) => ({ ...item, slot: item.slot === undefined ? null : SLOT[item.slot], effect: item.effect ?? null })),
+        );
+        const ruleset = await servedRuleset(EVM);
+
+        expect(ruleset.itemEffects).toHaveLength(123);
+        expect(() => hashRuleset(ruleset)).not.toThrow();
     });
 });

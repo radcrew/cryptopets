@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assertCatalog, SLOT, type ItemDefinitionSeed } from '@features/inventory/catalog';
+import { asItemEffect, assertCatalog, SLOT, type ItemDefinitionSeed } from '@features/inventory/catalog';
 import { ITEM_CATALOG } from '@features/inventory/catalog.data';
 
 /**
@@ -90,7 +90,7 @@ describe('assertCatalog', () => {
     it('rejects equipment carrying a consumable effect', () => {
         expect(() =>
             assertCatalog(variant(EQUIPMENT, { effect: { kind: 'grant_xp', amount: 10 } })),
-        ).toThrow(/needs a stat_bonus/);
+        ).toThrow(/needs a stat_bonus or armory effect/);
     });
 
     it('takes an XP consumable as a shop tonic, and nothing else', () => {
@@ -149,5 +149,40 @@ describe('assertCatalog', () => {
 
     it('rejects a rarity outside the five shared tiers', () => {
         expect(() => assertCatalog(variant(EQUIPMENT, { rarity: 6 }))).toThrow(/rarity must be 1-5/);
+    });
+});
+
+/** The Pulse Armory's effects (ruleset layout 5), held to the protocol's own bounds. */
+describe('armory effects', () => {
+    const LIFESTEAL = { kind: 'armory' as const, effect: 'lifesteal' as const, a: 1500, b: 2, c: 0, bonus: 'none' as const, amount: 0 };
+
+    it('ships all 123 Pulse Armory items as equipment, banded by slot', () => {
+        const armory = ITEM_CATALOG.filter((item) => item.effect?.kind === 'armory');
+        expect(armory).toHaveLength(123);
+        for (const item of armory) {
+            expect(item.category).toBe('equipment');
+            expect(Math.floor(Number(item.itemType) / 100) - 11).toBe(SLOT[item.slot!]);
+        }
+    });
+
+    it('takes an armory effect on equipment', () => {
+        expect(() => assertCatalog(variant(EQUIPMENT, { effect: LIFESTEAL }))).not.toThrow();
+    });
+
+    it('rejects one on a consumable', () => {
+        expect(() => assertCatalog(variant(CONSUMABLE, { effect: LIFESTEAL }))).toThrow(/armory is an equipment effect/);
+    });
+
+    it('rejects numbers the specification refuses, through the protocol', () => {
+        // A heal cut above 100% and an element past the sixth are both refused by the engines.
+        expect(() => assertCatalog(variant(EQUIPMENT, { effect: { ...LIFESTEAL, effect: 'healCut', a: 10001 } }))).toThrow(/heal cut/);
+        expect(() => assertCatalog(variant(EQUIPMENT, { effect: { ...LIFESTEAL, effect: 'elementTune', a: 6 } }))).toThrow(/element/);
+    });
+
+    it('reads a stored armory effect, and nothing that is not one', () => {
+        expect(asItemEffect(LIFESTEAL)).toEqual(LIFESTEAL);
+        expect(asItemEffect({ ...LIFESTEAL, effect: 'teleport' })).toBeNull();
+        expect(asItemEffect({ ...LIFESTEAL, bonus: 'luck' })).toBeNull();
+        expect(asItemEffect({ ...LIFESTEAL, a: 70000 })).toBeNull();
     });
 });

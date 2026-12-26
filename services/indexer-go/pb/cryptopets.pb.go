@@ -2173,7 +2173,7 @@ type VerifyEffectsBattleRequest struct {
 	TeamConfig    *VerifyTeamConfig      `protobuf:"bytes,6,opt,name=team_config,json=teamConfig,proto3" json:"team_config,omitempty"`       // turn order "speed"
 	EffectConfig  *VerifyEffectConfig    `protobuf:"bytes,7,opt,name=effect_config,json=effectConfig,proto3" json:"effect_config,omitempty"` // required: there is no default to fall back on
 	MaxLevel      uint32                 `protobuf:"varint,8,opt,name=max_level,json=maxLevel,proto3" json:"max_level,omitempty"`
-	StatRules     *VerifyStatRules       `protobuf:"bytes,9,opt,name=stat_rules,json=statRules,proto3" json:"stat_rules,omitempty"` // layout 4's block, which layout 5 builds on
+	StatRules     *VerifyStatRules       `protobuf:"bytes,9,opt,name=stat_rules,json=statRules,proto3" json:"stat_rules,omitempty"` // layout 4's block, which layout 5 builds on, sent as layout 4
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

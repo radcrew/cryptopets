@@ -1,9 +1,12 @@
 import {
+    ATTRIBUTES_RULESET_SCHEMA_VERSION,
     computeProgression,
     computeTeamProgression,
     type EffectsOutcome,
+    type BattleSnapshot,
     hashEffectsCombatLog,
     type Hex,
+    isTeamBattleSnapshot,
     itemEffectsOf,
     type PetProgression,
     type PetSnapshot,
@@ -11,6 +14,7 @@ import {
     replayEffectsBattle,
     type Ruleset,
     type Side,
+    type TeamBattleSnapshot,
 } from '@cryptopets/protocol';
 import { BattleState } from '@generated/prisma/enums';
 
@@ -26,6 +30,7 @@ import {
 import { BATTLE_KIND } from '@features/battle/ledger/kind';
 import {
     callVerifyEffectsBattle,
+    type VerifyEffectsBattleParams,
     type VerifyEffectsBattleWire,
     type VerifyEffectsPetWire,
     type VerifyTeamPetWire,
@@ -88,41 +93,9 @@ export async function processEffectsCompute(battle: LedgerRow, ruleset: Ruleset,
 }
 
 export async function processEffectsVerify(battle: LedgerRow, ruleset: Ruleset, message: ClaimedMessage, nowSeconds: number): Promise<void> {
-    const { teamConfig, effectConfig } = ruleset;
-    const statRules = verifyStatRules(ruleset);
-    if (!teamConfig || !effectConfig || !statRules) {
-        throw new Error(`ruleset ${battle.rulesetHash} is missing its layout 5 values; cannot verify battle ${battle.battleId}`);
-    }
-    // Each pet's effects come from the ruleset by item type, never from the snapshot, exactly
-    // as the replay reads them: the Go server is sent what the TypeScript engine fought with.
-    const fighter = (pet: PetSnapshot, placement: Omit<VerifyTeamPetWire, 'pet'>): VerifyEffectsPetWire => ({
-        placed: { pet: verifyPetInputs(pet), ...placement },
-        effects: itemEffectsOf(pet.equipment, ruleset),
-    });
     const team = battle.kind === BATTLE_KIND.team;
-    let attackers: VerifyEffectsPetWire[];
-    let roster: VerifyEffectsPetWire[];
-    if (team) {
-        const snapshot = decodeStoredTeamSnapshot(battle.snapshot);
-        attackers = snapshot.attackers.map((m) => fighter(m.pet, { col: m.col, row: m.row, tactic: m.tactic }));
-        roster = snapshot.roster.map((m) => fighter(m.pet, { col: m.col, row: m.row, tactic: m.tactic }));
-    } else {
-        const snapshot = decodeStoredSnapshot(battle.snapshot);
-        attackers = [fighter(snapshot.attacker, DUEL_PLACEMENT)];
-        roster = [fighter(snapshot.defender, DUEL_PLACEMENT)];
-    }
-
-    const go = await callVerifyEffectsBattle({
-        duel: !team,
-        attackers,
-        roster,
-        seed: battle.seed as string,
-        skillConfig: ruleset.skillConfig,
-        teamConfig: { ...teamConfig },
-        effectConfig: { ...effectConfig },
-        maxLevel: ruleset.maxLevel,
-        statRules,
-    });
+    const snapshot = team ? decodeStoredTeamSnapshot(battle.snapshot) : decodeStoredSnapshot(battle.snapshot);
+    const go = await callVerifyEffectsBattle(effectsVerifyParams(snapshot, battle.seed as string, ruleset));
     if (!go.ok) {
         // Not a disagreement: the dispatcher's backoff retries it, as for the other layouts.
         throw new Error(`indexer-go layout 5 verification unavailable (${go.reason}): ${go.detail}`);
@@ -144,6 +117,43 @@ export async function processEffectsVerify(battle: LedgerRow, ruleset: Ruleset, 
         state: passed ? BattleState.verified : BattleState.verification_failed,
     });
     await completeOutbox(message.id, new Date(nowSeconds * 1000));
+}
+
+/**
+ * What the Go server is sent to recompute a layout 5 battle: every pet, placed, with the effects
+ * its items carry. Exported so a check outside the worker sends exactly what the worker sends.
+ */
+export function effectsVerifyParams(snapshot: BattleSnapshot | TeamBattleSnapshot, seed: string, ruleset: Ruleset): VerifyEffectsBattleParams {
+    const { teamConfig, effectConfig } = ruleset;
+    const layout5Rules = verifyStatRules(ruleset);
+    if (!teamConfig || !effectConfig || !layout5Rules) {
+        throw new Error(`ruleset version ${ruleset.version} is missing its layout 5 values`);
+    }
+    // Each pet's effects come from the ruleset by item type, never from the snapshot, exactly
+    // as the replay reads them: the Go server is sent what the TypeScript engine fought with.
+    const fighter = (pet: PetSnapshot, placement: Omit<VerifyTeamPetWire, 'pet'>): VerifyEffectsPetWire => ({
+        placed: { pet: verifyPetInputs(pet), ...placement },
+        effects: itemEffectsOf(pet.equipment, ruleset),
+    });
+    const team = isTeamBattleSnapshot(snapshot);
+    return {
+        duel: !team,
+        attackers: team
+            ? snapshot.attackers.map((m) => fighter(m.pet, { col: m.col, row: m.row, tactic: m.tactic }))
+            : [fighter(snapshot.attacker, DUEL_PLACEMENT)],
+        roster: team
+            ? snapshot.roster.map((m) => fighter(m.pet, { col: m.col, row: m.row, tactic: m.tactic }))
+            : [fighter(snapshot.defender, DUEL_PLACEMENT)],
+        seed,
+        skillConfig: ruleset.skillConfig,
+        teamConfig: { ...teamConfig },
+        effectConfig: { ...effectConfig },
+        maxLevel: ruleset.maxLevel,
+        // Sent as what it is, layout 4's stat block, which layout 5 builds on. The Go server
+        // refuses any other layout number in that block, so that the older verify calls can
+        // never check a layout 5 battle under layout 4's rules and pass it.
+        statRules: { ...layout5Rules, layout: ATTRIBUTES_RULESET_SCHEMA_VERSION },
+    };
 }
 
 /** Every progression field the two engines must agree on; layout 5 pets always carry Bond. */

@@ -79,7 +79,7 @@ export async function useItem(
         return 'unknown-item';
     }
     const effect = asItemEffect(definition.effect);
-    if (definition.category !== 'consumable' || !effect || effect.kind === 'stat_bonus') {
+    if (definition.category !== 'consumable' || !effect || effect.kind === 'stat_bonus' || effect.kind === 'armory') {
         return 'not-consumable';
     }
 

@@ -309,9 +309,9 @@ export async function getCombatCatalog(): Promise<ItemView[]> {
         if (view.category !== 'equipment') {
             continue;
         }
-        if (catalog.unreadable.has(view.itemType) || view.effect?.kind !== 'stat_bonus') {
+        if (catalog.unreadable.has(view.itemType) || !isCombatGear(view.effect)) {
             throw new ItemCatalogError(
-                `item ${view.itemType} (${view.key}) is equipment with no readable stat_bonus; this deployment cannot state its own ruleset`,
+                `item ${view.itemType} (${view.key}) is equipment with no readable stat_bonus or armory effect; this deployment cannot state its own ruleset`,
             );
         }
     }
@@ -346,13 +346,23 @@ export async function getPetEquipmentForCombat(chain: string, petId: string): Pr
                 `pet ${petId} has uncatalogued item type ${itemType} equipped in slot ${slot}; the item catalog is behind the contract`,
             );
         }
-        if (catalog.unreadable.has(itemType) || item.effect?.kind !== 'stat_bonus') {
+        if (catalog.unreadable.has(itemType) || !isCombatGear(item.effect)) {
             throw new ItemCatalogError(
-                `pet ${petId} has item ${itemType} (${item.key}) equipped in slot ${slot}, which carries no readable stat_bonus`,
+                `pet ${petId} has item ${itemType} (${item.key}) equipped in slot ${slot}, which carries no readable stat_bonus or armory effect`,
             );
         }
-        return { slot, itemType, key: item.key, bonus: item.effect };
+        // An armory item adds no flat stats: it fights through the effect the ruleset declares
+        // for its item type, which the snapshot names.
+        const bonus: StatBonus = item.effect.kind === 'stat_bonus' ? item.effect : { ...NO_BONUS };
+        return { slot, itemType, key: item.key, bonus };
     });
+}
+
+const NO_BONUS: StatBonus = { kind: 'stat_bonus', hp: 0, atk: 0, def: 0, int: 0, mdef: 0 };
+
+/** Gear a fight can price: flat stats, or a Pulse Armory effect (ruleset layout 5). */
+function isCombatGear(effect: ItemEffect | null): effect is StatBonus | Extract<ItemEffect, { kind: 'armory' }> {
+    return effect?.kind === 'stat_bonus' || effect?.kind === 'armory';
 }
 
 async function definitionsByType(itemTypes: string[]): Promise<Map<string, ItemView>> {

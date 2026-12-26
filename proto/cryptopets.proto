@@ -330,7 +330,7 @@ message VerifyEffectsBattleRequest {
   VerifyTeamConfig team_config = 6; // turn order "speed"
   VerifyEffectConfig effect_config = 7; // required: there is no default to fall back on
   uint32 max_level = 8;
-  VerifyStatRules stat_rules = 9; // layout 4's block, which layout 5 builds on
+  VerifyStatRules stat_rules = 9; // layout 4's block, which layout 5 builds on, sent as layout 4
 }
 
 // One combat log version 3 event. Mirrors protocol's EffectEvent field for field, so the
