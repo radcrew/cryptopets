@@ -2739,11 +2739,9 @@ button.lineupWho:focus-visible {
     width: clamp(14px, calc(100cqi / 6 * 0.17), 22px);
 }
 
-/* The details card a tap on a squad pet opens: the details board in a dialog, its body in the flow
-   (the board takes it out to match a zone's height, which a dialog has no use for) and its picture
-   beside the facts. */
-/* Wider than the modal's 440px, so the stats and the gear stand beside the picture. Specificity
-   bumped to win against `.neon-modal .dialog`, as the network switcher does. */
+/* The details card a tap on a squad pet opens: the details board in a dialog. Wider than the
+   modal's 440px, so the five stats and an item's name and effect have room. Specificity bumped to
+   win against `.neon-modal .dialog`, as the network switcher does. */
 :global(.neon-modal .dialog).cardDialog {
     width: min(100%, 580px);
 }
@@ -2758,24 +2756,56 @@ button.lineupWho:focus-visible {
     border-radius: 14px;
 }
 
+/* Laid out for a dialog rather than a zone's height: the body in the flow, a square portrait beside
+   who the pet is, where it stands and its skill, then its stats, its gear and its tactic across the
+   card. The info's own box steps aside (`display: contents`) so its parts join the body's grid. A
+   portrait down the card's whole height cropped the animal to a sliver. */
 .cardDetails .detailsBody {
     position: static;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 12px;
+    padding: 12px;
+}
+
+.cardDetails .detailsInfo {
+    display: contents;
 }
 
 .cardDetails .detailsArt {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: 100%;
+    max-width: none;
     height: auto;
-    width: 132px;
-    max-width: 38%;
-    aspect-ratio: auto;
-    min-height: 132px;
-    /* The portrait is zoomed on the animal, and would otherwise spill over the facts beside it. */
+    aspect-ratio: 1;
     overflow: hidden;
+    border: 2px solid rgb(226 182 92 / 55%);
+    border-radius: 12px;
+    background: radial-gradient(circle at 50% 45%, rgb(125 214 255 / 30%), rgb(125 214 255 / 8%) 70%);
+}
+
+.cardDetails .stats,
+.cardDetails .gearList,
+.cardDetails .tacticRow {
+    grid-column: 1 / -1;
+}
+
+/* The dialog's title names the pet. */
+.cardDetails .detailsName {
+    display: none;
 }
 
 /* The card has the room the board lacks: the skill's line wraps rather than cutting short. */
 .cardDetails .detailsSkill {
     white-space: normal;
+}
+
+@media (max-width: 520px) {
+    .cardDetails .detailsBody {
+        grid-template-columns: 84px minmax(0, 1fr);
+    }
 }
 
 .cardKeys {
@@ -2809,10 +2839,15 @@ button.lineupWho:focus-visible {
     opacity: 0.7;
 }
 
+/* A dark socket, which an item's picture fills and an empty slot leaves showing. */
 .gearArt {
     display: block;
     width: 34px;
-    min-height: 34px;
+    height: 34px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: rgb(20 10 2 / 50%);
+    box-shadow: inset 0 0 0 1px rgb(255 214 150 / 16%);
 }
 
 .gearText {
