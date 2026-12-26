@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { RouteProp } from '@react-navigation/native';
 import { useRoute } from '@react-navigation/native';
 import {
     describeItemEffect,
     getItemRarityColor,
+    sameEffectWorn,
     SLOT,
     useChainCapabilities,
     useEquipItem,
@@ -28,6 +29,12 @@ const SLOTS = [
     { index: SLOT.trinket, label: 'Trinket' },
 ] as const;
 
+/** How often the gear is read again while a confirmed change waits for the indexer. */
+const INDEX_POLL_MS = 2_000;
+
+/** A change sent to the wallet: the slot, and what it will hold (null once emptied). */
+type Sent = { slot: number; item: ItemDefinition | null; kind: 'equip' | 'unequip' };
+
 /**
  * Gear a pet (roadmap §4).
  *
@@ -43,9 +50,15 @@ const SLOTS = [
  * All three slots are drawn whether filled or not. An empty slot is information; showing
  * only what is equipped would make a bare pet look like a pet with no slots.
  *
- * The lists refresh from the indexed projection rather than the chain, so a confirmed
- * transaction shows up one indexer poll later. That lag is the cost of having one source
- * of truth for what a pet is wearing.
+ * The lists refresh from the indexed projection rather than the chain, and the indexer can
+ * lag the chain by minutes after a busy spell. So once a change's receipt is in, its slot
+ * shows it at once (`landed`), and the gear is read again every couple of seconds until
+ * the indexed projection agrees; a slot that still looked unchanged invited a second,
+ * failing transaction.
+ *
+ * A pet may not wear two items with one effect (a battle would be refused as
+ * `equipment-effect-conflict`), so an item whose effect another slot holds is offered
+ * disabled, naming that item, as the web's Equipment tab does.
  */
 export default function EquipScreen() {
     const route = useRoute<RouteProp<RootStackParamList, 'Equip'>>();
@@ -69,14 +82,78 @@ export default function EquipScreen() {
     const [choice, setChoice] = useState<Record<number, string>>({});
 
     const petId = selected || null;
-    const { entries } = useInventory({ chain });
-    const { bySlot, isLoading: slotsLoading } = usePetEquipment({ chain, petId });
+    const { entries, refetch: refetchInventory } = useInventory({ chain });
+    const { bySlot, isLoading: slotsLoading, refetch: refetchGear } = usePetEquipment({ chain, petId });
     const { canEquip, equip, unequip, equipLifecycle, unequipLifecycle, isPending } = useEquipItem({
         chain,
         petId,
     });
 
     useTxErrorToast((equipLifecycle.error ?? unequipLifecycle.error) as Error | null);
+
+    // A change from the wallet to its receipt, then shown at once until the indexer agrees.
+    const [sent, setSent] = useState<Sent | null>(null);
+    const [landed, setLanded] = useState<Partial<Record<number, ItemDefinition | null>>>({});
+    const reads = useRef({ refetchGear, refetchInventory });
+    reads.current = { refetchGear, refetchInventory };
+    const sentPhase = sent ? (sent.kind === 'equip' ? equipLifecycle : unequipLifecycle).phase : null;
+
+    useEffect(() => {
+        if (!sent) return;
+        if (sentPhase === 'success') {
+            setLanded((current) => ({ ...current, [sent.slot]: sent.item }));
+            setChoice((current) => {
+                const next = { ...current };
+                delete next[sent.slot];
+                return next;
+            });
+            setSent(null);
+            reads.current.refetchGear();
+            reads.current.refetchInventory();
+        } else if (sentPhase === 'error') {
+            setSent(null);
+        }
+    }, [sent, sentPhase]);
+
+    // Each landed slot goes once the indexed gear shows it.
+    useEffect(() => {
+        const caughtUp = Object.entries(landed).filter(([slot, item]) =>
+            item ? bySlot.get(Number(slot))?.item.itemType === item.itemType : !bySlot.has(Number(slot)),
+        );
+        if (caughtUp.length === 0) return;
+        setLanded((current) => {
+            const next = { ...current };
+            for (const [slot] of caughtUp) delete next[Number(slot)];
+            return next;
+        });
+        reads.current.refetchInventory();
+    }, [landed, bySlot]);
+    const waiting = Object.keys(landed).length > 0;
+    useEffect(() => {
+        if (!waiting) return undefined;
+        const poll = setInterval(() => reads.current.refetchGear(), INDEX_POLL_MS);
+        return () => clearInterval(poll);
+    }, [waiting]);
+
+    // Another pet's slots: what the last one had chosen or waiting goes.
+    useEffect(() => {
+        setChoice({});
+        setSent(null);
+        setLanded({});
+    }, [petId]);
+
+    /** What a slot holds as far as the player is concerned: a confirmed change, or the indexed gear. */
+    const wornAt = (slot: number): ItemDefinition | null =>
+        slot in landed ? (landed[slot] ?? null) : (bySlot.get(slot)?.item ?? null);
+    /** An item in another slot with `item`'s effect, which a battle would refuse beside it. */
+    const clashFor = (slot: number, item: ItemDefinition) =>
+        sameEffectWorn(
+            item,
+            SLOTS.filter((s) => s.index !== slot)
+                .map((s) => wornAt(s.index))
+                .filter((worn): worn is ItemDefinition => worn !== null),
+        );
+    const busy = isPending || sent !== null;
 
     /**
      * Held equipment bucketed by slot, filtered from the bag rather than fetched again:
@@ -95,14 +172,18 @@ export default function EquipScreen() {
         return buckets;
     }, [entries]);
 
-    const run = async (action: () => Promise<void>, label: string) => {
+    const run = async (change: Sent, action: () => Promise<void>, label: string) => {
         if (!isConnected) {
             notifyError('Connect your wallet first', undefined, 'equip-validation');
             return;
         }
+        // A receipt from an earlier change must not read as this one's.
+        (change.kind === 'equip' ? equipLifecycle : unequipLifecycle).reset();
+        setSent(change);
         try {
             await action();
         } catch (err) {
+            setSent(null);
             notifyError(label, err as Error, 'equip');
         }
     };
@@ -124,7 +205,7 @@ export default function EquipScreen() {
                 pets={pets.map((pet) => ({ id: pet.id, pet }))}
                 selectedId={selected}
                 onSelect={setSelected}
-                disabled={isPending}
+                disabled={busy}
                 emptyHint="No pets in this wallet yet."
             />
 
@@ -143,9 +224,11 @@ export default function EquipScreen() {
                 </View>
             ) : (
                 SLOTS.map(({ index, label }) => {
-                    const worn = bySlot.get(index);
+                    const worn = wornAt(index);
                     const options = choicesBySlot.get(index) ?? [];
                     const picked = choice[index];
+                    const pickedItem = options.find((item) => item.itemType === picked);
+                    const pickedClash = pickedItem ? clashFor(index, pickedItem) : null;
 
                     return (
                         <View key={index} style={styles.slot}>
@@ -153,28 +236,32 @@ export default function EquipScreen() {
 
                             {worn ? (
                                 <View style={styles.worn}>
-                                    <ItemArt item={worn.item} size={36} />
+                                    <ItemArt item={worn} size={36} />
                                     <View style={styles.wornBody}>
                                         <Text
                                             style={[
                                                 styles.wornName,
-                                                { color: getItemRarityColor(worn.item.rarity) },
+                                                { color: getItemRarityColor(worn.rarity) },
                                             ]}
                                         >
-                                            {worn.item.name}
+                                            {worn.name}
                                         </Text>
-                                        {describeItemEffect(worn.item.effect) ? (
+                                        {describeItemEffect(worn.effect) ? (
                                             <Text style={styles.wornEffect}>
-                                                {describeItemEffect(worn.item.effect)}
+                                                {describeItemEffect(worn.effect)}
                                             </Text>
                                         ) : null}
                                     </View>
                                     <TouchableOpacity
-                                        style={[styles.remove, isPending && styles.disabled]}
+                                        style={[styles.remove, busy && styles.disabled]}
                                         onPress={() => {
-                                            run(() => unequip(index), 'Could not unequip that item');
+                                            run(
+                                                { slot: index, item: null, kind: 'unequip' },
+                                                () => unequip(index),
+                                                'Could not unequip that item',
+                                            );
                                         }}
-                                        disabled={isPending || !canEquip}
+                                        disabled={busy || !canEquip}
                                         accessibilityRole="button"
                                         accessibilityLabel={`Unequip ${label}`}
                                         activeOpacity={0.85}
@@ -195,17 +282,23 @@ export default function EquipScreen() {
                                     >
                                         {options.map((item) => {
                                             const active = picked === item.itemType;
+                                            const clash = clashFor(index, item);
                                             return (
                                                 <TouchableOpacity
                                                     key={item.itemType}
-                                                    style={[styles.chip, active && styles.chipOn]}
+                                                    style={[
+                                                        styles.chip,
+                                                        { borderColor: getItemRarityColor(item.rarity) },
+                                                        active && styles.chipOn,
+                                                        clash && styles.disabled,
+                                                    ]}
                                                     onPress={() =>
                                                         setChoice((prev) => ({
                                                             ...prev,
                                                             [index]: item.itemType,
                                                         }))
                                                     }
-                                                    disabled={isPending}
+                                                    disabled={busy || clash !== null}
                                                     accessibilityRole="button"
                                                     accessibilityLabel={`Choose ${item.name}`}
                                                     activeOpacity={0.85}
@@ -224,6 +317,11 @@ export default function EquipScreen() {
                                                             {describeItemEffect(item.effect)}
                                                         </Text>
                                                     ) : null}
+                                                    {clash ? (
+                                                        <Text style={styles.chipBlocked}>
+                                                            Same effect as {clash.name}
+                                                        </Text>
+                                                    ) : null}
                                                 </TouchableOpacity>
                                             );
                                         })}
@@ -232,18 +330,27 @@ export default function EquipScreen() {
                                     <TouchableOpacity
                                         style={[
                                             styles.action,
-                                            (!picked || isPending || !canEquip) && styles.disabled,
+                                            (!pickedItem || pickedClash || busy || !canEquip) && styles.disabled,
                                         ]}
                                         onPress={() => {
-                                            run(() => equip(index, picked!), 'Could not equip that item');
+                                            if (!pickedItem) return;
+                                            run(
+                                                { slot: index, item: pickedItem, kind: 'equip' },
+                                                () => equip(index, pickedItem.itemType),
+                                                'Could not equip that item',
+                                            );
                                         }}
-                                        disabled={!picked || isPending || !canEquip}
+                                        disabled={!pickedItem || pickedClash !== null || busy || !canEquip}
                                         accessibilityRole="button"
                                         accessibilityLabel={`Equip ${label}`}
                                         activeOpacity={0.85}
                                     >
                                         <Text style={styles.actionText}>
-                                            {isPending ? 'Confirm in your wallet…' : `Equip ${label}`}
+                                            {!busy
+                                                ? `Equip ${label}`
+                                                : sentPhase === 'confirming'
+                                                  ? 'Waiting for the chain…'
+                                                  : 'Confirm in your wallet…'}
                                         </Text>
                                     </TouchableOpacity>
                                 </>
@@ -319,10 +426,12 @@ const styles = StyleSheet.create({
         marginRight: 8,
         minWidth: 96,
     },
-    chipOn: { borderColor: neon.cyan, backgroundColor: neon.bgInput },
+    // Framed in its tier's colour (set inline), as the web's tiles are; chosen, a heavier frame.
+    chipOn: { borderWidth: 2, backgroundColor: neon.bgInput },
     chipName: { fontSize: 14, fontWeight: '700', color: neon.text },
     chipNameOn: { color: neon.cyan },
     chipEffect: { fontSize: 11, color: neon.textMuted, marginTop: 2 },
+    chipBlocked: { fontSize: 11, color: neon.magenta, marginTop: 2, maxWidth: 160 },
     action: {
         backgroundColor: neon.bgCard,
         borderRadius: 12,

@@ -27,12 +27,25 @@ const gear = (over: Record<string, unknown> = {}) => ({
     ...over,
 });
 
+/** A Pulse Armory item: what the same-effect rule is about. */
+const armory = (itemType: string, name: string, slot: number, effect: string) =>
+    gear({
+        itemType,
+        key: name.toLowerCase().replace(/ /g, '_'),
+        slot,
+        rarity: 3,
+        name,
+        effect: { kind: 'armory', effect, a: 1000, b: 0, c: 0, bonus: 'none', amount: 0 },
+    });
+
 const mockState = {
     entries: [] as { item: ReturnType<typeof gear>; quantity: string }[],
     bySlot: new Map<number, { slot: number; item: ReturnType<typeof gear> }>(),
     slotsLoading: false,
     canEquip: true,
     isConnected: true,
+    /** The equip transaction's phase, moved by a case to play its receipt arriving. */
+    equipPhase: 'idle',
 };
 
 const mockEquip = jest.fn();
@@ -74,6 +87,8 @@ jest.mock('@shared/core', () => ({
     ...jest.requireActual('../../shared/src/utils/pets/kindName'),
     ...jest.requireActual('../../shared/src/utils/pets/skills'),
     ...jest.requireActual('../../shared/src/utils/pets/cosmetics'),
+    // Real: the rule is what is under test, and it must be the one the web and the backend use.
+    sameEffectWorn: jest.requireActual('../../shared/src/types/item').sameEffectWorn,
     SLOT: { weapon: 0, armor: 1, trinket: 2 },
     useChainCapabilities: () => ({
         activeKind: 'ethereum',
@@ -85,7 +100,7 @@ jest.mock('@shared/core', () => ({
         // `undefined % 10000n`, which throws rather than returning a wrong number.
         pets: [{ id: '1', name: 'Rex', level: 2, dna: 0n, rarity: 1 }],
     }),
-    useInventory: () => ({ entries: mockState.entries }),
+    useInventory: () => ({ entries: mockState.entries, refetch: jest.fn() }),
     usePetEquipment: (opts: { petId: string | null }) => {
         mockEquipmentPetId(opts.petId);
         return {
@@ -101,8 +116,8 @@ jest.mock('@shared/core', () => ({
         canEquip: mockState.canEquip,
         equip: mockEquip,
         unequip: mockUnequip,
-        equipLifecycle: { error: null },
-        unequipLifecycle: { error: null },
+        equipLifecycle: { error: null, phase: mockState.equipPhase, reset: jest.fn() },
+        unequipLifecycle: { error: null, phase: 'idle', reset: jest.fn() },
         isPending: false,
     }),
     getRarityColor: () => '#ffffff',
@@ -147,6 +162,7 @@ beforeEach(() => {
     mockState.slotsLoading = false;
     mockState.canEquip = true;
     mockState.isConnected = true;
+    mockState.equipPhase = 'idle';
     mockRouteParams.petId = '1';
     mockEquipmentPetId.mockClear();
     jest.clearAllMocks();
@@ -253,5 +269,38 @@ describe('committing', () => {
         mockState.canEquip = false;
         const tree = await render();
         expect(textOf(tree)).toContain('no item contract');
+    });
+});
+
+describe('Pulse Armory gear', () => {
+    it('offers an item whose effect another slot holds disabled, naming the item worn', async () => {
+        mockState.bySlot = new Map([[1, { slot: 1, item: armory('1201', 'Leech Mail', 1, 'lifesteal') }]]);
+        mockState.entries = [
+            { item: armory('1101', 'Leech Fang', 0, 'lifesteal'), quantity: '1' },
+            { item: armory('1103', 'Chainspark Rod', 0, 'chain'), quantity: '1' },
+        ];
+        const tree = await render();
+        expect(textOf(tree)).toContain('Same effect as Leech Mail');
+        const chip = (name: string) =>
+            tree.root.findAllByType(TouchableOpacity).find((n) => n.props.accessibilityLabel === `Choose ${name}`)!;
+        expect(chip('Leech Fang').props.disabled).toBe(true);
+        expect(chip('Chainspark Rod').props.disabled).toBe(false);
+    });
+
+    it('shows a confirmed equip in its slot at once, before the indexer has it', async () => {
+        mockEquip.mockResolvedValue(undefined);
+        mockState.entries = [{ item: armory('1103', 'Chainspark Rod', 0, 'chain'), quantity: '1' }];
+        const tree = await render();
+        await press(tree, 'Choose Chainspark Rod');
+        await press(tree, 'Equip Weapon');
+        expect(mockEquip).toHaveBeenCalledWith(0, '1103');
+
+        // The receipt arrives; the indexed gear (`bySlot`) still has nothing.
+        mockState.equipPhase = 'success';
+        await ReactTestRenderer.act(async () => tree.update(<EquipScreen />));
+        expect(labels(tree)).toContain('Unequip Weapon');
+        expect(labels(tree)).not.toContain('Equip Weapon');
+        // Gone, so its poll for the indexed gear stops with the test rather than holding jest open.
+        await ReactTestRenderer.act(async () => tree.unmount());
     });
 });
