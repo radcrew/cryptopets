@@ -33,6 +33,10 @@ const teamReplay = { data: undefined as unknown, isLoading: false, error: null a
 const played: { log: unknown[] | null; mine: bigint | null; theirs: bigint | null }[] = [];
 /** What each pet's rig was dressed from. */
 const dressed: { speciesId?: number }[] = [];
+/** Every pet drawn as a picture, and the species the roster answers for pets by id. */
+const drawn: { id: string; speciesId?: number }[] = [];
+const roster = { species: new Map<string, number>() };
+const asked: { chain: string | null; ids: string[] }[] = [];
 /** Plays the real strike timing instead of every strike at once. */
 const animation = { real: false };
 /** What the API client throws when a request does not come back. */
@@ -45,7 +49,13 @@ const checked = (ok: boolean) => ({
 
 vi.mock('@shared/core', async () => {
     const real = await import('../../../shared/src/hooks/battle/useLiveBattleAnimation');
+    const traits = await import('../../../shared/src/utils/pets/visualTraits');
     return {
+        hasKnownSpecies: traits.hasKnownSpecies,
+        usePetSpecies: (chain: string | null, ids: readonly string[]) => {
+            asked.push({ chain, ids: [...ids] });
+            return roster.species;
+        },
         getPetAvatar: () => '🦊',
         petVisualTraits: (pet: { speciesId?: number }) => {
             dressed.push(pet);
@@ -92,7 +102,14 @@ vi.mock('@shared/core', async () => {
 // The Phaser stage needs WebGL, which the test browser does not have.
 vi.mock('@components/game/battle-stage/stage', () => ({ createBattleStage: async () => null }));
 // The art is not what these cases are about, and it reads an image service.
-vi.mock('@components/pet/pet-art', () => ({ default: () => <span>art</span>, petImageUrl: () => null, petPictureUrl: () => null }));
+vi.mock('@components/pet/pet-art', () => ({
+    default: ({ pet }: { pet: { id: string; speciesId?: number } }) => {
+        drawn.push(pet);
+        return <span>art</span>;
+    },
+    petImageUrl: () => null,
+    petPictureUrl: () => null,
+}));
 
 import LedgerStones from '@components/ledger';
 import { duelTiming } from '@components/pet/interactions/panels/battle/battle-timing';
@@ -146,6 +163,9 @@ beforeEach(() => {
     Object.assign(teamReplay, { data: undefined, isLoading: false, error: null });
     played.length = 0;
     dressed.length = 0;
+    drawn.length = 0;
+    asked.length = 0;
+    roster.species = new Map();
     animation.real = false;
 });
 
@@ -323,13 +343,39 @@ describe('LedgerStones', () => {
         expect(screen.queryByText('VICTORY!')).toBeNull();
     });
 
-    it("dresses each pet's rig from the species its receipt froze, so it matches the painting", async () => {
+    // A receipt freezes each pet's skill but not its species, and a 3.0 pet's animal is its species
+    // id: the skill alone named only the first animal of its body, so every pet was drawn wrong.
+    it("dresses each pet's rig from the species the roster holds, not the skill its receipt froze", async () => {
+        roster.species = new Map([['1', 83], ['42', 46]]);
         Object.assign(reading, { data: checked(true) });
         verifiedReplay.data = replayOf([blow()], false);
         await watchDuel();
 
         // Yours (pet 1, the receipt's defender) first, then the rival (pet 42, its attacker).
-        expect(dressed.slice(0, 2).map((pet) => pet.speciesId)).toEqual([3, 6]);
+        expect(dressed.slice(0, 2).map((pet) => pet.speciesId)).toEqual([83, 46]);
+        expect(asked).toContainEqual({ chain: 'evm', ids: ['1', '42'] });
+    });
+
+    it('dresses no rig while a species is not known, rather than drawing the skill as an animal', async () => {
+        Object.assign(reading, { data: checked(true) });
+        verifiedReplay.data = replayOf([blow()], false);
+        await watchDuel();
+
+        expect(dressed).toEqual([]);
+        expect(drawn.filter((pet) => pet.speciesId !== undefined)).toEqual([]);
+    });
+
+    it("draws each stone's two faces as the species the roster holds for them", () => {
+        roster.species = new Map([['1', 83], ['42', 46]]);
+        renderPage();
+
+        expect(asked[0]).toEqual({ chain: 'evm', ids: ['1', '42', '1', '42'] });
+        expect(drawn.map((pet) => [pet.id, pet.speciesId])).toEqual([
+            ['1', 83],
+            ['42', 46],
+            ['1', 83],
+            ['42', 46],
+        ]);
     });
 
     it('says a duel replay could not be loaded when the request failed, rather than that the stone did not hold', async () => {

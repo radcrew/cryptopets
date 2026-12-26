@@ -101,6 +101,16 @@ const v3Slot = (speciesId: number | undefined): { body: number; animal: number }
     return animal < 15 ? { body: speciesId % 8, animal } : null;
 };
 
+/**
+ * Whether a pet's animal can be known from what the caller holds. A 3.0 EVM pet's animal is its
+ * species id, so one without a usable id (a battle snapshot's pet, a row whose query left the
+ * field out, a lookup still loading) cannot be drawn: the DNA rule `petVisualTraits` falls back
+ * to would name a different animal. Solana pets, and pets with no chain (previews, samples), keep
+ * the DNA rule. Every picture and name checks this before trusting the traits.
+ */
+export const hasKnownSpecies = (pet: { chain?: 'evm' | 'solana' | null; speciesId?: number | null }): boolean =>
+    pet.chain !== 'evm' || v3Slot(pet.speciesId ?? undefined) !== null;
+
 export const petVisualTraits = ({ dna, rarity, speciesId, chain }: PetVisualInput): PetVisualTraits => {
     const cosmetic = digitPair(dna, 7);
     const species = digitPair(dna, 6);

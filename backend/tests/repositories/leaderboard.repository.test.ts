@@ -31,6 +31,7 @@ const rankedRow = {
     level: 9,
     rarity: 3,
     dna: '123',
+    speciesId: 72,
     winCount: 12,
     lossCount: 2,
     asset: '',
@@ -93,6 +94,17 @@ describe('findPetLeaderboard', () => {
         expect(result.total).toBe(1);
         expect(result.entries[0].petId).toBe('7');
         expect(result.entries[0].rank).toBe(1);
+    });
+
+    // A 3.0 EVM pet's animal is its species id: a row without it is drawn from the DNA
+    // instead, as a different animal, on the Hall of Champions.
+    it("selects each pet's species id, which names the animal its picture shows", async () => {
+        mockJoinQuery([rankedRow], 1);
+
+        const result = await findPetLeaderboard({ chain: 'evm', page: 0, pageSize: 20 });
+
+        expect(sqlOfCall(0)).toContain('r.species_id AS "speciesId"');
+        expect(result.entries[0].speciesId).toBe(72);
     });
 
     // The rank moved into the query when search arrived: it has to be assigned over the

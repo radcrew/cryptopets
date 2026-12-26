@@ -30,4 +30,11 @@ describe('petKindName', () => {
         // Species 13 is body 5, animal 1; DNA pair 0 is 7, so Water.
         expect(petKindName({ dna: 398173550000187130456207n, speciesId: 13, chain: 'evm' })).toBe('Water Eagle');
     });
+
+    // Its DNA alone would name a different animal, so only the element is said until the species
+    // id is to hand (a battle snapshot's pet, a lookup still loading).
+    it('names only the element of a 3.0 EVM pet whose species id is not known', () => {
+        expect(petKindName({ dna: 398173550000187130456207n, chain: 'evm' })).toBe('Water');
+        expect(petKindName({ dna: 398173550000187130456207n, speciesId: 200, chain: 'evm' })).toBe('Water');
+    });
 });

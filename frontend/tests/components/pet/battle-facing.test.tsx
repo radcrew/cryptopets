@@ -26,7 +26,7 @@ describe('which way pets face on the team boards', () => {
             slot: 0,
             x,
             row: 1,
-            art: teamPetArt(name, 1n, name),
+            art: teamPetArt('evm', name, 1n, name),
             name,
             hp: 10,
             startHp: 10,
@@ -37,7 +37,7 @@ describe('which way pets face on the team boards', () => {
     });
 
     it('turns the pets in the attackers\' zone to face right, and not those in the defenders\'', () => {
-        const member = (name: string) => ({ petId: name, col: 0, row: 0, art: teamPetArt(name, 1n, name), label: name });
+        const member = (name: string) => ({ petId: name, col: 0, row: 0, art: teamPetArt('evm', name, 1n, name), label: name });
         const left = render(<ZoneGrid members={[member('Left')]} side={0} label="Your squad" />);
         expect(mirrorOf(left.container, 'Left')).toBe('true');
         const right = render(<ZoneGrid members={[member('Right')]} side={1} label="Their squad" />);

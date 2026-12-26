@@ -8,9 +8,12 @@ export interface ChatThreadPets {
     petName: string;
     /** Serialized bigint. What the pet's art and emoji fallback are derived from. */
     petDna: string;
+    /** On a 3.0 EVM pet, the animal its picture shows; absent from an older backend. */
+    petSpeciesId?: number;
     spousePetId: string;
     spouseName: string;
     spouseDna: string;
+    spouseSpeciesId?: number;
 }
 
 export interface ChatThread {

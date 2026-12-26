@@ -12,6 +12,7 @@ import {
     SQUAD_SIZE,
     type Tactic,
     useAuth,
+    useChainCapabilities,
     useDefensePlan,
     usePetCooldowns,
     usePetList,
@@ -62,6 +63,7 @@ const SIDE_VIEWS = [
  */
 const TeamPlan: React.FC = () => {
     const { pets, isLoading } = usePetList();
+    const { activeKind } = useChainCapabilities();
     // Ticks once a second while any pet rests, so the "Resting" labels clear on their own.
     usePetCooldowns(pets);
     const { isAuthenticated } = useAuth();
@@ -100,7 +102,7 @@ const TeamPlan: React.FC = () => {
 
     const name = (petId: string) => pets.find((p) => p.id === petId)?.name ?? `Pet #${petId}`;
     const art = (petId: string): ArtPet =>
-        pets.find((p) => p.id === petId) ?? teamPetArt(petId, 0n, name(petId));
+        pets.find((p) => p.id === petId) ?? teamPetArt(activeKind === 'solana' ? 'solana' : 'evm', petId, 0n, name(petId));
     const rosterIds = roster.map((d) => d.petId);
 
     const add = (petId: string) =>

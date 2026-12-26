@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { getPetAvatar, petVisualTraits, type Pet, type StrikeLogEntry } from '@shared/core';
+import { getPetAvatar, hasKnownSpecies, petVisualTraits, type Pet, type StrikeLogEntry } from '@shared/core';
 
 import { choreograph, deliveryOf, type Side } from '@components/game/battle-stage/choreography';
 import type { StagePet } from '@components/game/battle-stage/stage';
@@ -21,7 +21,9 @@ const stagePet = (side: Side, pet: ArenaPet): StagePet => ({
     art: petPictureUrl(pet),
     emoji: getPetAvatar(pet.dna),
     team: side === 'fighter' ? 0 : 1,
-    traits: petVisualTraits({ dna: pet.dna, rarity: pet.rarity, speciesId: pet.speciesId, chain: pet.chain }),
+    // No traits for a 3.0 pet whose species is not known: the stage then draws its picture rather
+    // than dressing a rig as the different animal its DNA alone would name.
+    traits: hasKnownSpecies(pet) ? petVisualTraits({ dna: pet.dna, rarity: pet.rarity, speciesId: pet.speciesId, chain: pet.chain }) : undefined,
 });
 
 type BattleArenaProps = {

@@ -8,14 +8,18 @@ const useChatThreads = vi.fn();
 const useChatMessages = vi.fn();
 
 const useAuth = vi.fn();
+/** Every pet face drawn, as `PetArt` was handed it. */
+const drawn: { id: string; speciesId?: number }[] = [];
 
 vi.mock('@shared/core', async () => {
     // sameAccount/shortAddress stay real: the EVM-folds/base58-doesn't rule is what several
     // of these assertions are about. Imported from their own module rather than the barrel,
     // which would pull in wagmi and the rest of what this factory exists to replace.
     const address = await import('../../../shared/src/utils/common/address');
+    const species = await import('../../../shared/src/utils/pets/servedSpeciesId');
     return {
         ...address,
+        ...species,
         useAuth: () => useAuth(),
         useChainCapabilities: () => useChainCapabilities(),
         useChatThreads: () => useChatThreads(),
@@ -36,6 +40,19 @@ vi.mock('../../src/config', () => ({
     BATTLE_ROOM_WS_URL: 'ws://test/ws/battle-room',
     CHAT_WS_URL: 'ws://test/ws/chat',
 }));
+
+// The real picture, with each pet it is handed noted down.
+vi.mock('@components/pet/pet-art', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@components/pet/pet-art')>();
+    const Real = actual.default;
+    return {
+        ...actual,
+        default: (props: React.ComponentProps<typeof Real>) => {
+            drawn.push(props.pet as (typeof drawn)[number]);
+            return <Real {...props} />;
+        },
+    };
+});
 
 import Chat from '@components/chat';
 import { CHAT_REACTIONS } from '@shared/core';
@@ -152,6 +169,22 @@ describe('Chat', () => {
 
         expect(screen.getAllByText(/0x2222…2222/).length).toBeGreaterThan(0);
         expect(screen.getAllByText('Mine ♥ Theirs').length).toBeGreaterThan(0);
+    });
+
+    // A 3.0 EVM pet's animal is its species id: faces drawn from the DNA alone were other animals.
+    it('draws both married pets as their species', () => {
+        useChatThreads.mockReturnValue({
+            threads: [thread({ pets: [{ ...thread().pets[0], petSpeciesId: 48, spouseSpeciesId: 0 }] })],
+            isLoading: false,
+            error: null,
+        });
+        drawn.length = 0;
+
+        renderChat();
+
+        expect(drawn).toContainEqual(expect.objectContaining({ id: '1', chain: 'evm', speciesId: 48 }));
+        // An EVM 0 is the first species, not a missing one.
+        expect(drawn).toContainEqual(expect.objectContaining({ id: '2', chain: 'evm', speciesId: 0 }));
     });
 
     it('shows one pet face per run of messages, not one per message', () => {

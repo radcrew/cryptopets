@@ -93,6 +93,8 @@ export const schema = buildSchema(`
         name: String!
         "On-chain DNA serialized as a decimal string."
         dna: String!
+        "Species id (skill + 8 x animal on a 3.0 EVM pet): the animal its picture shows."
+        speciesId: Int!
         level: Int!
         rarity: Int!
         winCount: Int!

@@ -8,14 +8,18 @@ const useLeaderboard = vi.fn();
 const usePlayerLeaderboard = vi.fn();
 
 const useAuth = vi.fn();
+/** Every pet the board drew, as `PetArt` was handed it. */
+const drawn: { id: string; chain: string; speciesId?: number }[] = [];
 
 vi.mock('@shared/core', async () => {
     // sameAccount/shortAddress stay real: the EVM-folds/base58-doesn't rule is what several
     // of these assertions are about. Imported from their own module rather than the barrel,
     // which would pull in wagmi and the rest of what this factory exists to replace.
     const address = await import('../../../shared/src/utils/common/address');
+    const species = await import('../../../shared/src/utils/pets/servedSpeciesId');
     return {
         ...address,
+        ...species,
         useAuth: () => useAuth(),
         useChainCapabilities: () => useChainCapabilities(),
         useLeaderboard: (opts: unknown) => useLeaderboard(opts),
@@ -26,6 +30,19 @@ vi.mock('@shared/core', async () => {
         petArtUrl: () => null,
         // Tints the podium card behind the pet; any colour will do here.
         getRarityColor: () => '#b58cff',
+    };
+});
+
+// The real picture, with each pet it is handed noted down.
+vi.mock('@components/pet/pet-art', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@components/pet/pet-art')>();
+    const Real = actual.default;
+    return {
+        ...actual,
+        default: (props: React.ComponentProps<typeof Real>) => {
+            drawn.push(props.pet as (typeof drawn)[number]);
+            return <Real {...props} />;
+        },
     };
 });
 
@@ -67,6 +84,7 @@ beforeEach(() => {
     });
     useLeaderboard.mockReturnValue(emptyResult);
     usePlayerLeaderboard.mockReturnValue(emptyResult);
+    drawn.length = 0;
 });
 
 describe('Leaderboard', () => {
@@ -105,6 +123,30 @@ describe('Leaderboard', () => {
         expect(within(card).getByText('2L')).toBeInTheDocument();
         // 5 of 7 fights, rounded.
         expect(within(card).getByText('71% win rate')).toBeInTheDocument();
+    });
+
+    // A 3.0 EVM pet's animal is its species id: drawn from its DNA alone, the champion on the
+    // podium was another animal than the one its owner raised.
+    it('draws each pet as its species, the way its own chain reads it', () => {
+        useLeaderboard.mockReturnValue({
+            ...emptyResult,
+            entries: [
+                petEntry({ speciesId: 72 }),
+                petEntry({ rank: 2, id: '2', name: 'Fox', speciesId: 0 }),
+                petEntry({ rank: 3, id: '3', name: 'Moth', chain: 'solana', speciesId: 0 }),
+            ],
+            total: 3,
+        });
+
+        renderBoard();
+
+        const species = new Map(drawn.map((pet) => [pet.id, pet.speciesId]));
+        // An EVM 0 is the first species; a Solana 0 is none, so that pet's animal stays its DNA's.
+        expect([...species]).toEqual([
+            ['1', 72],
+            ['2', 0],
+            ['3', undefined],
+        ]);
     });
 
     it('has no podium beyond the first page, where "top three" is not true', () => {

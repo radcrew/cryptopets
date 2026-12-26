@@ -8,6 +8,7 @@ import {
     useAuth,
     useLiveBattleAnimation,
     usePetNames,
+    usePetSpecies,
     useSpousePet,
     useTeamBattleResult,
     useVerifiedBattleReceipt,
@@ -84,6 +85,10 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     const mine = stone.mine[0];
     const theirs = stone.theirs[0];
     const attacked = !receipt || String(receipt.snapshot.attacker.petId) === mine?.petId;
+    // The receipt freezes each pet's skill but not its species, and a 3.0 pet's animal is its
+    // species id, so both are read from the roster rather than guessed from the skill.
+    const ids = useMemo(() => [mine?.petId ?? '', theirs?.petId ?? ''], [mine?.petId, theirs?.petId]);
+    const species = usePetSpecies(stone.chain, ids);
 
     const log = useMemo(
         () => (outcome ? (attacked ? outcome.log : outcome.log.map(turnAround)) : null),
@@ -144,16 +149,14 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     // Whether the player's pet won, from the fight just verified: the receipt's own verdict,
     // which the replay reproduces, turned to the player's side.
     const won = attacked === outcome.result.firstWins;
-    // Each pet's skill is its species' archetype (speciesId % 8), which is the body its rig is
-    // dressed as, so the rig matches the painting. The stone's own list carries no species.
-    const skillOf = (p: typeof mine) =>
-        String(receipt.snapshot.attacker.petId) === p.petId ? receipt.snapshot.attacker.skill : receipt.snapshot.defender.skill;
+    // Its species from the roster: until it arrives (or signed out) the pet is drawn from its own
+    // picture, never as the first animal of its skill's body, which the skill alone would name.
     const pet = (p: typeof mine) => ({
         id: p.petId,
         chain: stone.chain,
         dna: BigInt(p.dna),
         rarity: p.rarity,
-        speciesId: skillOf(p),
+        speciesId: species.get(p.petId),
     });
     const art = (p: typeof mine, name: string, mirror = false) => <PetArt pet={{ ...pet(p), name }} mirror={mirror} />;
     // The stats the fight started from. A layout 4 snapshot (a 3.0 pet) carries its trained

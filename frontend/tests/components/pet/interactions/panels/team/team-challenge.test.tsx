@@ -316,7 +316,7 @@ describe('TeamChallenge battle scene', () => {
             col: 2, row: slot, x: side === 0 ? 2 : 3, startHp: 100,
         });
         const result = {
-            receipt: { progression: [0, 1, 2, 3, 4, 5].map(() => ({ xpAwarded: 10 })) },
+            receipt: { domain: { chainId: 'eip155:84532' }, progression: [0, 1, 2, 3, 4, 5].map(() => ({ xpAwarded: 10 })) },
             playback: {
                 fighters: [
                     [fighter(0, 0, '1'), fighter(0, 1, '2'), fighter(0, 2, '3')],

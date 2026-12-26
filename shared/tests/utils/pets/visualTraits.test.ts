@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { PET_ANIMALS, PET_FEATURES, PET_PERSONAS, petVisualTraits, type PetVisualTraits } from '../../../src/utils/pets/visualTraits';
+import { hasKnownSpecies, PET_ANIMALS, PET_FEATURES, PET_PERSONAS, petVisualTraits, type PetVisualTraits } from '../../../src/utils/pets/visualTraits';
 
 // The vectors were generated from the image service's own derivation, the one every painting was
 // drawn from; this port must give every case the same traits.
@@ -100,5 +100,23 @@ describe('petVisualTraits for 3.0 EVM pets', () => {
     it('falls back to the DNA for an EVM species id past the 120 drawn species', () => {
         const dna = 34_00_00_88_13_00_00n;
         expect(petVisualTraits({ dna, rarity: 1, speciesId: 200, chain: 'evm' })).toMatchObject({ body: 0, animal: 5 });
+    });
+});
+
+// The DNA rule above draws a different animal than a 3.0 EVM pet's own, so a picture or a name
+// asks this before trusting the traits of a pet whose species id may be missing.
+describe('hasKnownSpecies', () => {
+    it('knows a 3.0 EVM pet only by a species id among the 120 drawn, 0 included', () => {
+        expect(hasKnownSpecies({ chain: 'evm', speciesId: 0 })).toBe(true);
+        expect(hasKnownSpecies({ chain: 'evm', speciesId: 119 })).toBe(true);
+        expect(hasKnownSpecies({ chain: 'evm' })).toBe(false);
+        expect(hasKnownSpecies({ chain: 'evm', speciesId: null })).toBe(false);
+        expect(hasKnownSpecies({ chain: 'evm', speciesId: 120 })).toBe(false);
+        expect(hasKnownSpecies({ chain: 'evm', speciesId: -1 })).toBe(false);
+    });
+
+    it('leaves Solana pets and pets with no chain to the DNA rule, as before', () => {
+        expect(hasKnownSpecies({ chain: 'solana' })).toBe(true);
+        expect(hasKnownSpecies({})).toBe(true);
     });
 });

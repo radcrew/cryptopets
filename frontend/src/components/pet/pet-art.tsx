@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { getPetAvatar, petArtUrl, petVisualTraits, type Pet } from '@shared/core';
+import { getPetAvatar, hasKnownSpecies, petArtUrl, petVisualTraits, type Pet } from '@shared/core';
 
 import { poseSheetFor, type Pose, type PoseSheet } from '@components/game/pose-sheets';
 import styles from './pet-art.module.css';
@@ -48,6 +48,9 @@ type SpeciesPet = Pick<Pet, 'dna' | 'speciesId'> & { chain?: Pet['chain'] };
 
 const speciesSheetOf = (pet: SpeciesPet) => {
     try {
+        // A 3.0 EVM pet without its species id is never drawn by the DNA rule, which would show a
+        // different animal: it keeps the art service's picture of that very pet, or its emoji.
+        if (!hasKnownSpecies(pet)) return null;
         return poseSheetFor(petVisualTraits({ dna: BigInt(pet.dna), rarity: 1, speciesId: pet.speciesId, chain: pet.chain }));
     } catch {
         return null;

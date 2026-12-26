@@ -77,7 +77,7 @@ describe('GraphQL schema — LeaderboardEntry', () => {
     const entry = fieldsOf('LeaderboardEntry');
 
     it('carries the rank plus the fields a row displays', () => {
-        for (const f of ['rank', 'id', 'chain', 'owner', 'name', 'dna', 'level', 'rarity', 'winCount', 'lossCount', 'asset']) {
+        for (const f of ['rank', 'id', 'chain', 'owner', 'name', 'dna', 'speciesId', 'level', 'rarity', 'winCount', 'lossCount', 'asset']) {
             expect(entry, `missing field ${f}`).toHaveProperty(f);
         }
     });

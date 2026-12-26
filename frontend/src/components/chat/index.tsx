@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import {
     CHAT_REACTIONS,
     sameAccount,
+    servedSpeciesId,
     shortAddress,
     useChainCapabilities,
     useChatMessages,
@@ -47,11 +48,14 @@ function facesOf(thread: ChatThread): { mine: Pet | null; theirs: Pet | null } {
     // the backend that serves it. No dna means no art and no emoji, so the row falls back
     // to a plain bubble rather than throwing on `BigInt(undefined)` and taking the page
     // down over an avatar.
-    const face = (id: string, name: string, dna?: string) =>
-        dna ? (({ id, name, chain, dna: BigInt(dna) }) as Pet) : null;
+    // The species id names a 3.0 EVM pet's animal; drawn from the DNA alone it would be another.
+    const face = (id: string, name: string, dna?: string, speciesId?: number) =>
+        dna
+            ? (({ id, name, chain, dna: BigInt(dna), speciesId: speciesId == null ? undefined : servedSpeciesId(chain, speciesId) }) as Pet)
+            : null;
     return {
-        mine: face(pair.petId, pair.petName, pair.petDna),
-        theirs: face(pair.spousePetId, pair.spouseName, pair.spouseDna),
+        mine: face(pair.petId, pair.petName, pair.petDna, pair.petSpeciesId),
+        theirs: face(pair.spousePetId, pair.spouseName, pair.spouseDna, pair.spouseSpeciesId),
     };
 }
 

@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../contexts/ApiClientContext';
 import type { PetChain } from '../../types/pet';
+import { servedSpeciesId } from '../../utils/pets/servedSpeciesId';
 
 const SPOUSE_PET_QUERY = `
     query SpousePet($chain: String!, $id: String!) {
-        pet(chain: $chain, id: $id) { id name level dna rarity }
+        pet(chain: $chain, id: $id) { id name level dna rarity speciesId }
     }
 `;
 
@@ -16,6 +17,8 @@ interface SpousePetDto {
     level: number;
     dna: string;
     rarity: number;
+    /** On a 3.0 EVM pet, the animal its picture shows; without it the DNA draws a different one. */
+    speciesId: number;
 }
 
 interface GraphQLResponse {
@@ -34,6 +37,8 @@ export interface SpousePetResult {
     /** Its DNA and rarity, so its picture can be drawn (a partner on the breeding lab's pedestal). */
     dna?: string;
     rarity?: number;
+    /** Its species id, which names a 3.0 EVM pet's animal; pass it with `chain` to `PetArt`. */
+    speciesId?: number;
 }
 
 /**
@@ -63,5 +68,7 @@ export const useSpousePet = (
         },
         staleTime: 60_000,
     });
-    return { name: data?.name, level: data?.level, dna: data?.dna, rarity: data?.rarity };
+    // Read as the pet's own chain reads it: a Solana 0 is no species, so its animal stays its DNA's.
+    const speciesId = data && chain ? servedSpeciesId(chain, data.speciesId) : undefined;
+    return { name: data?.name, level: data?.level, dna: data?.dna, rarity: data?.rarity, speciesId };
 };

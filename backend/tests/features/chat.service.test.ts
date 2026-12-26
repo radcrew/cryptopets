@@ -66,6 +66,15 @@ describe('listThreads', () => {
         expect(openThread).toHaveBeenCalledWith(ME, THEM, 'marriage');
     });
 
+    // A 3.0 EVM pet's animal is its species id: a face drawn from the DNA alone is another animal.
+    it("carries both pets' species ids, so Messages draws the right animals", async () => {
+        findMarriedCounterparts.mockResolvedValue([marriage({ petDna: '11', petSpeciesId: 48, spouseDna: '22', spouseSpeciesId: 72 })]);
+
+        const [thread] = await listThreads(ME);
+
+        expect(thread!.pets[0]).toMatchObject({ petSpeciesId: 48, spouseSpeciesId: 72 });
+    });
+
     it('collapses two married pet couples between the same owners into one thread', async () => {
         // The conversation is between the owners, not the pets. Two threads here would
         // split one relationship across two inboxes.

@@ -92,6 +92,7 @@ describe('leaderboard resolver', () => {
         level: 5,
         rarity: 1,
         dna: '123',
+        speciesId: 48,
         winCount: 3,
         lossCount: 1,
         asset: '',
@@ -104,7 +105,7 @@ describe('leaderboard resolver', () => {
 
         expect(result.total).toBe(1);
         expect(result.page).toBe(1);
-        expect(result.entries[0]).toMatchObject({ id: '42', rank: 1 });
+        expect(result.entries[0]).toMatchObject({ id: '42', rank: 1, speciesId: 48 });
         expect(result.entries[0]).not.toHaveProperty('petId');
     });
 

@@ -73,7 +73,8 @@ const TeamChallenge: React.FC<{
 
     const ownPet = useCallback((petId: string) => panel.pets.find((p) => p.id === petId), [panel.pets]);
     const petName = useCallback((petId: string) => ownPet(petId)?.name ?? `Pet #${petId}`, [ownPet]);
-    const ownArt = (petId: string): ArtPet => ownPet(petId) ?? teamPetArt(petId, 0n, petName(petId));
+    const ownArt = (petId: string): ArtPet =>
+        ownPet(petId) ?? teamPetArt(activeKind === 'solana' ? 'solana' : 'evm', petId, 0n, petName(petId));
     const opponent = panel.opponent;
 
     // The defenders are named only once the verified result has revealed who they were.
