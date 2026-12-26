@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { useLocation } from 'react-router-dom';
 
 import ChatLauncher from '@components/chat/chat-launcher';
+import BattleReady from '@components/game/battle-ready';
 import Ambient from '@components/layout/ambient';
 import Dock from '@components/layout/dock';
 import Hud from '@components/layout/hud';
@@ -78,6 +79,8 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 {/* The messages key in the bottom-right corner, and its window over the page.
                     Not on Messages itself, which is that window full screen. */}
                 {pathname !== MESSAGES_PATH && <ChatLauncher />}
+                {/* The step after signing in: challenges open and a battle session, both ticked. */}
+                <BattleReady />
             </div>
             </PetTraySlot.Provider>
         </PartyProvider>

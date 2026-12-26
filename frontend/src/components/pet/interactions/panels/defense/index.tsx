@@ -19,6 +19,7 @@ import { useNotifyError } from '@hooks/useNotifyError';
 import SealedScroll, { type SealState } from '@components/game/sealed-scroll';
 import PetTray, { TrayList } from '@components/layout/pet-tray';
 import Icon, { KeyIcon, ShieldIcon } from '@components/ui/icon';
+import { rememberSealed } from '@components/game/battle-ready/sealed';
 import GateLever from './gate-lever';
 import styles from './index.module.css';
 
@@ -51,7 +52,7 @@ const dateOf = (unixSeconds: number) =>
  * Team 3v3, which is signed on its own.
  */
 const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) => {
-    const { isConnected } = useChainCapabilities();
+    const { isConnected, walletAddress } = useChainCapabilities();
     // Both the status read and the grant are for a signed-in wallet only: signed out, the
     // status is never asked for, and a grant would be signed and then refused.
     const { isAuthenticated } = useAuth();
@@ -124,6 +125,8 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
         setGranting(true);
         const hash = await grant(allPets ? { allPets: true } : { petIds: selected }).finally(() => setGranting(false));
         if (hash) {
+            // Opened by the player: the step after signing in may offer it again later.
+            if (walletAddress) rememberSealed(walletAddress, false);
             setSealedFor(termsKey);
             // Both writes re-read: the status banner is the only thing that says whether the
             // grant took, so leaving it on a cached answer would contradict the success line
@@ -140,6 +143,8 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
     const handleRevoke = async () => {
         setSuccess(null);
         if (await revoke()) {
+            // Sealed on purpose: the step after signing in stops offering challenges.
+            if (walletAddress) rememberSealed(walletAddress, true);
             setSealedFor(null);
             refresh();
             setSuccess('Consent withdrawn. Your pets can no longer be challenged.');

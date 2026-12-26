@@ -20,9 +20,9 @@
     opacity: 0.55;
 }
 
-/* Two small planks standing apart, not the recessed slot the page's tabs sit in: the tabs switch
-   a view of this page, the planks go to the other mode's page, and side by side the two used to
-   look like one control twice. */
+/* Two small planks standing apart, each with its icon, not the recessed slot the page's tabs sit
+   in: the tabs switch a view of this page, the planks go to the other mode's page, and side by
+   side the two used to look like one control twice. */
 .modes {
     display: flex;
     align-items: center;
@@ -33,7 +33,10 @@
 }
 
 .mode {
-    padding: 5px 12px 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px 4px 5px;
     border: 0;
     border-radius: 7px;
     background: linear-gradient(180deg, #a06a38, #7a4a22 55%, #5e3616);
@@ -62,6 +65,19 @@
     }
 }
 
+.icon {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 2px rgb(30 15 4 / 50%));
+    pointer-events: none;
+}
+
+/* What each mode is: said on the rail's large tiles only. */
+.sub {
+    display: none;
+}
+
 /* The mode you are in: the plank pressed in, its letters in gold, so it reads as where you are
    rather than as a key to press. */
 .here,
@@ -74,6 +90,92 @@
         inset 0 0 0 1.5px #f6b434,
         0 0 0 1.5px #3a1d0a;
     color: #ffd25a;
+}
+
+/* A wide window: the two modes stand as large tiles in a rail down the screen's left, in the
+   middle of the room between the HUD and the pets tray, the one you are in lit gold, as a game's
+   mode select. The page makes room for the rail beside it, so it never covers the squad's sign or
+   your fighter. */
+@media (min-width: 1100px) and (min-height: 700px) {
+    .modes {
+        position: fixed;
+        z-index: 15;
+        left: max(16px, env(safe-area-inset-left, 0px));
+        top: calc(var(--hud-space, 78px) + var(--stage-room, 60vh) / 2);
+        translate: 0 -50%;
+        flex-direction: column;
+        gap: 12px;
+        margin: 0;
+        padding: 10px;
+        border-radius: 20px;
+        background: linear-gradient(180deg, rgb(74 42 18 / 78%), rgb(58 31 10 / 82%));
+        box-shadow:
+            inset 0 0 0 2px rgb(226 182 92 / 60%),
+            0 0 0 2px #3a1d0a,
+            0 14px 26px rgb(30 15 4 / 40%);
+    }
+
+    .mode {
+        flex-direction: column;
+        gap: 2px;
+        width: 128px;
+        padding: 10px 8px 9px;
+        border-radius: 16px;
+        background:
+            radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--isle-arcane-glow) 30%, transparent), transparent 62%),
+            linear-gradient(165deg, var(--isle-wood-hi), var(--isle-wood) 55%, var(--isle-wood-lo));
+        box-shadow:
+            inset 0 0 0 2px var(--isle-brass),
+            inset 0 3px 0 rgb(255 236 190 / 22%),
+            0 0 0 2px #3a1d0a,
+            0 5px 0 #3a1d0a,
+            0 10px 16px rgb(30 15 4 / 35%);
+        font-size: 16px;
+        white-space: normal;
+
+        &:hover:not(:disabled) {
+            transform: translateY(var(--cp-lift));
+            filter: brightness(1.08);
+        }
+    }
+
+    .icon {
+        width: 64px;
+        height: 64px;
+    }
+
+    .sub {
+        display: block;
+        font: 500 11.5px var(--cp-content-font);
+        letter-spacing: 0.02em;
+        text-transform: none;
+        color: rgb(255 236 190 / 85%);
+    }
+
+    .here,
+    .here:hover:not(:disabled) {
+        transform: none;
+        filter: none;
+        background:
+            radial-gradient(circle at 50% 34%, rgb(255 255 255 / 45%), transparent 60%),
+            linear-gradient(180deg, #fbd98a, #f6b434 55%, #d29a2c);
+        box-shadow:
+            inset 0 0 0 2px rgb(255 244 200 / 70%),
+            inset 0 3px 0 rgb(255 255 255 / 35%),
+            0 0 0 2px #6e3b0c,
+            0 5px 0 #6e3b0c,
+            0 0 26px rgb(255 214 120 / 70%);
+        color: #3e1f05;
+        text-shadow: 0 1px 0 rgb(255 244 200 / 60%);
+
+        .sub {
+            color: #5a2e08;
+        }
+    }
+
+    :global(.dashboard-panel.pet-interactions .panel-body):has(.modes) {
+        padding-inline-start: 168px;
+    }
 }
 
 /* A phone: the mode switch shrinks with the page's tabs beside it, so they share a row. */
@@ -89,8 +191,14 @@
     }
 
     .mode {
-        padding: 5px 7px;
+        gap: 4px;
+        padding: 3px 7px 3px 4px;
         font-size: 0.58rem;
+    }
+
+    .icon {
+        width: 18px;
+        height: 18px;
     }
 }
 
@@ -101,7 +209,7 @@
     }
 
     .mode {
-        padding: 5px 5px;
+        padding: 3px 5px 3px 3px;
         font-size: 0.54rem;
     }
 }

@@ -85,9 +85,17 @@ function plannedItems(): [bigint, bigint][] {
     });
 }
 
+/**
+ * The next nonce, counted here from one reading at the start rather than asked of the node before
+ * every send: a public endpoint balances requests across nodes, and one a block behind answered
+ * with a nonce already spent ("nonce too low"), stopping a run part way.
+ */
+let nextNonce = 0;
+
 /** Sends one write, waits for it and returns its receipt, throwing if it reverts. */
 async function write(stack: StackContext, address: Address, abi: readonly unknown[], functionName: string, args: unknown[]) {
-    const hash = await stack.wallet.writeContract({ address, abi, functionName, args } as never);
+    const hash = await stack.wallet.writeContract({ address, abi, functionName, args, nonce: nextNonce } as never);
+    nextNonce += 1;
     // Each step waits on the last, so the receipt is looked for every second, not every four.
     const receipt = await stack.publicClient.waitForTransactionReceipt({ hash, pollingInterval: 1_000 });
     if (receipt.status !== 'success') throw new Error(`${functionName} reverted (tx ${hash})`);
@@ -108,6 +116,7 @@ async function main() {
     const itemCore = recorded(stack, 'ItemCore');
     const gameConfig = recorded(stack, 'GameConfig');
     const cuts = (await publicClient.readContract({ address: gameConfig, abi: gameConfigAbi, functionName: 'tierCuts' })).map(Number);
+    nextNonce = await publicClient.getTransactionCount({ address: signer, blockTag: 'pending' });
 
     const byTier = TIER_NAMES.map((name, i) => `${pets.filter((p) => p.tier === i + 1).length} ${name}`).join(', ');
     console.log(`${execute ? 'Executing' : 'Dry run (pass --execute to send)'} on ${stack.network.name}, deployment ${stack.deploymentDir}`);

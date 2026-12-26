@@ -33,6 +33,8 @@ dataSources:
           handler: handlePetNameChanged
         - event: PetTransferred(indexed uint256,address,address)
           handler: handlePetTransferred
+        - event: Transfer(indexed address,indexed address,indexed uint256)
+          handler: handleTransfer
         - event: MarriageAccepted(indexed uint256,indexed uint256)
           handler: handleMarriageAccepted
         - event: MarriageDissolved(indexed uint256,indexed uint256,string)

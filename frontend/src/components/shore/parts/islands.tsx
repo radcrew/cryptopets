@@ -2,6 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 
 import { PLACE_PATHS, type PlaceId, placeTransitionName } from '@constants/places';
+import { useArenaPath } from '@components/game/arena-modes/entry';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import { boxStyle, type Layout } from '../layout';
 import styles from './islands.module.css';
@@ -39,6 +40,8 @@ const ISLANDS: readonly Island[] = [
  */
 const Islands: React.FC<{ layout: Layout; painting: string }> = ({ layout, painting }) => {
     const navigate = useIsleNavigate();
+    // The arena opens on the mode the player last chose, or Team 3v3 for a squad.
+    const arenaPath = useArenaPath();
     const { frame, places } = layout;
     const depth = [...ISLANDS].sort((a, b) => places[a.id].island.y - places[b.id].island.y).map((island) => island.id);
 
@@ -55,7 +58,7 @@ const Islands: React.FC<{ layout: Layout; painting: string }> = ({ layout, paint
                             className={clsx(styles.island, styles[id])}
                             onClick={(e) => {
                                 e.currentTarget.dataset.leaving = 'true';
-                                navigate(PLACE_PATHS[id]);
+                                navigate(id === 'arena' ? arenaPath : PLACE_PATHS[id]);
                             }}
                             style={
                                 {

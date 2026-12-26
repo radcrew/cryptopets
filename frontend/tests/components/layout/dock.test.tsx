@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 const useBattleConfig = vi.fn(() => ({ data: { team: { enabled: false } } }));
-vi.mock('@shared/core', () => ({ useBattleConfig: () => useBattleConfig() }));
+const petList = vi.hoisted(() => ({ pets: [] as { id: string }[] }));
+vi.mock('@shared/core', () => ({ useBattleConfig: () => useBattleConfig(), usePetList: () => petList }));
 const party = vi.hoisted(() => ({ openParty: vi.fn(), openPet: vi.fn(), openSummon: vi.fn() }));
 vi.mock('@contexts/party', () => ({ useParty: () => party }));
 
@@ -27,6 +28,8 @@ const openSheet = () => userEvent.click(screen.getByRole('button', { name: 'More
 
 beforeEach(() => {
     useBattleConfig.mockReturnValue({ data: { team: { enabled: false } } });
+    petList.pets = [];
+    localStorage.clear();
 });
 
 describe('Dock keys', () => {
@@ -41,6 +44,27 @@ describe('Dock keys', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Pets' }));
         expect(party.openParty).toHaveBeenCalled();
         expect(screen.getByText('at /inventory')).toBeInTheDocument();
+    });
+
+    // Team 3v3 is where a squad's worth of pets starts; the mode last chosen wins after that.
+    it('opens the Arena on Team 3v3 for a squad, and on the mode last chosen after that', async () => {
+        useBattleConfig.mockReturnValue({ data: { team: { enabled: true } } });
+        petList.pets = [{ id: '1' }];
+        const few = renderDock();
+        await userEvent.click(screen.getByRole('button', { name: 'Battle' }));
+        expect(screen.getByText('at /battle')).toBeInTheDocument();
+        few.unmount();
+
+        petList.pets = [{ id: '1' }, { id: '2' }, { id: '3' }];
+        const squad = renderDock();
+        await userEvent.click(screen.getByRole('button', { name: 'Battle' }));
+        expect(screen.getByText('at /team-battle')).toBeInTheDocument();
+        squad.unmount();
+
+        localStorage.setItem('cp.arena.mode', 'duel');
+        renderDock();
+        await userEvent.click(screen.getByRole('button', { name: 'Battle' }));
+        expect(screen.getByText('at /battle')).toBeInTheDocument();
     });
 
     it('marks the key for the page you are on, battle included for team battles', () => {
