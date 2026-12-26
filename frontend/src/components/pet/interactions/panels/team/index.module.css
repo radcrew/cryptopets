@@ -2705,3 +2705,138 @@ button.lineupWho:focus-visible {
         --pet: clamp(150px, min(42vh, 21vw), 290px);
     }
 }
+
+/* A pet's gear on its tile: each item's picture in a ring of its tier's colour. On the battlefield
+   the name and line are hidden, so the row stands at the pet's feet, small enough not to cover the
+   pets behind it. */
+.tokenGear {
+    display: inline-flex;
+    justify-content: center;
+    gap: 2px;
+    max-width: 100%;
+}
+
+.gearPip {
+    display: block;
+    flex: 0 0 auto;
+    width: clamp(12px, 17cqi, 18px);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 2px solid var(--rarity);
+    border-radius: 50%;
+    background: #3a1f0a;
+    box-shadow: 0 1px 3px rgb(20 10 2 / 55%);
+}
+
+.gearPip img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.fieldPlane .gearPip {
+    width: clamp(14px, calc(100cqi / 6 * 0.17), 22px);
+}
+
+/* The details card a tap on a squad pet opens: the details board in a dialog, its body in the flow
+   (the board takes it out to match a zone's height, which a dialog has no use for) and its picture
+   beside the facts. */
+/* Wider than the modal's 440px, so the stats and the gear stand beside the picture. Specificity
+   bumped to win against `.neon-modal .dialog`, as the network switcher does. */
+:global(.neon-modal .dialog).cardDialog {
+    width: min(100%, 580px);
+}
+
+.cardBody {
+    display: grid;
+    gap: 12px;
+}
+
+.cardDetails {
+    min-height: 0;
+    border-radius: 14px;
+}
+
+.cardDetails .detailsBody {
+    position: static;
+    align-items: stretch;
+}
+
+.cardDetails .detailsArt {
+    height: auto;
+    width: 132px;
+    max-width: 38%;
+    aspect-ratio: auto;
+    min-height: 132px;
+    /* The portrait is zoomed on the animal, and would otherwise spill over the facts beside it. */
+    overflow: hidden;
+}
+
+/* The card has the room the board lacks: the skill's line wraps rather than cutting short. */
+.cardDetails .detailsSkill {
+    white-space: normal;
+}
+
+.cardKeys {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* What the pet wears, slot by slot, each item framed in its tier's colour. */
+.gearList {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gearRow {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px 3px 3px;
+    border: 2px solid var(--rarity, rgb(226 182 92 / 35%));
+    border-radius: 10px;
+    background: rgb(40 20 6 / 45%);
+}
+
+.gearEmpty {
+    border-style: dashed;
+    opacity: 0.7;
+}
+
+.gearArt {
+    display: block;
+    width: 34px;
+    min-height: 34px;
+}
+
+.gearText {
+    display: grid;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+.gearText strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gearSlot {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.7;
+}
+
+.gearEffect {
+    font-weight: 700;
+    color: #b8f08a;
+}

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AuthActionButton } from '@components/common';
 import InfoTooltip from '@components/ui/info-tooltip';
@@ -15,6 +15,7 @@ import {
     type Tactic,
     type TeamOpponent,
     useChainCapabilities,
+    usePetEquipmentForPets,
     usePetNames,
 } from '@shared/core';
 
@@ -31,6 +32,8 @@ import Icon, { DiceIcon, ShieldIcon } from '@components/ui/icon';
 import RoundKey from '@components/ui/round-key';
 import styles from './index.module.css';
 import NeonButton from '@components/ui/neon-button';
+import NeonModal from '@components/ui/neon-modal';
+import TeamPetDetails, { type PetSelection } from './team-pet-details';
 
 const teamLabel = (o: TeamOpponent) => `${shortAddress(o.defenderOwner)}'s team`;
 /** A team's level band is who it takes on, not how strong it is, so it is said that way. */
@@ -77,6 +80,14 @@ const TeamChallenge: React.FC<{
         ownPet(petId) ?? teamPetArt(activeKind === 'solana' ? 'solana' : 'evm', petId, 0n, petName(petId));
     const opponent = panel.opponent;
 
+    // What each squad pet wears, for its tile and its details card.
+    const squadIds = useMemo(() => panel.squad.map((m) => m.petId), [panel.squad]);
+    const { byPet: gearByPet } = usePetEquipmentForPets({ chain: activeKind === 'evm' || activeKind === 'solana' ? activeKind : null, petIds: squadIds });
+    const gearOf = (petId: string) => gearByPet.get(petId) ?? [];
+
+    // The squad pet whose details card is open, from a tap on the battlefield.
+    const [detailsFor, setDetailsFor] = useState<string | null>(null);
+
     // The defenders are named only once the verified result has revealed who they were.
     const rivalIds = useMemo(
         () => (panel.result?.playback.fighters[1] ?? []).map((f) => f.petId),
@@ -101,6 +112,23 @@ const TeamChallenge: React.FC<{
         const order = orderOf(slot);
         return order !== undefined ? `${ORDINALS[order]} · ${tacticShort(tactic)}` : tacticShort(tactic);
     };
+
+    const details = ((): PetSelection | null => {
+        const member = panel.squad.find((m) => m.petId === detailsFor);
+        const pet = detailsFor ? ownPet(detailsFor) : undefined;
+        if (!member || !pet) return null;
+        const slot = panel.squad.indexOf(member);
+        const order = orderOf(slot);
+        return {
+            petId: pet.id,
+            side: 0,
+            pet: { art: pet, name: pet.name, level: pet.level, rarity: pet.rarity, dna: pet.dna, speciesId: pet.speciesId, readyAt: pet.readyAt },
+            col: member.col,
+            row: member.row,
+            tactic: member.tactic,
+            facts: order !== undefined ? [`Acts ${ORDINALS[order]}`] : [],
+        };
+    })();
 
     const ownLineup: LineupPet[] = panel.squad.map((m, slot) => {
         const pet = ownPet(m.petId);
@@ -227,9 +255,12 @@ const TeamChallenge: React.FC<{
                                         art: ownArt(m.petId),
                                         label: petName(m.petId),
                                         sub: tileSub(slot, m.tactic),
+                                        gear: gearOf(m.petId).map((worn) => worn.item),
                                     }))}
                                     selectedPetId={moving}
-                                    onPetClick={inFlight ? undefined : panel.selectPet}
+                                    // A tap opens the pet's card; a drag still moves it, and the
+                                    // card's Move key picks it up for a tap on an empty tile.
+                                    onPetClick={inFlight ? undefined : (petId) => (moving ? panel.selectPet(petId) : setDetailsFor(petId))}
                                     onEmptyClick={moving && !inFlight ? panel.placeMoving : undefined}
                                     onDropPet={inFlight ? undefined : panel.placePet}
                                 />
@@ -420,6 +451,34 @@ const TeamChallenge: React.FC<{
                         (panel.battleState === 'accepted' || panel.battleState === 'committed')
                     }
                 />
+            )}
+
+            {details && (
+                <NeonModal isOpen onRequestClose={() => setDetailsFor(null)} title={details.pet.name} className={styles.cardDialog} contentClassName={styles.cardBody}>
+                    <TeamPetDetails
+                        className={styles.cardDetails}
+                        selection={details}
+                        gear={gearOf(details.petId)}
+                        onTacticChange={inFlight ? undefined : (tactic) => panel.setTactic(details.petId, tactic)}
+                    />
+                    <span className={styles.cardKeys}>
+                        <NeonButton
+                            tone="ghost"
+                            size="sm"
+                            disabled={inFlight}
+                            onClick={() => {
+                                // Picked up: the next tap on an empty tile puts it there.
+                                if (moving !== details.petId) panel.selectPet(details.petId);
+                                setDetailsFor(null);
+                            }}
+                        >
+                            Move
+                        </NeonButton>
+                        <NeonButton tone="amber" size="sm" onClick={() => setDetailsFor(null)}>
+                            Done
+                        </NeonButton>
+                    </span>
+                </NeonModal>
             )}
         </>
     );

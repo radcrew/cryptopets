@@ -4,7 +4,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import FieldCrystal from '@components/game/field-crystal';
+import { itemImageUrl } from '@components/item/item-art';
 import PetArt from '@components/pet/pet-art';
+import { describeItemEffect, getItemRarityColor, type ItemDefinition } from '@shared/core';
 
 import type { ArtPet } from './art';
 import styles from './index.module.css';
@@ -50,7 +52,28 @@ export interface ZoneMember {
     art: ArtPet;
     label: string;
     sub?: string;
+    /** What it wears, drawn as small icons under its name, each in its item's tier colour. */
+    gear?: readonly ItemDefinition[];
 }
+
+/** A pet's gear on its tile: each item's picture in a ring of its tier's colour, named on hover. */
+const GearPips: React.FC<{ gear: readonly ItemDefinition[] }> = ({ gear }) => (
+    <span className={styles.tokenGear} aria-label={`Wears ${gear.map((item) => item.name).join(', ')}`}>
+        {gear.map((item) => {
+            const src = itemImageUrl(item.itemType);
+            return (
+                <span
+                    key={item.itemType}
+                    className={styles.gearPip}
+                    style={{ '--rarity': getItemRarityColor(item.rarity) } as React.CSSProperties}
+                    title={describeItemEffect(item.effect) ? `${item.name}: ${describeItemEffect(item.effect)}` : item.name}
+                >
+                    {src ? <img src={src} alt="" loading="lazy" decoding="async" /> : null}
+                </span>
+            );
+        })}
+    </span>
+);
 
 export interface ZoneGridProps {
     members: ZoneMember[];
@@ -220,6 +243,7 @@ export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId
                                 </span>
                                 <span className={styles.tokenName}>{member.label}</span>
                                 {member.sub && <span className={styles.tokenSub}>{member.sub}</span>}
+                                {member.gear && member.gear.length > 0 && <GearPips gear={member.gear} />}
                             </m.span>
                         ) : null;
                         const tapped = member

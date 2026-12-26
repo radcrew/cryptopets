@@ -1,8 +1,19 @@
 import clsx from 'clsx';
 import React from 'react';
 
+import ItemArt from '@components/item/item-art';
 import PetArt from '@components/pet/pet-art';
-import { battleStats, getPetSkill, getRarityColor, getRarityName, type Tactic } from '@shared/core';
+import {
+    battleStats,
+    describeItemEffect,
+    type EquippedItem,
+    getItemRarityColor,
+    getPetSkill,
+    getRarityColor,
+    getRarityName,
+    SLOT_NAMES,
+    type Tactic,
+} from '@shared/core';
 
 import type { ArtPet } from './art';
 import { TACTIC_OPTIONS } from './tactics';
@@ -36,6 +47,9 @@ export interface TeamPetDetailsProps {
     selection: PetSelection | null;
     /** Omit for a rival's pet: its tactic is part of the plan its owner signed. */
     onTacticChange?: (tactic: Tactic) => void;
+    /** What the pet wears, by slot; omit where its gear is not known (a rival's, before the battle). */
+    gear?: readonly EquippedItem[];
+    className?: string;
 }
 
 const STATS = [
@@ -55,10 +69,10 @@ const STATS = [
  * come from the combat engine's own rules (`battleStats`), so they are the numbers a fight starts from,
  * before gear and the skill's multipliers.
  */
-const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChange }) => {
+const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChange, gear, className }) => {
     if (!selection) {
         return (
-            <aside className={styles.details} aria-label="Pet details">
+            <aside className={clsx(styles.details, className)} aria-label="Pet details">
                 <div className={styles.detailsBody}>
                     <p className={clsx(styles.muted, styles.detailsEmpty)}>Select a pet on the board to see its details and tactic.</p>
                 </div>
@@ -75,7 +89,7 @@ const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChan
     const tacticLabel = TACTIC_OPTIONS.find((t) => t.id === tactic)?.label ?? tactic;
 
     return (
-        <aside className={styles.details} aria-label="Pet details">
+        <aside className={clsx(styles.details, className)} aria-label="Pet details">
             <div className={styles.detailsBody}>
                 <div className={styles.detailsArt} aria-hidden>
                     <PetArt pet={pet.art} fill emojiClassName={styles.detailsEmoji} />
@@ -112,6 +126,32 @@ const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChan
                             </div>
                         ))}
                     </div>
+
+                    {gear && (
+                        // Each slot's item in its tier's colour, so what the pet brings to the fight
+                        // reads at a glance; an empty slot says so.
+                        <ul className={styles.gearList} aria-label="Gear">
+                            {[0, 1, 2].map((slot) => {
+                                const worn = gear.find((g) => g.slot === slot)?.item;
+                                return (
+                                    <li
+                                        key={slot}
+                                        className={clsx(styles.gearRow, !worn && styles.gearEmpty)}
+                                        style={worn ? ({ '--rarity': getItemRarityColor(worn.rarity) } as React.CSSProperties) : undefined}
+                                    >
+                                        <span className={styles.gearArt} aria-hidden>
+                                            {worn && <ItemArt item={worn} />}
+                                        </span>
+                                        <span className={styles.gearText}>
+                                            <span className={styles.gearSlot}>{SLOT_NAMES[slot]}</span>
+                                            <strong>{worn?.name ?? 'Empty'}</strong>
+                                            {worn && describeItemEffect(worn.effect) && <span className={styles.gearEffect}>{describeItemEffect(worn.effect)}</span>}
+                                        </span>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
 
                     {onTacticChange ? (
                         <label className={styles.tacticRow}>
