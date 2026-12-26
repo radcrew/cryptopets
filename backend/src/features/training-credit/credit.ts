@@ -1,6 +1,8 @@
-import { applyXp } from '@cryptopets/protocol';
+import { applyXp, chainFamily, type ChainId } from '@cryptopets/protocol';
 
 import { prisma } from '@config/prisma';
+
+import { reachedBy } from './coverage';
 
 /**
  * Crediting on-chain training to the backend battle level.
@@ -23,6 +25,9 @@ export interface TrainedLog {
     blockNumber: bigint;
     petId: bigint;
     xpGained: number;
+    /** The pet's chain level and XP after the training. */
+    newLevel: number;
+    newXp: number;
 }
 
 /** What the ingest half needs from the chain, injectable so it is testable without one. */
@@ -76,6 +81,8 @@ export async function ingestTrainedLogs(
                     logIndex: log.logIndex,
                     petId: log.petId.toString(),
                     xpGained: log.xpGained,
+                    newLevel: log.newLevel,
+                    newXp: log.newXp,
                 })),
                 skipDuplicates: true,
             }),
@@ -89,6 +96,31 @@ export async function ingestTrainedLogs(
         fromBlock = toBlock + 1n;
     }
     return inserted;
+}
+
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/** What one credit does, given its pet's progress row (see applyPendingCredits). */
+async function decide(
+    tx: Tx,
+    credit: { chainId: string; petId: string; newLevel: number | null; newXp: number | null },
+    row: { seedChainLevel: number | null; seedChainXp: number | null } | null,
+): Promise<'applied' | 'chain' | 'pending'> {
+    if (credit.newLevel === null || credit.newXp === null) {
+        return row ? 'applied' : 'chain';
+    }
+    const training = { level: credit.newLevel, xp: credit.newXp };
+    if (row) {
+        if (row.seedChainLevel === null || row.seedChainXp === null) {
+            return 'applied';
+        }
+        return reachedBy({ level: row.seedChainLevel, xp: row.seedChainXp }, training) ? 'chain' : 'applied';
+    }
+    const roster = await tx.petRoster.findUnique({
+        where: { chain_petId: { chain: chainFamily(credit.chainId as ChainId), petId: credit.petId } },
+        select: { level: true, xp: true },
+    });
+    return roster && reachedBy(roster, training) ? 'chain' : 'pending';
 }
 
 /** Counts from one applier pass. */
@@ -105,22 +137,26 @@ class ProgressMoved extends Error {}
 const MAX_CREDITS_PER_PASS = 100;
 
 /**
- * Decides every undecided credit it can:
+ * Decides every undecided credit it can, by where the training left the pet on chain
+ * (coverage.ts says why this is the only road training takes to the battle level):
  *
- * - The pet has a progress row: its XP goes onto that row with `applyXp`, the same curve a
- *   battle and an XP tonic use (outcome 'applied').
- * - The pet has no row: nothing is added (outcome 'chain'). The on-chain level already
- *   includes this training, and the pet's first battle, item or gene spend seeds its row
- *   from that level, so adding the XP here as well would count it twice.
+ * - The pet has a progress row seeded past the training: nothing is added (outcome 'chain').
+ *   The row started from the chain's level and XP after it.
+ * - The pet has a row seeded before the training: its XP goes onto the row with `applyXp`, the
+ *   same curve a battle and an XP tonic use (outcome 'applied').
+ * - The pet has no row, and the roster already shows the training: nothing is added (outcome
+ *   'chain'). The pet's first battle, item or gene spend seeds its row from the roster.
+ * - The pet has no row, and the roster does not show the training yet: left for a later pass,
+ *   once the indexer has caught up, so a row seeded in the meantime cannot miss it.
  * - The pet is in a battle: left for a later pass. The battle writes the pet's level and
  *   XP when it signs, from what was frozen at acceptance, so XP added now would be lost.
  *
- * Two honest gaps remain. A row seeded in the moment between a training landing on chain
- * and the indexer recording its new level starts without that training's XP, because the
- * seed reads the roster and the credit then finds no row. And a battle accepted between
- * this pass's lock check and its commit freezes the XP from before the credit, so the
- * battle's own write replaces it. Both need a training and a battle within seconds of
- * each other; the item tonics have the second gap too.
+ * A row or a credit from before the marks were recorded has none, and takes the credit as
+ * before: a row adds it, no row leaves it to the chain.
+ *
+ * One honest gap remains. A battle accepted between this pass's lock check and its commit
+ * freezes the XP from before the credit, so the battle's own write replaces it. It needs a
+ * training and a battle within seconds of each other; the item tonics have it too.
  *
  * Each credit is claimed with a conditional update inside its own transaction, so two
  * processes sharing a database never apply one twice, and the progress write is a
@@ -155,9 +191,12 @@ export async function applyPendingCredits(scope: CreditScope, now: () => Date = 
 
                 const row = await tx.petBattleProgress.findUnique({
                     where: { chainId_deploymentId_petId: progressKey },
-                    select: { level: true, xp: true },
+                    select: { level: true, xp: true, seedChainLevel: true, seedChainXp: true },
                 });
-                const decided = row ? ('applied' as const) : ('chain' as const);
+                const decided = await decide(tx, credit, row);
+                if (decided === 'pending') {
+                    return 'pending' as const;
+                }
 
                 const { count } = await tx.petTrainingCredit.updateMany({
                     where: { ...creditKey, appliedAt: null },
@@ -168,7 +207,7 @@ export async function applyPendingCredits(scope: CreditScope, now: () => Date = 
                     return null;
                 }
 
-                if (row) {
+                if (decided === 'applied' && row) {
                     const next = applyXp({ level: row.level, xp: row.xp }, credit.xpGained);
                     const moved = await tx.petBattleProgress.updateMany({
                         where: { ...progressKey, level: row.level, xp: row.xp },

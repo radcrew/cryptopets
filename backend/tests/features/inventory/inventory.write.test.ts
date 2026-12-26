@@ -49,6 +49,7 @@ vi.mock('@features/inventory/tonicLimit', () => ({
 
 import { UnconfirmedTxError } from '@features/inventory/inventory.chain';
 import { claimEntitlement, grantItem, isAdmin, useItem } from '@features/inventory/inventory.write';
+import { setCreditedChain } from '@features/training-credit/coverage';
 import { prisma } from '@config/prisma';
 
 const OWNER = '0xaaa0000000000000000000000000000000000001';
@@ -87,6 +88,25 @@ describe('useItem', () => {
 
         expect(client.burnFrom).toHaveBeenCalledWith(OWNER, '100', 1);
         expect(result).toMatchObject({ burnTxHash: '0xburn', xp: 50, leveledUp: false });
+    });
+
+    // As a first battle seeds it (training-credit/coverage.ts), so whichever comes first agrees,
+    // and the tonic's XP goes on top of the chain's.
+    it("seeds a first row from the chain's level and XP, with their mark, while the training credit runs", async () => {
+        setCreditedChain('eip155:31337');
+        try {
+            happyPath(POTION);
+            vi.mocked(prisma.petRoster.findUnique).mockResolvedValue({ owner: OWNER, level: 4, xp: 120, winCount: 1, lossCount: 0 } as never);
+
+            const result = await useItem('evm', OWNER, '7', '100');
+
+            expect(vi.mocked(prisma.petBattleProgress.upsert).mock.calls[0]![0]).toMatchObject({
+                create: { level: 4, xp: 170, seedChainLevel: 4, seedChainXp: 120 },
+            });
+            expect(result).toMatchObject({ xp: 170 });
+        } finally {
+            setCreditedChain(null);
+        }
     });
 
     // The threshold curve and level cap come from the combat engine, so a potion moves a

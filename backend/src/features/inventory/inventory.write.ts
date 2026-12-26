@@ -5,6 +5,7 @@ import { prisma } from '@config/prisma';
 import { servedChainIdForFamily } from '@repositories/battleProgress.overlay';
 import { findBalance, findDefinitionByType, isServedEntitlement } from '@repositories/inventory.repository';
 import { servedDeploymentId } from '@features/battle/ledger';
+import { progressSeed } from '@features/training-credit/coverage';
 
 import { asItemEffect } from './catalog';
 import { getItemCoreClient, UnconfirmedTxError } from './inventory.chain';
@@ -92,7 +93,7 @@ export async function useItem(
 
     const pet = await prisma.petRoster.findUnique({
         where: { chain_petId: { chain, petId } },
-        select: { owner: true, level: true, winCount: true, lossCount: true },
+        select: { owner: true, level: true, xp: true, winCount: true, lossCount: true },
     });
     if (!pet) {
         return 'unknown-pet';
@@ -155,7 +156,7 @@ export async function useItem(
     }
 }
 
-type EffectTarget = { level: number; winCount: number; lossCount: number };
+type EffectTarget = { level: number; xp: number; winCount: number; lossCount: number };
 
 async function applyEffect(
     chainId: string,
@@ -169,18 +170,21 @@ async function applyEffect(
     // Seeded from on-chain level the same way a pet's first battle seeds it, so a
     // level-40 pet that has never fought does not start its progression at level 1.
     const existing = await prisma.petBattleProgress.findUnique({ where: key });
+    const seed = progressSeed(chainId, pet);
     const current = existing ?? {
-        level: pet.level,
-        xp: 0,
+        level: seed.level,
+        xp: seed.xp,
         winCount: pet.winCount,
         lossCount: pet.lossCount,
         readyAt: 0n,
     };
+    // Recorded only on the row this creates; an existing row keeps the mark it was seeded at.
+    const mark = { seedChainLevel: seed.seedChainLevel, seedChainXp: seed.seedChainXp };
 
     if (effect.kind === 'clear_battle_cooldown') {
         const row = await prisma.petBattleProgress.upsert({
             where: key,
-            create: { chainId, deploymentId, petId, ...withoutReadyAt(current), readyAt: 0n },
+            create: { chainId, deploymentId, petId, ...withoutReadyAt(current), ...mark, readyAt: 0n },
             update: { readyAt: 0n },
         });
         return { level: row.level, xp: row.xp, readyAt: Number(row.readyAt), leveledUp: false };
@@ -192,7 +196,7 @@ async function applyEffect(
     const next = applyXp({ level: current.level, xp: current.xp }, effect.amount);
     const row = await prisma.petBattleProgress.upsert({
         where: key,
-        create: { chainId, deploymentId, petId, ...withoutReadyAt(current), level: next.level, xp: next.xp, readyAt: current.readyAt },
+        create: { chainId, deploymentId, petId, ...withoutReadyAt(current), ...mark, level: next.level, xp: next.xp, readyAt: current.readyAt },
         update: { level: next.level, xp: next.xp },
     });
     return { level: row.level, xp: row.xp, readyAt: Number(row.readyAt), leveledUp: next.leveledUp };

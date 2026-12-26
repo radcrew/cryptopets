@@ -22,6 +22,7 @@ vi.mock('@features/progression/metadataRefresh', () => ({
 import { allocateGenePoints } from '@features/progression/allocate';
 import { refreshIfTierRose } from '@features/progression/metadataRefresh';
 import { prisma } from '@config/prisma';
+import { setCreditedChain } from '@features/training-credit/coverage';
 
 const OWNER = '0xaaa0000000000000000000000000000000000001';
 const ZERO = { hp: 0, atk: 0, def: 0, int: 0, mdef: 0, spd: 0 };
@@ -87,6 +88,24 @@ describe('allocateGenePoints', () => {
         expect(prisma.petBattleProgress.create).toHaveBeenCalledWith({
             data: expect.objectContaining({ petId: '7', level: 5, xp: 0, deploymentId: 'base-sepolia-v3' }),
         });
+    });
+
+    // As a first battle seeds it (training-credit/coverage.ts), so whichever comes first agrees.
+    it("seeds from the chain's level and XP, with their mark, while the training credit runs", async () => {
+        setCreditedChain('eip155:84532');
+        try {
+            vi.mocked(prisma.petRoster.findUnique).mockResolvedValue({ owner: OWNER, level: 5, xp: 120, winCount: 0, lossCount: 0, dna: DNA } as never);
+            vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValueOnce(null as never);
+            vi.mocked(prisma.petBattleProgress.create).mockResolvedValue(progressRow() as never);
+
+            await allocateGenePoints('evm', OWNER, '7', { ...ZERO, hp: 3 });
+
+            expect(prisma.petBattleProgress.create).toHaveBeenCalledWith({
+                data: expect.objectContaining({ level: 5, xp: 120, seedChainLevel: 5, seedChainXp: 120 }),
+            });
+        } finally {
+            setCreditedChain(null);
+        }
     });
 
     it('retries when another spend changed the row first, then gives up', async () => {

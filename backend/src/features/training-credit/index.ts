@@ -4,6 +4,7 @@ import { env } from '@config/env';
 import { servedDeploymentId } from '@features/battle/ledger';
 import { servedChainIdForFamily } from '@repositories/battleProgress.overlay';
 
+import { setCreditedChain } from './coverage';
 import { applyPendingCredits, ingestTrainedLogs, type TrainedLogSource } from './credit';
 
 /**
@@ -77,6 +78,8 @@ export function startTrainingCredit(): void {
                 blockNumber: log.blockNumber,
                 petId: log.args.petId ?? 0n,
                 xpGained: Number(log.args.xpGained ?? 0),
+                newLevel: Number(log.args.newLevel ?? 0),
+                newXp: Number(log.args.newXp ?? 0),
             }));
         },
     };
@@ -112,6 +115,9 @@ export function startTrainingCredit(): void {
     };
 
     console.log(`[training-credit] crediting GameLogic ${gameLogicAddress} trainings on ${battleChainId}`);
+    // From here on the credit is the one road training takes to this chain's battle level, so
+    // rows are seeded from the chain's level and XP and nothing else raises them (coverage.ts).
+    setCreditedChain(battleChainId);
     void tick();
     timer = setInterval(() => void tick(), env.trainingCredit.pollIntervalMs);
 }
@@ -121,4 +127,5 @@ export function stopTrainingCredit(): void {
         clearInterval(timer);
         timer = null;
     }
+    setCreditedChain(null);
 }

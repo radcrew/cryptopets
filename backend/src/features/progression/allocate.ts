@@ -2,6 +2,7 @@ import { birthGenes, type GeneSet, normalizeAccount } from '@cryptopets/protocol
 
 import { prisma } from '@config/prisma';
 import { servedDeploymentId } from '@features/battle/ledger';
+import { progressSeed } from '@features/training-credit/coverage';
 import { servedChainIdForFamily } from '@repositories/battleProgress.overlay';
 
 import { type AllocationRefusal, type GrowthView, growthOf, planAllocation, trainedColumns, trainedOf } from './genes';
@@ -46,7 +47,7 @@ export async function allocateGenePoints(
 
     const pet = await prisma.petRoster.findUnique({
         where: { chain_petId: { chain, petId } },
-        select: { owner: true, level: true, winCount: true, lossCount: true, dna: true },
+        select: { owner: true, level: true, xp: true, winCount: true, lossCount: true, dna: true },
     });
     if (!pet) {
         return 'unknown-pet';
@@ -84,15 +85,15 @@ export async function allocateGenePoints(
 }
 
 /**
- * The pet's progress row, created on first use from its on-chain level the same way a
- * first battle and a first item seed it, so all three agree whichever comes first. A
- * concurrent create loses to a unique-constraint error and simply re-reads.
+ * The pet's progress row, created on first use from its on-chain state the same way a
+ * first battle and a first item seed it (`progressSeed`), so all three agree whichever comes
+ * first. A concurrent create loses to a unique-constraint error and simply re-reads.
  */
 async function getOrSeedProgress(
     chainId: string,
     deploymentId: string,
     petId: string,
-    seed: { level: number; winCount: number; lossCount: number },
+    seed: { level: number; xp: number; winCount: number; lossCount: number },
 ) {
     const key = { chainId_deploymentId_petId: { chainId, deploymentId, petId } };
     const existing = await prisma.petBattleProgress.findUnique({ where: key });
@@ -101,7 +102,7 @@ async function getOrSeedProgress(
     }
     try {
         return await prisma.petBattleProgress.create({
-            data: { chainId, deploymentId, petId, level: seed.level, xp: 0, winCount: seed.winCount, lossCount: seed.lossCount },
+            data: { chainId, deploymentId, petId, ...progressSeed(chainId, seed), winCount: seed.winCount, lossCount: seed.lossCount },
         });
     } catch (error) {
         if ((error as { code?: string }).code !== 'P2002') {

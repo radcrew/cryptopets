@@ -739,6 +739,11 @@ model PetBattleProgress {
   /// `bondOwner`, from its receipt's progression (sign.worker and team.worker).
   bond      Int     @default(0)
   bondOwner String? @map("bond_owner")
+  /// The chain level and XP this row was seeded from, recorded while the training credit runs
+  /// for its chain. A training that left the pet at or below them is already in the row, so its
+  /// credit adds nothing. Null for a row seeded otherwise.
+  seedChainLevel Int? @map("seed_chain_level")
+  seedChainXp    Int? @map("seed_chain_xp")
 
   updatedAt       DateTime @updatedAt @map("updated_at")
 
@@ -768,8 +773,9 @@ model PetItemUseDaily {
 ///
 /// Keyed on the log's position, so reading the same block range twice inserts nothing new
 /// and a training is never credited twice. `outcome` is null until the applier has decided:
-/// 'applied' when the XP was added to the pet's progress row, 'chain' when the pet had no
-/// row and the on-chain level already carries the XP (see the training-credit feature).
+/// 'applied' when the XP was added to the pet's progress row, 'chain' when the row was seeded
+/// past the training, or the pet has no row and the roster already shows it, so the chain level
+/// and XP a row is seeded from carry it (see the training-credit feature).
 model PetTrainingCredit {
   chainId      String    @map("chain_id")
   deploymentId String    @map("deployment_id")
@@ -777,6 +783,10 @@ model PetTrainingCredit {
   logIndex     Int       @map("log_index")
   petId        String    @map("pet_id")
   xpGained     Int       @map("xp_gained")
+  /// The pet's chain level and XP after the training, from the event. Null for a credit read
+  /// before they were recorded.
+  newLevel     Int?      @map("new_level")
+  newXp        Int?      @map("new_xp")
   outcome      String?
   appliedAt    DateTime? @map("applied_at")
   createdAt    DateTime  @default(now()) @map("created_at")

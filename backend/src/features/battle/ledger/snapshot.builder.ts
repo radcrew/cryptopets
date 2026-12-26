@@ -5,6 +5,7 @@ import { getPetEquipmentForCombat } from '@features/inventory';
 // The module itself rather than the feature's index, which reaches back into this ledger for
 // the deployment id: importing the index here would load the two in a cycle.
 import { effectiveBond, trainedOf } from '@features/progression/genes';
+import { progressSeed, trainingCredited } from '@features/training-credit/coverage';
 
 import { servedDeploymentId } from './domain';
 
@@ -56,6 +57,7 @@ export async function buildPetSnapshot(
     const [progress, equipment] = await Promise.all([
         getOrInitProgress(chainId, petId, {
             level: roster.level,
+            xp: roster.xp,
             winCount: roster.winCount,
             lossCount: roster.lossCount,
         }),
@@ -133,11 +135,12 @@ async function resolveEquipment(family: string, petId: string): Promise<EquipEnt
  * both miss the row and both attempt to create it. Whichever loses the unique-constraint race
  * simply re-reads, which is safe because the initial values are a pure function of the
  * on-chain state passed in, not of anything the loser would have computed differently.
+ * Seeded as every first use seeds a row (`progressSeed`).
  */
 async function getOrInitProgress(
     chainId: ChainId,
     petId: string,
-    seed: { level: number; winCount: number; lossCount: number },
+    seed: { level: number; xp: number; winCount: number; lossCount: number },
 ) {
     const deploymentId = servedDeploymentId();
     const key = { chainId_deploymentId_petId: { chainId, deploymentId, petId } };
@@ -154,7 +157,9 @@ async function getOrInitProgress(
         // threshold, which only grows with the adopted level, so no clamp is needed.
         // The write is idempotent under a concurrent-accept race — both setters
         // compute the same max from the same roster row.
-        if (seed.level > existing.level) {
+        // Not while the training credit carries this chain's trainings: the credit adds each
+        // one's XP to the row, and adopting the level it reached as well counted it twice.
+        if (seed.level > existing.level && !trainingCredited(chainId)) {
             return prisma.petBattleProgress.update({ where: key, data: { level: seed.level } });
         }
         return existing;
@@ -166,8 +171,7 @@ async function getOrInitProgress(
                 chainId,
                 deploymentId,
                 petId,
-                level: seed.level,
-                xp: 0,
+                ...progressSeed(chainId, seed),
                 winCount: seed.winCount,
                 lossCount: seed.lossCount,
             },
