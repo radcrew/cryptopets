@@ -6,6 +6,13 @@ vi.mock('@tanstack/react-query', () => ({
     useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: vi.fn() }));
+// A pet whose species has a pose sheet (every 3.0 pet) is drawn from it; the art service's
+// address is null here, as it is with no service configured.
+vi.mock('@components/pet/pet-art', () => ({
+    default: ({ pet }: { pet: { name: string } }) => <span>{`${pet.name} from its pose sheet`}</span>,
+    petSpecies: (pet: { speciesId?: number }) => (pet.speciesId != null ? 'manatee' : null),
+    petImageUrl: () => null,
+}));
 
 const createPet = {
     mutate: vi.fn().mockResolvedValue(undefined),
@@ -15,7 +22,7 @@ const createPet = {
     lifecycle: { phase: 'idle' },
 };
 let capturedOnSuccess: (() => void) | undefined;
-const petList = { pets: [] as { id: string; name: string; chain: string; dna: bigint; assetKey?: string }[], refetch: vi.fn() };
+const petList = { pets: [] as { id: string; name: string; chain: string; dna: bigint; assetKey?: string; speciesId?: number }[], refetch: vi.fn() };
 const capabilities = { isConnected: true, kind: 'solana' };
 const fees = {
     nextMintFee: 10n as bigint | undefined,
@@ -127,6 +134,25 @@ describe('CreatePetModal', () => {
 
         expect(createPet.reset).toHaveBeenCalled();
         expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    // The art service's picture of a 3.0 pet is its NFT image, framed and composed, and an older
+    // painting took its animal from the DNA rather than the species: neither was the pet the
+    // player then met on the islands.
+    it('shows the new pet as the game draws it, from its species pose sheet', async () => {
+        capabilities.kind = 'evm';
+        fees.entropyFee = 5n;
+        renderModal();
+        await userEvent.type(screen.getByPlaceholderText('Enter pet name...'), 'Spring');
+        await userEvent.click(screen.getByRole('button', { name: /Create Pet/ }));
+
+        petList.pets = [{ id: '7', name: 'Spring', chain: 'evm', dna: 1n, speciesId: 82 }];
+        act(() => {
+            capturedOnSuccess?.();
+        });
+
+        expect(screen.getByText('Spring from its pose sheet')).toBeInTheDocument();
+        expect(screen.queryByText('?')).toBeNull();
     });
 
     it('shows a placeholder until the pet exists, since its DNA is not fixed yet', () => {

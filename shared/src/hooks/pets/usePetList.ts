@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useChainAdapter } from '../adapters/useChainAdapter';
 import { useActiveChain } from '../session/useActiveChain';
 import { useBattleProgress } from '../battle/useBattleProgress';
@@ -26,12 +27,22 @@ export const usePetList = (): PetListResult => {
     const { pets } = useChainAdapter();
     const chain = useActiveChain();
     const progress = useBattleProgress(chain.kind === 'none' ? null : chain.kind, pets.data);
+    const { refetch: refetchChain } = pets;
+    const { refetch: refetchProgress } = progress;
+
+    // Both halves: the chain's record and the backend's progress. Re-reading the chain alone
+    // left a duel's new cooldown out for the five minutes the progress stays cached, so a pet
+    // the backend called resting walked about the islands and was offered for the next fight.
+    const refetch = useCallback(() => {
+        refetchChain();
+        refetchProgress();
+    }, [refetchChain, refetchProgress]);
 
     return {
         pets: progress.pets,
         isLoading: pets.isLoading,
         progressSettled: progress.settled,
         error: pets.error,
-        refetch: pets.refetch,
+        refetch,
     };
 };

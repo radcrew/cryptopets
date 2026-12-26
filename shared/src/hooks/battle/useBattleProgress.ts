@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../contexts/ApiClientContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -91,6 +91,8 @@ export interface BattleProgressResult {
      * chain's frozen ones and a real level is about to replace them.
      */
     settled: boolean;
+    /** Re-reads the progress rows: a battle that just ended moved its pets' levels and cooldowns. */
+    refetch: () => void;
 }
 
 export const useBattleProgress = (chain: PetChain | null, pets: Pet[]): BattleProgressResult => {
@@ -124,5 +126,13 @@ export const useBattleProgress = (chain: PetChain | null, pets: Pet[]): BattlePr
         return pets.map((pet) => mergeBattleProgress(pet, byPetId.get(pet.id)));
     }, [pets, query.data]);
 
-    return { pets: merged, settled: chain == null || petIds.length === 0 || query.isSuccess };
+    const { refetch: refetchQuery } = query;
+    // Nothing to re-read while it is disabled (signed out, no chain, no pets): refetching a
+    // disabled query would run it anyway.
+    const enabled = chain != null && isAuthenticated && petIds.length > 0;
+    const refetch = useCallback(() => {
+        if (enabled) void refetchQuery();
+    }, [enabled, refetchQuery]);
+
+    return { pets: merged, settled: chain == null || petIds.length === 0 || query.isSuccess, refetch };
 };

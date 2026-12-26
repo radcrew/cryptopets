@@ -15,7 +15,7 @@ import NeonButton from '@components/ui/neon-button';
 import NeonModal from '@components/ui/neon-modal';
 import TransactionStatus from '@components/common/transaction-status';
 import FeeCoins from '@components/game/fee-coins';
-import PetArt from '@components/pet/pet-art';
+import PetArt, { petSpecies } from '@components/pet/pet-art';
 import { useToastIfAny } from '@components/ui/toast';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 import TabSwitch from '@components/ui/tab-switch';
@@ -204,12 +204,22 @@ const CreatePetModal: React.FC<CreatePetModalProps> = ({ isOpen, onClose, mode }
                     missing data: commit-reveal fixes the DNA at the entropy
                     reveal, so until then nobody — not even the contract — knows
                     what this pet looks like. */}
-                <MintedPetArt
-                    petId={portraitId}
-                    chain={kind === 'solana' ? 'solana' : 'evm'}
-                    assetKey={newPet?.assetKey}
-                    fallback={newPet ? <PetArt pet={newPet} fill whole pose="happy" emojiClassName={styles.portraitMark} /> : undefined}
-                />
+                {newPet && petSpecies(newPet) ? (
+                    // Its species has a pose sheet, as every 3.0 pet's does: shown from it at once,
+                    // exactly as the islands and its sheet show it. The art service's picture is the
+                    // NFT image, framed and composed, or for an older pet a painting whose animal
+                    // came from the DNA rather than the species, so it was not the pet the player met.
+                    <div className={styles.portrait}>
+                        <PetArt pet={newPet} fill whole pose="happy" emojiClassName={styles.portraitMark} />
+                    </div>
+                ) : (
+                    <MintedPetArt
+                        petId={portraitId}
+                        chain={kind === 'solana' ? 'solana' : 'evm'}
+                        assetKey={newPet?.assetKey}
+                        fallback={newPet ? <PetArt pet={newPet} fill whole pose="happy" emojiClassName={styles.portraitMark} /> : undefined}
+                    />
+                )}
 
                 <div className={styles.field}>
                     <label htmlFor="petName">Pet Name</label>

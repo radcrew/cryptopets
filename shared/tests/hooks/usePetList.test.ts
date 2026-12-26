@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
 import type { Pet } from '../../src/types/pet';
 
 const pets = {
@@ -17,12 +19,16 @@ vi.mock('../../src/hooks/session/useActiveChain', () => ({
     useActiveChain: () => activeChain,
 }));
 
-const useBattleProgress = vi.fn((_chain: unknown, list: Pet[]) => ({ pets: list, settled: true }));
+const refetchProgress = vi.fn();
+const useBattleProgress = vi.fn((_chain: unknown, list: Pet[]) => ({ pets: list, settled: true, refetch: refetchProgress }));
 vi.mock('../../src/hooks/battle/useBattleProgress', () => ({
     useBattleProgress: (chain: unknown, list: Pet[]) => useBattleProgress(chain, list),
 }));
 
 import { usePetList } from '../../src/hooks/pets/usePetList';
+
+/** One render of the hook, as a component would see it. */
+const read = () => renderHook(() => usePetList()).result.current;
 
 const pet = {
     id: '1',
@@ -45,7 +51,8 @@ beforeEach(() => {
     pets.refetch = vi.fn();
     activeChain.kind = 'evm';
     useBattleProgress.mockClear();
-    useBattleProgress.mockImplementation((_chain, list) => ({ pets: list, settled: true }));
+    refetchProgress.mockClear();
+    useBattleProgress.mockImplementation((_chain, list) => ({ pets: list, settled: true, refetch: refetchProgress }));
 });
 
 describe('usePetList', () => {
@@ -55,23 +62,24 @@ describe('usePetList', () => {
         pets.isLoading = true;
         pets.error = error;
 
-        const result = usePetList();
+        const result = read();
 
         expect(result).toEqual({
             pets: [pet],
             isLoading: true,
             progressSettled: true,
             error,
-            refetch: pets.refetch,
+            refetch: expect.any(Function),
         });
     });
 
-    it('passes refetch through to the active adapter', () => {
-        const result = usePetList();
-
-        result.refetch();
+    // A duel's new cooldown lives in the backend's progress, cached for five minutes: re-reading
+    // only the chain left a resting pet walking about the islands and offered for the next fight.
+    it('re-reads both the chain and the backend progress', () => {
+        read().refetch();
 
         expect(pets.refetch).toHaveBeenCalledOnce();
+        expect(refetchProgress).toHaveBeenCalledOnce();
     });
 
     it('returns pets with backend progression applied, not the raw chain read', () => {
@@ -79,23 +87,23 @@ describe('usePetList', () => {
         // adapter hands back is stale for any pet that has fought.
         pets.data = [pet];
         const levelled = { ...pet, level: 12, winCount: 25 };
-        useBattleProgress.mockReturnValue({ pets: [levelled], settled: true });
+        useBattleProgress.mockReturnValue({ pets: [levelled], settled: true, refetch: refetchProgress });
 
-        expect(usePetList().pets).toEqual([levelled]);
+        expect(read().pets).toEqual([levelled]);
     });
 
     it('says whether the levels are final, so nothing mistakes the frozen chain level for a real one', () => {
         pets.data = [pet];
-        useBattleProgress.mockReturnValue({ pets: [pet], settled: false });
+        useBattleProgress.mockReturnValue({ pets: [pet], settled: false, refetch: refetchProgress });
 
-        expect(usePetList().progressSettled).toBe(false);
+        expect(read().progressSettled).toBe(false);
     });
 
     it('passes the active chain through so progression is looked up on the right one', () => {
         activeChain.kind = 'solana';
         pets.data = [pet];
 
-        usePetList();
+        read();
 
         expect(useBattleProgress).toHaveBeenCalledWith('solana', [pet]);
     });
@@ -103,7 +111,7 @@ describe('usePetList', () => {
     it('asks for no progression while disconnected', () => {
         activeChain.kind = 'none';
 
-        usePetList();
+        read();
 
         expect(useBattleProgress).toHaveBeenCalledWith(null, []);
     });
