@@ -22,6 +22,7 @@ export {
     type WireTeamBattleReceipt,
 } from './team';
 export { encodeTeamCombatLog, hashTeamCombatLog } from './teamCombatLog';
+export { encodeEffectsCombatLog, hashEffectsCombatLog } from './effectsCombatLog';
 export { encodeBattleReceipt, hashBattleReceipt } from './hash';
 export {
     assertBattleReceipt,

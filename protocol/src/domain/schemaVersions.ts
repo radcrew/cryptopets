@@ -43,16 +43,18 @@ export const SCHEMA_VERSIONS = {
      *  snapshots, whose pets add trained points and Bond. */
     snapshot: 5,
     /** 2 adds the combat-affecting item catalog (roadmap §4). 3 adds the team rules. 4 adds
-     *  the Attributes 2.0 values (tier cuts, gene points, Bond, Potential, Range). */
-    ruleset: 4,
+     *  the Attributes 2.0 values (tier cuts, gene points, Bond, Potential, Range). 5 adds the
+     *  item effects (the Pulse Armory). */
+    ruleset: 5,
     /** One layout serves both battle types: its snapshot and consent fields are hashes,
      *  and each of those names its own kind and version. */
     commitment: 1,
     /** 2 is a team battle's receipt; duels still write 1. 3 and 4 are the Attributes 2.0 duel
      *  and team receipts, whose progression carries each pet's Bond. */
     receipt: 4,
-    /** 2 is a team battle's log; duels still write 1. */
-    combatLog: 2,
+    /** 2 is a team battle's log; duels still write 1. 3 is the layout 5 event log, for duels
+     *  and team battles alike. */
+    combatLog: 3,
     merkleLeaf: 1,
     merkleRewardLeaf: 1,
 } as const;
@@ -72,10 +74,10 @@ const SUPPORTED_VERSIONS: Record<SchemaKind, readonly number[]> = {
     snapshot: [1, 2, 3, 4, 5],
     // 1 stays supported for the same reason: bundles published before equipment
     // existed are named by receipts that must keep verifying.
-    ruleset: [1, 2, 3, 4],
+    ruleset: [1, 2, 3, 4, 5],
     commitment: [1],
     receipt: [1, 2, 3, 4],
-    combatLog: [1, 2],
+    combatLog: [1, 2, 3],
     merkleLeaf: [1],
     merkleRewardLeaf: [1],
 };
@@ -98,6 +100,16 @@ export const ATTRIBUTES_DUEL_SCHEMA_VERSIONS = { intent: 1, snapshot: 4, receipt
 
 /** The layouts a team battle writes under ruleset layout 4 (Attributes 2.0). */
 export const ATTRIBUTES_TEAM_SCHEMA_VERSIONS = { intent: 2, defensePlan: 2, snapshot: 5, receipt: 4, combatLog: 2 } as const;
+
+/**
+ * The layouts a duel writes under ruleset layout 5 (item effects). Only the combat log changes:
+ * effects add events a strike-per-row log has no room for (burns, thorns, area hits, saves), and
+ * one event log serves duels and team battles alike, since a layout 5 duel runs on the team engine.
+ */
+export const EFFECTS_DUEL_SCHEMA_VERSIONS = { intent: 1, snapshot: 4, receipt: 3, combatLog: 3 } as const;
+
+/** The layouts a team battle writes under ruleset layout 5 (item effects). */
+export const EFFECTS_TEAM_SCHEMA_VERSIONS = { intent: 2, defensePlan: 2, snapshot: 5, receipt: 4, combatLog: 3 } as const;
 
 /** The pet layout each snapshot version writes: 1 and 2 as they always were, 4 for Attributes
  *  2.0. A team snapshot's pets use its duel counterpart's layout. */

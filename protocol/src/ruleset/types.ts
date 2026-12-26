@@ -1,4 +1,5 @@
 import { type AttributesConfig, DEFAULT_ATTRIBUTES_CONFIG } from '../combat/attrs';
+import { assertItemEffect, DEFAULT_EFFECT_CONFIG, EFFECT_CONFIG_FIELDS, type EffectConfig, type ItemEffect } from '../combat/effects';
 import { DEFAULT_SKILL_CONFIG, type SkillConfig } from '../combat/skills';
 import { DEFAULT_TEAM_CONFIG, type TeamConfig } from '../combat/team';
 import { MAX_ROUNDS } from '../combat/sim';
@@ -50,6 +51,12 @@ export interface ItemModifier {
  *   owner-editable like the balance knobs, and in here for the same reason: a fight it
  *   could have changed has to name the version it ran under.
  */
+/** One item type's effect and second bonus (layout 5, docs/battle-protocol.md §F, "Item effects"). */
+export interface ItemEffectRow extends ItemEffect {
+    /** ERC-1155 token id; must be in `itemCatalog`. */
+    itemType: bigint;
+}
+
 export interface Ruleset {
     /** Monotonic ruleset version. The number a receipt reports. */
     version: number;
@@ -89,6 +96,16 @@ export interface Ruleset {
      */
     attributes?: AttributesConfig;
     /**
+     * The item effects' caps and durations (schema v5+, docs/battle-protocol.md §F, "Item
+     * effects: ruleset layout 5"). Required from version 5 and refused before it.
+     */
+    effectConfig?: EffectConfig;
+    /**
+     * Every equipment item's effect, ordered by `itemType` (schema v5+). Each type must be in
+     * `itemCatalog`. Inside the hash, so re-tuning an effect asks defenders to consent again.
+     */
+    itemEffects?: ItemEffectRow[];
+    /**
      * Which layout this ruleset was written under. Absent means 1.
      *
      * Same rule as the snapshot's, for the same reason: published bundles predate this
@@ -122,6 +139,9 @@ export const TEAM_RULESET_SCHEMA_VERSION = 3;
 /** The layout that carries the Attributes 2.0 values (EVM battles under the 3.0 contracts). */
 export const ATTRIBUTES_RULESET_SCHEMA_VERSION = 4;
 
+/** The layout that carries the item effects, the Pulse Armory (EVM battles). */
+export const EFFECTS_RULESET_SCHEMA_VERSION = 5;
+
 /**
  * Bumped when `src/combat/` changes what a fight or a progression delta produces.
  *
@@ -150,6 +170,9 @@ export const ENGINE_VERSION = 2;
  * Potential, and the Speed turn order, all of which change what a fight produces.
  */
 export const ATTRIBUTES_ENGINE_VERSION = 3;
+
+/** The engine version a layout 5 ruleset declares: item effects, on the team engine for duels too. */
+export const EFFECTS_ENGINE_VERSION = 4;
 
 /**
  * The ruleset this build implements with source defaults.
@@ -199,6 +222,19 @@ export const ATTRIBUTES_SOURCE_DEFAULT_RULESET: Ruleset = {
     teamConfig: { ...DEFAULT_TEAM_CONFIG, turnOrder: 'speed' },
     attributes: DEFAULT_ATTRIBUTES_CONFIG,
     schemaVersion: ATTRIBUTES_RULESET_SCHEMA_VERSION,
+};
+
+/**
+ * The source-default ruleset with item effects: layout 5, on layout 4's values. Its effect rows
+ * are empty for the same reason the catalog is: the catalog is content a deployment joins on.
+ */
+export const EFFECTS_SOURCE_DEFAULT_RULESET: Ruleset = {
+    ...ATTRIBUTES_SOURCE_DEFAULT_RULESET,
+    version: 4,
+    engineVersion: EFFECTS_ENGINE_VERSION,
+    effectConfig: DEFAULT_EFFECT_CONFIG,
+    itemEffects: [],
+    schemaVersion: EFFECTS_RULESET_SCHEMA_VERSION,
 };
 
 /**
@@ -304,6 +340,8 @@ export function assertRuleset(ruleset: Ruleset): Ruleset {
     }
     const teamConfig = assertTeamConfig(ruleset.teamConfig, schemaVersion);
     const attributes = assertAttributesConfig(ruleset.attributes, schemaVersion);
+    const effectConfig = assertEffectConfig(ruleset.effectConfig, schemaVersion);
+    const itemEffects = assertItemEffects(ruleset.itemEffects, schemaVersion, itemCatalog);
 
     return {
         version: ruleset.version,
@@ -315,8 +353,66 @@ export function assertRuleset(ruleset: Ruleset): Ruleset {
         itemCatalog,
         ...(teamConfig && { teamConfig }),
         ...(attributes && { attributes }),
+        ...(effectConfig && { effectConfig }),
+        ...(itemEffects && { itemEffects }),
         schemaVersion,
     };
+}
+
+/** The effect configuration's round counts; every other field is a share, at most 10000. */
+const EFFECT_ROUND_FIELDS: readonly (keyof EffectConfig)[] = ['burnRounds', 'healCutRounds', 'stunGapRounds', 'slowRounds', 'breakRounds'];
+
+/** Validates the effect configuration: required from layout 5, refused before it. */
+function assertEffectConfig(config: EffectConfig | undefined, schemaVersion: number): EffectConfig | undefined {
+    if (schemaVersion < 5) {
+        if (config !== undefined) {
+            throw new Error(`ruleset schema version ${schemaVersion} cannot carry the effect configuration; use version 5`);
+        }
+        return undefined;
+    }
+    if (typeof config !== 'object' || config === null) {
+        throw new Error('ruleset schema version 5 requires effectConfig');
+    }
+    const checked = {} as EffectConfig;
+    for (const field of EFFECT_CONFIG_FIELDS) {
+        const value = config[field];
+        const rounds = EFFECT_ROUND_FIELDS.includes(field);
+        const min = rounds ? 1 : 0;
+        const max = rounds ? MAX_ROUNDS : 10000;
+        if (!Number.isSafeInteger(value) || value < min || value > max) {
+            throw new Error(`effectConfig.${field} must be an integer between ${min} and ${max}, got ${value}`);
+        }
+        checked[field] = value;
+    }
+    return checked;
+}
+
+/**
+ * Validates the item effect rows: required from layout 5 (an empty list is fine), refused
+ * before it. Rows ascend by item type, and each type must be in the catalog, so an effect can
+ * never be served for an item the equipment check does not know.
+ */
+function assertItemEffects(rows: ItemEffectRow[] | undefined, schemaVersion: number, catalog: ItemModifier[]): ItemEffectRow[] | undefined {
+    if (schemaVersion < 5) {
+        if (rows !== undefined) {
+            throw new Error(`ruleset schema version ${schemaVersion} cannot carry item effects; use version 5`);
+        }
+        return undefined;
+    }
+    if (!Array.isArray(rows)) throw new Error('ruleset schema version 5 requires itemEffects');
+    const known = new Set(catalog.map((item) => item.itemType));
+    let previous: bigint | null = null;
+    return rows.map((row, index) => {
+        const where = `itemEffects[${index}]`;
+        if (typeof row.itemType !== 'bigint' || row.itemType < 0n) throw new Error(`${where}.itemType is not a valid item type: ${row.itemType}`);
+        if (previous !== null && row.itemType <= previous) {
+            throw new Error(`${where}.itemType must be strictly ascending; got ${row.itemType} after ${previous}`);
+        }
+        previous = row.itemType;
+        if (!known.has(row.itemType)) throw new Error(`${where}.itemType ${row.itemType} is not in itemCatalog`);
+        assertItemEffect(row, where);
+        return { itemType: row.itemType, kind: row.kind, a: row.a, b: row.b, c: row.c, bonusKind: row.bonusKind, bonus: row.bonus };
+    });
 }
 
 /**

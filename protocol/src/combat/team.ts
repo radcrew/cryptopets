@@ -391,7 +391,8 @@ function bySide(units: Unit[], side: Side, pick: (u: Unit) => bigint): bigint[] 
     return units.filter((u) => u.side === side).map(pick);
 }
 
-function assertTeam(team: readonly TeamFighter[], label: string, tc: TeamConfig): void {
+/** Throws unless a side is well formed. Shared with the layout 5 engine (`effects.ts`). */
+export function assertTeam(team: readonly TeamFighter[], label: string, tc: TeamConfig): void {
     if (team.length < 1 || team.length > MAX_TEAM_SIZE) {
         throw new Error(`${label}: a side has 1 to ${MAX_TEAM_SIZE} fighters, got ${team.length}`);
     }

@@ -18,6 +18,8 @@ export {
     assertSupportedSchemaVersion,
     ATTRIBUTES_DUEL_SCHEMA_VERSIONS,
     ATTRIBUTES_TEAM_SCHEMA_VERSIONS,
+    EFFECTS_DUEL_SCHEMA_VERSIONS,
+    EFFECTS_TEAM_SCHEMA_VERSIONS,
     currentSchemaVersion,
     DUEL_SCHEMA_VERSIONS,
     isTeamReceiptVersion,

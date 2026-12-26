@@ -765,6 +765,279 @@ Bond when the owner is the same and is 0 when the owner changed.
 - Range gene 73 is Reach. Temperament gene 39 is Loyal (`39 % 5 = 4`), so after a battle its
   Bond is 432.
 
+### Item effects: ruleset layout 5
+
+This is the specification both live ports implement for ruleset layout 5, the Pulse Armory
+(`docs/plan-pulse-armory.md`), and `contracts/test-vectors/effects.json` holds them to it. Each
+port is written from this text rather than from the other port. Layouts 1 to 4 never change.
+Layout 5 is served for EVM battles only; Solana pets stay on their current rulesets. All values
+are unsigned integers unless a sign is stated, every division rounds down, and a share is in
+basis points (10000 is 100%).
+
+**One engine.** A layout 5 duel is a layout 5 team battle with one fighter a side. "Duels are
+the special case" above already proves the team engine plays a duel strike for strike, so the
+effects are specified once, on the team engine, with layout 4's stats, the `speed` turn order,
+Range and Temperament. A duel's two fighters stand as Focus with no temperament, as layout 4 duels
+do, so with no effect items a layout 5 duel is a layout 4 duel strike for strike. A battle **began
+one-on-one** when each side's lineup has one fighter; only then do duel bonuses apply. An effect
+that lasts `N` rounds, set in round `r`, lasts to the end of round `r + N`: a burn lit in round
+`r` burns at the start of rounds `r + 1` to `r + N`.
+
+**What layout 5 adds to the ruleset,** after everything layout 4 carries, in this order: the
+effect configuration, each value a u16,
+
+| Value | Default | Meaning |
+|---|---|---|
+| `healCap` | 2000 | Item healing a pet can receive in a fight, as a share of its starting HP |
+| `outsideCap` | 1500 | Item damage outside strikes a pet can take in a fight, as a share of its starting HP |
+| `cutCap` | 6000 | All damage cuts on one hit together |
+| `cutItemCap` | 3000 | One item's damage cut |
+| `dodgeCap` | 2500 | Dodge chance |
+| `stunCap` | 2000 | Stun chance |
+| `silenceCap` | 1500 | Silence chance |
+| `lifestealCap` | 3500 | Lifesteal share |
+| `pierceCap` | 3000 | DEF or MDEF ignored by pierce |
+| `breakCap` | 3000 | DEF or MDEF removed by armour break |
+| `thornsCap` | 3000 | Thorns share |
+| `mirrorCap` | 3000 | Spell mirror share |
+| `hasteCap` | 3000 | All Speed raises together |
+| `slowCap` | 3000 | All Speed lowers together |
+| `blockShareCap` | 5000 | Block, as a share of the hit |
+| `burnRounds` | 3 | Rounds a burn lasts |
+| `healCutRounds` | 3 | Rounds a heal cut lasts |
+| `stunGapRounds` | 2 | Rounds between two stuns of one pet, counted from the stun |
+| `slowRounds` | 2 | Rounds a slow lasts |
+| `breakRounds` | 3 | Rounds armour break lasts after the latest hit |
+
+and then `itemEffects`, an array of rows, one for every equipment item type that has an effect:
+`itemType` (u256), `kind` (u8), `a`, `b`, `c` (u16 each), `bonusKind` (u8) and `bonus` (u16). The
+rows are sorted by `itemType`, each type appears once and must be in `itemCatalog`, and a row
+whose `kind` and `bonusKind` are both 0 is invalid. A layout 5 ruleset declares engine version 4.
+
+**The pet.** A layout 5 pet snapshot is a layout 4 pet snapshot, encoded the same way (duel
+snapshot 4, team snapshot 5): its item types pick its effects from `itemEffects`, and the
+equipment check confirms its flat modifiers against `itemCatalog` as before. A snapshot is
+invalid, and the battle is refused, when one pet wears two items of one effect kind.
+
+**Effect kinds.** `a`, `b` and `c` are the item's numbers; an unused one is 0.
+
+| Kind | Name | `a` | `b` | `c` |
+|---|---|---|---|---|
+| 1 | lifesteal | share of damage dealt | 0 physical, 1 magic, 2 all | |
+| 2 | regeneration | share of last round's damage taken | HP share below which it doubles, 0 never | |
+| 3 | barrier | starting shield, share of max HP | HP share that renews it once, 0 never | |
+| 4 | team barrier | starting shield of every teammate, share of its max HP | | |
+| 5 | last stand | shield, share of max HP | HP share that sets it off | burn on physical strikers, share of the hit |
+| 6 | burn | share of the hit, each round | | |
+| 7 | decay | share of max HP, every enemy, each round | | |
+| 8 | blast | share of max HP | the round it fires, counted from 1 | 0 the front column, 1 every enemy |
+| 9 | thorns | share of physical damage taken | | |
+| 10 | spell mirror | share of magic damage taken | 1 sends the first magic strike back whole | |
+| 11 | damage cut | cut | | |
+| 12 | magic ward | cut on magic damage | 1 cannot be silenced | |
+| 13 | block | share of own DEF | chance to block double | |
+| 14 | dodge | chance | strike bonus after a dodge | |
+| 15 | true strike | | | |
+| 16 | stun | chance | strike bonus on a stunned target | 1 also silences |
+| 17 | silence | chance | actions | |
+| 18 | fizzle | | | |
+| 19 | pierce | DEF ignored | MDEF ignored | |
+| 20 | armour break | DEF removed a stack | most stacks | MDEF removed a stack |
+| 21 | crit power | added to the 150% crit, in basis points | | |
+| 22 | execute | strike bonus | HP share threshold | 1 a sure crit instead |
+| 23 | heal cut | healing cut | share of the target's shield stripped a hit | |
+| 24 | haste | Speed raise | | |
+| 25 | extra strike | period in rounds | stun chance on extra strikes | |
+| 26 | slow | Speed lowered a stack | most stacks | |
+| 27 | slow all | Speed lowered on every enemy | rounds from the start, 0 the whole fight | |
+| 28 | stun guard | rounds from the start | | |
+| 29 | cleanse | period in rounds | | |
+| 30 | unstoppable | strike penalty | | |
+| 31 | second life | HP kept, share of max HP, at least 1 | damage cut after | rounds of that cut |
+| 32 | element tune | element 0 to 5 | factor with the advantage | factor with the disadvantage |
+| 33 | element floor | | | |
+| 34 | splash | share | | |
+| 35 | sweep | share | | |
+| 36 | row | share for the next pet in the row | share for the one after | |
+| 37 | chain | share for the first jump | share for the second, 0 none | |
+| 38 | cleave | share | | |
+| 39 | volley | share | period in rounds | |
+| 40 | rally | ATK raise | | |
+| 41 | shield wall | damage cut | | |
+| 42 | formation | Speed raise | | |
+| 43 | medic | share of max HP | | |
+| 44 | taunt | rounds | | |
+| 45 | guardian | share | | |
+| 46 | twin | share a hit | share of each hit healed | |
+
+Second bonuses (`bonusKind`): 0 none; 1 strike bonus; 2 damage cut; 3 to 7 a raise of HP, ATK,
+DEF, INT or MDEF; 8 a Speed raise; 9 crit chance, in basis points; 10 a strike bonus and 11 a
+damage cut, both only in a battle that began one-on-one.
+
+**Stats.** Layout 4's stats, then the flat equipment bonus as now, then each bonus 3 to 7 as
+`stat · (10000 + bonus) / 10000`, then Tank's, Shell's and Sage's multipliers. Speed raises and
+lowers are applied in the turn order, below.
+
+**The fight starts.** Each fighter's shield is `startHp · a / 10000 + startHp · t / 10000`, with
+`a` its own barrier's and `t` the strongest team barrier on its side. A side's strongest effect counts once for the
+side-wide kinds (team barrier, decay, blast of each `c`, slow all, formation, medic): two pets
+wearing one of them do not double it.
+
+**Rounds.** For `r` from 0 while `r < 30` and both sides have a standing fighter, with `R = r + 1`:
+
+1. `rs = roundSeed(seed, r)`.
+2. **Round start.** First, for each standing fighter in side then slot order: its burn deals its
+   amount; the strongest decay among the enemy side's standing fighters deals
+   `startHp · a / 10000`; and for each `c`, the strongest such blast with `b = R` among them deals
+   `startHp · a / 10000`, the front column being its side's column nearest the middle when the
+   round began. Each of these is **outside damage**: it passes shields
+   by, and a pet takes no more of it in a fight than `startHp · outsideCap / 10000`; the excess is
+   lost. Then regeneration heals `taken · a / 10000` (twice that while its HP share is below
+   `b`), where `taken` is the HP the pet lost in round `r − 1`; then the side's medic heals its
+   standing pet with the lowest HP share, the lower slot on a tie, by `startHp · a / 10000`;
+   then a cleanse with `R % a = 0` clears the wearer's pending stun, or else its slow, or else a
+   burn with rounds still to come. Every heal here is **item healing** (below). A pet knocked out
+   here does not act this round, and when a side has no standing fighter left the battle ends,
+   the round counted.
+3. **Turn order.** A fighter's Speed is `SPD · (10000 + up − down) / 10000`, where `up` is its
+   haste, its Speed bonus and its side's formation, together at most `hasteCap`, and `down` is
+   its slow stacks and the enemy side's slow all while it lasts, together at most `slowCap`;
+   an unstoppable fighter has `down = 0`. The order is layout 4's with this Speed.
+4. Each fighter in that order, at position `p`, acts: a fighter with a pending stun loses the
+   action, the stun is spent and logged, and it records `lastStun = r`. Otherwise it strikes
+   (rule `S`, roll set 0), and then, when it wears an extra strike with `R % a = 0` and still
+   stands, strikes again (roll set 1).
+
+**Rolls.** Strikes keep slots `2p` and `2p + 1` for roll set 0. Every other roll of the fighter
+at position `p` comes from slot `16 + 16p + j`: `j` 0 dodge, 1 stun, 2 silence, 3 block, for roll
+set 0; 4 type, 5 crit, 6 dodge, 7 stun, 8 silence, 9 block, for roll set 1. A roll is only read
+when an effect needs it, and since each slot is its own hash, reading one never moves another.
+
+**The strike `S`** by `u` with roll set `k`:
+
+1. **Volley.** When `u` wears a volley and `R % b = 0`, the strike is a volley: every standing
+   enemy takes an area hit (step 12) at share `a`, with no rolls, and the strike ends.
+2. **Type.** Magic when the type roll is below `10000 · INT / (ATK + INT)`, as now. A silenced
+   `u` strikes physically, and its silence drops by one action.
+3. **Fizzle.** A magic strike whose enemies' side still holds an unspent fizzle deals nothing and
+   sets off nothing; the fizzle is spent.
+4. **Target.** Reach as now. While `r` is below a reachable enemy's taunt `a`, the lowest-slot
+   such enemy is the target; otherwise the tactic chooses, as now.
+5. **Dodge.** A physical strike without true strike on a target wearing a dodge is dodged when
+   the dodge roll is below `min(a, dodgeCap)`. It deals nothing and sets off nothing, does not
+   count as a hit for combos, and the target's next strike gets the dodge's `b` as a bonus.
+6. **Damage.** As layout 4's step 4, with these changes, each step rounding down:
+   - ATK is raised by the strongest rally among `u`'s standing neighbours.
+   - After Shell's and Sage's auras, the target's DEF is lowered by its armour break,
+     `min(stacks · a, breakCap)`, and then by `u`'s pierce `min(a, pierceCap)`; MDEF likewise
+     with the break's `c` and the pierce's `b`.
+   - The element factor `e`: when `u` wears an element tune for its own element, 115 becomes `b`
+     and 85 becomes `c`; an element floor raises `e` to 100, as Sage does for magic.
+   - The crit: the chance adds `u`'s crit chance bonus, within the cap. A crit multiplies by
+     `(15000 + a) / 10000`, with `a` the crit power, so no crit power is layout 4's 150%. With
+     an execute of `c = 1` on a target whose HP share was below `b` when the strike began, the
+     strike is a crit whatever its roll.
+   - Then, after the crit, the **strike bonus** `B`, a signed sum: `u`'s strike bonus, its
+     execute's `a` (with `c = 0`, on a target below `b` at the start of the strike), the stun
+     bonus `b` on a target with a pending stun, a dodge bonus `u` is carrying (spent), its
+     unstoppable penalty as a negative, and its duel bonus in a battle that began one-on-one.
+     `d = d · max(0, 10000 + B) / 10000`.
+   - Then the target's **cuts** `C`: each damage cut item's `min(a, cutItemCap)`, the damage cut
+     bonus, a magic ward's `a` on magic, the strongest shield wall among the target's standing
+     neighbours, a second life's cut while it lasts, and the duel cut, together at most `cutCap`.
+     `d = d · (10000 − C) / 10000`.
+   - Then the target's **block**: `DEF · a / 10000`, doubled when the block roll is below `b`, at
+     most `d · blockShareCap / 10000`, taken off `d`.
+   - Then at least 1.
+7. **Bookkeeping,** combos and Cunning's mark, as now.
+8. **Twin.** When `u` wears a twin, the strike lands as two hits of `max(1, d · a / 10000)`,
+   each taken through steps 9 to 11 in turn, and each heals `u` by its damage `· b / 10000` as
+   item healing. On-hit effects then run once, with the two hits' sum as the damage.
+9. **Who takes it.** The lowest-slot standing neighbour of the target wearing a guardian takes
+   `d · a / 10000` of it into its own shield and HP, without cutting it again, and `d` loses that
+   share. Then the guard, as now, when `target.hp + target.shield ≤ d`. The pet that takes the
+   rest is the victim `v`. A victim wearing a spell mirror with `b = 1` that has not used it takes
+   none of a magic strike; `u` takes all of `d` as outside damage, the mirror is spent, and the
+   strike ends.
+10. **The hit.** The victim's shield absorbs first, then its HP falls, as now; `u` is the last
+    fighter to damage it. Lifelink as now.
+11. **Saves,** in order, while the victim's HP is 0: the skill's second chance as now; then a
+    second life not yet used, which sets HP to `max(1, startHp · a / 10000)` and gives the cut
+    `b` for `c` rounds. Then, while it stands: a barrier
+    with `b > 0` not yet renewed, once its HP share is below `b`, raises its shield back to
+    `startHp · a / 10000`; a last stand not yet used, once its HP share is below `b`, raises its
+    shield to that amount and arms its burn `c` for the rest of the fight. A pet still at 0 is
+    knocked out, as now. Saves follow every kind of damage, not only strikes.
+12. **On hit,** only when the strike dealt damage, in this order:
+    1. Lifesteal: `u` heals `d · min(a, lifestealCap) / 10000` when its `b` matches the strike's
+       type, as item healing.
+    2. Stun (or the extra strike's stun, on roll set 1): when the stun roll is below
+       `min(a, stunCap)`, the victim stands, is not stun-guarded (`r` below its guard's `a`) or
+       unstoppable, and `r − lastStun ≥ stunGapRounds`, the victim gets a pending stun; with
+       `c = 1`, also one action of silence.
+    3. Silence: when the silence roll is below `min(a, silenceCap)` and the victim has no magic
+       ward with `b = 1`, its silence becomes at least `b` actions.
+    4. Slow: the victim, unless unstoppable, takes `u`'s slow, one stack more up to `b` (a
+       different slow replaces it, at one stack), lasting `slowRounds` rounds.
+    5. Armour break: the same, with `breakRounds`.
+    6. Burn: the victim's burn becomes `d · a / 10000` a round for `burnRounds` rounds, replacing
+       any burn it had.
+    7. Heal cut: the victim's healing is cut by `a` for `healCutRounds` rounds, and it loses
+       `shield · b / 10000` of its shield.
+    8. Thorns, on a physical strike: `u` takes `d · min(a, thornsCap) / 10000` from the victim's
+       thorns as outside damage. A victim with an armed last stand also burns `u` for
+       `d · c / 10000` a round.
+    9. Spell mirror, on a magic strike: `u` takes `d · min(a, mirrorCap) / 10000` as outside damage.
+    10. Area, centred on the victim: splash on its standing neighbours; sweep on the rest of its
+        column; row on the standing enemies in its row further from the middle, nearest first,
+        at `a` and then `b`; cleave on the enemy one column further from the middle in its row;
+        chain, on a magic strike, on the standing enemy nearest the victim by `|Δx| + |Δrow|`
+        (then the lower slot) at `a`, and from there on the next nearest not yet hit at `b`.
+        An **area hit** at share `s` on `w`: `u`'s ATK (or INT) against `w`'s own DEF (or MDEF),
+        as in step 6 up to the element (auras, break and pierce included, no element, crit or
+        strike bonus), times `s / 10000`, then `w`'s cuts and block (never doubled), at least 1,
+        then `w`'s shield and HP, and saves. It sets off nothing and is not outside damage.
+13. A pet's healing from items (lifesteal, regeneration, medic, twin) is cut by any heal cut it
+    carries, then held to `startHp · healCap / 10000` in the fight, then to its starting HP.
+    Lifelink and the skills' own healing are cut by heal cut but not held to the cap.
+
+**Winning** is layout 4's.
+
+**The combat log, version 3,** serves layout 5 duels and team battles alike: the domain tag, the
+version (u16 3), each side's starting HP (an array of u32 per side), and an array of events, each
+`round` (u32), `kind` (u8), `side` (u8, the actor's), `actor` (u8), `victimSide` (u8), `target`
+(u8), `victim` (u8), `flags` (u32), `damage` (u32, to HP after shields, not held to the HP the
+pet had), `absorbed` (u32, by shields), `elementMult` (u16), `combo` (u8), `heal` (u32), `healed`
+(optional u8, a slot on the actor's side) and `victimHpAfter` (u32). A slot of 255 means none: a
+fizzle names no victim. A burn names the pet that lit it as its actor. Event kinds: 0 strike, 1
+extra strike, 2 area hit, 3 volley hit, 4 burn, 5 decay, 6 blast, 7 thorns, 8 spell mirror, 9
+whole reflection, 10 guardian share, 11 regeneration, 12 medic, 13 cleanse, 14 lost turn, 15
+fizzle, 16 lifesteal (and a twin's healing). A strike's `heal` is Lifelink's before it is topped
+at the starting HP, as layout 4 logs it.
+Flag bits: 0 magic, 1 crit, 2 dodged, 3 long shot, 4 fury, 5 temperament, 6 exposed, 7 guarded,
+8 second chance, 9 second life, 10 knocked out, 11 stun applied, 12 silence applied, 13 slow
+applied, 14 armour broken, 15 burn applied, 16 heal cut applied, 17 block doubled, 18 execute,
+19 duel bonus, 20 last stand, 21 barrier renewed, 22 taunted. A strike's own event comes first,
+then the events it set off, in step 12's order. Layout 5 battles write the schema tables
+`EFFECTS_DUEL_SCHEMA_VERSIONS` (intent 1, snapshot 4, receipt 3, combat log 3) and
+`EFFECTS_TEAM_SCHEMA_VERSIONS` (intent 2, defence plan 2, snapshot 5, receipt 4, combat log 3).
+
+**Vector cases.** `effects.json` holds at least these, in both ports:
+
+- Every layout 4 case of `attributes.json` replayed under layout 5 with no effect items, unchanged.
+- One case per effect kind and per second bonus, in a duel and, where the map matters, a team
+  battle.
+- The edges: a stun at `stunCap`; a second stun inside `stunGapRounds`, refused; a burn on a pet at
+  1 HP; thorns on a killing blow; a heal cut against a full heal; the `healCap` and `outsideCap`
+  limits reached; a second life set off by a burn; a second chance and a second life on one pet;
+  an area hit next to a guarding Tank; a duel bonus in a team battle after teammates fall, not
+  applied; two pets on one side wearing one side-wide kind, counted once; a dodge against true
+  strike; a fizzle on the first magic strike only; a whole reflection; a twin strike with lifesteal;
+  an extra strike lost to a stun; Speed at `hasteCap` and `slowCap`; armour break and pierce at
+  their caps; a block at `blockShareCap`; cuts summing past `cutCap`; an execute and a sure crit
+  at the threshold; a cleanse on a pet with a stun, a slow and a burn; a taunt with two taunters
+  in reach.
+
 ## §G. Signed battle receipt
 
 > **In plain words:** the permanent record. It holds every input, so anyone can redo the fight, and
