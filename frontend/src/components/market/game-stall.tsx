@@ -24,8 +24,8 @@ import styles from './index.module.css';
 
 const HOW = [
     ['Buy', 'Pay in ETH from your wallet. The item is minted to you in the same transaction.'],
-    ['Bag', 'It arrives in your Bag a few moments later, ready to drink or equip.'],
-    ['Tonics', 'A pet may drink three shop tonics a day.'],
+    ['Bag', 'It arrives in your Bag a few moments later, ready to equip.'],
+    ['Equip', 'Put it on a pet from the Bag. A pet cannot wear two items with the same effect.'],
 ] as const;
 
 /**

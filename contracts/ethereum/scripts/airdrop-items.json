@@ -1,15 +1,6 @@
 {
-  "note": "What scripts/airdrop.ts gives each wallet by default, by ItemCore token id: every item in the backend's catalog (backend/src/features/inventory/catalog.data.ts) that is not retired. Gear three of each, so several pets can wear it at once, the 123 Pulse Armory items (1101 to 1347) among them; tonics, potions and materials ten; collectibles one. The eight stat-only gear items (1 to 21) were retired on 2026-12-26 and are no longer given. An item missing here is not given.",
+  "note": "What scripts/airdrop.ts gives each wallet by default, by ItemCore token id: every item in the backend's catalog that is not retired, which since 2026-12-26 is the 123 Pulse Armory items (1101 to 1347), three of each so several pets can wear one at once. An item missing here is not given.",
   "items": {
-    "100": 10,
-    "101": 10,
-    "102": 10,
-    "103": 10,
-    "110": 10,
-    "200": 1,
-    "201": 1,
-    "300": 10,
-    "301": 10,
     "1101": 3,
     "1102": 3,
     "1103": 3,

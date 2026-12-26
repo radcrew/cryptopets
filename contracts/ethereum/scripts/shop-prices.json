@@ -1,5 +1,5 @@
 {
-  "note": "ItemShop prices in ether, by ItemCore token id. Testnet placeholders, to revisit before mainnet: the two shop tonics at daily training's rate (100 XP for 0.001 ETH). The eight stat-only gear items (1 to 21) were retired on 2026-12-26 and are priced 0, which takes them off sale; the Pulse Armory's prices are in shop-prices-armory.json, applied at switch-on. An item missing here is not changed; a price of 0 takes an item off sale. Applied by set-shop-prices.ts.",
+  "note": "ItemShop prices in ether, by ItemCore token id. Every item here was retired on 2026-12-26 and is priced 0, which takes it off sale: the eight stat-only gear items (1 to 21) and the two shop tonics (102, 103). The game sells the Pulse Armory, whose prices are in shop-prices-armory.json. An item missing here is not changed; a price of 0 takes an item off sale. Applied by set-shop-prices.ts.",
   "prices": {
     "1": "0",
     "2": "0",
@@ -9,7 +9,7 @@
     "12": "0",
     "20": "0",
     "21": "0",
-    "102": "0.001",
-    "103": "0.0035"
+    "102": "0",
+    "103": "0"
   }
 }

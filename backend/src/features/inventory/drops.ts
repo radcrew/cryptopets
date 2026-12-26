@@ -77,13 +77,15 @@ export const DEFAULT_DROP_RATES: DropRates = {
 };
 
 /**
- * What can drop: everything except equipment.
+ * What can drop: the Pulse Armory's gear, every item still in the game.
  *
- * Gear is the tier §4 gates behind its own design review, and having it fall out of
- * ordinary battles would settle that question by accident. Consumables, collectibles and
- * materials are the categories whose whole purpose is to accumulate.
+ * Gear was first kept out, because §4 gated it behind a design review and having it fall
+ * out of ordinary battles would have settled that by accident. It was settled on purpose on
+ * 2026-12-26: the consumables, collectibles and materials that used to drop were retired,
+ * and battles drop armory gear at the same odds instead, so gear is earned by fighting as
+ * well as bought. A retired item never drops.
  */
-const DROP_POOL: readonly ItemDefinitionSeed[] = ITEM_CATALOG.filter((item) => item.category !== 'equipment');
+const DROP_POOL: readonly ItemDefinitionSeed[] = ITEM_CATALOG.filter((item) => item.category === 'equipment' && !item.retired);
 
 /**
  * Rarity is the weight, inverted: a Common is five times as likely as a Legendary.

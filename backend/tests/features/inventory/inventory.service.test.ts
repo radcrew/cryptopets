@@ -56,33 +56,45 @@ beforeEach(() => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
+/** An item still in the game: the Pulse Armory's first weapon. */
+const SCYTHE = {
+    itemType: '1101',
+    key: 'harvest_scythe',
+    category: 'equipment',
+    slot: 0,
+    rarity: 2,
+    effect: { kind: 'armory', effect: 'sweep', a: 2579, b: 0, c: 0, bonus: 'duelStrike', amount: 479 },
+    name: 'Harvest Scythe',
+    description: 'Physical hits spill onto the rest of the column.',
+};
+
 describe('getInventory', () => {
     it('joins balances onto the catalog', async () => {
-        repo.findBalances.mockResolvedValue([{ itemType: '100', quantity: 3n }]);
-        repo.findAllDefinitions.mockResolvedValue([POTION]);
+        repo.findBalances.mockResolvedValue([{ itemType: '1101', quantity: 3n }]);
+        repo.findAllDefinitions.mockResolvedValue([SCYTHE]);
 
         const entries = await getInventory('evm', '0xABC');
 
-        expect(entries).toEqual([
-            { item: expect.objectContaining({ key: 'xp_potion_i', effect: { kind: 'grant_xp', amount: 50 } }), quantity: '3' },
-        ]);
+        expect(entries).toEqual([{ item: expect.objectContaining({ key: 'harvest_scythe', effect: SCYTHE.effect }), quantity: '3' }]);
     });
 
-    // The eight stat-only gear items were retired for the Pulse Armory: a wallet still holds
-    // them on chain, but the Bag no longer offers them.
-    it('leaves a retired item out of the Bag', async () => {
+    // Every item before the Pulse Armory was retired, gear and potions alike: a wallet still
+    // holds them on chain, but the Bag no longer offers them.
+    it('leaves retired items out of the Bag', async () => {
         repo.findBalances.mockResolvedValue([
             { itemType: '1', quantity: 3n },
-            { itemType: '100', quantity: 2n },
+            { itemType: '100', quantity: 4n },
+            { itemType: '1101', quantity: 2n },
         ]);
         repo.findAllDefinitions.mockResolvedValue([
-            { ...POTION, itemType: '1', key: 'iron_fang', category: 'equipment', slot: 0, effect: { kind: 'stat_bonus', hp: 0, atk: 4, def: 0, int: 0, mdef: 0 }, name: 'Iron Fang' },
-            POTION,
+            { ...BLADE, itemType: '1' },
+            { ...POTION, itemType: '100' },
+            SCYTHE,
         ]);
 
         const entries = await getInventory('evm', '0xABC');
 
-        expect(entries.map((e) => e.item.itemType)).toEqual(['100']);
+        expect(entries.map((e) => e.item.itemType)).toEqual(['1101']);
     });
 
     // The rows indexer-go writes are lowercased, so an unnormalized lookup key would return
@@ -103,8 +115,8 @@ describe('getInventory', () => {
 
     // A uint256 balance does not fit a JS number, so it has to leave as a string.
     it('serializes the quantity as a string', async () => {
-        repo.findBalances.mockResolvedValue([{ itemType: '100', quantity: 9007199254740993n }]);
-        repo.findAllDefinitions.mockResolvedValue([POTION]);
+        repo.findBalances.mockResolvedValue([{ itemType: '1101', quantity: 9007199254740993n }]);
+        repo.findAllDefinitions.mockResolvedValue([SCYTHE]);
 
         const entries = await getInventory('evm', '0xabc');
 
@@ -113,10 +125,10 @@ describe('getInventory', () => {
 
     it('hides a held item that is not in the catalog rather than showing a blank tile', async () => {
         repo.findBalances.mockResolvedValue([
-            { itemType: '100', quantity: 1n },
+            { itemType: '1101', quantity: 1n },
             { itemType: '999', quantity: 5n },
         ]);
-        repo.findAllDefinitions.mockResolvedValue([POTION]);
+        repo.findAllDefinitions.mockResolvedValue([SCYTHE]);
 
         const entries = await getInventory('evm', '0xabc');
 
@@ -133,8 +145,8 @@ describe('getInventory', () => {
     // An unreadable payload costs that item its effect, not the whole page: this is a read
     // path, and the only writer is the seeder, so it means stored shape and reader diverged.
     it('keeps an item whose effect payload no longer parses, minus the effect', async () => {
-        repo.findBalances.mockResolvedValue([{ itemType: '100', quantity: 1n }]);
-        repo.findAllDefinitions.mockResolvedValue([{ ...POTION, effect: { kind: 'teleport' } }]);
+        repo.findBalances.mockResolvedValue([{ itemType: '1101', quantity: 1n }]);
+        repo.findAllDefinitions.mockResolvedValue([{ ...SCYTHE, effect: { kind: 'teleport' } }]);
 
         const entries = await getInventory('evm', '0xabc');
 

@@ -20,9 +20,10 @@ import type { ItemDefinitionSeed } from './catalog';
  *   300-399  crafting materials
  *   1101-1399  Pulse Armory equipment, banded by slot (`armory.data.ts`)
  *
- * The eight stat-only gear items (1 to 21) were retired on 2026-12-26 in favour of the Pulse
- * Armory: off sale and out of the Bag, their definitions kept for the copies and receipts that
- * name them.
+ * Every item above was retired on 2026-12-26 in favour of the Pulse Armory: the eight stat-only
+ * gear items (1 to 21), and then the consumables, collectibles and materials (100 to 301). They
+ * are off sale, out of airdrops and drops, and not listed in the Bag; their definitions stay for
+ * the copies and receipts that name them. The game's items are now the armory's 123.
  *
  * Rarity reuses the game's five tiers verbatim (shared/src/utils/pets/cosmetics.ts), so
  * pets and items share one vocabulary rather than inventing a second scale.
@@ -127,6 +128,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '100',
         key: 'xp_potion_i',
         category: 'consumable',
+        retired: true,
         rarity: 1,
         effect: { kind: 'grant_xp', amount: 50 },
         name: 'Lesser Tonic',
@@ -136,6 +138,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '101',
         key: 'xp_potion_ii',
         category: 'consumable',
+        retired: true,
         rarity: 3,
         effect: { kind: 'grant_xp', amount: 200 },
         name: 'Greater Tonic',
@@ -149,6 +152,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '102',
         key: 'sky_tonic',
         category: 'consumable',
+        retired: true,
         rarity: 2,
         effect: { kind: 'grant_xp', amount: 100 },
         name: 'Sky Tonic',
@@ -159,6 +163,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '103',
         key: 'grand_sky_tonic',
         category: 'consumable',
+        retired: true,
         rarity: 3,
         effect: { kind: 'grant_xp', amount: 400 },
         name: 'Grand Sky Tonic',
@@ -169,6 +174,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '110',
         key: 'cooldown_draught',
         category: 'consumable',
+        retired: true,
         rarity: 2,
         effect: { kind: 'clear_battle_cooldown' },
         name: 'Second Wind',
@@ -180,6 +186,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '200',
         key: 'crate_key',
         category: 'collectible',
+        retired: true,
         rarity: 2,
         name: 'Crate Key',
         description: 'Opens nothing yet. Crates are a later feature; the keys drop now.',
@@ -188,6 +195,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '201',
         key: 'founders_badge',
         category: 'collectible',
+        retired: true,
         rarity: 5,
         name: 'Founder’s Badge',
         description: 'Proof you were here early. Does nothing else, deliberately.',
@@ -198,6 +206,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '300',
         key: 'ember_shard',
         category: 'material',
+        retired: true,
         rarity: 1,
         name: 'Ember Shard',
         description: 'Still warm. Common enough that nobody keeps count.',
@@ -206,6 +215,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '301',
         key: 'void_dust',
         category: 'material',
+        retired: true,
         rarity: 3,
         name: 'Void Dust',
         description: 'Pools in corners and does not settle.',

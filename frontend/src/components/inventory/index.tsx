@@ -368,7 +368,7 @@ const Inventory: React.FC = () => {
                 className={styles.page}
                 actions={
                     <span className={styles.headerKeys}>
-                    {/* More tonics and gear are sold at the Sky Market's game stall. */}
+                    {/* More gear is sold at the Sky Market's game stall. */}
                     <NeonButton tone="ghost" size="sm" onClick={() => navigate(MARKET_PATH)}>
                         Buy more
                     </NeonButton>

@@ -1,5 +1,5 @@
 {
-  "note": "ItemShop prices in ether for the Pulse Armory (docs/plan-pulse-armory.md), by ItemCore token id, on the same scale by rarity as shop-prices.json (Common 0.0005, Uncommon 0.001, Rare 0.002, Epic 0.004, Legendary 0.008). Testnet placeholders. Kept apart from shop-prices.json so that a routine price run cannot put these items on sale before the backend serves ruleset layout 5: apply it at switch-on with set-shop-prices.ts --prices=scripts/shop-prices-armory.json.",
+  "note": "ItemShop prices in ether for the Pulse Armory (docs/plan-pulse-armory.md), by ItemCore token id, by rarity: Common 0.0005, Uncommon 0.001, Rare 0.002, Epic 0.004, Legendary 0.008. Testnet placeholders. Put on sale on 2026-12-26, when the older items were retired; battles with armory gear are refused until the backend serves ruleset layout 5 (PULSE_ARMORY_ENABLED). Applied with set-shop-prices.ts --prices=scripts/shop-prices-armory.json.",
   "prices": {
     "1101": "0.001",
     "1102": "0.001",

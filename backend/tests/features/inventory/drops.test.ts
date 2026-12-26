@@ -45,16 +45,18 @@ describe('rollDrops', () => {
         expect(drops[0]!.owner).toBe(LOSER);
     });
 
-    // Equipment is the tier §4 gates behind its own design review; having it fall out of
-    // ordinary battles would settle that question by accident.
-    it('never drops equipment', () => {
-        const equipment = new Set(ITEM_CATALOG.filter((i) => i.category === 'equipment').map((i) => i.itemType));
+    // Since 2026-12-26 battles drop the Pulse Armory's gear, and a retired item never drops.
+    it('drops only Pulse Armory gear, never a retired item', () => {
+        const armory = new Set(ITEM_CATALOG.filter((i) => i.effect?.kind === 'armory' && !i.retired).map((i) => i.itemType));
+        let dropped = 0;
 
         for (let i = 0; i < 400; i++) {
             for (const drop of rollDrops(SEED, `battle-${i}`, WINNER, LOSER, ALWAYS)) {
-                expect(equipment.has(drop.itemType)).toBe(false);
+                expect(armory.has(drop.itemType)).toBe(true);
+                dropped++;
             }
         }
+        expect(dropped).toBeGreaterThan(0);
     });
 
     it('only ever drops items that exist in the catalog', () => {

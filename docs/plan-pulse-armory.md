@@ -32,7 +32,10 @@ engines implement.
   later the same day: they are retired in favour of the Pulse Armory (`retired` in the catalog).
   They are off sale (price 0), out of the airdrop list and left out of a wallet's Bag; their
   definitions stay, since copies exist on chain and signed receipts name them, and their modifiers
-  stay in the layout 4 ruleset, so no consent moves. A pet already wearing one keeps it.
+  stay in the layout 4 ruleset, so no consent moves. A pet already wearing one keeps it. Then
+  the consumables, collectibles and materials too, the two shop tonics among them: every item
+  before the armory is retired, battles drop armory gear at the old odds (25% a win, 5% a loss,
+  weighted toward Common), and the 123 armory items are on sale at their rarity's price.
 - Effects ship as ruleset layout 5. Every defender signs consent again once.
 
 ## What the balance model found
