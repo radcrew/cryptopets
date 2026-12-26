@@ -20,6 +20,9 @@ type NestProps = {
     fee?: BreedFee | null;
     /** While the payment is on its way, the coins lift. */
     spending?: boolean;
+    /** What stops the egg being laid, said in place of its cost and the rarity note: the nest is
+     *  sized to the window, and a warning under them pushed the parents out of the panel. */
+    warning?: React.ReactNode;
 };
 
 /**
@@ -39,6 +42,7 @@ const Nest: React.FC<NestProps> = ({
     children,
     fee,
     spending = false,
+    warning,
 }) => {
     const generation =
         petA && petB ? Math.max(petA.generation ?? getGeneration(petA.dna), petB.generation ?? getGeneration(petB.dna)) + 1 : null;
@@ -51,13 +55,17 @@ const Nest: React.FC<NestProps> = ({
                 <span className={styles.gen}>{generation ? `Gen ${generation}` : waiting}</span>
             </div>
             {children}
-            {fee && ready && (
-                <div className={styles.fee}>
-                    <FeeCoins amount={fee.total} spending={spending} />
-                    {fee.parts && <p className={styles.note}>{fee.parts}</p>}
-                </div>
+            {warning ?? (
+                <>
+                    {fee && ready && (
+                        <div className={styles.fee}>
+                            <FeeCoins amount={fee.total} spending={spending} />
+                            {fee.parts && <p className={styles.note}>{fee.parts}</p>}
+                        </div>
+                    )}
+                    <p className={styles.note}>Its rarity is decided when it hatches.</p>
+                </>
             )}
-            <p className={styles.note}>Its rarity is decided when it hatches.</p>
         </div>
     );
 };

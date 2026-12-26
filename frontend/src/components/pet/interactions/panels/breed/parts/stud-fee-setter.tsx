@@ -34,14 +34,9 @@ const StudFeeSetter: React.FC = () => {
 
     return (
         <>
-            <div className={styles.board}>
-                <p className={styles.text}>Set what other trainers pay to breed with your pets.</p>
-                <div className={styles.keys}>
-                    <NeonButton tone="ghost" size="sm" onClick={() => setOpen(true)}>
-                        Stud fees
-                    </NeonButton>
-                </div>
-            </div>
+            <NeonButton tone="ghost" size="sm" onClick={() => setOpen(true)} title="Set what other trainers pay to breed with your pets">
+                Stud fees
+            </NeonButton>
             {open && <StudFeeDialog pets={own} onClose={() => setOpen(false)} />}
         </>
     );

@@ -2,7 +2,6 @@ import React from 'react';
 import { useFees, useStudFees } from '@shared/core';
 import NeonButton from '@components/ui/neon-button';
 import { useErrorAlert } from '@hooks/useErrorAlert';
-import styles from './notices.module.css';
 
 /**
  * Stud fees this wallet has earned, on either chain, and the key that collects them. Neither
@@ -18,22 +17,17 @@ const StudFeeBalance: React.FC = () => {
     if (isLoading || amount === null || amount === 0n || !fees.symbol) return null;
 
     return (
-        <div className={styles.board}>
-            <p className={styles.text}>
-                Stud fees waiting for you: <strong>{fees.formatAmount(amount)}</strong>
-            </p>
-            <div className={styles.keys}>
-                <NeonButton
-                    tone="amber"
-                    size="sm"
-                    disabled={withdraw.isPending}
-                    // A failure is in the hook's error, which raises the alert above.
-                    onClick={() => void withdraw.run().catch(() => undefined)}
-                >
-                    {withdraw.isPending ? 'Withdrawing…' : 'Withdraw'}
-                </NeonButton>
-            </div>
-        </div>
+        // A key in the nest's tab row, naming what waits, rather than a board under the nest.
+        <NeonButton
+            tone="amber"
+            size="sm"
+            disabled={withdraw.isPending}
+            // A failure is in the hook's error, which raises the alert above.
+            onClick={() => void withdraw.run().catch(() => undefined)}
+            title="Stud fees other trainers have paid you"
+        >
+            {withdraw.isPending ? 'Collecting…' : `Collect ${fees.formatAmount(amount)}`}
+        </NeonButton>
     );
 };
 

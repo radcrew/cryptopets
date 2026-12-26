@@ -31,10 +31,11 @@
 
 /* Two parents and the nest share the row, with each parent's plaque and stats under it, so each
    parent's pet grows more gently and stops sooner than a single stage's does (PetStage's
-   `--stage-rush` and `--stage-max`), and takes no more width than it needs (`--spot-min`). */
+   `--stage-rush` and `--stage-max`), and takes no more width than it needs (`--spot-min`). The
+   height it leaves is the tab row, the hint, and under each pet its plaque and its stat chips. */
 .carouselStage {
     --stage-rush: 0;
-    --stage-max: clamp(120px, var(--stage-room, 60vh) - 330px, 300px);
+    --stage-max: clamp(120px, var(--stage-room, 60vh) - 380px, 300px);
     --spot-min: 0px;
 }
 
@@ -319,7 +320,9 @@
     }
 }
 
-@media (max-height: 700px) {
+/* The rarity note goes where its line would push the nest past the panel: a very short window,
+   and a short one narrower than a desktop, which stacks each parent's stats under it. */
+@media (max-height: 700px), (max-height: 820px) and (max-width: 1199px) {
     .note {
         display: none;
     }

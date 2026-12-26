@@ -78,6 +78,41 @@
     color: #ffd07b;
 }
 
+/* The tab keys in the middle of the top row, and the stud fee keys at its right end: a row of
+   their own under the nest pushed the parents' plaques out of a panel sized to the window. A
+   phone stands them beside the tabs, the pair centred together. */
+.topRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 10px;
+
+    & > .tabs {
+        grid-column: 2;
+    }
+
+    @media (max-width: 600px) {
+        grid-template-columns: auto auto;
+        justify-content: center;
+
+        & > .tabs {
+            grid-column: 1;
+        }
+    }
+}
+
+.topKeys {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+
+    &:empty {
+        display: none;
+    }
+}
+
 /* Fills the panel rather than sitting at the top of it, so the two parents and the nest
    between them use the height instead of leaving it empty below. */
 /* Scrolls; it reaches into the page body's padding so its own edge leaves room for the

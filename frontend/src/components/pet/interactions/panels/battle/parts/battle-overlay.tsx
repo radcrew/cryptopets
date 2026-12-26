@@ -43,8 +43,9 @@ export type SceneExit = 'back' | 'cancel' | 'close' | 'skip';
 
 /** Where the arena painting's floor lies under the fighters' feet, as a fraction of its height
  *  (its court's floor runs from about 0.4 at the back to 0.74 at the front): towards its front for
- *  the fight, a little further back for the result's pedestals, which raise the pets off it. */
-const FIGHT_FLOOR = 0.65;
+ *  the fight, a little further back for the result's pedestals, which raise the pets off it.
+ *  The Ledger's replay stands its fighters on the fight's line too. */
+export const FIGHT_FLOOR = 0.65;
 const RESULT_FLOOR = 0.6;
 
 const EXIT_LABELS: Record<SceneExit, string> = {
@@ -391,10 +392,16 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                                 }
                             />
 
-                            {liveFlourish ? <p className={styles.sceneFlourish}>{liveFlourish}</p> : null}
-                            {/* Always mounted, so a status that appears later is still announced. */}
-                            <div role="status" aria-live="polite">
-                                {preResultStatus ? <p className={styles.sceneStatus}>{preResultStatus}</p> : null}
+                            {/* Over the arena's foot rather than under it, so a line coming or going never
+                                resizes the arena and moves the pets. */}
+                            <div className={styles.sceneLines}>
+                                <div className={styles.sceneLinesStack}>
+                                    {liveFlourish ? <p className={styles.sceneFlourish}>{liveFlourish}</p> : null}
+                                    {/* Always mounted, so a status that appears later is still announced. */}
+                                    <div role="status" aria-live="polite">
+                                        {preResultStatus ? <p className={styles.sceneStatus}>{preResultStatus}</p> : null}
+                                    </div>
+                                </div>
                             </div>
                         </div>
 

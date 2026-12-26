@@ -9,6 +9,8 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: (
 vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard' }));
 
 vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: vi.fn() }));
+const successAlert = vi.fn();
+vi.mock('@hooks/useNoticeAlert', () => ({ useSuccessAlert: (...args: unknown[]) => successAlert(...args) }));
 
 const renamePet = {
     mutate: vi.fn().mockResolvedValue(undefined),
@@ -175,10 +177,11 @@ describe('RenamePanel', () => {
             capturedOnSuccess?.();
         });
 
-        expect(screen.getByText('Alpha is now called "Gamma".')).toBeInTheDocument();
+        // Raised as an alert over the page, not a ribbon in it.
+        expect(successAlert).toHaveBeenLastCalledWith('Alpha is now called "Gamma".', 'Renamed');
         expect(petList.refetch).toHaveBeenCalled();
 
         await choosePet('Beta');
-        expect(screen.queryByText(/is now called/)).toBeNull();
+        expect(successAlert).toHaveBeenLastCalledWith(null, 'Renamed');
     });
 });

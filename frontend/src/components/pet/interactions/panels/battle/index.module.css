@@ -171,7 +171,15 @@
     }
 }
 
+/* At most three lines: why there are no rivals can run to two sentences, which on a short window's
+   narrow sign stood six lines tall and pushed the arena down. The rivals' list in the pets tray
+   says it in full, and so does the hint's tooltip. */
 .signHint {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     font-size: 13px;
     color: #f3dcb0;
 }
@@ -267,57 +275,6 @@
     }
 }
 
-/* Your odds on a gauge in a brass frame, filling with gold from the foot, its notches drawn
-   across it. */
-.vsRail {
-    position: relative;
-    flex: 1;
-    width: 26px;
-    min-height: 40px;
-    max-height: 150px;
-    border-radius: 6px;
-    overflow: hidden;
-    background: repeating-linear-gradient(180deg, transparent 0 13px, rgb(0 0 0 / 35%) 13px 15px), linear-gradient(90deg, #3a2210, #2a1708 50%, #3a2210);
-    box-shadow: inset 0 0 0 2px #d8a646, inset 0 0 0 4px #5a3417, 0 0 0 1.5px #2a1708, 0 4px 8px rgb(30 15 4 / 40%);
-}
-
-.vsRailFill {
-    position: absolute;
-    inset-inline: 4px;
-    bottom: 4px;
-    max-height: calc(100% - 8px);
-    background: repeating-linear-gradient(180deg, transparent 0 13px, rgb(120 60 0 / 45%) 13px 15px), linear-gradient(90deg, #f5b52e, #ffe28a 50%, #f5b52e);
-    box-shadow: 0 0 12px rgb(255 196 90 / 55%);
-    transition: height 0.4s ease;
-}
-
-.vsRailPin {
-    position: absolute;
-    inset-inline: 0;
-    height: 2px;
-    background: #fff7e0;
-    box-shadow: 0 0 8px rgb(255 240 200 / 85%);
-    transition: bottom 0.4s ease;
-}
-
-/* No estimate yet: neutral hatching rather than a real even split. */
-.vsRailUnknown {
-    background: repeating-linear-gradient(135deg, rgb(255 230 170 / 16%) 0 5px, transparent 5px 10px), #2a1708;
-}
-
-/* The win rate on a wooden plank, the crossed swords between the words and the number. */
-.vsWinrate {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 16px;
-    border-radius: 10px;
-    background: linear-gradient(180deg, #5a3417, #3f220c);
-    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 3px 6px rgb(30 15 4 / 40%);
-    color: #f6c453;
-    font-size: 16px;
-}
-
 .vsActions {
     display: flex;
     flex-direction: column;
@@ -333,24 +290,6 @@
     min-height: 54px;
     padding-inline: 18px;
     font-size: clamp(17px, 1.5vw, 21px);
-}
-
-.vsWinrateLabel {
-    font: 400 14px var(--cp-display-font);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #fff3d6;
-    text-shadow: 0 1px 0 #2a1708;
-}
-
-.vsWinrateVal {
-    min-width: 40px;
-    font: 400 18px var(--cp-display-font);
-    line-height: 1;
-    color: #fff3d6;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    text-shadow: 0 1px 0 #2a1708;
 }
 
 /* A short, wide window (a laptop, a landscape tablet): the height the signs would take above the pets is what such
@@ -399,17 +338,6 @@
 
     .vsMark {
         width: 64px;
-    }
-
-    /* The pets stand beside their signs here, so the row is only as tall as a pet, and the
-       spine's medallion, plank and keys leave the gauge a sliver at best: an empty box over the
-       win chance. The plank says the same number, so the gauge is not drawn at all. */
-    .vsRail {
-        display: none;
-    }
-
-    .vsWinrate {
-        padding: 4px 12px;
     }
 
     .startKey:global(.neon-btn) {
@@ -465,24 +393,6 @@
     white-space: nowrap;
 }
 
-/* A battle put away while it runs, and the key back to it, on a wooden plank above the arena. */
-.runningNote {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 6px 12px;
-    align-self: center;
-    margin: 0;
-    padding: 6px 8px 6px 16px;
-    border-radius: 10px;
-    background: linear-gradient(180deg, #8a5428, #6a3d1b);
-    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 4px 10px rgb(30 15 4 / 35%);
-    color: #fff1d0;
-    font-size: 13px;
-    text-align: center;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .refreshBusy svg {
         animation: none;
@@ -520,27 +430,6 @@
         justify-content: center;
     }
 
-    .vsRail {
-        flex: 1;
-        width: auto;
-        height: 8px;
-        min-height: 0;
-        background: linear-gradient(90deg, rgb(255 123 203 / 12%), rgb(255 123 203 / 34%));
-    }
-
-    .vsRailFill {
-        inset-inline: auto 0;
-        inset-block: 0;
-        left: 0;
-        background: linear-gradient(90deg, #29a8ff, var(--cp-cyan));
-    }
-
-    .vsRailPin {
-        inset-inline: auto;
-        inset-block: -4px;
-        width: 2px;
-        height: auto;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1118,6 +1007,33 @@
     color: #fff1d0;
 }
 
+/* The duel's strike flourish and its status, standing over the arena's foot: a holder of no
+   height after the arena, the lines rising from it. In the panel's flow, each line that came and
+   went resized the arena, and the stage moved the pets with it. */
+.sceneLines {
+    position: relative;
+    z-index: 4;
+    flex-shrink: 0;
+    height: 0;
+}
+
+/* Each line as wide as its words and centred by its own margins: centred by the stack, the status's
+   holder shrank to the words and wrapped them. */
+.sceneLinesStack {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+
+    & .sceneFlourish,
+    & .sceneStatus {
+        margin: 0 auto;
+    }
+}
+
 /* Live combat-sim strike flourish */
 .sceneFlourish {
     flex-shrink: 0;
@@ -1379,7 +1295,6 @@
         grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         grid-template-areas:
             'fighter mark rival'
-            'fighter rate rival'
             'keys keys keys';
         align-items: center;
         gap: 6px;
@@ -1448,31 +1363,10 @@
 
     .vsMark {
         grid-area: mark;
-        align-self: end;
+        align-self: center;
         width: 44px;
         height: 44px;
         font-size: 15px;
-    }
-
-    .vsRail {
-        display: none;
-    }
-
-    .vsWinrate {
-        grid-area: rate;
-        align-self: start;
-        gap: 4px;
-        padding: 3px 8px;
-        font-size: 12px;
-    }
-
-    .vsWinrateLabel {
-        display: none;
-    }
-
-    .vsWinrateVal {
-        min-width: 0;
-        font-size: 14px;
     }
 
     .vsActions {

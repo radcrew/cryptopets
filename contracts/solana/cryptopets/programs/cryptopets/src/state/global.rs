@@ -64,8 +64,8 @@ pub const DEFAULT_STUD_FEE_LAMPORTS: u64 = 20_000_000; // 0.02 SOL
 pub const DEFAULT_MARRIAGE_COOLDOWN_SECONDS: i64 = 60;
 
 /// Expiry window for a pending marriage proposal (plan §4.4, mirrors EVM
-/// `GameConfig.proposalTTL`).
-pub const DEFAULT_PROPOSAL_TTL_SECONDS: i64 = 60;
+/// `GameConfig.proposalTTL`): 7 days, since it waits on another player.
+pub const DEFAULT_PROPOSAL_TTL_SECONDS: i64 = 7 * 24 * 60 * 60;
 
 // ─── Setter bounds (§5 setter hygiene) ────────────────────────────────────────
 

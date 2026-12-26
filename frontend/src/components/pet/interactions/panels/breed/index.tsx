@@ -10,6 +10,8 @@ import StudFeeSetter from './parts/stud-fee-setter';
 import { useBreedPanel } from '@hooks/breed/useBreedPanel';
 import Celebration from '@components/game/celebration';
 import PetArt from '@components/pet/pet-art';
+import { useInfoAlert } from '@hooks/useNoticeAlert';
+import styles from './index.module.css';
 
 const AWAITING_HINT = 'Hang tight—your new pet will show up in a moment.';
 
@@ -29,6 +31,10 @@ const BreedPanel: React.FC = () => {
         receipt,
     } = useBreedPanel();
     const child = hatchling?.pet ?? null;
+    // What the breed is waiting on floats over the nest as an alert: a line under the nest pushed
+    // its parents' plaques out of a panel sized to the window.
+    useInfoAlert(isAwaitingFulfillment ? AWAITING_HINT : null, 'Hatching');
+    useInfoAlert(hashHint ? `Transaction: ${hashHint}` : null, 'Sent');
 
     // Breeding is wholly on chain, so it asks for a connected wallet (which the controller
     // checks) and never for a game-server session.
@@ -41,16 +47,19 @@ const BreedPanel: React.FC = () => {
     return (
         <>
 
-            <BreedTabBar tab={tab} onChange={onTabChange} />
+            {/* The tab keys in the middle of the row and the stud fee keys at its end, so the fees
+                take no row under the nest, which is sized to the window's height. */}
+            <div className={styles.topRow}>
+                <BreedTabBar tab={tab} onChange={onTabChange} />
+                <div className={styles.topKeys}>
+                    <StudFeeBalance />
+                    <StudFeeSetter />
+                </div>
+            </div>
 
             {tab === 'own' && <OwnPetsTab {...ownPetsTab} breedAction={breedButton} />}
 
             {tab === 'spouse' && <WithSpouseTab {...withSpouseTab} breedAction={breedButton} />}
-
-            <StudFeeBalance />
-            <StudFeeSetter />
-
-            {isAwaitingFulfillment && <p className="pending-hint">{AWAITING_HINT}</p>}
 
             {hatchling && (
                 <Celebration
@@ -63,8 +72,6 @@ const BreedPanel: React.FC = () => {
                     onClose={onHatchlingSeen}
                 />
             )}
-
-            {hashHint && <p className="pending-hint">Transaction: {hashHint}</p>}
 
             <TransactionStatus lifecycle={receipt} />
         </>

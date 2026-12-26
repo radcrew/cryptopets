@@ -110,25 +110,16 @@ const WithSpouseTab: React.FC<WithSpouseTabProps> = ({
                     onPrev={canCycle ? () => cycle(-1) : undefined}
                     onNext={canCycle ? () => cycle(1) : undefined}
                 />
-                <Nest petA={selected} petB={null} waiting="With its spouse" ready={Boolean(spouseId)} fee={fee} spending={busy}>
-                    {unpaired ??
-                        (spouseId && (
+                <Nest
+                    petA={selected}
+                    petB={null}
+                    waiting="With its spouse"
+                    ready={Boolean(spouseId)}
+                    fee={fee}
+                    spending={busy}
+                    warning={
+                        !unpaired && spouseId && (areRelated || blockReason) ? (
                             <>
-                                <div className={nest.make}>
-                                    <label className={nest.nameField}>
-                                        <span>Name the egg</span>
-                                        <input
-                                            id="breed-spouse-offspring-name"
-                                            type="text"
-                                            value={childName}
-                                            onChange={(e) => onChildNameChange(e.target.value)}
-                                            placeholder="Name the egg"
-                                            maxLength={PET_NAME_MAX_CHARS}
-                                            disabled={busy}
-                                        />
-                                    </label>
-                                    {breedAction && <div className={nest.action}>{breedAction}</div>}
-                                </div>
                                 {areRelated && (
                                     <p className={nest.warning}>Your pet and their spouse are relatives and cannot breed together.</p>
                                 )}
@@ -138,6 +129,26 @@ const WithSpouseTab: React.FC<WithSpouseTabProps> = ({
                                     </p>
                                 )}
                             </>
+                        ) : undefined
+                    }
+                >
+                    {unpaired ??
+                        (spouseId && (
+                            <div className={nest.make}>
+                                <label className={nest.nameField}>
+                                    <span>Name the egg</span>
+                                    <input
+                                        id="breed-spouse-offspring-name"
+                                        type="text"
+                                        value={childName}
+                                        onChange={(e) => onChildNameChange(e.target.value)}
+                                        placeholder="Name the egg"
+                                        maxLength={PET_NAME_MAX_CHARS}
+                                        disabled={busy}
+                                    />
+                                </label>
+                                {breedAction && <div className={nest.action}>{breedAction}</div>}
+                            </div>
                         ))}
                 </Nest>
                 <SpouseSpot

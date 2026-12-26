@@ -445,8 +445,11 @@
     font-size: 0.9rem;
 }
 
+/* As wide as the bag's sections at most, so it does not stretch across a wide window. */
 .error {
-    margin: 12px 0 0;
+    box-sizing: border-box;
+    width: min(100%, 720px);
+    margin: 12px auto 0;
     padding: 10px 12px;
     border-radius: 8px;
     border: 1px solid rgb(248 113 113 / 35%);

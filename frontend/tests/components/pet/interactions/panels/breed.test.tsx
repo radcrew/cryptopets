@@ -9,6 +9,8 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: (
 vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard', MARRIAGE_PATH: '/marriage' }));
 const errorAlert = vi.hoisted(() => vi.fn());
 vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: errorAlert }));
+const infoAlert = vi.hoisted(() => vi.fn());
+vi.mock('@hooks/useNoticeAlert', () => ({ useInfoAlert: infoAlert }));
 
 const breed = {
     mutate: vi.fn(),
@@ -236,9 +238,8 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
         render(<BreedPanel />);
 
         expect(screen.getByRole('button', { name: 'Creating…' })).toBeInTheDocument();
-        expect(
-            screen.getByText('Hang tight—your new pet will show up in a moment.'),
-        ).toBeInTheDocument();
+        // Raised as an alert over the nest, not a line under it.
+        expect(infoAlert).toHaveBeenCalledWith('Hang tight—your new pet will show up in a moment.', 'Hatching');
     });
 
     it('uses Switchboard VRF labels and shows a tx hash hint', () => {
@@ -248,7 +249,7 @@ describe('BreedPanel — My Pets tab (cycle selectors)', () => {
         render(<BreedPanel />);
 
         expect(screen.getByRole('button', { name: 'Generating randomness…' })).toBeInTheDocument();
-        expect(screen.getByText('Transaction: 0x123456…')).toBeInTheDocument();
+        expect(infoAlert).toHaveBeenCalledWith('Transaction: 0x123456…', 'Sent');
     });
 });
 

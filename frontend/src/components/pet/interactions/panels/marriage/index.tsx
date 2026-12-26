@@ -1,7 +1,5 @@
 import React from 'react';
 import clsx from 'clsx';
-import Icon, { CheckIcon } from '@components/ui/icon';
-import { Tones } from '@constants/tones';
 import MarriageTabBar from './parts/marriage-tab-bar';
 import ProposeTab from './parts/propose-tab';
 import AcceptTab from './parts/accept-tab';
@@ -10,6 +8,7 @@ import SentProposals from './parts/sent-proposals';
 import AcceptConfirmDialog from './parts/accept-confirm-dialog';
 import DivorceConfirmDialog from './parts/divorce-confirm-dialog';
 import { useMarriagePanel } from '@hooks/marriage/useMarriagePanel';
+import { useSuccessAlert } from '@hooks/useNoticeAlert';
 import styles from './index.module.css';
 
 const MarriagePanel: React.FC = () => {
@@ -33,6 +32,8 @@ const MarriagePanel: React.FC = () => {
         targetPetName,
         success,
     } = useMarriagePanel();
+    // What went well floats over the altar as an alert rather than a ribbon under it.
+    useSuccessAlert(success);
 
     return (
         <>
@@ -75,13 +76,6 @@ const MarriagePanel: React.FC = () => {
                     onCancel={onCancelDivorce}
                     onConfirm={onConfirmDivorce}
                 />
-            )}
-
-            {success && (
-                <div className="success-message">
-                    <Icon as={CheckIcon} tone={Tones.Emerald} />
-                    {success}
-                </div>
             )}
         </>
     );

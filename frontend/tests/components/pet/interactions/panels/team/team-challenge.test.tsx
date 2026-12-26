@@ -175,7 +175,10 @@ describe('TeamChallenge showdown', () => {
         // Read-only lineup and zone: no tactic picker, no tile to move to, no pet to pick up.
         expect(screen.queryByRole('combobox', { name: 'Tactic for Mine 1' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Select Mine 1' })).toBeNull();
-        expect(screen.getByText('Your team battle is under way.')).toBeInTheDocument();
+        // Its scene put away: said where the hint is, the way back where the fight's key stands.
+        expect(screen.getByText('Your team battle is still running.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Start Team Battle' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Watch it' })).toBeInTheDocument();
     });
 
     it('tells the page a battle is in flight, so it can lock its tabs', () => {

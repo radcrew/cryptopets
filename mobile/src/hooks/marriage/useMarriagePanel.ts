@@ -103,10 +103,9 @@ export const useMarriagePanel = (): UseMarriagePanel => {
      * used to drop its `refetch` entirely, so a proposal arriving while the tab was open
      * never appeared: the only way to see one was to leave the screen and come back.
      *
-     * That is bad at any expiry and unusable at the current one. `GameConfig.proposalTTL`
-     * is 60 seconds on this deployment (its source calls that the dev value and names 7
-     * days for production), so a proposal the recipient cannot see for a whole minute is a
-     * proposal they cannot accept at all.
+     * That is bad at any expiry, and it was unusable while `GameConfig.proposalTTL` was 60
+     * seconds on the test deployment (it is 7 days now): a proposal the recipient could not
+     * see for a whole minute was one they could not accept at all.
      *
      * Only while the tab is showing: polling a screen nobody is reading spends the
      * player's battery and an RPC multicall over every pet in the roster.

@@ -16,35 +16,15 @@
     font-size: 0.9rem;
 }
 
+/* A rules mistake on the rules sign, under the field it is about. Its own margin and size, so it
+   does not take the panels' default paragraph style (a 20px margin under it), which grew the sign
+   by more than the line. */
 .error {
+    margin: 0;
     color: var(--color-danger, #ff6b8a);
-}
-
-/* A line about the battle above the arena (a battle put away, still running), on a wooden plank
-   with a brass rim as the islands' signs are, its key beside the words. */
-.status {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 6px 12px;
-    align-self: center;
-    margin: 0 auto 6px;
-    padding: 6px 8px 6px 16px;
-    border-radius: 10px;
-    background: linear-gradient(180deg, #8a5428, #6a3d1b);
-    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 4px 10px rgb(30 15 4 / 35%);
-    color: #fff1d0;
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 1.35;
     text-align: center;
-}
-
-/* A saved team the rules have since left behind: the same plank, its rim in amber, since it
-   needs saving again. */
-.stale {
-    composes: status;
-    padding-right: 16px;
-    box-shadow: inset 0 0 0 2px #f6b434, 0 0 0 1.5px #2a1708, 0 0 16px rgb(246 180 52 / 35%), 0 4px 10px rgb(30 15 4 / 35%);
 }
 
 /* A 3×3 zone. Columns share the width they are given rather than being fixed, so it fits a phone
@@ -1395,13 +1375,19 @@ button.lineupWho:focus-visible {
     color: #ff3d6e;
 }
 
+/* Under the field: the Pulse and the status before the fight, its keys during it. One height for
+   both (the round pause key's, 52px, and the padding under it), so the swap as the fight starts
+   does not resize the field and move every pet. */
 .sceneControls {
     flex-shrink: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    align-content: center;
     justify-content: center;
     gap: 10px;
+    box-sizing: border-box;
+    min-height: 66px;
     padding: 0 24px 14px;
 }
 
@@ -1782,6 +1768,23 @@ button.lineupWho:focus-visible {
     width: 100%;
     font-size: calc(100cqi / 6 * 1.05);
     filter: drop-shadow(0 6px 6px rgb(30 15 4 / 45%));
+    transition: filter 0.15s ease;
+}
+
+/* The pet a click takes lights up under the pointer, a bright rim round its shape in its side's
+   colour, and grows a little: standing pets overlap the tiles behind them, and without this a
+   press could land on a pet the player did not mean. Its tile's own hover lights the floor; a pet
+   being carried leaves its faded shape unlit. */
+.fieldPlane .token {
+    transition: scale 0.15s ease;
+}
+
+.fieldPlane button.tile:hover .token:not(.carriedAway) {
+    scale: 1.07;
+}
+
+.fieldPlane button.tile:hover .token:not(.carriedAway) .tokenArt {
+    filter: drop-shadow(0 0 2px #fff6d0) drop-shadow(0 0 2px #fff6d0) drop-shadow(0 0 12px rgb(var(--side))) drop-shadow(0 6px 6px rgb(30 15 4 / 45%));
 }
 
 .fieldPlane .tokenArt img {
@@ -2227,8 +2230,20 @@ button.lineupWho:focus-visible {
     padding-top: 8%;
 }
 
-.fightPlane .tile {
+/* The fight's floor: the two sides stand apart across a lane of open floor, where the Pulse's
+   crystal floats, and the tiles are faint marks on the court rather than the stones the
+   challenge's field shows, where the pets are placed. The ring under each pet says where it
+   stands, and which pet strikes and which is struck. */
+.fightPlane {
+    grid-template-columns: minmax(0, 1fr) calc(100cqi / 6 * 0.8) minmax(0, 1fr);
+}
+
+.fightPlane .tile,
+.fightPlane .occupied,
+.fightPlane .rival {
     border-radius: 14px;
+    background: radial-gradient(circle at 50% 50%, rgb(var(--side) / 12%), transparent 72%);
+    box-shadow: inset 0 0 0 1.5px rgb(var(--side) / 22%);
 }
 
 /* A pet, smaller than on the challenge's field, so its name and health fit over its head. Its feet
@@ -2355,18 +2370,15 @@ button.lineupWho:focus-visible {
     color: #ff3d6e;
 }
 
-/* The striker's and the struck tiles light up under them. */
-.fightPlane .actor {
-    box-shadow: inset 0 0 0 3px #fff3c4, inset 0 0 22px rgb(255 214 120 / 70%), 0 0 26px rgb(255 214 120 / 60%), 0 6px 0 #6f675c;
-}
-
-.fightPlane .victim {
-    box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 22px rgb(var(--side) / 80%), 0 0 26px rgb(var(--side) / 70%), 0 6px 0 #6f675c;
-}
-
-/* The line between the zones, with a pool of the crystal's light on the floor at its middle. */
+/* The line down the middle of the lane, faint, with a pool of the crystal's light on the floor at
+   its middle. */
 .fightPlane .fieldLine {
     position: relative;
+    justify-self: center;
+    width: 3px;
+    margin-inline: 0;
+    background: linear-gradient(180deg, transparent, rgb(255 214 120 / 45%), transparent);
+    box-shadow: none;
     transform-style: preserve-3d;
 }
 

@@ -190,12 +190,6 @@ const TeamPlan: React.FC = () => {
 
     return (
         <div className={clsx('interface', duel.battleSetup, styles.teamSetup, styles.planSetup)}>
-            {plan?.isStale && (
-                <p className={styles.stale} role="status">
-                    The battle rules changed since you saved this team, so it cannot be challenged.
-                    Save it again.
-                </p>
-            )}
             {/* A phone shows your team, the battlefield, the rules and the formation check one at a
                 time. */}
             <SideSwitch name="team-plan-view" label="Defence team" options={PLAN_VIEWS} />
@@ -280,6 +274,13 @@ const TeamPlan: React.FC = () => {
                     {message && (
                         <p className={styles.startHint} role="status">
                             {message}
+                        </p>
+                    )}
+                    {/* A saved team the rules have since left behind, said under the key that fixes
+                        it rather than on a plank above the arena, which pushed the arena down. */}
+                    {plan?.isStale && !tooFewPets && !saveBlocked && !message && (
+                        <p className={clsx(styles.startHint, styles.startHintBlocked)} role="status">
+                            The battle rules changed since you saved this team, so it cannot be challenged. Save it again.
                         </p>
                     )}
                 </div>

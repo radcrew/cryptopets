@@ -14,11 +14,11 @@ import {
 import { AuthActionButton } from '@components/common';
 import { useDragScroll } from '@hooks/useDragScroll';
 import { useErrorAlert } from '@hooks/useErrorAlert';
+import { useSuccessAlert } from '@hooks/useNoticeAlert';
 import { useNotifyError } from '@hooks/useNotifyError';
 import SealedScroll, { type SealState } from '@components/game/sealed-scroll';
 import PetTray, { TrayList } from '@components/layout/pet-tray';
-import Icon, { CheckIcon, KeyIcon, ShieldIcon } from '@components/ui/icon';
-import { Tones } from '@constants/tones';
+import Icon, { KeyIcon, ShieldIcon } from '@components/ui/icon';
 import GateLever from './gate-lever';
 import styles from './index.module.css';
 
@@ -73,6 +73,8 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
     const guardsRef = useDragScroll<HTMLUListElement>();
     const [selected, setSelected] = useState<string[]>([]);
     const [success, setSuccess] = useState<string | null>(null);
+    // Told in an alert over the gate rather than a ribbon under it, which moved the page.
+    useSuccessAlert(success);
     // The scroll's seal. It drips while the wallet asks, and stays pressed only for the terms
     // that were signed: change which pets, and the scroll is a new, unsealed document.
     const [granting, setGranting] = useState(false);
@@ -362,13 +364,6 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                     </div>
                 )}
             </div>
-
-            {success && (
-                <div className="success-message">
-                    <Icon as={CheckIcon} tone={Tones.Emerald} />
-                    {success}
-                </div>
-            )}
         </>
     );
 };

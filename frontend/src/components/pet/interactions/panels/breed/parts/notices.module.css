@@ -1,7 +1,7 @@
 /* CSS Module — class names are local; reference via `import styles from './notices.module.css'`.
-   The breeding lab's notices under the nest: an unfinished breed to settle or cancel, and stud
-   fees waiting to be collected. Each is a wooden board with a brass rim, its words in cream and
-   its keys on the right, like the islands' other panels. */
+   The breeding lab's notices: an unfinished breed to settle or cancel, a wooden board with a
+   brass rim, its words in cream and its keys on the right, like the islands' other panels; and
+   the stud fee dialog. */
 .board {
     display: flex;
     flex-wrap: wrap;

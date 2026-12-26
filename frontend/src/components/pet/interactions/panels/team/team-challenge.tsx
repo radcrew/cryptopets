@@ -120,8 +120,23 @@ const TeamChallenge: React.FC<{
     // Too few pets for a squad at all: no amount of choosing fixes that, so it is said first,
     // with the way to get another.
     const tooFewPets = !panel.petsLoading && panel.pets.length < SQUAD_SIZE;
+    // A battle put away while it runs (or while the wallet is asked), and the way back to it: said
+    // where the hint is, its key where the fight's key stands. A plank above the arena for it
+    // pushed the whole arena down the page.
+    const putAway = panel.inBattle && !panel.sceneOpen;
+    const awayLine =
+        panel.phase === 'submitting'
+            ? panel.sessionActive
+                ? 'Your challenge is still being signed.'
+                : 'Your challenge is still waiting for your wallet.'
+            : inFlight
+              ? 'Your team battle is still running.'
+              : 'Your team battle has finished.';
+    const awayKey = panel.phase === 'submitting' ? 'Show it' : inFlight ? 'Watch it' : 'See the result';
     // Why the battle cannot start yet, or that it can.
-    const hint = inFlight
+    const hint = putAway
+        ? awayLine
+        : inFlight
         ? 'Your team battle is under way.'
         : panel.petsLoading
         ? 'Loading your pets…'
@@ -140,7 +155,7 @@ const TeamChallenge: React.FC<{
                 : !panel.squadReady
                   ? 'One of your pets is still resting.'
                   : 'Ready to fight.';
-    const blocked = hint !== 'Ready to fight.';
+    const blocked = !putAway && hint !== 'Ready to fight.';
 
     const opponentEmpty = !panel.signedIn
         ? 'Sign in to see teams'
@@ -176,21 +191,6 @@ const TeamChallenge: React.FC<{
 
     return (
         <>
-            {panel.inBattle && !panel.sceneOpen && (
-                <p className={styles.status} role="status">
-                    {panel.phase === 'submitting'
-                        ? panel.sessionActive
-                            ? 'Your challenge is still being signed.'
-                            : 'Your challenge is still waiting for your wallet.'
-                        : inFlight
-                          ? 'Your team battle is still running.'
-                          : 'Your team battle has finished.'}
-                    <NeonButton tone="amber" size="xs" onClick={panel.showScene}>
-                        {panel.phase === 'submitting' ? 'Show it' : inFlight ? 'Watch it' : 'See the result'}
-                    </NeonButton>
-                </p>
-            )}
-
             <div className={clsx('interface', duel.battleSetup, styles.teamSetup)}>
                 {/* A phone shows one part at a time: your squad's sign, the battlefield, or the rival's
                     sign, with the pets tray's matching half and the keys always under it. */}
@@ -248,14 +248,20 @@ const TeamChallenge: React.FC<{
                         short window, where the field needs the height. */}
                     <div className={styles.arenaKeys}>
                         <div className={styles.fieldKeys}>
-                            <AuthActionButton
-                                tone="amber"
-                                className={duel.startKey}
-                                onClick={() => void panel.start()}
-                                disabled={!panel.canStart}
-                            >
-                                Start Team Battle
-                            </AuthActionButton>
+                            {putAway ? (
+                                <NeonButton tone="amber" className={duel.startKey} onClick={panel.showScene}>
+                                    {awayKey}
+                                </NeonButton>
+                            ) : (
+                                <AuthActionButton
+                                    tone="amber"
+                                    className={duel.startKey}
+                                    onClick={() => void panel.start()}
+                                    disabled={!panel.canStart}
+                                >
+                                    Start Team Battle
+                                </AuthActionButton>
+                            )}
                             <NeonButton tone="ghost" size="sm" onClick={panel.cancel} disabled={inFlight}>
                                 Clear
                             </NeonButton>

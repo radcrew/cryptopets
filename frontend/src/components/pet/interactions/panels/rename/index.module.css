@@ -49,11 +49,13 @@
     white-space: nowrap;
 }
 
-/* The length rules, on one line under the plaque. */
+/* The length rules, on one line under the plaque. A name too long to keep adds a third rule, which
+   on a phone's narrow plaque wraps to a second line rather than running off its side. */
 .reqs {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 12px;
+    gap: 2px 12px;
     margin: 0;
     font-size: 12px;
 

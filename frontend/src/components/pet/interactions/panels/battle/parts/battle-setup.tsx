@@ -9,7 +9,6 @@ import {
     type OpponentPet,
     type Pet,
     type ReadyPet,
-    type WinEstimateResult,
     type EquippedItem,
     type OpponentsEmptyReason,
     describeNoOpponents,
@@ -18,7 +17,7 @@ import {
 } from '@shared/core';
 import TabSwitch from '@components/ui/tab-switch';
 import { AuthActionButton } from '@components/common';
-import Icon, { BattleIcon, DiceIcon } from '@components/ui/icon';
+import Icon, { DiceIcon } from '@components/ui/icon';
 import styles from '../index.module.css';
 import EquippedBadges from '@components/pet/equipped-badges';
 import PetPicker from '@components/ui/pet-picker';
@@ -67,7 +66,6 @@ export type BattleSetupProps = {
     onWatchBattle?: (() => void) | null;
     /** The pets tray, which would float over a fight's scene, waits while one is open. */
     showRosters?: boolean;
-    winEstimate: WinEstimateResult;
 };
 
 // The arena's entrance: each side steps in from its own edge on a spring. Reduced motion keeps
@@ -120,7 +118,9 @@ const CombatantCard: React.FC<{
                         </small>
                     </span>
                 ) : (
-                    <span className={styles.signHint}>{emptyLabel}</span>
+                    <span className={styles.signHint} title={emptyLabel}>
+                        {emptyLabel}
+                    </span>
                 )}
                 {owner ? <span className={styles.signOwner}>{owner}</span> : null}
                 <StatChips pet={pet} className={styles.signStats} />
@@ -144,7 +144,7 @@ const CombatantCard: React.FC<{
 
 /**
  * The battle setup screen, laid out like the arena in the game-feel prototype: the two
- * combatants face off on the floor with the win chance between them, and below them the
+ * combatants face off on the floor with the fight's keys between them, and below them the
  * two rosters to pick from, as portraits rather than dropdowns, then the fight key.
  */
 const BattleSetup: React.FC<BattleSetupProps> = ({
@@ -174,7 +174,6 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
     inFlight = false,
     onWatchBattle = null,
     showRosters = true,
-    winEstimate,
 }) => {
     // Which roster a phone shows. Choosing a fighter moves on to the rivals when none is
     // chosen yet, which is the next thing to do; on a wider screen both show and this is moot.
@@ -197,19 +196,6 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
         [selectedFighter?.id, opponent?.id],
     );
     const { byPet: equippedByPet } = usePetEquipmentForPets({ chain, petIds });
-
-    const winChance = winEstimate.isLoading
-        ? '…'
-        : winEstimate.winProbability != null
-        ? `${Math.round(winEstimate.winProbability * 100)}%`
-        : '—';
-
-    // The rail only draws a split it actually has. Without an estimate it shows neutral
-    // hatching instead of filling to 50%, which would read as a real even match rather
-    // than as "no estimate yet" — the two mean different things to someone deciding
-    // whether to take the fight.
-    const hasOdds = !winEstimate.isLoading && winEstimate.winProbability != null;
-    const oddsPct = Math.round((winEstimate.winProbability ?? 0.5) * 100);
 
     // The rival list is keyed by owner+id, not by pet id: two players can hold the same
     // token id on different chains, and the panel reports the composite key back.
@@ -239,16 +225,6 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
 
     return (
         <div className={clsx('interface', styles.battleSetup)}>
-            {/* A battle put away while it runs: the way back to it. */}
-            {onWatchBattle && (
-                <p className={styles.runningNote} role="status">
-                    Your battle is still running.
-                    <NeonButton tone="amber" size="xs" onClick={onWatchBattle}>
-                        Watch it
-                    </NeonButton>
-                </p>
-            )}
-
             <div className={styles.showdown}>
                 {/* Your fighter */}
                 <m.div {...enterFrom(-48)} className={clsx(styles.combatantCol, styles.combatantColFighter)}>
@@ -261,29 +237,23 @@ const BattleSetup: React.FC<BattleSetupProps> = ({
                     />
                 </m.div>
 
-                {/* The spine, as the mockup paints it: the bronze VS medallion, the gauge of your
-                    odds in its brass frame below it, the win chance on a plank, then the fight's
-                    keys, in the middle of the arena rather than on a row below everything. */}
+                {/* The spine: the bronze VS medallion, then the fight's keys, in the middle of the
+                    arena rather than on a row below everything. The estimated win chance and its
+                    gauge were taken out: the players are not shown the odds. */}
                 <div className={styles.vs}>
                     <div className={styles.vsMark}>VS</div>
-                    <div className={clsx(styles.vsRail, !hasOdds && styles.vsRailUnknown)} aria-hidden>
-                        {hasOdds ? (
-                            <>
-                                <div className={styles.vsRailFill} style={{ height: `${oddsPct}%` }} />
-                                <div className={styles.vsRailPin} style={{ bottom: `${oddsPct}%` }} />
-                            </>
-                        ) : null}
-                    </div>
-                    {/* The estimated chance of this fight going your way, not the pet's record. */}
-                    <div className={styles.vsWinrate}>
-                        <span className={styles.vsWinrateLabel}>Win chance</span>
-                        <Icon as={BattleIcon} glow="none" noGap />
-                        <span className={styles.vsWinrateVal}>{winChance}</span>
-                    </div>
                     <div className={styles.vsActions}>
-                        <AuthActionButton tone="amber" className={styles.startKey} onClick={onBattle} disabled={battleDisabled}>
-                            {battleButtonLabel}
-                        </AuthActionButton>
+                        {/* A battle put away while it runs: the way back to it, where the fight's key
+                            stands. A plank for it over the arena pushed the arena down the page. */}
+                        {onWatchBattle ? (
+                            <NeonButton tone="amber" className={styles.startKey} onClick={onWatchBattle}>
+                                Watch your battle
+                            </NeonButton>
+                        ) : (
+                            <AuthActionButton tone="amber" className={styles.startKey} onClick={onBattle} disabled={battleDisabled}>
+                                {battleButtonLabel}
+                            </AuthActionButton>
+                        )}
                         <NeonButton tone="ghost" size="sm" onClick={onClear} disabled={inFlight}>
                             Clear
                         </NeonButton>

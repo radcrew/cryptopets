@@ -12,9 +12,8 @@ import {
     useRenamePet,
 } from '@shared/core';
 import { useErrorAlert } from '@hooks/useErrorAlert';
+import { useSuccessAlert } from '@hooks/useNoticeAlert';
 import { usePetChoice } from '@hooks/usePetChoice';
-import Icon, { CheckIcon } from '@components/ui/icon';
-import { Tones } from '@constants/tones';
 import PetStage, { StageKicker } from '@components/game/pet-stage';
 import styles from './index.module.css';
 import PetPicker from '@components/ui/pet-picker';
@@ -54,6 +53,8 @@ const RenamePanel: React.FC = () => {
         onSuccess: handleRenameComplete,
     });
     useErrorAlert(hookError, 'rename', 'The new name did not take. Please try again.');
+    // A carved name is told in an alert over the page rather than a ribbon under it.
+    useSuccessAlert(success, 'Renamed');
 
     const selectedPetObj = roster.find(({ id }) => id === selectedPet)?.pet ?? null;
     const blocked = selectedPetObj ? renameBlockReason(selectedPetObj, renameMinLevel) : null;
@@ -168,13 +169,6 @@ const RenamePanel: React.FC = () => {
                     </TrayList>
                 </PetTray>
             </div>
-
-            {success && (
-                <div className="success-message">
-                    <Icon as={CheckIcon} tone={Tones.Emerald} />
-                    {success}
-                </div>
-            )}
 
             <TransactionStatus lifecycle={lifecycle} />
         </>

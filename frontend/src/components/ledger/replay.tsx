@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import {
@@ -23,11 +23,12 @@ import PetArt from '@components/pet/pet-art';
 import { duelTiming } from '@components/pet/interactions/panels/battle/battle-timing';
 import duel from '@components/pet/interactions/panels/battle/index.module.css';
 import BattleArena, { type ArenaStrike } from '@components/pet/interactions/panels/battle/parts/battle-arena';
-import { FighterPlate, MechanicalLog } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
+import { FIGHT_FLOOR, FighterPlate, MechanicalLog } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
 import TeamBattleScene from '@components/pet/interactions/panels/team/team-battle-scene';
 import Icon, { BattleIcon, ReplayIcon, ScrollIcon } from '@components/ui/icon';
 import NeonButton from '@components/ui/neon-button';
 import RoundKey from '@components/ui/round-key';
+import { usePaintedFloor } from '@hooks/battle/usePaintedFloor';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './index.module.css';
 
@@ -140,6 +141,11 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
         return () => window.removeEventListener('keydown', onKey);
     }, []);
 
+    // The arena painting framed as the live fight frames it, its court's floor under the pets.
+    // Left covering the panel from its foot, a wide window stood them on the court's front wall.
+    const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+    usePaintedFloor(panel, FIGHT_FLOOR);
+
     if (verified.isLoading) return <Waiting text="Replaying the fight from its stone…" onClose={onClose} />;
     if (notLoaded(verified.error)) return <Waiting text={NOT_LOADED} onClose={onClose} />;
     if (!outcome || !receipt || !mine || !theirs) {
@@ -176,7 +182,7 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
         <div ref={dialog} className={duel.scene} role="dialog" aria-modal="true" aria-label="Battle replay">
             <div className={duel.sceneLayout}>
                 <div className={duel.sceneMain}>
-                    <div className={duel.sceneArenaPanel}>
+                    <div ref={setPanel} className={duel.sceneArenaPanel}>
                         <div className={duel.hud}>
                             <FighterPlate side="isFighter" name={mineName} hp={animation.hp1Percent} attrs={attrs(mine)} />
                             <div className={duel.duelTitle}>

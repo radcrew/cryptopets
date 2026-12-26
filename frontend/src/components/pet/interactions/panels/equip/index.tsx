@@ -317,7 +317,9 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
 
 
                 {selectedPet && canEquip && slotsLoading && (
-                    <p className={styles.note}>Reading this pet’s gear…</p>
+                    <p className={styles.status} role="status">
+                        Reading this pet’s gear…
+                    </p>
                 )}
 
                 {/* The lag is real and worth naming: these rows come from the indexed
@@ -325,7 +327,7 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
                     seen it rather than the instant the wallet returns. Said from the receipt
                     until the change is read back, and not while the wallet is still open. */}
                 {change?.mined && (
-                    <p className={styles.note}>
+                    <p className={styles.status} role="status">
                         Waiting for the change to be indexed. This can take a moment after the
                         transaction confirms.
                     </p>

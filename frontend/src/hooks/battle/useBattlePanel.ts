@@ -22,8 +22,6 @@ import {
     usePendingItems,
     usePetCooldowns,
     usePetList,
-    useWinEstimate,
-    shortHash,
     type BattlePersonas,
     type OpponentPet,
     type Pet,
@@ -54,7 +52,6 @@ const MISMATCH_NOTICE_DURATION_MS = 2_000;
 export interface UseBattlePanel {
     overlay: BattleOverlayProps;
     setup: BattleSetupProps;
-    hashHint: string | null;
     /** A battle is being started or fought, so nothing that would drop it may be used: the
      *  page's tabs and the arena's mode switch lock while this is true. */
     inFlight: boolean;
@@ -293,9 +290,6 @@ export const useBattlePanel = (): UseBattlePanel => {
         [opponents, fighterLevel],
     );
 
-    // The pets actually on the floor: a resting pet or a rival gone from the list is not
-    // estimated against, since no fight with it can start.
-    const winEstimate = useWinEstimate(activeChainKind, selectedFighter?.id ?? null, opponent?.id ?? null);
 
     // Settled-battle dialogue read.
     const dialogue = useResultDialogue({
@@ -340,10 +334,6 @@ export const useBattlePanel = (): UseBattlePanel => {
         (roomLoading || startHeld || battle.isPending || battle.isConfirming || hasResolvedEvent);
 
     const canRandomMatch = Boolean(selectedFighter) && opponents.length > 0 && !opponentsLoading;
-    // The battle id, shown so a player can look their receipt up later. Falls back to the
-    // retained id: `battle.hash` clears once the battle settles, the hint should not.
-    const hashHint = shortHash(battle.hash ?? settledBattleId);
-
     // The fighter is the one frozen into the matchup, like the rival: the setup screen stays
     // live under the overlay, and reading the selection here signed for whichever pet was
     // picked after Start Battle, not the one the overlay shows fighting.
@@ -799,13 +789,11 @@ export const useBattlePanel = (): UseBattlePanel => {
         // The fight's scene covers the screen, and the setup's pets tray would float over its
         // foot (the tray's slot stands above the page), so the rosters wait behind it.
         showRosters: !overlayOpen,
-        winEstimate,
     };
 
     return {
         overlay,
         setup,
-        hashHint,
         inFlight,
     };
 };

@@ -105,7 +105,24 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                     onPrev={busy ? undefined : () => cycle(pet1, pet2, -1, onPet1Change)}
                     onNext={busy ? undefined : () => cycle(pet1, pet2, 1, onPet1Change)}
                 />
-                <Nest petA={parentA} petB={parentB} fee={fee} spending={busy}>
+                <Nest
+                    petA={parentA}
+                    petB={parentB}
+                    fee={fee}
+                    spending={busy}
+                    warning={
+                        areRelated || blockReason ? (
+                            <>
+                                {areRelated && <p className={nest.warning}>These pets are relatives and cannot breed together.</p>}
+                                {blockReason && (
+                                    <p className={nest.warning} role="status">
+                                        {blockReason}
+                                    </p>
+                                )}
+                            </>
+                        ) : undefined
+                    }
+                >
                     <div className={nest.make}>
                         <label className={nest.nameField}>
                             <span>Name the egg</span>
@@ -121,12 +138,6 @@ const OwnPetsTab: React.FC<OwnPetsTabProps> = ({
                         </label>
                         {breedAction && <div className={nest.action}>{breedAction}</div>}
                     </div>
-                    {areRelated && <p className={nest.warning}>These pets are relatives and cannot breed together.</p>}
-                    {blockReason && (
-                        <p className={nest.warning} role="status">
-                            {blockReason}
-                        </p>
-                    )}
                 </Nest>
                 <ParentSpot
                     pet={parentB}

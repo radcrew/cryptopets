@@ -280,11 +280,17 @@
     color: #fff1d0;
     font-size: 13px;
     white-space: nowrap;
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
 }
 
+/* An error carries two keys beside its words, too wide for a phone on one line, so its words
+   wrap rather than running both ends off the screen. */
 .toastError {
+    border-radius: 18px;
     box-shadow: inset 0 0 0 1px rgb(255 92 122 / 55%), 0 10px 24px rgb(0 0 0 / 45%);
     color: #ffd0d8;
+    white-space: normal;
 }
 
 

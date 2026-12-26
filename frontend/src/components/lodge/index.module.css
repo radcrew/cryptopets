@@ -445,10 +445,15 @@
     opacity: 0.45;
 }
 
+/* Two lines kept for it whatever it says, so tapping between entries never moves the page, and
+   said in two lines at most: at three, its foot was cut off on a laptop. */
 .entryNote {
+    box-sizing: border-box;
     max-width: 620px;
+    min-height: calc(2.8em + 12px);
     margin: 0;
     padding: 6px 14px;
+    line-height: 1.4;
     border-radius: var(--cp-r-box);
     background: rgb(58 31 10 / 72%);
     font-size: 13px;

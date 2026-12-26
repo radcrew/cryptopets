@@ -618,11 +618,13 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* A searched wallet address is one unbroken word, which ran past a phone's edge: it breaks. */
 .empty,
 .error {
     margin: 24px 0;
     text-align: center;
     font-size: 0.9rem;
+    overflow-wrap: anywhere;
 }
 
 .empty {
