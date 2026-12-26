@@ -220,8 +220,33 @@ describe("each element's look", () => {
             electric: 'graphics',
             nature: 'cp-fx-leaf',
             shadow: 'cp-fx-shadow-orb',
-            cosmic: 'cp-fx-comet',
+            cosmic: 'cp-fx-meteor',
         });
+    });
+
+    it('drops a meteor out of the sky onto the victim, shot or struck up close, and leaves a crater ringed with stardust', async () => {
+        const shot = await start(castOf('cosmic'));
+        shot.stage.strike('fighter', 'enemy', ranged());
+        shot.scene.time.advance(FIRE_MS);
+        const [meteor] = shot.named('cosmic:shot');
+        // Not from the attacker, at x 100 and level with the victim: high over the field, past the
+        // middle, coming down on the victim at x 300.
+        expect(meteor!.texture).toBe('cp-fx-meteor');
+        expect(meteor!.y).toBeLessThan(0);
+        expect(meteor!.x).toBeGreaterThan(200);
+        shot.scene.time.advance(IMPACT_MS - FIRE_MS);
+        expect(shot.named('cosmic:crater').length).toBeGreaterThan(0);
+        expect(shot.named('cosmic:stardust').length).toBeGreaterThan(0);
+        // It fell as the shot, so none drops after it.
+        expect(shot.named('cosmic:meteor')).toEqual([]);
+
+        const close = await start(castOf('cosmic'));
+        close.stage.strike('fighter', 'enemy', showOf());
+        close.scene.time.advance(IMPACT_MS);
+        expect(close.named('cosmic:meteor')[0]!.texture).toBe('cp-fx-meteor');
+        expect(close.named('cosmic:crater')).toEqual([]);
+        close.scene.time.advance(160);
+        expect(close.named('cosmic:crater').length).toBeGreaterThan(0);
     });
 
     it('sends nature three leaves spiralling, and shadow tendrils and darkness', async () => {

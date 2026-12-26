@@ -26,7 +26,7 @@ import {
 import { teamFinishTail } from '../battle/battle-timing';
 import duel from '../battle/index.module.css';
 import { teamPetArt } from './art';
-import { BattleBoard, type BoardFighter } from './team-board';
+import { BattleBoard, FightTags, type BoardFighter } from './team-board';
 import RoundKey from '@components/ui/round-key';
 import styles from './index.module.css';
 import Icon, { BattleIcon, MedalIcon, ReplayIcon, SparklesIcon } from '@components/ui/icon';
@@ -491,6 +491,9 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                 victimPop={cue && landed === cue.id && <StrikePop key={cue.id} cue={cue} />}
                             />
                             <div ref={setStageHost} className={duel.sceneFx} aria-hidden />
+                            {/* Names and health over the stage, which would otherwise cover those of pets standing
+                                behind another. */}
+                            {live && <FightTags board={board} fighters={fighters} />}
                         </div>
 
                         {result ? (

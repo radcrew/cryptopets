@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { LazyMotion, m } from 'motion/react';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import FieldCrystal from '@components/game/field-crystal';
 import PetArt from '@components/pet/pet-art';
@@ -32,6 +33,12 @@ const tileAt = (zone: HTMLElement | null, x: number, y: number): Tile | null => 
 /** Where a pointer, mouse or touch event happened, on the screen. */
 const pointOf = (event: MouseEvent | TouchEvent | PointerEvent) =>
     'changedTouches' in event ? event.changedTouches[0] : event;
+
+/** How far a press must move before it picks a standing pet up, so a tap still selects it. */
+const LIFT_PX = 6;
+
+/** A standing pet being carried: which, where the pointer is, and how big it stands. */
+type Carry = { petId: string; from: Tile; x: number; y: number; width: number; height: number; art: ArtPet; mirror: boolean };
 
 /** A tile's place in its own zone, as words: 'front column, top row'. */
 export const positionLabel = (col: number, row: number) => `${COL_NAMES[col]} column, ${ROW_NAMES[row]} row`;
@@ -81,6 +88,52 @@ export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId
     // A drag ends with a click on the tile it started from; this keeps that click from
     // selecting the pet as if it had been tapped.
     const justDragged = useRef(false);
+
+    // A standing pet is carried as a copy over the page, not moved inside the floor. The floor is
+    // tilted in 3D and each pet is turned back upright on it, so a drag that moved the pet there
+    // moved it straight up and down the screen rather than along the floor: carried towards the
+    // viewer it sank through the floor and cut the tiles in front, carried away it floated off
+    // the tile under the pointer. The copy stands with its feet on the pointer instead, and the
+    // floor only lights the tile it would land on.
+    const press = useRef<{ petId: string; from: Tile; x: number; y: number; width: number; height: number; art: ArtPet; lifted: boolean } | null>(null);
+    const [carry, setCarry] = useState<Carry | null>(null);
+    useEffect(() => {
+        if (!standing || !onDropPet) return undefined;
+        const move = (event: PointerEvent) => {
+            const p = press.current;
+            if (!p) return;
+            if (!p.lifted && Math.hypot(event.clientX - p.x, event.clientY - p.y) < LIFT_PX) return;
+            p.lifted = true;
+            event.preventDefault();
+            setCarry({ petId: p.petId, from: p.from, x: event.clientX, y: event.clientY, width: p.width, height: p.height, art: p.art, mirror: side === 0 });
+            setCarried(p.petId);
+            const tile = tileAt(zone.current, event.clientX, event.clientY);
+            setOver((prev) => (prev?.col === tile?.col && prev?.row === tile?.row ? prev : tile));
+        };
+        const end = (event: PointerEvent) => {
+            const p = press.current;
+            press.current = null;
+            if (!p?.lifted) return;
+            const tile = event.type === 'pointerup' ? tileAt(zone.current, event.clientX, event.clientY) : null;
+            justDragged.current = true;
+            setTimeout(() => {
+                justDragged.current = false;
+            }, 0);
+            setCarry(null);
+            setCarried(null);
+            setOver(null);
+            if (tile && (tile.col !== p.from.col || tile.row !== p.from.row)) onDropPet(p.petId, tile.col, tile.row);
+        };
+        window.addEventListener('pointermove', move, { passive: false });
+        window.addEventListener('pointerup', end);
+        window.addEventListener('pointercancel', end);
+        return () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', end);
+            window.removeEventListener('pointercancel', end);
+        };
+    }, [standing, onDropPet, side]);
+
     if (concealed) {
         return (
             <div className={styles.zone} role="img" aria-label={label}>
@@ -112,12 +165,36 @@ export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId
                         const content = member ? (
                             <m.span
                                 data-token
-                                className={clsx(styles.token, onDropPet && styles.draggable)}
+                                className={clsx(
+                                    styles.token,
+                                    onDropPet && styles.draggable,
+                                    carry?.petId === member.petId && styles.carriedAway,
+                                )}
                                 layoutId={`zone-${side}-${member.petId}`}
-                                drag={Boolean(onDropPet)}
+                                // Standing on the tilted floor, a pet is carried as a copy over the
+                                // page (above); seen from above, Motion moves the pet itself.
+                                drag={Boolean(onDropPet) && !standing}
                                 dragSnapToOrigin
                                 dragMomentum={false}
                                 whileDrag={{ scale: 1.15 }}
+                                onPointerDown={
+                                    standing && onDropPet
+                                        ? (event: React.PointerEvent<HTMLSpanElement>) => {
+                                              if (event.button !== 0) return;
+                                              const rect = event.currentTarget.getBoundingClientRect();
+                                              press.current = {
+                                                  petId: member.petId,
+                                                  from: { col, row },
+                                                  x: event.clientX,
+                                                  y: event.clientY,
+                                                  width: rect.width,
+                                                  height: rect.height,
+                                                  art: member.art,
+                                                  lifted: false,
+                                              };
+                                          }
+                                        : undefined
+                                }
                                 onDragStart={() => {
                                     justDragged.current = true;
                                     setCarried(member.petId);
@@ -184,6 +261,22 @@ export const ZoneGrid: React.FC<ZoneGridProps> = ({ members, side, selectedPetId
                     }),
                 )}
             </div>
+            {carry &&
+                createPortal(
+                    <span
+                        className={styles.dragGhost}
+                        aria-hidden
+                        style={{
+                            width: carry.width,
+                            height: carry.height,
+                            // Its feet, the foot of its box, on the pointer.
+                            transform: `translate(${carry.x - carry.width / 2}px, ${carry.y - carry.height * 0.92}px)`,
+                        }}
+                    >
+                        <PetArt pet={carry.art} mirror={carry.mirror} whole fill />
+                    </span>,
+                    document.body,
+                )}
         </LazyMotion>
     );
 };
@@ -226,7 +319,7 @@ export interface BattleBoardProps {
  */
 export const BattleBoard: React.FC<BattleBoardProps> = ({ fighters, actor, victim, concealedSide, victimPop }) => (
     <div className={clsx(styles.fightField, concealedSide !== undefined && styles.fightWaiting)} role="img" aria-label="Battle map">
-        <div className={styles.fieldStage}>
+        <div className={styles.fieldStage} data-camera>
             <div className={clsx(styles.fieldPlane, styles.fightPlane)}>
                 {([0, 1] as const).map((side) => (
                     <React.Fragment key={side}>
@@ -266,8 +359,10 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({ fighters, actor, victi
                                         >
                                             <span className={styles.fightRing} aria-hidden />
                                             <span className={clsx(styles.token, styles.fightToken)}>
-                                                {/* Its name and health over its head, as a game shows them. */}
-                                                <span className={styles.fightTag}>
+                                                {/* Its name and health over its head, as a game shows them.
+                                                    While the stage draws the pets, `FightTags` shows a copy
+                                                    of this over the stage, standing where this one stands. */}
+                                                <span className={styles.fightTag} data-tag>
                                                     <span className={styles.fightName}>{f.name}</span>
                                                     <span className={styles.fightHp}>
                                                         <b>HP</b>
@@ -298,3 +393,77 @@ export const BattleBoard: React.FC<BattleBoardProps> = ({ fighters, actor, victi
         </div>
     </div>
 );
+
+type Box = { left: number; top: number; width: number };
+type TagPlace = Box & { key: string };
+
+/**
+ * Every fighter's name and health, drawn over the Phaser stage while it draws the pets.
+ *
+ * The map's own tags stand inside the tilted floor, under the stage's canvas, so once the stage
+ * drew the pets, a pet standing in front of another covered the other's tag: three pets in one
+ * line showed one health bar. These copies stand in a layer above the canvas, each where the map's
+ * own tag stands on the screen, measured from it, so nothing the stage draws can cover them. The
+ * layer stands over the field's camera frame (`data-camera`), the size container the map's own tags
+ * take their type size from, so the copies are lettered the same.
+ */
+export const FightTags: React.FC<{ board: HTMLElement | null; fighters: BoardFighter[] }> = ({ board, fighters }) => {
+    const [camera, setCamera] = useState<Box | null>(null);
+    const [places, setPlaces] = useState<TagPlace[]>([]);
+    useEffect(() => {
+        if (!board) return undefined;
+        const measure = () => {
+            const frame = board.getBoundingClientRect();
+            const lens = board.querySelector<HTMLElement>('[data-camera]')?.getBoundingClientRect() ?? frame;
+            const next: TagPlace[] = [];
+            for (const el of board.querySelectorAll<HTMLElement>('[data-fighter]')) {
+                const tag = el.querySelector<HTMLElement>('[data-tag]');
+                if (!tag) continue;
+                const r = tag.getBoundingClientRect();
+                next.push({ key: el.dataset.fighter ?? '', left: r.left - lens.left, top: r.top - lens.top, width: r.width });
+            }
+            setCamera({ left: lens.left - frame.left, top: lens.top - frame.top, width: lens.width });
+            setPlaces(next);
+        };
+        measure();
+        // The map moves only when the page lays out again: a resize, a picture loading, or the
+        // result standing a new map, which a change in the fight measures afresh.
+        const observer = new ResizeObserver(measure);
+        observer.observe(board);
+        for (const el of board.querySelectorAll('[data-fighter], [data-tag]')) observer.observe(el);
+        window.addEventListener('resize', measure);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', measure);
+        };
+    }, [board, fighters]);
+
+    return (
+        <div className={styles.fightTags} style={camera ?? undefined} aria-hidden>
+            {places.map((place) => {
+                const f = fighters.find((p) => `${p.side}-${p.slot}` === place.key);
+                if (!f) return null;
+                const out = f.hp <= 0;
+                const pct = f.startHp > 0 ? Math.max(0, Math.round((f.hp / f.startHp) * 100)) : 0;
+                return (
+                    <span
+                        key={place.key}
+                        className={clsx(styles.fightTag, styles.fightTagAbove)}
+                        data-side={f.side}
+                        data-out={out ? '' : undefined}
+                        style={{ left: place.left, top: place.top, width: place.width }}
+                    >
+                        <span className={styles.fightName}>{f.name}</span>
+                        <span className={styles.fightHp}>
+                            <b>HP</b>
+                            <span className={styles.hpTrack}>
+                                <span className={styles.hpFill} style={{ width: `${pct}%` }} />
+                            </span>
+                        </span>
+                        <span className={styles.fightHpText}>{f.note ?? (out ? 'K.O.' : `${f.hp} / ${f.startHp}`)}</span>
+                    </span>
+                );
+            })}
+        </div>
+    );
+};

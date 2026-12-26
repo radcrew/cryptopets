@@ -220,6 +220,27 @@ button.tile:focus-visible {
     filter: drop-shadow(0 10px 10px rgb(0 0 0 / 55%));
 }
 
+/* A standing pet while a copy of it is carried: a faint shape left on its tile, so the floor
+   shows where it came from. Its contents fade rather than the token, whose opacity Motion sets
+   inline for its glide between tiles. */
+.carriedAway > * {
+    opacity: 0.3;
+}
+
+/* The copy carried over the page, its feet on the pointer (team-board.tsx). Flat on the screen
+   rather than in the tilted floor, so it follows the pointer exactly and never cuts a tile. */
+.dragGhost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 2000;
+    display: block;
+    pointer-events: none;
+    scale: 1.08;
+    transform-origin: 50% 92%;
+    filter: drop-shadow(0 14px 12px rgb(30 15 4 / 50%));
+}
+
 /* PetArt draws at 1em, so font-size is what sizes the art. Clicks and drags pass through to the
    token, so dragging a pet moves the pet rather than its image. */
 /* Sized in container units of the tile (cqi), so the art and both caption lines take the same
@@ -1334,6 +1355,44 @@ button.lineupWho:focus-visible {
    stands them, so every name, health bar and damage pop stays where it was. */
 .sceneBoard[data-stage='live'] .tokenArt {
     opacity: 0;
+}
+
+/* The stage's canvas covers the floor, so while it draws the pets their names and health stand
+   in a layer above it (`FightTags`), each where the map's own tag stands; the map's own tags keep
+   their places, unseen, to be measured. */
+.sceneBoard[data-stage='live'] .fightPlane .fightTag {
+    visibility: hidden;
+}
+
+.fightTags {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 0;
+    z-index: 4;
+    pointer-events: none;
+    container-type: inline-size;
+}
+
+/* Above the map's own tag rule, which comes later and would set them back in the flow. */
+.fightTags .fightTagAbove {
+    position: absolute;
+    margin: 0;
+}
+
+.fightTagAbove[data-side='1'] .hpFill {
+    background: #ff7b9c;
+}
+
+.fightTagAbove[data-out] .hpTrack {
+    filter: grayscale(1);
+    opacity: 0.45;
+}
+
+.fightTagAbove[data-out] .fightHpText {
+    font-weight: 800;
+    color: #ff3d6e;
 }
 
 .sceneControls {
