@@ -8,6 +8,9 @@ vi.mock('@contexts/sound/synth', () => ({ createSynth: () => ({ play }) }));
 
 const pulse = { round: 100, nextBeatAt: 0 };
 vi.mock('@shared/core', () => ({ usePulseRound: () => pulse }));
+// The title's loading bar, read from what has loaded, which jsdom never loads.
+const boot = vi.hoisted(() => ({ progress: 1, ready: true }));
+vi.mock('@components/game/title-screen/boot-progress', () => ({ useBootProgress: () => boot }));
 
 import { SoundProvider } from '@contexts/sound';
 import Celebration from '@components/game/celebration';
@@ -183,7 +186,43 @@ describe('LedgerStone', () => {
 });
 
 describe('TitleScreen', () => {
-    beforeEach(() => sessionStorage.clear());
+    beforeEach(() => {
+        sessionStorage.clear();
+        boot.progress = 1;
+        boot.ready = true;
+    });
+
+    it('says what awaits on the islands', () => {
+        render(withSound(<TitleScreen />));
+        const awaits = screen.getByRole('list', { name: 'What awaits on the islands' });
+        expect(awaits.querySelectorAll('li')).toHaveLength(6);
+        expect(awaits).toHaveTextContent('Battle');
+        expect(awaits).toHaveTextContent('Breed');
+    });
+
+    // The key comes when the islands have loaded; before that the bar says how far along they are.
+    it('fills a loading bar while the islands load, and only then offers the key', async () => {
+        boot.progress = 0.42;
+        boot.ready = false;
+        const { rerender } = render(withSound(<TitleScreen />));
+        expect(screen.getByRole('progressbar', { name: 'Loading the Sky Islands' })).toHaveAttribute('aria-valuenow', '42');
+        expect(screen.queryByRole('button', { name: 'Tap to enter the Sky Islands' })).toBeNull();
+        await userEvent.keyboard('{Enter}');
+        await userEvent.click(screen.getByRole('dialog', { name: 'Crypto Pets' }));
+        expect(play).not.toHaveBeenCalledWith('levelUp');
+
+        boot.progress = 1;
+        boot.ready = true;
+        rerender(withSound(<TitleScreen />));
+        expect(screen.queryByRole('progressbar')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Tap to enter the Sky Islands' })).toBeInTheDocument();
+    });
+
+    it('enters once on its key, though the key stands on the screen that also enters', async () => {
+        render(withSound(<TitleScreen />));
+        await userEvent.click(screen.getByRole('button', { name: 'Tap to enter the Sky Islands' }));
+        expect(play.mock.calls.filter(([name]) => name === 'levelUp')).toHaveLength(1);
+    });
 
     it('greets the first visit, and the tap that enters starts the sound', async () => {
         render(withSound(<TitleScreen />));

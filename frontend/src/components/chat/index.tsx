@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { useLocation } from 'react-router-dom';
 import {
     CHAT_REACTIONS,
     sameAccount,
@@ -301,9 +302,10 @@ const Faces: React.FC<{ thread: ChatThread; className: string }> = ({ thread, cl
 
 /**
  * The conversations, as the Messages mockup hangs them on a wooden board: each row the two
- * married pets' faces, who they are, and a heart.
+ * married pets' faces, who they are, and a heart. The messages window over every page
+ * (`ChatLauncher`) hangs the same board.
  */
-const ThreadList: React.FC<{
+export const ThreadList: React.FC<{
     threads: ChatThread[];
     selectedId: string | null;
     onSelect: (threadId: string) => void;
@@ -409,7 +411,9 @@ const Composer: React.FC<{ send: (text: string) => Promise<unknown>; isSending: 
     );
 };
 
-const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me }) => {
+/** One conversation on parchment: its header, its messages and the box to write in. Also the
+ *  messages window's, over every page. */
+export const Conversation: React.FC<{ thread: ChatThread; me: string }> = ({ thread, me }) => {
     const {
         messages,
         readUpTo,
@@ -642,7 +646,11 @@ const Chat: React.FC = () => {
     const navigate = useIsleNavigate();
     const { walletAddress } = useChainCapabilities();
     const { threads, isLoading, error } = useChatThreads();
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    // The conversation the messages window had open, when its full-screen key brought the player.
+    const { state } = useLocation();
+    const [selectedId, setSelectedId] = useState<string | null>(
+        () => (state as { threadId?: string } | null)?.threadId ?? null,
+    );
 
     const selected = useMemo(
         () => threads.find((thread) => thread.threadId === selectedId) ?? threads[0] ?? null,

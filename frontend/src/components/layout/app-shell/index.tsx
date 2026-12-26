@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { useLocation } from 'react-router-dom';
 
+import ChatLauncher from '@components/chat/chat-launcher';
 import Ambient from '@components/layout/ambient';
 import Dock from '@components/layout/dock';
 import Hud from '@components/layout/hud';
@@ -10,7 +11,7 @@ import { PetTraySlot } from '@components/layout/pet-tray';
 import NetworkGate from '@components/wallet/network-gate';
 import { PartyProvider } from '@contexts/party';
 import { useSound } from '@contexts/sound';
-import { HOME_PATH } from '@constants/routes';
+import { HOME_PATH, MESSAGES_PATH } from '@constants/routes';
 import { transitionNameForPath } from '@constants/places';
 import { rememberEntered } from '@components/game/title-screen/entered';
 import styles from './index.module.css';
@@ -21,7 +22,8 @@ type AppShellProps = {
 
 /**
  * The game frame: the current place drawn full screen, the HUD floating over its top and the
- * dock over its bottom, with routed pages on the stage between them.
+ * dock over its bottom, with routed pages on the stage between them, and the messages key in the
+ * bottom-right corner.
  *
  * The Shore is the home screen and fills the whole stage edge to edge. Every other page sits
  * on its own island's scene (the arena, the nest, the Hall of Champions and the rest, or the
@@ -73,6 +75,9 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 <div ref={setTraySlot} className={styles.traySlot} />
                 <Hud />
                 <Dock />
+                {/* The messages key in the bottom-right corner, and its window over the page.
+                    Not on Messages itself, which is that window full screen. */}
+                {pathname !== MESSAGES_PATH && <ChatLauncher />}
             </div>
             </PetTraySlot.Provider>
         </PartyProvider>
