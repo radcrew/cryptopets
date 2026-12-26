@@ -6,7 +6,6 @@ import {
     starterPackEligible,
     starterPackPending,
 } from '../../src/hooks/pets/useStarterPack';
-import { petSpeciesQuery } from '../../src/hooks/pets/usePetSpecies';
 import type { ItemDefinition } from '../../src/types/item';
 
 const item = (itemType: string, category: ItemDefinition['category'], rarity: number, slot: number | null = null): ItemDefinition => ({
@@ -64,13 +63,5 @@ describe('starter pack rules', () => {
     it('lets a pack be cancelled 24 hours after it was requested', () => {
         expect(STARTER_PACK_CANCEL_DELAY_S).toBe(86_400);
         expect(starterPackCancelAt(1_000)).toBe(87_400);
-    });
-});
-
-describe('petSpeciesQuery', () => {
-    it('asks for each pet by id in one request', () => {
-        const query = petSpeciesQuery(['7', '12']);
-        expect(query).toContain('p0: pet(chain: $chain, id: "7") { id speciesId }');
-        expect(query).toContain('p1: pet(chain: $chain, id: "12") { id speciesId }');
     });
 });

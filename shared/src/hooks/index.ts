@@ -28,7 +28,7 @@ export {
     type UseAllocateGenesResult,
     type UsePetGrowthResult,
 } from './pets/usePetGrowth';
-export { petSpeciesQuery, usePetSpecies } from './pets/usePetSpecies';
+export { usePetSpecies } from './pets/usePetSpecies';
 // The starter pack: three pets for a new wallet from one Entropy request (GameLogic 3.0).
 export {
     STARTER_PACK_CANCEL_DELAY_S,

@@ -352,6 +352,18 @@ export async function getAllPets(chain: Chain, limit: number): Promise<RosterPet
 }
 
 /**
+ * Species ids for pets by id, in one read, for the public species route. Pets the roster does not
+ * hold are left out.
+ */
+export async function getSpeciesByIds(chain: Chain, petIds: readonly string[]): Promise<Map<string, number>> {
+    const rows = await prisma.petRoster.findMany({
+        where: { chain, petId: { in: [...petIds] } },
+        select: { petId: true, speciesId: true },
+    });
+    return new Map(rows.map((row) => [row.petId, row.speciesId]));
+}
+
+/**
  * A single pet by (chain, petId) for the pet-detail view. Same fail-open shape
  * as the matchmaking read: indexer-go's cache answers first when
  * ROSTER_READ_SOURCE=grpc, otherwise (or on any gRPC fault) Prisma does.

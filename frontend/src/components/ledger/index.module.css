@@ -1,7 +1,7 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
    Each battle is a small stone standing on the island's grass, the same granite as the Ledger
-   Stone, as the Ledger's mockup stands them: its number, a green Won or red Lost, the lead pet
-   of each side, and the kind of fight on its plinth. */
+   Stone, as the Ledger's mockup stands them: its number, a green Won or red Lost, the faces of
+   the pets that fought, and the kind of fight on its plinth. */
 /* A replay's waiting card, and its end: the result, then the keys to watch again or leave. */
 .replayWait {
     justify-content: center;
@@ -72,7 +72,8 @@
 
 /* A page of stones, as many as the window holds (usePageFit reads the columns and rows off
    this grid), turned with the pager under it. It fills the space the page gives it and never
-   scrolls. It reaches into the body's padding so a hovered stone's lift and glow have room. */
+   scrolls, the stones standing from its top, newest first, as a list is read. It reaches into
+   the body's padding so a hovered stone's lift and glow have room. */
 .grid {
     flex: 1 1 0;
     min-height: 0;
@@ -81,7 +82,7 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), clamp(148px, 9.5vw, 190px)));
     grid-auto-rows: max-content;
     justify-content: center;
-    align-content: center;
+    align-content: start;
     gap: 22px 18px;
     margin: 0 calc(-1 * var(--cp-bleed));
     padding: var(--cp-bleed);
@@ -89,11 +90,18 @@
     list-style: none;
 }
 
+/* Every stone in a row as tall as the tallest, its plinth at its foot: a team battle's two rows
+   of faces stand a duel's stone shorter beside it. */
+.grid > li {
+    display: flex;
+}
+
 .stone {
     --stone-rim: 0 0 0 2px #3a352d;
 
     position: relative;
     box-sizing: border-box;
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -167,6 +175,8 @@
     text-shadow: 0 1px 0 #3a0a06;
 }
 
+/* The pets that fought: a duel's two side by side, a team battle's three a side in two rows, the
+   player's own on top, each row smaller so the stone keeps its width. */
 .faces {
     display: flex;
     align-items: center;
@@ -175,14 +185,27 @@
     margin-top: 2px;
 }
 
+.side {
+    display: flex;
+    gap: 4px;
+}
+
+.teamFaces {
+    --face: clamp(30px, 2vw, 38px);
+
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* A face fills its window (PetArt's `fill`), zoomed in on the animal. */
 .face {
     --rc: #8b4513;
 
     position: relative;
     display: grid;
     place-items: center;
-    width: clamp(42px, 2.9vw, 54px);
-    height: clamp(42px, 2.9vw, 54px);
+    width: var(--face, clamp(42px, 2.9vw, 54px));
+    height: var(--face, clamp(42px, 2.9vw, 54px));
     overflow: hidden;
     border-radius: 50%;
     background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
@@ -190,18 +213,12 @@
     font-size: 26px;
 }
 
-.face img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
 /* The plinth it stands on, wider than the stone, with moss over its foot. */
 .plinth {
     position: relative;
     box-sizing: border-box;
     width: calc(100% + 16px);
-    margin-top: 4px;
+    margin-top: auto;
     padding: 5px 6px 9px;
     border-radius: 6px 6px 8px 8px;
     background: linear-gradient(180deg, #8a8478, #625d53);

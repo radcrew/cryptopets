@@ -393,6 +393,17 @@ The GET route serves the same fields as GraphQL's `battleProgress`, from the sam
 requests. Nothing in it is private, since signed battle receipts carry the same level, trained
 points and Bond.
 
+### Pet species
+
+| Method | Route | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/pets/:chain/species?ids=1,2,3` | none | Species ids for up to 50 pets by id: `{ species: { "<petId>": <speciesId> } }`, leaving out pets the roster does not hold |
+
+A battle receipt freezes each pet's skill but not its species, and a 3.0 pet's animal is its
+species, so the clients read it here to draw a pet held only by id (the Ledger's stones, a
+replay, a team fight). The Ledger is read without signing in, so this needs no session. A
+species is on chain for anyone to read.
+
 ### Battle data
 
 `battle_history` carries `loserPetId, seed (0x-hex), rounds, winnerHpRemaining,

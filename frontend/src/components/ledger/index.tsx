@@ -37,13 +37,14 @@ const TITLE = 'Ledger Stones';
 const roundsText = (rounds: number) => `${rounds} ${rounds === 1 ? 'round' : 'rounds'}`;
 
 /**
- * A pet's round portrait, set into the stone and ringed in its rarity colour. Receipts carry no
- * names and no species: the species comes from the roster (`usePetSpecies`), since a 3.0 pet's
+ * A pet's face, set into the stone in a round window ringed in its rarity colour: its pose sheet's
+ * portrait, filling the window. Receipts carry no names and no species: the species comes from the
+ * roster (`usePetSpecies`, a public read, since the Ledger is read signed out), as a 3.0 pet's
  * animal is its species id, and until it arrives the picture is the pet's own, not a guess.
  */
 const Face: React.FC<{ pet: LedgerStonePet; chain: PetChain; name: string; speciesId?: number }> = ({ pet, chain, name, speciesId }) => (
     <span className={styles.face} style={{ '--rc': getRarityColor(pet.rarity, chain) } as React.CSSProperties}>
-        <PetArt pet={{ id: pet.petId, chain, dna: BigInt(pet.dna), name, speciesId }} />
+        <PetArt pet={{ id: pet.petId, chain, dna: BigInt(pet.dna), name, speciesId }} fill />
     </span>
 );
 
@@ -84,7 +85,8 @@ const kindText = (stone: LedgerStoneSummary) => (stone.kind === 'duel' ? 'Duel' 
 
 /**
  * One battle's stone in the grid, as the mockup stands them on the grass: its number, whether it
- * was won, the lead pet of each side, and the kind of fight on its plinth. The whole stone is the
+ * was won, the faces of the pets that fought (a duel's two side by side, a team battle's three a
+ * side in two rows, yours on top), and the kind of fight on its plinth. The whole stone is the
  * key that opens it.
  */
 const StoneCard: React.FC<{
@@ -96,8 +98,19 @@ const StoneCard: React.FC<{
 }> = ({ stone, names, species, chosen, onOpen }) => {
     const versus = useVersus(stone, names);
     const when = new Date(stone.createdAt * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-    const mine = stone.mine[0];
-    const theirs = stone.theirs[0];
+    const side = (pets: LedgerStonePet[], own: boolean) => (
+        <span className={styles.side}>
+            {pets.map((pet) => (
+                <Face
+                    key={pet.petId}
+                    pet={pet}
+                    chain={stone.chain}
+                    name={own ? (names.get(pet.petId) ?? '') : ''}
+                    speciesId={species.get(pet.petId)}
+                />
+            ))}
+        </span>
+    );
 
     return (
         <button
@@ -109,9 +122,9 @@ const StoneCard: React.FC<{
         >
             <span className={styles.number}>#{stone.sequence.toLocaleString()}</span>
             <span className={styles.result}>{stone.won ? 'Won' : 'Lost'}</span>
-            <span className={styles.faces} aria-hidden>
-                {mine && <Face pet={mine} chain={stone.chain} name={names.get(mine.petId) ?? ''} speciesId={species.get(mine.petId)} />}
-                {theirs && <Face pet={theirs} chain={stone.chain} name="" speciesId={species.get(theirs.petId)} />}
+            <span className={clsx(styles.faces, stone.kind === 'team' && styles.teamFaces)} aria-hidden>
+                {side(stone.mine, true)}
+                {side(stone.theirs, false)}
             </span>
             <span className={styles.plinth}>
                 {kindText(stone)} · {when}

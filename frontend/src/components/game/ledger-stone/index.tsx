@@ -8,7 +8,7 @@ import { useSound } from '@contexts/sound';
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './index.module.css';
-import Icon, { ScrollIcon } from '@components/ui/icon';
+import Icon, { ReplayIcon, ScrollIcon } from '@components/ui/icon';
 import { prefersStill } from '../can-draw';
 
 /** One signed receipt, and the checks this browser ran on it. */
@@ -123,6 +123,29 @@ const Tablet: React.FC<{
                 <Heading className={styles.title}>Ledger Stone #{sequence.toLocaleString()}</Heading>
                 <p className={styles.caption}>{caption}</p>
 
+                {/* The stone's two keys, on its face under who fought: under the whole stone they
+                    stood in the screen's corner, where players did not find them. */}
+                <div className={styles.keys}>
+                    {onWatch && holds && (
+                        <NeonButton tone="amber" onClick={onWatch}>
+                            <Icon as={ReplayIcon} glow="none" />
+                            Watch the battle
+                        </NeonButton>
+                    )}
+                    <NeonButton
+                        data-read
+                        tone="emerald"
+                        // Not `disabled`: a disabled button drops keyboard focus to the page.
+                        aria-disabled={reading}
+                        onClick={() => {
+                            if (!reading) setLit(prefersStill() ? total : 0);
+                        }}
+                    >
+                        <Icon as={ScrollIcon} glow="none" />
+                        {read ? 'Read it again' : 'Read the stone'}
+                    </NeonButton>
+                </div>
+
                 <div className={styles.slate}>
                     <p className={styles.beat}>
                         Pulse beat <b>#{record.round.toLocaleString()}</b>
@@ -171,24 +194,6 @@ const Tablet: React.FC<{
                 </p>
             </div>
 
-            <div className={styles.keys}>
-                <NeonButton
-                    data-read
-                    tone="emerald"
-                    // Not `disabled`: a disabled button drops keyboard focus to the page.
-                    aria-disabled={reading}
-                    onClick={() => {
-                        if (!reading) setLit(prefersStill() ? total : 0);
-                    }}
-                >
-                    {read ? 'Read it again' : 'Read the stone'}
-                </NeonButton>
-                {onWatch && holds && (
-                    <NeonButton tone="ghost" onClick={onWatch}>
-                        Watch the battle
-                    </NeonButton>
-                )}
-            </div>
         </Root>
     );
 };

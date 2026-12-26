@@ -5,9 +5,10 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const post = vi.hoisted(() => vi.fn());
+const get = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(() => ({ isAuthenticated: true }));
 vi.mock('../../src/contexts/ApiClientContext', () => ({
-    useApiClient: () => ({ defaults: { baseURL: 'http://api' }, get: vi.fn(), post }),
+    useApiClient: () => ({ defaults: { baseURL: 'http://api' }, get, post }),
 }));
 vi.mock('../../src/contexts/AuthContext', () => ({ useAuth: () => auth }));
 
@@ -30,6 +31,7 @@ const queryOf = (call: unknown[]) => (call[1] as { query: string }).query;
 
 beforeEach(() => {
     post.mockReset();
+    get.mockReset();
     auth.isAuthenticated = true;
 });
 
@@ -68,19 +70,19 @@ describe('useSpousePet', () => {
 
 describe('usePetSpecies', () => {
     it('reads the species of pets held only by id, in one request', async () => {
-        post.mockResolvedValue({ data: { data: { p0: { id: '1', speciesId: 83 }, p1: { id: '42', speciesId: 0 }, p2: null } } });
+        get.mockResolvedValue({ data: { species: { '1': 83, '42': 0 } } });
         const { result } = renderHook(() => usePetSpecies('evm', ['42', '1', '9', '1']), { wrapper });
 
         await waitFor(() => expect(result.current.size).toBe(2));
         expect(result.current.get('1')).toBe(83);
         // The first species, not a missing one.
         expect(result.current.get('42')).toBe(0);
-        expect(post).toHaveBeenCalledTimes(1);
-        expect(post.mock.calls[0]![1]).toMatchObject({ variables: { chain: 'evm' } });
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get).toHaveBeenCalledWith('/api/pets/evm/species', { params: { ids: '1,42,9' } });
     });
 
     it('leaves out a Solana pet whose species is 0, so its animal stays its DNA', async () => {
-        post.mockResolvedValue({ data: { data: { p0: { id: '1', speciesId: 0 }, p1: { id: '2', speciesId: 5 } } } });
+        get.mockResolvedValue({ data: { species: { '1': 0, '2': 5 } } });
         const { result } = renderHook(() => usePetSpecies('solana', ['1', '2']), { wrapper });
 
         await waitFor(() => expect(result.current.size).toBe(1));
@@ -88,12 +90,18 @@ describe('usePetSpecies', () => {
         expect(result.current.get('2')).toBe(5);
     });
 
-    // `/graphql` needs a session, and a refused read would only come back as an error.
-    it('asks for nothing signed out, or without a chain', () => {
+    // The Ledger is read signed out, and its stones need their pets' faces all the same.
+    it('asks signed out too, and asks for nothing without a chain or an id', async () => {
+        get.mockResolvedValue({ data: { species: { '1': 83 } } });
         auth.isAuthenticated = false;
-        renderHook(() => usePetSpecies('evm', ['1']), { wrapper });
+        const { result } = renderHook(() => usePetSpecies('evm', ['1']), { wrapper });
+        await waitFor(() => expect(result.current.get('1')).toBe(83));
         auth.isAuthenticated = true;
+
+        get.mockClear();
         renderHook(() => usePetSpecies(null, ['1']), { wrapper });
+        renderHook(() => usePetSpecies('evm', []), { wrapper });
+        expect(get).not.toHaveBeenCalled();
         expect(post).not.toHaveBeenCalled();
     });
 });

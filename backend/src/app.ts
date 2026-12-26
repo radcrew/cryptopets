@@ -14,6 +14,7 @@ import rewardRoutes from '@routes/rewards';
 import chatRoutes from '@routes/chat';
 import inventoryRoutes from '@routes/inventory';
 import progressionRoutes from '@routes/progression';
+import petRoutes from '@routes/pets';
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.use('/api/rewards', rewardRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/progression', progressionRoutes);
+app.use('/api/pets', petRoutes);
 
 app.get('/', (_req: Request, res: Response) => {
     res.json({

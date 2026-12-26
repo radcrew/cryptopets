@@ -18,8 +18,8 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 0 38px 0 16px; /* right room for chevron / clear */
+    gap: 10px;
+    padding: 0 48px 0 8px; /* right room for the arrow's disc or the round clear key */
     border: 0;
     /* A parchment field, as on the mockups' "Search by name or ID". */
     border-radius: var(--cp-field-radius);
@@ -49,8 +49,8 @@
     border: none;
     outline: none;
     color: var(--cp-field-text);
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 14px;
+    font-weight: 600;
     letter-spacing: 0.25px;
     caret-color: var(--cp-field-caret);
     padding: 11px 0;
@@ -77,53 +77,70 @@
     white-space: nowrap;
 }
 
-.psdChevron {
-    position: absolute;
-    inset-inline-end: 13px;
-    inset-block-start: 50%;
-    transform: translateY(-50%);
-    font-size: 14px;
-    color: rgb(110 72 30 / 70%);
-    pointer-events: none;
-    transition: transform 0.18s ease, color 0.18s ease;
-    line-height: 1;
-
-    &.up {
-        transform: translateY(-50%) rotate(180deg);
-        color: #7a4310;
-    }
+/* The magnifier on a brass seal at the field's start, as the islands' signs carry their icons. */
+.psdSeal {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe8a3, #d8a646 55%, #8a5a1c);
+    box-shadow: inset 0 0 0 1.5px #6e3b0c, inset 0 2px 0 rgb(255 255 255 / 45%), 0 2px 4px rgb(40 22 6 / 35%);
+    color: #4a2708;
+    font-size: 18px;
 }
 
-.psdClear {
+/* The way the list opens: a brass chevron on a small wooden disc, turned up while it is open. */
+.psdChevron {
     position: absolute;
     inset-inline-end: 10px;
     inset-block-start: 50%;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #8a5428, #5a3215);
+    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 80%), 0 2px 4px rgb(40 22 6 / 35%);
+    color: #ffe08a;
+    font-size: 15px;
+    pointer-events: none;
     transform: translateY(-50%);
-    background: transparent;
-    border: none;
-    color: rgb(110 72 30 / 70%);
-    font-size: 13px;
-    line-height: 1;
-    cursor: var(--cp-cursor-pointer);
-    padding: 2px 4px;
-    transition: color 0.15s ease;
+    transition: transform 0.18s ease;
 
-    &:hover {
-        color: #3e2408;
+    &.up {
+        transform: translateY(-50%) rotate(180deg);
     }
+}
+
+/* The game's round close key, standing where the arrow does. */
+.psdClear {
+    position: absolute;
+    inset-inline-end: 8px;
+    inset-block-start: 50%;
+    translate: 0 -50%;
 }
 
 /* ── Dropdown list ─────────────────────────────────────────────────────────── */
 
+/* The results on a wooden board with a brass rim, each pet a plank of its own. A long list scrolls
+   inside the board, on a thin brass bar. */
 .psdDropdown {
     /* position/top/left/width/z-index are applied inline by the portal — only visual styles here */
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    box-sizing: border-box;
     background: linear-gradient(170deg, rgb(150 97 47 / 98%), rgb(74 42 18 / 98%) 70%);
     border: none;
-    border-radius: 12px;
+    border-radius: 14px;
     box-shadow: inset 0 0 0 2px rgb(226 182 92 / 80%), inset 0 2px 0 rgb(255 236 190 / 14%), 0 18px 40px rgb(30 15 4 / 55%);
-    overflow: hidden;
-    max-height: 240px;
+    max-height: 280px;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d8a646 transparent;
 }
 
 .psdStateRow {
@@ -138,37 +155,34 @@
 
 .psdRow {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
-    padding: 9px 14px;
-    background: transparent;
+    padding: 6px 10px 6px 6px;
     border: none;
-    border-bottom: 1px solid rgb(255 224 160 / 10%);
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgb(255 224 160 / 10%), rgb(30 15 4 / 18%));
+    box-shadow: inset 0 0 0 1px rgb(226 182 92 / 30%);
     cursor: var(--cp-cursor-pointer);
-    transition: background 0.15s ease;
+    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s var(--cp-ease-spring);
     text-align: left;
-
-    &:last-child {
-        border-bottom: none;
-    }
 
     &:hover,
     &.active {
-        background: rgb(255 214 150 / 12%);
-    }
-
-    &.active {
-        box-shadow: inset 3px 0 0 var(--isle-brass);
+        background: linear-gradient(180deg, rgb(255 214 120 / 30%), rgb(246 180 52 / 14%));
+        box-shadow: inset 0 0 0 2px #ffe08a, 0 0 14px rgb(255 196 90 / 35%);
+        transform: translateX(2px);
     }
 }
 
 .psdRowName {
     flex: 1;
     min-width: 0;
-    font-size: 13px;
-    font-weight: 600;
+    font: 400 14px var(--cp-display-font);
+    letter-spacing: 0.03em;
     color: #fff6e4;
+    text-shadow: 0 1px 0 rgb(30 15 4 / 70%);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -184,22 +198,21 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* The level on a gold chip, as the pets tray marks its pets. */
 .psdRowLevel {
     flex-shrink: 0;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    color: rgb(255 224 160 / 80%);
-    background: rgb(226 182 92 / 14%);
-    border: 1px solid rgb(226 182 92 / 40%);
+    padding: 2px 8px;
     border-radius: 999px;
-    padding: 1px 7px;
+    background: linear-gradient(180deg, #fbd98a, #f6b434 60%, #d29a2c);
+    box-shadow: inset 0 0 0 1px rgb(255 244 200 / 60%), 0 0 0 1px #6e3b0c;
+    color: #3e1f05;
+    font: 400 11px var(--cp-display-font);
+    letter-spacing: 0.04em;
 }
 
 /* ── Pet art ───────────────────────────────────────────────────────────────────
-   Square frames; PetArt draws at 1em inside them, so font-size is what sizes the
-   image (see PetArt). The emoji fallback rides the same box. */
+   Each pet's face in a round sky window with a brass rim, as pet portraits are across the
+   islands. PetArt draws at 1em inside it, so font-size is what sizes the image (see PetArt). */
 
 .psdRowArt,
 .psdSelectedArt {
@@ -207,28 +220,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    border-radius: 50%;
     overflow: hidden;
     line-height: 1;
     background: radial-gradient(circle at 50% 40%, #b9defa, #5b97cc);
+    box-shadow: inset 0 0 0 2px #d8a646, 0 0 0 1.5px #6e3b0c;
 }
 
 .psdRowArt {
-    width: 30px;
-    height: 30px;
-    font-size: 1.6rem;
+    width: 38px;
+    height: 38px;
+    font-size: 2.2rem;
 }
 
 .psdSelectedArt {
-    width: 26px;
-    height: 26px;
-    font-size: 1.4rem;
-    /* The wrapper's left padding is sized for text, so the art needs to sit closer
-       to the edge or the field reads as indented. */
-    margin-inline-start: -6px;
-}
-
-.psdRowArt img,
-.psdSelectedArt img {
-    border-radius: 6px;
+    width: 36px;
+    height: 36px;
+    font-size: 2rem;
 }
