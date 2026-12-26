@@ -1,4 +1,4 @@
-import { computeProgression, hashCombatLog, type Hex, replayDuelBattle } from '@cryptopets/protocol';
+import { computeProgression, hashCombatLog, type Hex, isEffectsRuleset, replayDuelBattle } from '@cryptopets/protocol';
 import { BattleState } from '@generated/prisma/enums';
 import type { Prisma } from '@generated/prisma/client';
 
@@ -14,6 +14,7 @@ import {
 import { BATTLE_KIND } from '@features/battle/ledger/kind';
 import { notifyBattleRoomIfPresent } from '@ws/battleRoomSocket';
 
+import { processEffectsCompute } from './effects.worker';
 import { processTeamCompute } from './team.worker';
 
 /**
@@ -50,6 +51,11 @@ export async function processComputeMessage(message: ClaimedMessage, nowSeconds:
     }
 
     const ruleset = await loadPublishedRuleset(battle.rulesetHash, `compute battle ${battle.battleId}`);
+    if (isEffectsRuleset(ruleset)) {
+        // Layout 5: the item effects engine, for duels and team battles alike.
+        await processEffectsCompute(battle, ruleset, message, nowSeconds);
+        return;
+    }
 
     const snapshot = decodeStoredSnapshot(battle.snapshot);
 

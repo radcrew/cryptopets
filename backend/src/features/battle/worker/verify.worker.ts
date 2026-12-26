@@ -1,5 +1,6 @@
 import {
     hashCombatLog,
+    isEffectsRuleset,
     type PetProgression,
     type ProgressionDelta,
     type SimOutcome,
@@ -26,6 +27,7 @@ import {
 import { BATTLE_KIND } from '@features/battle/ledger/kind';
 import { notifyBattleRoomIfPresent } from '@ws/battleRoomSocket';
 
+import { processEffectsVerify } from './effects.worker';
 import { processTeamVerify } from './team.worker';
 
 /**
@@ -67,6 +69,10 @@ export async function processVerifyMessage(message: ClaimedMessage, nowSeconds: 
     }
 
     const ruleset = await loadPublishedRuleset(battle.rulesetHash, `verify battle ${battle.battleId}`);
+    if (isEffectsRuleset(ruleset)) {
+        await processEffectsVerify(battle, ruleset, message, nowSeconds);
+        return;
+    }
 
     const { attacker, defender } = decodeStoredSnapshot(battle.snapshot);
     const statRules = verifyStatRules(ruleset);

@@ -81,6 +81,13 @@ export const BATTLE_REFUSALS = {
      * finished receipt: accepting would produce a battle guaranteed to fail verification.
      */
     EQUIPMENT_CATALOG_MISMATCH: 'equipment-catalog-mismatch',
+    /**
+     * Under ruleset layout 5 a pet wears two items whose effects are of one kind, which the
+     * specification refuses (docs/battle-protocol.md §F, "Item effects: ruleset layout 5").
+     * Refused here, by the same function the verifier runs, rather than left for the replay to
+     * refuse after the battle was accepted.
+     */
+    EQUIPMENT_EFFECT_CONFLICT: 'equipment-effect-conflict',
     /** A team challenge reached acceptance after team battles were switched off. */
     TEAM_BATTLES_DISABLED: 'team-battles-disabled',
     /**

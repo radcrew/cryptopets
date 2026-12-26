@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     ATTRIBUTES_SOURCE_DEFAULT_RULESET,
+    EFFECT_KINDS,
+    EFFECTS_SOURCE_DEFAULT_RULESET,
     hashBattleSnapshot,
     hashRuleset,
     QUICKNET,
@@ -683,5 +685,58 @@ describe('under an earlier ruleset', () => {
         expect(buildPetSnapshot).toHaveBeenCalledWith('eip155:84532', '1', { attributes: false });
         const opened = vi.mocked(openBattle).mock.calls[0]![0] as { ledger: { snapshot: unknown } };
         expect(decodeStoredSnapshot(opened.ledger.snapshot).schemaVersion).toBe(2);
+    });
+});
+
+describe('two items of one effect kind under ruleset layout 5', () => {
+    /**
+     * The specification refuses a pet wearing two items whose effects share a kind, and the
+     * replay would refuse the battle after it was accepted. Acceptance runs the verifier's own
+     * check first, so such a battle is never opened.
+     */
+    const bare = (itemType: bigint, slot: number) => ({ itemType, slot, hp: 0, atk: 0, def: 0, int: 0, mdef: 0 });
+    const LAYOUT_5 = {
+        ...EFFECTS_SOURCE_DEFAULT_RULESET,
+        itemCatalog: [bare(1001n, 0), bare(1002n, 2), bare(1003n, 1)],
+        itemEffects: [
+            { itemType: 1001n, kind: EFFECT_KINDS.lifesteal, a: 2500, b: 2, c: 0, bonusKind: 0, bonus: 0 },
+            { itemType: 1002n, kind: EFFECT_KINDS.lifesteal, a: 1000, b: 2, c: 0, bonusKind: 0, bonus: 0 },
+            { itemType: 1003n, kind: EFFECT_KINDS.thorns, a: 2000, b: 0, c: 0, bonusKind: 0, bonus: 0 },
+        ],
+    };
+
+    // Layout 5 builds on layout 4, so the pets are the layout 4 worked example's.
+    const PET = {
+        ...ATTACKER,
+        dna: 398173550000187130456207n,
+        rarity: 1,
+        level: 21,
+        trained: { hp: 3, atk: 12, def: 0, int: 6, mdef: 0, spd: 9 },
+        bond: 430,
+    };
+    const RIVAL = { ...PET, petId: 2n, owner: DEFENDER.owner, lastOpponentId: 1n, streak: 2, bond: 0 };
+
+    function wearing(...items: bigint[]) {
+        const slots: Record<string, number> = { '1001': 0, '1002': 2, '1003': 1 };
+        vi.mocked(buildPetSnapshot).mockImplementation((async (_chainId: string, petId: string) =>
+            petId === '1' ? { ...PET, equipment: items.map((t) => bare(t, slots[t.toString()]!)) } : RIVAL) as never);
+        vi.mocked(servedRuleset).mockResolvedValueOnce(LAYOUT_5 as never);
+        vi.mocked(servedRulesetHash).mockResolvedValueOnce(hashRuleset(LAYOUT_5 as never));
+    }
+
+    it('accepts two items of different kinds', async () => {
+        wearing(1001n, 1003n);
+        expect(await acceptBattle({ intentHash: INTENT.intentHash, nowSeconds: NOW })).toMatchObject({ ok: true });
+    });
+
+    it('refuses two lifesteal items before anything is written', async () => {
+        wearing(1001n, 1002n);
+        expect(await acceptBattle({ intentHash: INTENT.intentHash, nowSeconds: NOW })).toMatchObject({
+            ok: false,
+            reason: 'equipment-effect-conflict',
+            detail: expect.stringContaining('items 1001 and 1002 both have effect kind 1'),
+        });
+        expect(openBattle).not.toHaveBeenCalled();
+        expect(consumeDailyBudget).not.toHaveBeenCalled();
     });
 });

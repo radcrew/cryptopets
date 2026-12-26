@@ -1,5 +1,12 @@
 import * as grpc from '@grpc/grpc-js';
-import { ATTRIBUTES_RULESET_SCHEMA_VERSION, bonusFromEquipment, type PetSnapshot, type Ruleset } from '@cryptopets/protocol';
+import {
+    ATTRIBUTES_RULESET_SCHEMA_VERSION,
+    bonusFromEquipment,
+    type EffectConfig,
+    type ItemEffect,
+    type PetSnapshot,
+    type Ruleset,
+} from '@cryptopets/protocol';
 
 import { env } from '@config/env';
 
@@ -278,6 +285,65 @@ export interface VerifyTeamBattleWire {
 
 export type VerifyTeamBattleResult = { ok: true; response: VerifyTeamBattleWire } | VerifyFailure;
 
+/**
+ * A ruleset layout 5 fighter (docs/battle-protocol.md §F, "Item effects: ruleset layout 5"): its
+ * frozen inputs and placement, and its items' effects, resolved from the ruleset by item type.
+ * A duel's fighter is placed by the Go server itself, as the specification places it.
+ */
+export interface VerifyEffectsPetWire {
+    placed: VerifyTeamPetWire;
+    effects: ItemEffect[];
+}
+
+export interface VerifyEffectsBattleParams {
+    /** One pet a side; otherwise three. */
+    duel: boolean;
+    attackers: VerifyEffectsPetWire[];
+    roster: VerifyEffectsPetWire[];
+    /** 32-byte seed, 0x-hex. */
+    seed: string;
+    skillConfig: VerifySkillConfigWire;
+    /** Turn order 'speed': layout 5 builds on layout 4. */
+    teamConfig: VerifyTeamConfigWire;
+    effectConfig: EffectConfig;
+    maxLevel: number;
+    statRules: VerifyStatRulesWire;
+}
+
+/** One combat log version 3 event, mirroring protocol's EffectEvent. 64-bit fields arrive as strings. */
+export interface VerifyEffectEventWire {
+    round: number;
+    kind: number;
+    side: number;
+    /** 255 for none. */
+    actor: number;
+    victimSide: number;
+    target: number;
+    victim: number;
+    flags: number;
+    damage: string;
+    absorbed: string;
+    elementMult: number;
+    combo: number;
+    heal: string;
+    /** Slot on the actor's side, or -1 when nothing was healed. */
+    healed: number;
+    victimHpAfter: string;
+}
+
+export interface VerifyEffectsBattleWire {
+    attackerWins: boolean;
+    rounds: number;
+    winnerHpRemaining: number;
+    attackerStartHp: number[];
+    defenderStartHp: number[];
+    log: VerifyEffectEventWire[];
+    /** A duel's attacker and defender, or a team battle's six fighters, attackers then defenders. */
+    progression: VerifyPetProgressionWire[];
+}
+
+export type VerifyEffectsBattleResult = { ok: true; response: VerifyEffectsBattleWire } | VerifyFailure;
+
 type Callback<T> = (err: grpc.ServiceError | null, res: T) => void;
 
 type VerifyClient = grpc.Client & {
@@ -286,6 +352,11 @@ type VerifyClient = grpc.Client & {
         request: Record<string, unknown>,
         options: grpc.CallOptions,
         callback: Callback<VerifyTeamBattleWire>,
+    ): void;
+    verifyEffectsBattle(
+        request: Record<string, unknown>,
+        options: grpc.CallOptions,
+        callback: Callback<VerifyEffectsBattleWire>,
     ): void;
 };
 
@@ -344,9 +415,27 @@ export function callVerifyTeamBattle(params: VerifyTeamBattleParams): Promise<Ve
     });
 }
 
-/** The fail-closed call both verifications share. */
+/**
+ * VerifyEffectsBattle: the Go recomputation of a ruleset layout 5 battle, duel or team, with each
+ * pet's item effects. Fail-closed, on the same client and breaker as the other two.
+ */
+export function callVerifyEffectsBattle(params: VerifyEffectsBattleParams): Promise<VerifyEffectsBattleResult> {
+    return invoke<VerifyEffectsBattleWire>('verifyEffectsBattle', {
+        duel: params.duel,
+        attackers: params.attackers,
+        roster: params.roster,
+        seed: Buffer.from(params.seed.replace(/^0x/, ''), 'hex'),
+        skillConfig: params.skillConfig,
+        teamConfig: params.teamConfig,
+        effectConfig: params.effectConfig,
+        maxLevel: params.maxLevel,
+        statRules: params.statRules,
+    });
+}
+
+/** The fail-closed call the verifications share. */
 function invoke<T>(
-    method: 'verifyBattle' | 'verifyTeamBattle',
+    method: 'verifyBattle' | 'verifyTeamBattle' | 'verifyEffectsBattle',
     request: Record<string, unknown>,
 ): Promise<{ ok: true; response: T } | VerifyFailure> {
     if (!env.indexerGrpc.addr) {

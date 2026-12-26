@@ -390,6 +390,11 @@ Each step ends on a check that must pass before the next starts.
    served for EVM, `ItemCore.registerItemSlot` for every new id, and shop prices. Check: the
    backend suite, and a duel and a team battle between geared pets on a local stack whose
    receipts pass the verifier.
+   First half done (2026-12-26): indexer-go answers `VerifyEffectsBattle` (every `effects.json`
+   case passes through the wire), the duel and team workers hand a layout 5 battle to
+   `worker/effects.worker.ts`, which fights it with `replayEffectsBattle`, stores combat log 3
+   with its start HP and checks Go's answer, and acceptance refuses a pet wearing two items of
+   one effect kind (`equipment-effect-conflict`). Left: the catalog, serving and the chain.
 7. **Frontend.** The Ledger's playback (`useVerifiedBattleReceipt`) replays duels with
    `replayDuelBattle`, which refuses layout 5: it needs `replayEffectsBattle` and a playback that
    reads combat log 3's events. Effect text in the Bag, the shop and the Equipment tab; one stage visual per

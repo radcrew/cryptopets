@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     ATTRIBUTES_SOURCE_DEFAULT_RULESET,
+    EFFECT_KINDS,
+    EFFECTS_SOURCE_DEFAULT_RULESET,
     hashRuleset,
     hashTeamBattleSnapshot,
     QUICKNET,
@@ -92,6 +94,11 @@ const accept = () => acceptTeamBattle({ intentHash: INTENT_HASH, nowSeconds: NOW
 
 beforeEach(() => {
     vi.clearAllMocks();
+    // Back to the module's own stubs, dropping any value a block queued with mockResolvedValueOnce
+    // that its test never read: a battle refused before the hash is read leaves one behind, and
+    // clearAllMocks keeps it for the next test.
+    vi.mocked(servedTeamRuleset).mockReset();
+    vi.mocked(servedTeamRulesetHash).mockReset();
     battleEnv.enabled = true;
     battleEnv.teamEnabled = true;
     pets = new Map(
@@ -316,6 +323,53 @@ describe('under the Attributes 2.0 ruleset', () => {
         pets.set('22', { ...pets.get('22')!, bond: 1001 } as never);
 
         expect(await accept()).toMatchObject({ ok: false, reason: 'pet-attributes-invalid', detail: DEFENDERS_CONCEALED });
+        expect(openBattle).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * Under ruleset layout 5 a pet may not wear two items whose effects share a kind, which the
+ * replay would refuse after the battle was accepted. An attacker's is named; a defender's is
+ * refused without saying which pet or what it wears, as every defender refusal is.
+ */
+describe('two items of one effect kind under ruleset layout 5', () => {
+    const bare = (itemType: bigint, slot: number) => ({ itemType, slot, hp: 0, atk: 0, def: 0, int: 0, mdef: 0 });
+    const LAYOUT_5 = {
+        ...EFFECTS_SOURCE_DEFAULT_RULESET,
+        itemCatalog: [bare(1001n, 0), bare(1002n, 2)],
+        itemEffects: [
+            { itemType: 1001n, kind: EFFECT_KINDS.thorns, a: 2000, b: 0, c: 0, bonusKind: 0, bonus: 0 },
+            { itemType: 1002n, kind: EFFECT_KINDS.thorns, a: 1000, b: 0, c: 0, bonusKind: 0, bonus: 0 },
+        ],
+    };
+    const LAYOUT_5_HASH = hashRuleset(LAYOUT_5);
+    const untrained = { hp: 0, atk: 0, def: 0, int: 0, mdef: 0, spd: 0 };
+    const doubled = [bare(1001n, 0), bare(1002n, 2)];
+
+    beforeEach(() => {
+        vi.mocked(servedTeamRuleset).mockResolvedValueOnce(LAYOUT_5);
+        vi.mocked(servedTeamRulesetHash).mockResolvedValueOnce(LAYOUT_5_HASH);
+        vi.mocked(prisma.battleIntent.findUnique).mockResolvedValue({ ...INTENT, rulesetHash: LAYOUT_5_HASH } as never);
+        vi.mocked(prisma.defensePlan.findUnique).mockResolvedValue({ ...PLAN, rulesetHash: LAYOUT_5_HASH } as never);
+        for (const [id, p] of pets) {
+            pets.set(id, { ...p, dna: 150104034124040404040000n + p.petId, rarity: 1, trained: untrained, bond: 0 } as never);
+        }
+    });
+
+    it('accepts one item of each kind', async () => {
+        pets.set('12', { ...pets.get('12')!, equipment: [bare(1001n, 0)] } as never);
+        expect((await accept()).ok).toBe(true);
+    });
+
+    it('names an attacking pet wearing two thorns items', async () => {
+        pets.set('12', { ...pets.get('12')!, equipment: doubled } as never);
+        expect(await accept()).toMatchObject({ ok: false, reason: 'equipment-effect-conflict', detail: expect.stringMatching(/pet 12/) });
+        expect(openBattle).not.toHaveBeenCalled();
+    });
+
+    it('refuses a defending pet wearing two thorns items without saying which', async () => {
+        pets.set('22', { ...pets.get('22')!, equipment: doubled } as never);
+        expect(await accept()).toMatchObject({ ok: false, reason: 'equipment-effect-conflict', detail: DEFENDERS_CONCEALED });
         expect(openBattle).not.toHaveBeenCalled();
     });
 });

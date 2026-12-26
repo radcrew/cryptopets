@@ -33,6 +33,11 @@ service GameDataService {
   // "Team battles"): the fight and all six fighters' progression, recomputed by the Go
   // port. Release safety only, exactly as VerifyBattle.
   rpc VerifyTeamBattle(VerifyTeamBattleRequest) returns (VerifyTeamBattleResponse);
+
+  // VerifyBattle's job for a ruleset layout 5 battle, duel or team (docs/battle-protocol.md
+  // §F, "Item effects: ruleset layout 5"): the fight with each pet's item effects, and every
+  // fighter's progression. Release safety only, exactly as VerifyBattle.
+  rpc VerifyEffectsBattle(VerifyEffectsBattleRequest) returns (VerifyEffectsBattleResponse);
 }
 
 message PetRequest {
@@ -272,4 +277,90 @@ message VerifyTeamBattleResponse {
   repeated VerifyTeamStrike log = 7;
   // The six fighters, attackers then defenders, each by slot.
   repeated VerifyPetProgression progression = 8;
+}
+
+// One item's effect and second bonus, as the ruleset's itemEffects row declares them. The
+// caller resolves them from the ruleset by item type; the verifier has no catalog.
+message VerifyItemEffect {
+  uint32 kind = 1;
+  uint32 a = 2;
+  uint32 b = 3;
+  uint32 c = 4;
+  uint32 bonus_kind = 5;
+  uint32 bonus = 6;
+}
+
+// A layout 5 fighter: its frozen inputs, where it stands and its items' effects. A duel's
+// fighter is placed as the specification places it (col 2, row 1, Focus), whatever is sent.
+message VerifyEffectsPet {
+  VerifyTeamPet placed = 1;
+  repeated VerifyItemEffect effects = 2;
+}
+
+// Mirrors protocol's EffectConfig field for field. Every value is a u16.
+message VerifyEffectConfig {
+  uint32 heal_cap = 1;
+  uint32 outside_cap = 2;
+  uint32 cut_cap = 3;
+  uint32 cut_item_cap = 4;
+  uint32 dodge_cap = 5;
+  uint32 stun_cap = 6;
+  uint32 silence_cap = 7;
+  uint32 lifesteal_cap = 8;
+  uint32 pierce_cap = 9;
+  uint32 break_cap = 10;
+  uint32 thorns_cap = 11;
+  uint32 mirror_cap = 12;
+  uint32 haste_cap = 13;
+  uint32 slow_cap = 14;
+  uint32 block_share_cap = 15;
+  uint32 burn_rounds = 16;
+  uint32 heal_cut_rounds = 17;
+  uint32 stun_gap_rounds = 18;
+  uint32 slow_rounds = 19;
+  uint32 break_rounds = 20;
+}
+
+message VerifyEffectsBattleRequest {
+  bool duel = 1; // one pet a side; otherwise exactly 3
+  repeated VerifyEffectsPet attackers = 2; // slot order
+  repeated VerifyEffectsPet roster = 3; // the defenders, slot order
+  bytes seed = 4; // 32 bytes, big-endian
+  VerifySkillConfig skill_config = 5;
+  VerifyTeamConfig team_config = 6; // turn order "speed"
+  VerifyEffectConfig effect_config = 7; // required: there is no default to fall back on
+  uint32 max_level = 8;
+  VerifyStatRules stat_rules = 9; // layout 4's block, which layout 5 builds on
+}
+
+// One combat log version 3 event. Mirrors protocol's EffectEvent field for field, so the
+// caller can hash it with the canonical encoder; Go never reimplements that encoding.
+message VerifyEffectEvent {
+  uint32 round = 1;
+  uint32 kind = 2;
+  uint32 side = 3;
+  uint32 actor = 4; // 255 for none
+  uint32 victim_side = 5;
+  uint32 target = 6;
+  uint32 victim = 7;
+  uint32 flags = 8;
+  uint64 damage = 9;
+  uint64 absorbed = 10;
+  uint32 element_mult = 11;
+  uint32 combo = 12;
+  uint64 heal = 13;
+  int32 healed = 14; // slot on the actor's side, or -1 when nothing was healed
+  uint64 victim_hp_after = 15;
+}
+
+message VerifyEffectsBattleResponse {
+  bool attacker_wins = 1;
+  uint32 rounds = 2;
+  uint32 winner_hp_remaining = 3;
+  repeated uint32 attacker_start_hp = 4;
+  repeated uint32 defender_start_hp = 5;
+  repeated VerifyEffectEvent log = 6;
+  // A duel's attacker and defender, or a team battle's six fighters, attackers then
+  // defenders, each by slot.
+  repeated VerifyPetProgression progression = 7;
 }

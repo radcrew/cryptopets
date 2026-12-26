@@ -1826,6 +1826,703 @@ func (x *VerifyTeamBattleResponse) GetProgression() []*VerifyPetProgression {
 	return nil
 }
 
+// One item's effect and second bonus, as the ruleset's itemEffects row declares them. The
+// caller resolves them from the ruleset by item type; the verifier has no catalog.
+type VerifyItemEffect struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          uint32                 `protobuf:"varint,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	A             uint32                 `protobuf:"varint,2,opt,name=a,proto3" json:"a,omitempty"`
+	B             uint32                 `protobuf:"varint,3,opt,name=b,proto3" json:"b,omitempty"`
+	C             uint32                 `protobuf:"varint,4,opt,name=c,proto3" json:"c,omitempty"`
+	BonusKind     uint32                 `protobuf:"varint,5,opt,name=bonus_kind,json=bonusKind,proto3" json:"bonus_kind,omitempty"`
+	Bonus         uint32                 `protobuf:"varint,6,opt,name=bonus,proto3" json:"bonus,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyItemEffect) Reset() {
+	*x = VerifyItemEffect{}
+	mi := &file_cryptopets_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyItemEffect) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyItemEffect) ProtoMessage() {}
+
+func (x *VerifyItemEffect) ProtoReflect() protoreflect.Message {
+	mi := &file_cryptopets_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyItemEffect.ProtoReflect.Descriptor instead.
+func (*VerifyItemEffect) Descriptor() ([]byte, []int) {
+	return file_cryptopets_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *VerifyItemEffect) GetKind() uint32 {
+	if x != nil {
+		return x.Kind
+	}
+	return 0
+}
+
+func (x *VerifyItemEffect) GetA() uint32 {
+	if x != nil {
+		return x.A
+	}
+	return 0
+}
+
+func (x *VerifyItemEffect) GetB() uint32 {
+	if x != nil {
+		return x.B
+	}
+	return 0
+}
+
+func (x *VerifyItemEffect) GetC() uint32 {
+	if x != nil {
+		return x.C
+	}
+	return 0
+}
+
+func (x *VerifyItemEffect) GetBonusKind() uint32 {
+	if x != nil {
+		return x.BonusKind
+	}
+	return 0
+}
+
+func (x *VerifyItemEffect) GetBonus() uint32 {
+	if x != nil {
+		return x.Bonus
+	}
+	return 0
+}
+
+// A layout 5 fighter: its frozen inputs, where it stands and its items' effects. A duel's
+// fighter is placed as the specification places it (col 2, row 1, Focus), whatever is sent.
+type VerifyEffectsPet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Placed        *VerifyTeamPet         `protobuf:"bytes,1,opt,name=placed,proto3" json:"placed,omitempty"`
+	Effects       []*VerifyItemEffect    `protobuf:"bytes,2,rep,name=effects,proto3" json:"effects,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyEffectsPet) Reset() {
+	*x = VerifyEffectsPet{}
+	mi := &file_cryptopets_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyEffectsPet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyEffectsPet) ProtoMessage() {}
+
+func (x *VerifyEffectsPet) ProtoReflect() protoreflect.Message {
+	mi := &file_cryptopets_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyEffectsPet.ProtoReflect.Descriptor instead.
+func (*VerifyEffectsPet) Descriptor() ([]byte, []int) {
+	return file_cryptopets_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *VerifyEffectsPet) GetPlaced() *VerifyTeamPet {
+	if x != nil {
+		return x.Placed
+	}
+	return nil
+}
+
+func (x *VerifyEffectsPet) GetEffects() []*VerifyItemEffect {
+	if x != nil {
+		return x.Effects
+	}
+	return nil
+}
+
+// Mirrors protocol's EffectConfig field for field. Every value is a u16.
+type VerifyEffectConfig struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	HealCap       uint32                 `protobuf:"varint,1,opt,name=heal_cap,json=healCap,proto3" json:"heal_cap,omitempty"`
+	OutsideCap    uint32                 `protobuf:"varint,2,opt,name=outside_cap,json=outsideCap,proto3" json:"outside_cap,omitempty"`
+	CutCap        uint32                 `protobuf:"varint,3,opt,name=cut_cap,json=cutCap,proto3" json:"cut_cap,omitempty"`
+	CutItemCap    uint32                 `protobuf:"varint,4,opt,name=cut_item_cap,json=cutItemCap,proto3" json:"cut_item_cap,omitempty"`
+	DodgeCap      uint32                 `protobuf:"varint,5,opt,name=dodge_cap,json=dodgeCap,proto3" json:"dodge_cap,omitempty"`
+	StunCap       uint32                 `protobuf:"varint,6,opt,name=stun_cap,json=stunCap,proto3" json:"stun_cap,omitempty"`
+	SilenceCap    uint32                 `protobuf:"varint,7,opt,name=silence_cap,json=silenceCap,proto3" json:"silence_cap,omitempty"`
+	LifestealCap  uint32                 `protobuf:"varint,8,opt,name=lifesteal_cap,json=lifestealCap,proto3" json:"lifesteal_cap,omitempty"`
+	PierceCap     uint32                 `protobuf:"varint,9,opt,name=pierce_cap,json=pierceCap,proto3" json:"pierce_cap,omitempty"`
+	BreakCap      uint32                 `protobuf:"varint,10,opt,name=break_cap,json=breakCap,proto3" json:"break_cap,omitempty"`
+	ThornsCap     uint32                 `protobuf:"varint,11,opt,name=thorns_cap,json=thornsCap,proto3" json:"thorns_cap,omitempty"`
+	MirrorCap     uint32                 `protobuf:"varint,12,opt,name=mirror_cap,json=mirrorCap,proto3" json:"mirror_cap,omitempty"`
+	HasteCap      uint32                 `protobuf:"varint,13,opt,name=haste_cap,json=hasteCap,proto3" json:"haste_cap,omitempty"`
+	SlowCap       uint32                 `protobuf:"varint,14,opt,name=slow_cap,json=slowCap,proto3" json:"slow_cap,omitempty"`
+	BlockShareCap uint32                 `protobuf:"varint,15,opt,name=block_share_cap,json=blockShareCap,proto3" json:"block_share_cap,omitempty"`
+	BurnRounds    uint32                 `protobuf:"varint,16,opt,name=burn_rounds,json=burnRounds,proto3" json:"burn_rounds,omitempty"`
+	HealCutRounds uint32                 `protobuf:"varint,17,opt,name=heal_cut_rounds,json=healCutRounds,proto3" json:"heal_cut_rounds,omitempty"`
+	StunGapRounds uint32                 `protobuf:"varint,18,opt,name=stun_gap_rounds,json=stunGapRounds,proto3" json:"stun_gap_rounds,omitempty"`
+	SlowRounds    uint32                 `protobuf:"varint,19,opt,name=slow_rounds,json=slowRounds,proto3" json:"slow_rounds,omitempty"`
+	BreakRounds   uint32                 `protobuf:"varint,20,opt,name=break_rounds,json=breakRounds,proto3" json:"break_rounds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyEffectConfig) Reset() {
+	*x = VerifyEffectConfig{}
+	mi := &file_cryptopets_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyEffectConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyEffectConfig) ProtoMessage() {}
+
+func (x *VerifyEffectConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_cryptopets_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyEffectConfig.ProtoReflect.Descriptor instead.
+func (*VerifyEffectConfig) Descriptor() ([]byte, []int) {
+	return file_cryptopets_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *VerifyEffectConfig) GetHealCap() uint32 {
+	if x != nil {
+		return x.HealCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetOutsideCap() uint32 {
+	if x != nil {
+		return x.OutsideCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetCutCap() uint32 {
+	if x != nil {
+		return x.CutCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetCutItemCap() uint32 {
+	if x != nil {
+		return x.CutItemCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetDodgeCap() uint32 {
+	if x != nil {
+		return x.DodgeCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetStunCap() uint32 {
+	if x != nil {
+		return x.StunCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetSilenceCap() uint32 {
+	if x != nil {
+		return x.SilenceCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetLifestealCap() uint32 {
+	if x != nil {
+		return x.LifestealCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetPierceCap() uint32 {
+	if x != nil {
+		return x.PierceCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetBreakCap() uint32 {
+	if x != nil {
+		return x.BreakCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetThornsCap() uint32 {
+	if x != nil {
+		return x.ThornsCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetMirrorCap() uint32 {
+	if x != nil {
+		return x.MirrorCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetHasteCap() uint32 {
+	if x != nil {
+		return x.HasteCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetSlowCap() uint32 {
+	if x != nil {
+		return x.SlowCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetBlockShareCap() uint32 {
+	if x != nil {
+		return x.BlockShareCap
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetBurnRounds() uint32 {
+	if x != nil {
+		return x.BurnRounds
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetHealCutRounds() uint32 {
+	if x != nil {
+		return x.HealCutRounds
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetStunGapRounds() uint32 {
+	if x != nil {
+		return x.StunGapRounds
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetSlowRounds() uint32 {
+	if x != nil {
+		return x.SlowRounds
+	}
+	return 0
+}
+
+func (x *VerifyEffectConfig) GetBreakRounds() uint32 {
+	if x != nil {
+		return x.BreakRounds
+	}
+	return 0
+}
+
+type VerifyEffectsBattleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Duel          bool                   `protobuf:"varint,1,opt,name=duel,proto3" json:"duel,omitempty"`          // one pet a side; otherwise exactly 3
+	Attackers     []*VerifyEffectsPet    `protobuf:"bytes,2,rep,name=attackers,proto3" json:"attackers,omitempty"` // slot order
+	Roster        []*VerifyEffectsPet    `protobuf:"bytes,3,rep,name=roster,proto3" json:"roster,omitempty"`       // the defenders, slot order
+	Seed          []byte                 `protobuf:"bytes,4,opt,name=seed,proto3" json:"seed,omitempty"`           // 32 bytes, big-endian
+	SkillConfig   *VerifySkillConfig     `protobuf:"bytes,5,opt,name=skill_config,json=skillConfig,proto3" json:"skill_config,omitempty"`
+	TeamConfig    *VerifyTeamConfig      `protobuf:"bytes,6,opt,name=team_config,json=teamConfig,proto3" json:"team_config,omitempty"`       // turn order "speed"
+	EffectConfig  *VerifyEffectConfig    `protobuf:"bytes,7,opt,name=effect_config,json=effectConfig,proto3" json:"effect_config,omitempty"` // required: there is no default to fall back on
+	MaxLevel      uint32                 `protobuf:"varint,8,opt,name=max_level,json=maxLevel,proto3" json:"max_level,omitempty"`
+	StatRules     *VerifyStatRules       `protobuf:"bytes,9,opt,name=stat_rules,json=statRules,proto3" json:"stat_rules,omitempty"` // layout 4's block, which layout 5 builds on
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyEffectsBattleRequest) Reset() {
+	*x = VerifyEffectsBattleRequest{}
+	mi := &file_cryptopets_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyEffectsBattleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyEffectsBattleRequest) ProtoMessage() {}
+
+func (x *VerifyEffectsBattleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_cryptopets_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyEffectsBattleRequest.ProtoReflect.Descriptor instead.
+func (*VerifyEffectsBattleRequest) Descriptor() ([]byte, []int) {
+	return file_cryptopets_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *VerifyEffectsBattleRequest) GetDuel() bool {
+	if x != nil {
+		return x.Duel
+	}
+	return false
+}
+
+func (x *VerifyEffectsBattleRequest) GetAttackers() []*VerifyEffectsPet {
+	if x != nil {
+		return x.Attackers
+	}
+	return nil
+}
+
+func (x *VerifyEffectsBattleRequest) GetRoster() []*VerifyEffectsPet {
+	if x != nil {
+		return x.Roster
+	}
+	return nil
+}
+
+func (x *VerifyEffectsBattleRequest) GetSeed() []byte {
+	if x != nil {
+		return x.Seed
+	}
+	return nil
+}
+
+func (x *VerifyEffectsBattleRequest) GetSkillConfig() *VerifySkillConfig {
+	if x != nil {
+		return x.SkillConfig
+	}
+	return nil
+}
+
+func (x *VerifyEffectsBattleRequest) GetTeamConfig() *VerifyTeamConfig {
+	if x != nil {
+		return x.TeamConfig
+	}
+	return nil
+}
+
+func (x *VerifyEffectsBattleRequest) GetEffectConfig() *VerifyEffectConfig {
+	if x != nil {
+		return x.EffectConfig
+	}
+	return nil
+}
+
+func (x *VerifyEffectsBattleRequest) GetMaxLevel() uint32 {
+	if x != nil {
+		return x.MaxLevel
+	}
+	return 0
+}
+
+func (x *VerifyEffectsBattleRequest) GetStatRules() *VerifyStatRules {
+	if x != nil {
+		return x.StatRules
+	}
+	return nil
+}
+
+// One combat log version 3 event. Mirrors protocol's EffectEvent field for field, so the
+// caller can hash it with the canonical encoder; Go never reimplements that encoding.
+type VerifyEffectEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Round         uint32                 `protobuf:"varint,1,opt,name=round,proto3" json:"round,omitempty"`
+	Kind          uint32                 `protobuf:"varint,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	Side          uint32                 `protobuf:"varint,3,opt,name=side,proto3" json:"side,omitempty"`
+	Actor         uint32                 `protobuf:"varint,4,opt,name=actor,proto3" json:"actor,omitempty"` // 255 for none
+	VictimSide    uint32                 `protobuf:"varint,5,opt,name=victim_side,json=victimSide,proto3" json:"victim_side,omitempty"`
+	Target        uint32                 `protobuf:"varint,6,opt,name=target,proto3" json:"target,omitempty"`
+	Victim        uint32                 `protobuf:"varint,7,opt,name=victim,proto3" json:"victim,omitempty"`
+	Flags         uint32                 `protobuf:"varint,8,opt,name=flags,proto3" json:"flags,omitempty"`
+	Damage        uint64                 `protobuf:"varint,9,opt,name=damage,proto3" json:"damage,omitempty"`
+	Absorbed      uint64                 `protobuf:"varint,10,opt,name=absorbed,proto3" json:"absorbed,omitempty"`
+	ElementMult   uint32                 `protobuf:"varint,11,opt,name=element_mult,json=elementMult,proto3" json:"element_mult,omitempty"`
+	Combo         uint32                 `protobuf:"varint,12,opt,name=combo,proto3" json:"combo,omitempty"`
+	Heal          uint64                 `protobuf:"varint,13,opt,name=heal,proto3" json:"heal,omitempty"`
+	Healed        int32                  `protobuf:"varint,14,opt,name=healed,proto3" json:"healed,omitempty"` // slot on the actor's side, or -1 when nothing was healed
+	VictimHpAfter uint64                 `protobuf:"varint,15,opt,name=victim_hp_after,json=victimHpAfter,proto3" json:"victim_hp_after,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyEffectEvent) Reset() {
+	*x = VerifyEffectEvent{}
+	mi := &file_cryptopets_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyEffectEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyEffectEvent) ProtoMessage() {}
+
+func (x *VerifyEffectEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_cryptopets_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyEffectEvent.ProtoReflect.Descriptor instead.
+func (*VerifyEffectEvent) Descriptor() ([]byte, []int) {
+	return file_cryptopets_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *VerifyEffectEvent) GetRound() uint32 {
+	if x != nil {
+		return x.Round
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetKind() uint32 {
+	if x != nil {
+		return x.Kind
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetSide() uint32 {
+	if x != nil {
+		return x.Side
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetActor() uint32 {
+	if x != nil {
+		return x.Actor
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetVictimSide() uint32 {
+	if x != nil {
+		return x.VictimSide
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetTarget() uint32 {
+	if x != nil {
+		return x.Target
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetVictim() uint32 {
+	if x != nil {
+		return x.Victim
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetFlags() uint32 {
+	if x != nil {
+		return x.Flags
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetDamage() uint64 {
+	if x != nil {
+		return x.Damage
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetAbsorbed() uint64 {
+	if x != nil {
+		return x.Absorbed
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetElementMult() uint32 {
+	if x != nil {
+		return x.ElementMult
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetCombo() uint32 {
+	if x != nil {
+		return x.Combo
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetHeal() uint64 {
+	if x != nil {
+		return x.Heal
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetHealed() int32 {
+	if x != nil {
+		return x.Healed
+	}
+	return 0
+}
+
+func (x *VerifyEffectEvent) GetVictimHpAfter() uint64 {
+	if x != nil {
+		return x.VictimHpAfter
+	}
+	return 0
+}
+
+type VerifyEffectsBattleResponse struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	AttackerWins      bool                   `protobuf:"varint,1,opt,name=attacker_wins,json=attackerWins,proto3" json:"attacker_wins,omitempty"`
+	Rounds            uint32                 `protobuf:"varint,2,opt,name=rounds,proto3" json:"rounds,omitempty"`
+	WinnerHpRemaining uint32                 `protobuf:"varint,3,opt,name=winner_hp_remaining,json=winnerHpRemaining,proto3" json:"winner_hp_remaining,omitempty"`
+	AttackerStartHp   []uint32               `protobuf:"varint,4,rep,packed,name=attacker_start_hp,json=attackerStartHp,proto3" json:"attacker_start_hp,omitempty"`
+	DefenderStartHp   []uint32               `protobuf:"varint,5,rep,packed,name=defender_start_hp,json=defenderStartHp,proto3" json:"defender_start_hp,omitempty"`
+	Log               []*VerifyEffectEvent   `protobuf:"bytes,6,rep,name=log,proto3" json:"log,omitempty"`
+	// A duel's attacker and defender, or a team battle's six fighters, attackers then
+	// defenders, each by slot.
+	Progression   []*VerifyPetProgression `protobuf:"bytes,7,rep,name=progression,proto3" json:"progression,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyEffectsBattleResponse) Reset() {
+	*x = VerifyEffectsBattleResponse{}
+	mi := &file_cryptopets_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyEffectsBattleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyEffectsBattleResponse) ProtoMessage() {}
+
+func (x *VerifyEffectsBattleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_cryptopets_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyEffectsBattleResponse.ProtoReflect.Descriptor instead.
+func (*VerifyEffectsBattleResponse) Descriptor() ([]byte, []int) {
+	return file_cryptopets_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *VerifyEffectsBattleResponse) GetAttackerWins() bool {
+	if x != nil {
+		return x.AttackerWins
+	}
+	return false
+}
+
+func (x *VerifyEffectsBattleResponse) GetRounds() uint32 {
+	if x != nil {
+		return x.Rounds
+	}
+	return 0
+}
+
+func (x *VerifyEffectsBattleResponse) GetWinnerHpRemaining() uint32 {
+	if x != nil {
+		return x.WinnerHpRemaining
+	}
+	return 0
+}
+
+func (x *VerifyEffectsBattleResponse) GetAttackerStartHp() []uint32 {
+	if x != nil {
+		return x.AttackerStartHp
+	}
+	return nil
+}
+
+func (x *VerifyEffectsBattleResponse) GetDefenderStartHp() []uint32 {
+	if x != nil {
+		return x.DefenderStartHp
+	}
+	return nil
+}
+
+func (x *VerifyEffectsBattleResponse) GetLog() []*VerifyEffectEvent {
+	if x != nil {
+		return x.Log
+	}
+	return nil
+}
+
+func (x *VerifyEffectsBattleResponse) GetProgression() []*VerifyPetProgression {
+	if x != nil {
+		return x.Progression
+	}
+	return nil
+}
+
 var File_cryptopets_proto protoreflect.FileDescriptor
 
 const file_cryptopets_proto_rawDesc = "" +
@@ -2029,12 +2726,92 @@ const file_cryptopets_proto_rawDesc = "" +
 	"\x11attacker_start_hp\x18\x05 \x03(\rR\x0fattackerStartHp\x12*\n" +
 	"\x11defender_start_hp\x18\x06 \x03(\rR\x0fdefenderStartHp\x12.\n" +
 	"\x03log\x18\a \x03(\v2\x1c.cryptopets.VerifyTeamStrikeR\x03log\x12B\n" +
-	"\vprogression\x18\b \x03(\v2 .cryptopets.VerifyPetProgressionR\vprogressionJ\x04\b\x01\x10\x02R\x05drawn2\xc3\x02\n" +
+	"\vprogression\x18\b \x03(\v2 .cryptopets.VerifyPetProgressionR\vprogressionJ\x04\b\x01\x10\x02R\x05drawn\"\x85\x01\n" +
+	"\x10VerifyItemEffect\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\rR\x04kind\x12\f\n" +
+	"\x01a\x18\x02 \x01(\rR\x01a\x12\f\n" +
+	"\x01b\x18\x03 \x01(\rR\x01b\x12\f\n" +
+	"\x01c\x18\x04 \x01(\rR\x01c\x12\x1d\n" +
+	"\n" +
+	"bonus_kind\x18\x05 \x01(\rR\tbonusKind\x12\x14\n" +
+	"\x05bonus\x18\x06 \x01(\rR\x05bonus\"}\n" +
+	"\x10VerifyEffectsPet\x121\n" +
+	"\x06placed\x18\x01 \x01(\v2\x19.cryptopets.VerifyTeamPetR\x06placed\x126\n" +
+	"\aeffects\x18\x02 \x03(\v2\x1c.cryptopets.VerifyItemEffectR\aeffects\"\x98\x05\n" +
+	"\x12VerifyEffectConfig\x12\x19\n" +
+	"\bheal_cap\x18\x01 \x01(\rR\ahealCap\x12\x1f\n" +
+	"\voutside_cap\x18\x02 \x01(\rR\n" +
+	"outsideCap\x12\x17\n" +
+	"\acut_cap\x18\x03 \x01(\rR\x06cutCap\x12 \n" +
+	"\fcut_item_cap\x18\x04 \x01(\rR\n" +
+	"cutItemCap\x12\x1b\n" +
+	"\tdodge_cap\x18\x05 \x01(\rR\bdodgeCap\x12\x19\n" +
+	"\bstun_cap\x18\x06 \x01(\rR\astunCap\x12\x1f\n" +
+	"\vsilence_cap\x18\a \x01(\rR\n" +
+	"silenceCap\x12#\n" +
+	"\rlifesteal_cap\x18\b \x01(\rR\flifestealCap\x12\x1d\n" +
+	"\n" +
+	"pierce_cap\x18\t \x01(\rR\tpierceCap\x12\x1b\n" +
+	"\tbreak_cap\x18\n" +
+	" \x01(\rR\bbreakCap\x12\x1d\n" +
+	"\n" +
+	"thorns_cap\x18\v \x01(\rR\tthornsCap\x12\x1d\n" +
+	"\n" +
+	"mirror_cap\x18\f \x01(\rR\tmirrorCap\x12\x1b\n" +
+	"\thaste_cap\x18\r \x01(\rR\bhasteCap\x12\x19\n" +
+	"\bslow_cap\x18\x0e \x01(\rR\aslowCap\x12&\n" +
+	"\x0fblock_share_cap\x18\x0f \x01(\rR\rblockShareCap\x12\x1f\n" +
+	"\vburn_rounds\x18\x10 \x01(\rR\n" +
+	"burnRounds\x12&\n" +
+	"\x0fheal_cut_rounds\x18\x11 \x01(\rR\rhealCutRounds\x12&\n" +
+	"\x0fstun_gap_rounds\x18\x12 \x01(\rR\rstunGapRounds\x12\x1f\n" +
+	"\vslow_rounds\x18\x13 \x01(\rR\n" +
+	"slowRounds\x12!\n" +
+	"\fbreak_rounds\x18\x14 \x01(\rR\vbreakRounds\"\xd5\x03\n" +
+	"\x1aVerifyEffectsBattleRequest\x12\x12\n" +
+	"\x04duel\x18\x01 \x01(\bR\x04duel\x12:\n" +
+	"\tattackers\x18\x02 \x03(\v2\x1c.cryptopets.VerifyEffectsPetR\tattackers\x124\n" +
+	"\x06roster\x18\x03 \x03(\v2\x1c.cryptopets.VerifyEffectsPetR\x06roster\x12\x12\n" +
+	"\x04seed\x18\x04 \x01(\fR\x04seed\x12@\n" +
+	"\fskill_config\x18\x05 \x01(\v2\x1d.cryptopets.VerifySkillConfigR\vskillConfig\x12=\n" +
+	"\vteam_config\x18\x06 \x01(\v2\x1c.cryptopets.VerifyTeamConfigR\n" +
+	"teamConfig\x12C\n" +
+	"\reffect_config\x18\a \x01(\v2\x1e.cryptopets.VerifyEffectConfigR\feffectConfig\x12\x1b\n" +
+	"\tmax_level\x18\b \x01(\rR\bmaxLevel\x12:\n" +
+	"\n" +
+	"stat_rules\x18\t \x01(\v2\x1b.cryptopets.VerifyStatRulesR\tstatRules\"\x8f\x03\n" +
+	"\x11VerifyEffectEvent\x12\x14\n" +
+	"\x05round\x18\x01 \x01(\rR\x05round\x12\x12\n" +
+	"\x04kind\x18\x02 \x01(\rR\x04kind\x12\x12\n" +
+	"\x04side\x18\x03 \x01(\rR\x04side\x12\x14\n" +
+	"\x05actor\x18\x04 \x01(\rR\x05actor\x12\x1f\n" +
+	"\vvictim_side\x18\x05 \x01(\rR\n" +
+	"victimSide\x12\x16\n" +
+	"\x06target\x18\x06 \x01(\rR\x06target\x12\x16\n" +
+	"\x06victim\x18\a \x01(\rR\x06victim\x12\x14\n" +
+	"\x05flags\x18\b \x01(\rR\x05flags\x12\x16\n" +
+	"\x06damage\x18\t \x01(\x04R\x06damage\x12\x1a\n" +
+	"\babsorbed\x18\n" +
+	" \x01(\x04R\babsorbed\x12!\n" +
+	"\felement_mult\x18\v \x01(\rR\velementMult\x12\x14\n" +
+	"\x05combo\x18\f \x01(\rR\x05combo\x12\x12\n" +
+	"\x04heal\x18\r \x01(\x04R\x04heal\x12\x16\n" +
+	"\x06healed\x18\x0e \x01(\x05R\x06healed\x12&\n" +
+	"\x0fvictim_hp_after\x18\x0f \x01(\x04R\rvictimHpAfter\"\xd7\x02\n" +
+	"\x1bVerifyEffectsBattleResponse\x12#\n" +
+	"\rattacker_wins\x18\x01 \x01(\bR\fattackerWins\x12\x16\n" +
+	"\x06rounds\x18\x02 \x01(\rR\x06rounds\x12.\n" +
+	"\x13winner_hp_remaining\x18\x03 \x01(\rR\x11winnerHpRemaining\x12*\n" +
+	"\x11attacker_start_hp\x18\x04 \x03(\rR\x0fattackerStartHp\x12*\n" +
+	"\x11defender_start_hp\x18\x05 \x03(\rR\x0fdefenderStartHp\x12/\n" +
+	"\x03log\x18\x06 \x03(\v2\x1d.cryptopets.VerifyEffectEventR\x03log\x12B\n" +
+	"\vprogression\x18\a \x03(\v2 .cryptopets.VerifyPetProgressionR\vprogression2\xab\x03\n" +
 	"\x0fGameDataService\x12>\n" +
 	"\vGetPetState\x12\x16.cryptopets.PetRequest\x1a\x17.cryptopets.PetResponse\x12>\n" +
 	"\vEstimateWin\x12\x16.cryptopets.WinRequest\x1a\x17.cryptopets.WinResponse\x12Q\n" +
 	"\fVerifyBattle\x12\x1f.cryptopets.VerifyBattleRequest\x1a .cryptopets.VerifyBattleResponse\x12]\n" +
-	"\x10VerifyTeamBattle\x12#.cryptopets.VerifyTeamBattleRequest\x1a$.cryptopets.VerifyTeamBattleResponseB7Z5github.com/radcrew/do-not-stop/services/indexer-go/pbb\x06proto3"
+	"\x10VerifyTeamBattle\x12#.cryptopets.VerifyTeamBattleRequest\x1a$.cryptopets.VerifyTeamBattleResponse\x12f\n" +
+	"\x13VerifyEffectsBattle\x12&.cryptopets.VerifyEffectsBattleRequest\x1a'.cryptopets.VerifyEffectsBattleResponseB7Z5github.com/radcrew/do-not-stop/services/indexer-go/pbb\x06proto3"
 
 var (
 	file_cryptopets_proto_rawDescOnce sync.Once
@@ -2048,24 +2825,30 @@ func file_cryptopets_proto_rawDescGZIP() []byte {
 	return file_cryptopets_proto_rawDescData
 }
 
-var file_cryptopets_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_cryptopets_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_cryptopets_proto_goTypes = []any{
-	(*PetRequest)(nil),               // 0: cryptopets.PetRequest
-	(*PetResponse)(nil),              // 1: cryptopets.PetResponse
-	(*WinRequest)(nil),               // 2: cryptopets.WinRequest
-	(*WinResponse)(nil),              // 3: cryptopets.WinResponse
-	(*VerifyPetInputs)(nil),          // 4: cryptopets.VerifyPetInputs
-	(*VerifyStatRules)(nil),          // 5: cryptopets.VerifyStatRules
-	(*VerifySkillConfig)(nil),        // 6: cryptopets.VerifySkillConfig
-	(*VerifyBattleRequest)(nil),      // 7: cryptopets.VerifyBattleRequest
-	(*VerifyStrikeLogEntry)(nil),     // 8: cryptopets.VerifyStrikeLogEntry
-	(*VerifyPetProgression)(nil),     // 9: cryptopets.VerifyPetProgression
-	(*VerifyBattleResponse)(nil),     // 10: cryptopets.VerifyBattleResponse
-	(*VerifyTeamPet)(nil),            // 11: cryptopets.VerifyTeamPet
-	(*VerifyTeamConfig)(nil),         // 12: cryptopets.VerifyTeamConfig
-	(*VerifyTeamBattleRequest)(nil),  // 13: cryptopets.VerifyTeamBattleRequest
-	(*VerifyTeamStrike)(nil),         // 14: cryptopets.VerifyTeamStrike
-	(*VerifyTeamBattleResponse)(nil), // 15: cryptopets.VerifyTeamBattleResponse
+	(*PetRequest)(nil),                  // 0: cryptopets.PetRequest
+	(*PetResponse)(nil),                 // 1: cryptopets.PetResponse
+	(*WinRequest)(nil),                  // 2: cryptopets.WinRequest
+	(*WinResponse)(nil),                 // 3: cryptopets.WinResponse
+	(*VerifyPetInputs)(nil),             // 4: cryptopets.VerifyPetInputs
+	(*VerifyStatRules)(nil),             // 5: cryptopets.VerifyStatRules
+	(*VerifySkillConfig)(nil),           // 6: cryptopets.VerifySkillConfig
+	(*VerifyBattleRequest)(nil),         // 7: cryptopets.VerifyBattleRequest
+	(*VerifyStrikeLogEntry)(nil),        // 8: cryptopets.VerifyStrikeLogEntry
+	(*VerifyPetProgression)(nil),        // 9: cryptopets.VerifyPetProgression
+	(*VerifyBattleResponse)(nil),        // 10: cryptopets.VerifyBattleResponse
+	(*VerifyTeamPet)(nil),               // 11: cryptopets.VerifyTeamPet
+	(*VerifyTeamConfig)(nil),            // 12: cryptopets.VerifyTeamConfig
+	(*VerifyTeamBattleRequest)(nil),     // 13: cryptopets.VerifyTeamBattleRequest
+	(*VerifyTeamStrike)(nil),            // 14: cryptopets.VerifyTeamStrike
+	(*VerifyTeamBattleResponse)(nil),    // 15: cryptopets.VerifyTeamBattleResponse
+	(*VerifyItemEffect)(nil),            // 16: cryptopets.VerifyItemEffect
+	(*VerifyEffectsPet)(nil),            // 17: cryptopets.VerifyEffectsPet
+	(*VerifyEffectConfig)(nil),          // 18: cryptopets.VerifyEffectConfig
+	(*VerifyEffectsBattleRequest)(nil),  // 19: cryptopets.VerifyEffectsBattleRequest
+	(*VerifyEffectEvent)(nil),           // 20: cryptopets.VerifyEffectEvent
+	(*VerifyEffectsBattleResponse)(nil), // 21: cryptopets.VerifyEffectsBattleResponse
 }
 var file_cryptopets_proto_depIdxs = []int32{
 	4,  // 0: cryptopets.VerifyBattleRequest.attacker:type_name -> cryptopets.VerifyPetInputs
@@ -2083,19 +2866,31 @@ var file_cryptopets_proto_depIdxs = []int32{
 	5,  // 12: cryptopets.VerifyTeamBattleRequest.stat_rules:type_name -> cryptopets.VerifyStatRules
 	14, // 13: cryptopets.VerifyTeamBattleResponse.log:type_name -> cryptopets.VerifyTeamStrike
 	9,  // 14: cryptopets.VerifyTeamBattleResponse.progression:type_name -> cryptopets.VerifyPetProgression
-	0,  // 15: cryptopets.GameDataService.GetPetState:input_type -> cryptopets.PetRequest
-	2,  // 16: cryptopets.GameDataService.EstimateWin:input_type -> cryptopets.WinRequest
-	7,  // 17: cryptopets.GameDataService.VerifyBattle:input_type -> cryptopets.VerifyBattleRequest
-	13, // 18: cryptopets.GameDataService.VerifyTeamBattle:input_type -> cryptopets.VerifyTeamBattleRequest
-	1,  // 19: cryptopets.GameDataService.GetPetState:output_type -> cryptopets.PetResponse
-	3,  // 20: cryptopets.GameDataService.EstimateWin:output_type -> cryptopets.WinResponse
-	10, // 21: cryptopets.GameDataService.VerifyBattle:output_type -> cryptopets.VerifyBattleResponse
-	15, // 22: cryptopets.GameDataService.VerifyTeamBattle:output_type -> cryptopets.VerifyTeamBattleResponse
-	19, // [19:23] is the sub-list for method output_type
-	15, // [15:19] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	11, // 15: cryptopets.VerifyEffectsPet.placed:type_name -> cryptopets.VerifyTeamPet
+	16, // 16: cryptopets.VerifyEffectsPet.effects:type_name -> cryptopets.VerifyItemEffect
+	17, // 17: cryptopets.VerifyEffectsBattleRequest.attackers:type_name -> cryptopets.VerifyEffectsPet
+	17, // 18: cryptopets.VerifyEffectsBattleRequest.roster:type_name -> cryptopets.VerifyEffectsPet
+	6,  // 19: cryptopets.VerifyEffectsBattleRequest.skill_config:type_name -> cryptopets.VerifySkillConfig
+	12, // 20: cryptopets.VerifyEffectsBattleRequest.team_config:type_name -> cryptopets.VerifyTeamConfig
+	18, // 21: cryptopets.VerifyEffectsBattleRequest.effect_config:type_name -> cryptopets.VerifyEffectConfig
+	5,  // 22: cryptopets.VerifyEffectsBattleRequest.stat_rules:type_name -> cryptopets.VerifyStatRules
+	20, // 23: cryptopets.VerifyEffectsBattleResponse.log:type_name -> cryptopets.VerifyEffectEvent
+	9,  // 24: cryptopets.VerifyEffectsBattleResponse.progression:type_name -> cryptopets.VerifyPetProgression
+	0,  // 25: cryptopets.GameDataService.GetPetState:input_type -> cryptopets.PetRequest
+	2,  // 26: cryptopets.GameDataService.EstimateWin:input_type -> cryptopets.WinRequest
+	7,  // 27: cryptopets.GameDataService.VerifyBattle:input_type -> cryptopets.VerifyBattleRequest
+	13, // 28: cryptopets.GameDataService.VerifyTeamBattle:input_type -> cryptopets.VerifyTeamBattleRequest
+	19, // 29: cryptopets.GameDataService.VerifyEffectsBattle:input_type -> cryptopets.VerifyEffectsBattleRequest
+	1,  // 30: cryptopets.GameDataService.GetPetState:output_type -> cryptopets.PetResponse
+	3,  // 31: cryptopets.GameDataService.EstimateWin:output_type -> cryptopets.WinResponse
+	10, // 32: cryptopets.GameDataService.VerifyBattle:output_type -> cryptopets.VerifyBattleResponse
+	15, // 33: cryptopets.GameDataService.VerifyTeamBattle:output_type -> cryptopets.VerifyTeamBattleResponse
+	21, // 34: cryptopets.GameDataService.VerifyEffectsBattle:output_type -> cryptopets.VerifyEffectsBattleResponse
+	30, // [30:35] is the sub-list for method output_type
+	25, // [25:30] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_cryptopets_proto_init() }
@@ -2109,7 +2904,7 @@ func file_cryptopets_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_cryptopets_proto_rawDesc), len(file_cryptopets_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

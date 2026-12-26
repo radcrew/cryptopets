@@ -6,6 +6,7 @@ import {
     type BattleCommitment,
     type BattleSnapshot,
     type ChainId,
+    findEffectConflicts,
     findEquipmentMismatches,
     hashBattleSnapshot,
     isBattleReady,
@@ -577,15 +578,18 @@ async function priceUnderServedRuleset(
     // so a seeder run landing between the two would price the fight from one catalog and the
     // rules from another. Narrow, but it produces a receipt that cannot be verified and no
     // other check would notice.
-    const mismatches = findEquipmentMismatches(
-        [
-            { role: 'attacker', equipment: attacker.equipment },
-            { role: 'defender', equipment: defender.equipment },
-        ],
-        ruleset,
-    );
+    const bearers = [
+        { role: 'attacker', equipment: attacker.equipment },
+        { role: 'defender', equipment: defender.equipment },
+    ];
+    const mismatches = findEquipmentMismatches(bearers, ruleset);
     if (mismatches.length > 0) {
         return refuse(BATTLE_REFUSALS.EQUIPMENT_CATALOG_MISMATCH, mismatches.join('; '));
+    }
+    // Empty below layout 5, whose rules give items no effects.
+    const conflicts = findEffectConflicts(bearers, ruleset);
+    if (conflicts.length > 0) {
+        return refuse(BATTLE_REFUSALS.EQUIPMENT_EFFECT_CONFLICT, conflicts.join('; '));
     }
 
     const rulesetHash = await servedRulesetHash(chainId);

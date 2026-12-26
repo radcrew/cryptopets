@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
     type ChainId,
+    findEffectConflicts,
     findEquipmentMismatches,
     hashTeamBattleSnapshot,
     type Hex,
@@ -337,6 +338,21 @@ async function priceUnderTeamRuleset(
     const defenderMismatches = mismatchesOf(defenderPets);
     if (defenderMismatches.length > 0) {
         return concealed(BATTLE_REFUSALS.EQUIPMENT_CATALOG_MISMATCH, defenderMismatches.join('; '));
+    }
+    // Empty below layout 5, whose rules give items no effects. The defenders' detail stays in
+    // the server log, as above: it would name their gear.
+    const conflictsOf = (pets: PetSnapshot[]) =>
+        findEffectConflicts(
+            pets.map((pet) => ({ role: `pet ${pet.petId}`, equipment: pet.equipment })),
+            ruleset,
+        );
+    const attackerConflicts = conflictsOf(attackerPets);
+    if (attackerConflicts.length > 0) {
+        return refuse(BATTLE_REFUSALS.EQUIPMENT_EFFECT_CONFLICT, attackerConflicts.join('; '));
+    }
+    const defenderConflicts = conflictsOf(defenderPets);
+    if (defenderConflicts.length > 0) {
+        return concealed(BATTLE_REFUSALS.EQUIPMENT_EFFECT_CONFLICT, defenderConflicts.join('; '));
     }
     const rulesetHash = await servedTeamRulesetHash(chainId);
     await ensureRulesetPublished(ruleset, rulesetHash);

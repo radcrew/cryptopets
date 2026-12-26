@@ -5,6 +5,7 @@ import {
     hashTeamBattleReceipt,
     hashTeamCombatLog,
     type Hex,
+    isEffectsRuleset,
     normalizeAccount,
     type PetProgression,
     replayTeamBattle,
@@ -32,6 +33,7 @@ import { recordBattleDrops } from '@features/inventory';
 import { callVerifyTeamBattle, type VerifyTeamBattleWire, verifyPetInputs, verifyStatRules } from '@grpc-client/verifyBattle';
 import { notifyBattleRoomIfPresent } from '@ws/battleRoomSocket';
 
+import { processEffectsCompute, processEffectsVerify } from './effects.worker';
 import { buildAttestations, commitmentHashFor, failSigning, serializeBigints } from './sign.shared';
 
 /**
@@ -61,6 +63,10 @@ export async function processTeamCompute(battle: LedgerRow, message: ClaimedMess
         throw new Error(`battle ${battle.battleId} is seeded but has no seed recorded`);
     }
     const ruleset = await loadBattleRuleset(battle);
+    if (isEffectsRuleset(ruleset)) {
+        await processEffectsCompute(battle, ruleset, message, nowSeconds);
+        return;
+    }
     const snapshot = decodeStoredTeamSnapshot(battle.snapshot);
     const outcome = replayTeamBattle(snapshot, battle.seed as Hex, ruleset);
     const progression = computeTeamProgression(snapshot, outcome.result.attackerWins, {
@@ -97,6 +103,10 @@ export async function processTeamVerify(battle: LedgerRow, message: ClaimedMessa
         throw new Error(`battle ${battle.battleId} is computed but is missing a computed field`);
     }
     const ruleset = await loadBattleRuleset(battle);
+    if (isEffectsRuleset(ruleset)) {
+        await processEffectsVerify(battle, ruleset, message, nowSeconds);
+        return;
+    }
     if (!ruleset.teamConfig) {
         throw new Error(`ruleset ${battle.rulesetHash} has no team rules; cannot verify team battle ${battle.battleId}`);
     }
