@@ -37,6 +37,24 @@
     min-width: 0;
 }
 
+/* The two sides stand inside the arena's court rather than at its walls. Each column took half
+   the page, so on a wide window the pedestals stood at the court's edges, the left one on its
+   wall. The painting covers the screen from its foot (SceneBackdrop), drawn
+   max(100vw, 177.78vh) wide, so the sides are drawn in to about a sixth of that from the
+   middle, a third of the way in from each side of the court, at any window shape; never so
+   close that the two signs (328px) meet the VS column. Only where each sign stands over its
+   pet: a short window stands it beside the pet instead (below), which already keeps the pets
+   near the middle and needs the whole width. A phone shows one side at a time. */
+@media (min-width: 761px) and (min-height: 821px), (min-width: 761px) and (max-width: 899px) {
+    .showdown {
+        --vs-w: clamp(190px, 17vw, 250px);
+
+        width: 100%;
+        max-width: max(2 * 330px + var(--vs-w) + 20px, 0.68 * max(100vw, 177.78vh) - var(--vs-w) - 20px);
+        margin-inline: auto;
+    }
+}
+
 .combatantCol {
     display: flex;
     flex-direction: column;
