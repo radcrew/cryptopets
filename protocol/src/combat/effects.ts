@@ -823,10 +823,12 @@ export function simulateEffects(
                 let h = part;
                 // 9. A guardian's share, then the guard, then a whole reflection.
                 const guardian = units.find((g) => g.side === t.side && standing(g) && isNeighbour(g, t) && g.eff.has(K.guardian));
-                const taken = guardian ? (h * BigInt(guardian.eff.get(K.guardian)?.a ?? 0)) / BPS : 0n;
-                if (guardian && taken > 0n) {
+                const link = guardian?.eff.get(K.guardian);
+                const taken = guardian && link ? (h * BigInt(link.a)) / BPS : 0n;
+                if (guardian && link && taken > 0n) {
                     h -= taken;
-                    const hit = takeHit(guardian, taken);
+                    // The guardian takes its share cut by its own b, with none of its other cuts.
+                    const hit = takeHit(guardian, (taken * BigInt(10000 - link.b)) / BPS);
                     guardian.lastHitBy = u;
                     const gFlags = afterDamage(guardian);
                     event({
@@ -1060,6 +1062,7 @@ export function assertItemEffect(e: ItemEffect, where: string, kinds?: Set<numbe
         if (!Number.isInteger(value) || value < 0 || value > 0xffff) throw new Error(`${where}: ${field} must be a u16, got ${value}`);
     }
     if (e.kind === EFFECT_KINDS.healCut && e.a > 10000) throw new Error(`${where}: a heal cut is at most 10000`);
+    if (e.kind === EFFECT_KINDS.guardian && e.b > 10000) throw new Error(`${where}: a guardian's cut is at most 10000`);
     if (e.kind === EFFECT_KINDS.elementTune && e.a > 5) throw new Error(`${where}: an element is 0 to 5`);
     if (kinds && e.kind !== 0) {
         if (kinds.has(e.kind)) throw new Error(`${where}: two items of effect kind ${e.kind}`);

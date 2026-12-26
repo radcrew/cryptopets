@@ -397,6 +397,9 @@ func validateEffects(list []ItemEffect, where string) error {
 		if e.Kind == EffectHealCut && e.A > 10000 {
 			return fmt.Errorf("%s: a heal cut is at most 10000", where)
 		}
+		if e.Kind == EffectGuardian && e.B > 10000 {
+			return fmt.Errorf("%s: a guardian's cut is at most 10000", where)
+		}
 		if e.Kind == EffectElementTune && e.A > 5 {
 			return fmt.Errorf("%s: an element is 0 to 5", where)
 		}
@@ -1226,9 +1229,11 @@ func (b *fxBattle) strike(u *fxUnit, p, k int, rs [32]byte, hits *[2][MaxTeamSiz
 			}
 		}
 		if guardian != nil {
-			if taken := h * guardian.effects[EffectGuardian].a / 10000; taken > 0 {
+			link := guardian.effects[EffectGuardian]
+			if taken := h * link.a / 10000; taken > 0 {
 				h -= taken
-				absorbed, damage := b.takeHit(guardian, taken)
+				// The guardian takes its share cut by its own b, with none of its other cuts.
+				absorbed, damage := b.takeHit(guardian, taken*(10000-link.b)/10000)
 				guardian.lastHitBy = u
 				gFlags := b.afterDamage(guardian)
 				e := ev(EventGuardian, u.side, u.slot, t.side, guardian.slot)

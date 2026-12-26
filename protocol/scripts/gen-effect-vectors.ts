@@ -237,6 +237,10 @@ const CASES: Case[] = [
     teamCase('medic', 'Kind 43: each round heals the teammate with the lowest HP share. The wearer stands beside slot 0, which Focus strikes first, so it heals another pet.', [], [{}, { effects: [item(K.medic, 400)] }], (o) => o.log.some((e) => e.kind === EV.medic && e.victim !== e.actor), [[1, 1]]),
     teamCase('taunt', 'Kind 44: enemies that can reach the wearer must target it.', [], [{ col: 2, row: 0, effects: [item(K.taunt, 2)] }], (o) => flagged(o, FL.taunted), [[1, 0]]),
     teamCase('guardian', 'Kind 45: takes a share of the damage aimed at its neighbours. It stands beside slot 0, which Focus strikes first.', [], [{}, { effects: [item(K.guardian, 2500)] }], (o) => has(o, EV.guardian), [[1, 1]]),
+    {
+        ...teamCase('guardian-cut', 'Kind 45 with b: the guardian takes its share cut by b, so the fight differs from a guardian with no cut.', [], [{}, { effects: [item(K.guardian, 4000, 5000)] }], (o) => has(o, EV.guardian), [[1, 1]]),
+        variant: () => teamCase('guardian-cut', '', [], [{}, { effects: [item(K.guardian, 4000, 0)] }], always, [[1, 1]]),
+    },
     duelCase('twin', 'Kind 46: each strike lands as two hits, each healing a share.', [item(K.twin, 6000, 1000)], (o) => has(o, EV.lifesteal)),
 
     // One case per second bonus.

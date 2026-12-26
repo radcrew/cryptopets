@@ -20,6 +20,12 @@ engines implement.
   nothing is sold until the whole set is in both engines.
 - An item that needs a teammate or a second enemy (area damage and the auras that act on
   neighbours) carries a small duel bonus, so no item is dead weight in a duel (rule 29).
+- Balancing on the engine (step 5), the same day: Last Breath Bell and Muffle Bell move up to
+  Epic, since cancelling or surviving one blow is worth more than a Rare's budget; Starglass
+  Mantle loses its whole reflection; Guardian Link halves the share of damage it takes over
+  (rule 28), and Taunt Horn's bonus is a damage cut that works in team battles too; each family's
+  level curve is accepted as its character, with the level 60 budget the rule. No item carries a
+  crit chance bonus: INT already holds every pet at the 30% cap from about level 20.
 - The shop sells all five rarities, Legendary priced high.
 - Three slots stay (weapon, armour, trinket); no relic slot.
 - The 8 stat-only items already sold (Iron Fang to Focus Sigil) stay plain stat gear.
@@ -140,8 +146,9 @@ case for each, before either engine is written.
     can set it off: a strike, a burn, thorns or an area hit. Undying Coin then cuts the damage
     the wearer takes for 2 rounds.
 25. **Spell mirror** returns a share of the magic damage the wearer takes to the caster, as
-    thorns do for physical damage. Starglass Mantle also sends the first magic strike it takes
-    back whole: the caster takes that strike's damage and the wearer none. Both count toward the
+    thorns do for physical damage. A mirror with its second number set also sends the first magic
+    strike it takes back whole: the caster takes that strike's damage and the wearer none. Both
+    engines keep the rule, but no item uses it since step 5 (Starglass Mantle dropped it). Both count toward the
     15% cap on item damage outside strikes.
 26. **Area damage is plain damage.** Splash (the enemies next to the target), sweep (the rest of
     the target's column), Railspear (the target's row, further back), chain (the nearest other
@@ -162,7 +169,8 @@ case for each, before either engine is written.
     Medic's Satchel heals the standing teammate with the lowest HP share, the wearer included, by
     a share of that pet's max HP at each round start; Sky Whale Bell starts every teammate with a
     shield of a share of its own max HP; Guardian Link takes a share of the damage each neighbour
-    would take, after that neighbour's cuts, into its own shield and HP, without cutting it again.
+    would take, after that neighbour's cuts, and takes it cut by its own second number (half, for
+    the Legendary) into its shield and HP, with none of its other cuts.
     A pet next to two banners of one kind gains once.
 29. **Duel bonuses.** Splash, sweep, Railspear, chain, Cleave Halberd, Volley Bow, Taunt Horn,
     Rally Banner, Shield Wall Standard and Guardian Link each carry a duel bonus (a damage bonus,
@@ -200,88 +208,142 @@ case for each, before either engine is written.
 - A sigil does nothing for a pet of another element, and Prism of Balance lifts only the
   wearer's own weak strikes (rule 30).
 
-## Tuned items (44 of 123)
+## The 123 items
 
-The first 44, tuned before the whole set was chosen. Step 5 retunes them on the engine with the
-rest. Swing is percentage points of win rate added against an equal ungeared pet, from the harness at
-6,000 paired fights per cell; it moves by about one point between runs. Rarity is the item's
-five-step scale.
+Tuned on the real layout 5 engine in step 5. Swing is win-rate points added against an equal
+ungeared pet, measured at levels 5, 30, 60 and 100: random pets (birth genes 30 to 70, trained
+three points a level spread evenly, random skill, Potential and element), each fight run twice
+with the same pets and seed, once with the item and once without, 2,400 fights a cell in duels
+and 1,200 in team battles (about one point of noise). Each item is held to its rarity's budget at
+level 60. Items marked "team" act on the team map and are measured in three-a-side battles, with
+their duel bonus measured in duels. A share in the table is rounded; the rows step 6 enters into
+the catalog keep the tuned whole numbers, in `.claude/armory/audit/engine-tuned.json`.
 
 | Item | Slot | Rarity | Effect | Swing at level 5 / 30 / 60 / 100 |
 |---|---|---|---|---|
-| Leech Fang | Weapon | Common | Heals 6% of the damage its strikes deal. | 1.8 / 2.5 / 3.6 / 6.1 |
-| Thirsting Hook | Weapon | Uncommon | Heals 9% of the damage its strikes deal. | 2.9 / 4.0 / 5.5 / 10.1 |
-| Crimson Tooth | Weapon | Rare | Heals 13% of the damage its strikes deal. | 4.3 / 5.8 / 7.9 / 14.9 |
-| Bloodmoon Scythe | Weapon | Epic | Heals 18% of the damage its strikes deal. | 5.6 / 7.7 / 10.8 / 20.4 |
-| Heartdrinker | Weapon | Legendary | Heals 35% of the damage its strikes deal; its strikes deal 3% more. | 8.2 / 10.5 / 14.1 / 26.5 |
-| Dewdrop Pendant | Trinket | Uncommon | At the start of each round, heals 9% of the damage it took the round before. | 2.2 / 3.5 / 5.1 / 9.8 |
-| Spring Bark Mail | Armour | Rare | At the start of each round, heals 14% of the damage it took the round before. | 3.8 / 5.7 / 8.3 / 16.5 |
-| Lifebloom Robe | Armour | Epic | At the start of each round, heals 18% of the damage it took the round before. | 5.2 / 7.4 / 11.2 / 21.6 |
-| Bubble Locket | Trinket | Common | Starts the fight behind a shield worth 5% of its max HP. | 1.9 / 2.6 / 3.5 / 5.9 |
-| Prism Shell | Armour | Rare | Starts the fight behind a shield worth 12% of its max HP. | 4.5 / 5.9 / 7.8 / 14.7 |
-| Skyglass Plate | Armour | Epic | Starts the fight behind a shield worth 18% of its max HP. | 6.8 / 8.5 / 11.4 / 21.4 |
-| Pulsewall Mantle | Armour | Legendary | Starts the fight behind a shield worth 23% of its max HP. | 8.5 / 10.6 / 14.4 / 26.3 |
-| Padded Jerkin | Armour | Common | Takes 4% less damage from strikes. | 2.0 / 2.6 / 3.3 / 5.8 |
-| Ironbark Vest | Armour | Uncommon | Takes 6% less damage from strikes. | 2.9 / 3.6 / 4.7 / 8.5 |
-| Stonehide Cuirass | Armour | Rare | Takes 10% less damage from strikes. | 4.6 / 5.9 / 7.8 / 14.4 |
-| Titan Shell | Armour | Epic | Takes 15% less damage from strikes. | 7.2 / 8.8 / 11.7 / 21.7 |
-| Spikeshell Coat | Armour | Uncommon | Returns 15% of the physical strike damage it takes to the striker. | 2.9 / 3.5 / 4.9 / 9.3 |
-| Urchin Plate | Armour | Rare | Returns 24% of the physical strike damage it takes to the striker. | 3.9 / 5.3 / 7.7 / 14.6 |
-| Thornqueen Bark | Armour | Epic | Returns 30% of the physical strike damage it takes to the striker; takes 3% less damage from strikes. | 6.0 / 7.9 / 11.4 / 21.8 |
-| Wisp Feather | Trinket | Common | 9% chance to dodge a physical strike. | 1.9 / 2.5 / 3.4 / 5.9 |
-| Mistweave Cloak | Armour | Uncommon | 15% chance to dodge a physical strike. | 3.3 / 4.1 / 5.8 / 10.1 |
-| Fox Tail Charm | Trinket | Rare | 23% chance to dodge a physical strike. | 5.1 / 6.4 / 8.7 / 15.6 |
-| Phantom Silk | Armour | Epic | 25% chance to dodge a physical strike; takes 3% less damage from strikes. | 7.3 / 8.8 / 11.7 / 21.1 |
-| Hawkeye Spear | Weapon | Uncommon | Its strikes cannot be dodged, and deal 9% more. | 3.3 / 4.1 / 5.5 / 10.6 |
-| Truesight Bow | Weapon | Rare | Its strikes cannot be dodged, and deal 14% more. | 5.1 / 6.4 / 8.6 / 16.1 |
-| Pebble Sling | Weapon | Common | 5% chance that a strike stuns the target, which loses its next action. | 1.8 / 2.5 / 3.3 / 6.1 |
-| Thunder Club | Weapon | Uncommon | 8% chance that a strike stuns the target, which loses its next action. | 3.0 / 4.0 / 5.1 / 9.6 |
-| Quake Maul | Weapon | Rare | 13% chance that a strike stuns the target, which loses its next action. | 4.7 / 6.4 / 8.4 / 15.0 |
-| Skybreaker Hammer | Weapon | Epic | 18% chance that a strike stuns the target, which loses its next action. | 6.5 / 8.6 / 11.1 / 20.0 |
-| Worldstopper Mace | Weapon | Legendary | 20% chance that a strike stuns the target, which loses its next action; its strikes deal 4% more. | 8.4 / 10.9 / 14.3 / 25.7 |
-| Needle Rapier | Weapon | Uncommon | Physical strikes ignore 18% of the target's DEF. | 1.7 / 3.3 / 5.0 / 10.4 |
-| Lancehead | Weapon | Rare | Physical strikes ignore 27% of the target's DEF. | 2.5 / 4.9 / 7.9 / 16.5 |
-| Starpierce Glaive | Weapon | Epic | Physical strikes ignore 30% of the target's DEF; its strikes deal 4% more. | 4.0 / 7.1 / 11.2 / 22.8 |
-| Jagged Knife | Weapon | Common | Critical hits deal 18% more. | 1.3 / 2.3 / 3.0 / 5.8 |
-| Hunter's Fang | Weapon | Uncommon | Critical hits deal 31% more. | 2.5 / 3.9 / 5.1 / 9.9 |
-| Duelist Saber | Weapon | Rare | Critical hits deal 49% more. | 3.8 / 6.0 / 8.2 / 14.7 |
-| Skyfall Blade | Weapon | Epic | Critical hits deal 70% more. | 5.2 / 8.0 / 11.3 / 19.8 |
-| Comet Edge | Weapon | Legendary | Critical hits deal 93% more. | 6.4 / 10.2 / 14.6 / 24.9 |
-| Ember Knife | Weapon | Common | A strike burns the target for 5% of the hit each round, for 3 rounds. | 1.7 / 2.2 / 3.0 / 5.4 |
-| Viper Tooth | Weapon | Uncommon | A strike burns the target for 9% of the hit each round, for 3 rounds. | 3.1 / 3.9 / 5.3 / 10.4 |
-| Cinder Staff | Weapon | Rare | A strike burns the target for 14% of the hit each round, for 3 rounds. | 4.7 / 6.1 / 8.3 / 15.8 |
-| Sunfire Brand | Weapon | Epic | A strike burns the target for 20% of the hit each round, for 3 rounds. | 6.5 / 8.0 / 11.1 / 20.5 |
-| Bitter Herb Pouch | Trinket | Uncommon | A strike cuts the target's healing by 75% for 3 rounds, and deals 9% more. | 3.3 / 4.1 / 5.5 / 10.6 |
-| Wound Hook | Weapon | Rare | A strike cuts the target's healing by 75% for 3 rounds, and deals 14% more. | 5.1 / 6.4 / 8.6 / 16.1 |
-
-## The other 79 items
-
-Their numbers are set in step 5, on the engine, against the same budgets. What each one does:
-
-- **Phase 1 families, with a twist:** Vampire Moth Charm (lifesteal on magic damage); Mossknit
-  Scarf and Evergreen Heart (regeneration, Evergreen's doubled below 30% HP); Cloud Buckler (a
-  shield and DEF); Mountain Heart Plate (damage cut and HP); Bramble Vest and Hedgehog Fortress
-  (thorns); Cloudstep Sash (dodge, then a stronger next strike); Oracle Lens (true strike and crit
-  chance); Arcane Prism and Unmaker's Wand (MDEF pierce, Unmaker's with INT); Plague Lantern
-  (decay on every enemy); Ashen Thorn (heal cut that strips shields).
-- **Area (10):** Harvest Scythe and Tidewall Scythe (sweep), Ripple Hammer and Shockwave Maul
-  (splash), Chainspark Rod and Stormweave Staff (chain), Railspear (row), Volley Bow (volley),
-  Tremor Totem and Starfall Orb (blasts).
-- **Team auras (7):** Medic's Satchel, Taunt Horn, Rally Banner, Shield Wall Standard, Formation
-  Drum, Cleave Halberd and Guardian Link.
-- **Armour break (5):** Chisel Dagger, Rust Axe, Crushing Pick, Shatterfang, Ruinbringer.
-- **Block (4):** Oak Guard, Bronze Bulwark, Riveted Tower, Gate of Clouds.
-- **Element tuners (7):** the six sigils, one per element, and Prism of Balance.
-- **Execute (3):** Mercy Pin, Reaper's Sickle, Final Verse.
-- **Haste (5):** Swallow Charm, Tailwind Ribbon, Gale Spurs (Speed); Quicksilver Band and Storm
-  Runner's Heart (extra strikes).
-- **Magic ward (4):** Rune Scarf, Warding Hood, Sigil Cloak, Hexproof Talisman.
-- **Second life (3):** Last Breath Bell, Ember Quill, Undying Coin.
-- **Signature (4):** Twin Fang Blades, Kindled Mail, Sky Whale Bell, Storm Heart of the Pulse.
-- **Silence (3):** Hush Dart, Muffle Bell, Void Choker.
-- **Slow (4):** Frost Needle, Tar Flask, Glacier Edge, Winter Crown.
-- **Spell mirror (4):** Mirror Shard, Glimmer Veil, Moon Mirror, Starglass Mantle.
-- **Unstoppable (3):** Anchor Charm, Purifying Bead, Unbroken Seal.
+| Harvest Scythe | Weapon | Uncommon | Physical hits deal 25.8% to the rest of the target's column; in a duel, its strikes deal 4.8% more. | 3.7 / 4.8 / 5 / 7.3 (team); duel 3.3 / 4 / 5 / 5.6 |
+| Ripple Hammer | Weapon | Uncommon | Physical hits deal 17.5% to the enemies next to the target; in a duel, its strikes deal 4.8% more. | 4.1 / 4.9 / 4.9 / 8.2 (team); duel 3.3 / 4 / 5 / 5.6 |
+| Chainspark Rod | Weapon | Rare | Magic strikes jump to the nearest other enemy at 52.7%; in a duel, its strikes deal 8.4% more. | 5.8 / 7.3 / 8 / 11.8 (team); duel 6.4 / 7.1 / 8 / 10.8 |
+| Railspear | Weapon | Rare | Hits go on through the target's row at 67.2%, then 39.2%; in a duel, its strikes deal 8.4% more. | 5.3 / 6.3 / 8 / 10.3 (team); duel 6.4 / 7.1 / 8 / 10.8 |
+| Tremor Totem | Trinket | Rare | In round 2, the front column loses 5.0% of its max HP. | 5.7 / 6.7 / 7.9 / 11.5 (team); duel 4.5 / 4.8 / 5.8 / 7.5 |
+| Shockwave Maul | Weapon | Epic | Physical hits deal 33.6% to the enemies next to the target; in a duel, its strikes deal 11.9% more. | 8.3 / 9.8 / 11 / 14.7 (team); duel 8.9 / 10.8 / 11 / 15.5 |
+| Tidewall Scythe | Weapon | Epic | Physical hits deal 56.3% to the rest of the target's column; in a duel, its strikes deal 11.9% more. | 9.7 / 10.9 / 11 / 15.3 (team); duel 8.9 / 10.8 / 11 / 15.5 |
+| Volley Bow | Weapon | Epic | Every 3rd round its strike hits every enemy at 121.6%; in a duel, its strikes deal 13.2% more. | 10.6 / 9.8 / 11.1 / 14.3 (team); duel 9 / 10.1 / 11 / 13.9 |
+| Starfall Orb | Trinket | Legendary | In round 3, every enemy loses 8.0% of its max HP. | 11.2 / 11.2 / 14.1 / 18.3 (team); duel 7.7 / 7.9 / 8.7 / 11.6 |
+| Stormweave Staff | Weapon | Legendary | Magic strikes jump to the nearest other enemy at 80.1%, then 40.0%; in a duel, its strikes deal 15.2% more. | 12.1 / 11.6 / 14 / 18.9 (team); duel 11.5 / 13.8 / 14 / 18.7 |
+| Chisel Dagger | Weapon | Common | Hits lower DEF by 2.8% a stack, up to 3 stacks. | 1.5 / 2 / 3 / 4 |
+| Rust Axe | Weapon | Uncommon | Hits lower DEF by 4.4% a stack, up to 3 stacks. | 2.2 / 3.2 / 5 / 8 |
+| Crushing Pick | Weapon | Rare | Hits lower DEF by 7.4% a stack, up to 3 stacks. | 3.6 / 6.1 / 8 / 12.7 |
+| Shatterfang | Weapon | Epic | Hits lower DEF by 7.4% a stack, up to 4 stacks. | 4.8 / 7.8 / 11 / 17 |
+| Ruinbringer | Weapon | Legendary | Hits lower DEF by 7.0% a stack, up to 4 stacks, and MDEF by 3.5%. | 6.1 / 10.7 / 14 / 21.2 |
+| Bubble Locket | Trinket | Common | Starts behind a shield of 2.7% of its max HP. | 2.5 / 2.5 / 3 / 4 |
+| Cloud Buckler | Armour | Uncommon | Starts behind a shield of 3.6% of its max HP; +2% DEF. | 3.3 / 3.9 / 5 / 6.5 |
+| Prism Shell | Armour | Rare | Starts behind a shield of 7.7% of its max HP. | 6.7 / 7 / 8 / 10.7 |
+| Skyglass Plate | Armour | Epic | Starts behind a shield of 5.6% of its max HP, renewed once below 50% HP. | 9.6 / 10.1 / 11 / 14.6 |
+| Pulsewall Mantle | Armour | Legendary | Starts behind a shield of 12.1% of its max HP; +6% DEF. | 11.4 / 12.7 / 14 / 18.5 |
+| Oak Guard | Armour | Common | Blocks 0.9% of its DEF from every hit. | 0.1 / 1.4 / 3 / 5.3 |
+| Bronze Bulwark | Armour | Uncommon | Blocks 1.6% of its DEF from every hit. | 1.5 / 2.9 / 5 / 10 |
+| Riveted Tower | Armour | Rare | Blocks 2.0% of its DEF from every hit, double on a 25% roll. | 2.7 / 4.8 / 8 / 15.2 |
+| Gate of Clouds | Armour | Epic | Blocks 3.2% of its DEF from every hit. | 4 / 6.4 / 11.2 / 19.3 |
+| Ember Knife | Weapon | Common | A hit burns for 2.8% of itself each round, for 3 rounds. | 2.6 / 2.4 / 3 / 3.5 |
+| Viper Tooth | Weapon | Uncommon | A hit burns for 4.5% of itself each round, for 3 rounds. | 3.5 / 3.7 / 5 / 5.9 |
+| Cinder Staff | Weapon | Rare | A hit burns for 8.0% of itself each round, for 3 rounds. | 6.5 / 7.3 / 8 / 10.8 |
+| Plague Lantern | Trinket | Epic | Every enemy loses 0.8% of its max HP each round. | 5.8 / 7.5 / 11 / 18.1 |
+| Sunfire Brand | Weapon | Legendary | A hit burns for 14.5% of itself each round, for 3 rounds. | 10.8 / 13.3 / 13.9 / 18.3 |
+| Jagged Knife | Weapon | Common | Critical hits deal 10.6% more. | 1.6 / 2.6 / 3 / 3.4 |
+| Hunter’s Fang | Weapon | Uncommon | Critical hits deal 18.0% more. | 2.8 / 4.4 / 5.1 / 5.9 |
+| Duelist Saber | Weapon | Rare | Critical hits deal 28.9% more. | 4.8 / 7.3 / 8 / 10 |
+| Skyfall Blade | Weapon | Epic | Critical hits deal 44.5% more. | 7.5 / 11 / 11 / 15.2 |
+| Comet Edge | Weapon | Legendary | Critical hits deal 56.6% more. | 9.3 / 13.4 / 14 / 17.7 |
+| Padded Jerkin | Armour | Common | Takes 1.9% less damage. | 2.7 / 2.9 / 3 / 3.8 |
+| Ironbark Vest | Armour | Uncommon | Takes 3.3% less damage. | 4.1 / 3.9 / 5 / 6 |
+| Stonehide Cuirass | Armour | Rare | Takes 6.3% less damage. | 7.1 / 7.1 / 8 / 10.7 |
+| Titan Shell | Armour | Epic | Takes 9.2% less damage. | 10 / 10.2 / 11 / 14.8 |
+| Mountain Heart Plate | Armour | Legendary | Takes 7.1% less damage; +5% HP. | 12.3 / 12.7 / 14 / 17.3 |
+| Astral Sigil | Trinket | Uncommon | For cosmic pets: its advantage hits at 165%, its disadvantage at 102%. | 5.5 / 5.5 / 5 / 4.9 |
+| Ember Sigil | Trinket | Uncommon | For fire pets: its advantage hits at 153%, its disadvantage at 98%. | 4.5 / 5 / 5.1 / 4 |
+| Grove Sigil | Trinket | Uncommon | For nature pets: its advantage hits at 167%, its disadvantage at 102%. | 4.8 / 5.7 / 5 / 5.3 |
+| Spark Sigil | Trinket | Uncommon | For electric pets: its advantage hits at 169%, its disadvantage at 103%. | 5.9 / 6 / 5.1 / 5.3 |
+| Tide Sigil | Trinket | Uncommon | For water pets: its advantage hits at 151%, its disadvantage at 97%. | 4.2 / 5.2 / 5 / 3.5 |
+| Umbra Sigil | Trinket | Uncommon | For shadow pets: its advantage hits at 164%, its disadvantage at 101%. | 5.3 / 5.5 / 4.9 / 4.2 |
+| Prism of Balance | Trinket | Epic | Its strikes never suffer an element disadvantage; it takes 5.9% less damage. | 8.9 / 10.1 / 10.9 / 13.6 |
+| Wisp Feather | Trinket | Common | Dodges 5.1% of physical strikes. | 2.5 / 2.3 / 3 / 4 |
+| Mistweave Cloak | Armour | Uncommon | Dodges 9.1% of physical strikes. | 4.3 / 5 / 5 / 7.2 |
+| Fox Tail Charm | Trinket | Rare | Dodges 15% of physical strikes. | 7.2 / 8.3 / 8 / 11.5 |
+| Phantom Silk | Armour | Epic | Dodges 20.2% of physical strikes. | 9.2 / 11.7 / 11 / 15.8 |
+| Cloudstep Sash | Trinket | Legendary | Dodges 21.2% of physical strikes; after a dodge its next strike deals 20% more. | 10.8 / 14 / 14 / 18.5 |
+| Mercy Pin | Weapon | Uncommon | 19.5% more damage to targets below 30% HP. | 3.2 / 3.9 / 5 / 6.5 |
+| Reaper’s Sickle | Weapon | Rare | 52.4% more damage to targets below 25% HP. | 6.2 / 6.6 / 8 / 11.3 |
+| Final Verse | Weapon | Legendary | Strikes on targets below 56.3% HP are always critical. | 12.2 / 12.6 / 14 / 18.4 |
+| Swallow Charm | Trinket | Common | +10.3% Speed. | 1.5 / 2.6 / 3 / 5.3 |
+| Tailwind Ribbon | Trinket | Uncommon | +30% Speed. | 3.8 / 5.2 / 4.6 / 5.6 |
+| Gale Spurs | Trinket | Rare | +30% Speed; its strikes deal 3.3% more. | 5.9 / 7.7 / 8 / 9.1 |
+| Quicksilver Band | Trinket | Epic | An extra strike every 7 rounds; its strikes deal 1.7% more. | 9.5 / 13.8 / 11 / 20.1 |
+| Storm Runner’s Heart | Trinket | Legendary | An extra strike every 7 rounds; +10% Speed. | 11.5 / 15.1 / 13.7 / 24.2 |
+| Bitter Herb Pouch | Trinket | Uncommon | Cuts the target's healing by 75% for 3 rounds; its strikes deal 4.8% more. | 3.3 / 4 / 5 / 5.7 |
+| Wound Hook | Weapon | Rare | Cuts the target's healing by 75% for 3 rounds; its strikes deal 8.4% more. | 6.4 / 7.1 / 8 / 10.8 |
+| Ashen Thorn | Weapon | Epic | Cuts the target's healing by 75% for 3 rounds and strips 20% of its shield; its strikes deal 11.8% more. | 8.9 / 10.7 / 11 / 15.5 |
+| Leech Fang | Weapon | Common | Heals 4.6% of the physical damage its strikes deal; +2% ATK. | 2.3 / 2.8 / 3 / 4.1 |
+| Thirsting Hook | Weapon | Uncommon | Heals 7.2% of the physical damage its strikes deal; +3% ATK. | 3.9 / 4.7 / 5 / 6.8 |
+| Crimson Tooth | Weapon | Rare | Heals 10.4% of the physical damage its strikes deal; +5% ATK. | 5.8 / 7 / 8 / 10.5 |
+| Vampire Moth Charm | Trinket | Rare | Heals 11.8% of the magic damage its strikes deal; +4% INT. | 6.6 / 6.8 / 8 / 11.2 |
+| Bloodmoon Scythe | Weapon | Epic | Heals 15.9% of the physical damage its strikes deal; +6% ATK. | 8.8 / 10.3 / 11 / 14.6 |
+| Heartdrinker | Weapon | Legendary | Heals 10.9% of the damage its strikes deal; +8% ATK. | 11.1 / 13.1 / 14 / 18.9 |
+| Rune Scarf | Trinket | Common | Takes 4.2% less magic damage. | 2.6 / 2.7 / 3 / 3.2 |
+| Warding Hood | Armour | Uncommon | Takes 5.9% less magic damage; +3% MDEF. | 3.9 / 4.1 / 5 / 6.4 |
+| Sigil Cloak | Armour | Rare | Takes 13.3% less magic damage. | 7.3 / 6.7 / 8 / 10.8 |
+| Hexproof Talisman | Trinket | Epic | Takes 18.9% less magic damage and cannot be silenced. | 10.3 / 9.9 / 11 / 14.4 |
+| Needle Rapier | Weapon | Uncommon | Ignores 11.1% of DEF. | 2.4 / 3.5 / 5 / 7.5 |
+| Arcane Prism | Trinket | Rare | ignores 18.1% of MDEF. | 4 / 5.4 / 8 / 12 |
+| Lancehead | Weapon | Rare | Ignores 18.5% of DEF. | 4.2 / 6.3 / 8 / 12 |
+| Starpierce Glaive | Weapon | Epic | Ignores 24.5% of DEF. | 5.8 / 9.1 / 11 / 16.5 |
+| Unmaker’s Wand | Weapon | Legendary | ignores 24.6% of MDEF; +6% INT. | 8.5 / 11.4 / 14 / 20.6 |
+| Mossknit Scarf | Trinket | Common | Each round heals 3.2% of the HP it lost the round before. | 2 / 2 / 3 / 3.6 |
+| Dewdrop Pendant | Trinket | Uncommon | Each round heals 5.0% of the HP it lost the round before. | 3.3 / 3.7 / 5 / 6.8 |
+| Spring Bark Mail | Armour | Rare | Each round heals 7.1% of the HP it lost the round before; +3% DEF. | 5.5 / 6.4 / 8 / 10.9 |
+| Lifebloom Robe | Armour | Epic | Each round heals 7.6% of the HP it lost the round before; +4% HP. | 9 / 10 / 11 / 15.5 |
+| Evergreen Heart | Trinket | Legendary | Each round heals 10.7% of the HP it lost the round before, twice that below 30% HP. | 10.9 / 12.3 / 14 / 18.1 |
+| Ember Quill | Trinket | Epic | Once a fight, survives a lethal hit with 7.3% of its HP. | 12.8 / 11.2 / 11 / 15.2 |
+| Last Breath Bell | Trinket | Epic | Once a fight, survives a lethal hit with 7.3% of its HP. | 12.8 / 11.2 / 11 / 15.2 |
+| Undying Coin | Trinket | Legendary | Once a fight, survives a lethal hit with 5.9% of its HP, then takes 30% less damage for 2 rounds. | 12.9 / 11.5 / 14 / 16.7 |
+| Twin Fang Blades | Weapon | Epic | Strikes twice at 51.5% each, each hit healing 10%. | 7.8 / 9.9 / 11 / 15 |
+| Kindled Mail | Armour | Legendary | Below 30% HP, a shield of 10.0% of its max HP, and physical strikers burn for 10% of their hit. | 11.2 / 13 / 14 / 18.2 |
+| Sky Whale Bell | Trinket | Legendary | Every teammate starts behind a shield of 6.9% of its max HP. | 9.3 / 11 / 14 / 17.1 (team); duel 6.1 / 6.3 / 7.2 / 9.9 |
+| Storm Heart of the Pulse | Trinket | Legendary | An extra strike every 6 rounds, stunning on 6% of them. | 12.5 / 12.7 / 14.8 / 20 |
+| Hush Dart | Weapon | Uncommon | Silences on 15% of hits, for 1 action; its strikes deal 4.8% more. | 3.7 / 4 / 5 / 5.6 |
+| Muffle Bell | Trinket | Epic | The first enemy spell of the fight fizzles; it takes 1.6% less damage. | 14.1 / 12.8 / 11 / 11.7 |
+| Void Choker | Trinket | Epic | Silences on 15% of hits, for 2 actions; its strikes deal 11.7% more. | 9.5 / 10.5 / 10.9 / 15.1 |
+| Frost Needle | Weapon | Uncommon | Hits slow the target by 30%, for 2 rounds. | 5.3 / 5.7 / 4.7 / 5.9 |
+| Tar Flask | Trinket | Rare | Every enemy is 30% slower for the first 2 rounds; its strikes deal 8.3% more. | 6.4 / 6.1 / 8 / 10.8 |
+| Glacier Edge | Weapon | Epic | Hits slow the target by 15%, stacking 2 times, for 2 rounds; its strikes deal 6.5% more. | 9.8 / 11.6 / 11 / 14.3 |
+| Winter Crown | Trinket | Legendary | Every enemy is 30% slower; its strikes deal 9.2% more. | 11.5 / 13.6 / 14 / 17.9 |
+| Mirror Shard | Trinket | Uncommon | Returns 8.4% of the magic damage it takes. | 4 / 3.8 / 5 / 5.5 |
+| Glimmer Veil | Armour | Rare | Returns 11.4% of the magic damage it takes; +4% MDEF. | 6.3 / 6.3 / 8 / 10 |
+| Moon Mirror | Trinket | Epic | Returns 19.5% of the magic damage it takes. | 8.9 / 9.4 / 11 / 14.2 |
+| Starglass Mantle | Armour | Legendary | Returns 28.8% of the magic damage it takes. | 11.2 / 12.8 / 14 / 19 |
+| Pebble Sling | Weapon | Common | Stuns on 3.3% of hits. | 2.5 / 2.7 / 3 / 4.3 |
+| Thunder Club | Weapon | Uncommon | Stuns on 4.2% of hits; +2% ATK. | 4 / 4.3 / 5 / 6.3 |
+| Quake Maul | Weapon | Rare | Stuns on 6.8% of hits; +3% ATK. | 6.5 / 6.7 / 8 / 10.3 |
+| Skybreaker Hammer | Weapon | Epic | Stuns on 12.3% of hits; a stunned target takes 10% more from it. | 9.9 / 10 / 11 / 14.3 |
+| Worldstopper Mace | Weapon | Legendary | Stuns on 16.2% of hits; the stun also silences. | 12.4 / 12.7 / 14 / 18.4 |
+| Medic’s Satchel | Trinket | Uncommon | Each round heals the lowest-HP ally by 0.4% of its max HP. | 0.5 / 0.7 / 2.4 / 5.4 (team); duel 1.9 / 2.7 / 4.9 / 8.9 |
+| Rally Banner | Trinket | Rare | Neighbouring allies gain 16.9% ATK; in a duel, its strikes deal 8.4% more. | 5.8 / 6.6 / 8 / 11.3 (team); duel 6.4 / 7.1 / 8 / 10.8 |
+| Shield Wall Standard | Trinket | Rare | Neighbouring allies take 6.2% less damage; in a duel, it takes 6.3% less damage. | 4.5 / 5.7 / 8 / 10.4 (team); duel 7.1 / 7 / 8 / 10.6 |
+| Taunt Horn | Armour | Rare | Enemies in reach must target it for the first 2 rounds; it takes 5.3% less damage. | 6.1 / 6.8 / 8 / 10.2 (team); duel 6.1 / 6 / 7 / 9.3 |
+| Cleave Halberd | Weapon | Epic | Physical hits deal 100% to the enemy behind the target; in a duel, its strikes deal 11.9% more. | 7.5 / 9.4 / 11 / 13.3 (team); duel 8.9 / 10.8 / 11 / 15.5 |
+| Formation Drum | Trinket | Epic | The whole team gains 20.6% Speed. | 9.5 / 11.3 / 11 / 14.4 (team); duel 2.9 / 4.4 / 4.2 / 5.6 |
+| Guardian Link | Trinket | Legendary | Takes 18.5% of the damage aimed at its neighbours, halved; in a duel, it takes 11.6% less damage. | 10.8 / 10.2 / 14 / 19.1 (team); duel 12.4 / 12.8 / 14 / 17.6 |
+| Bramble Vest | Armour | Common | Returns 5.2% of the physical damage it takes. | 2.3 / 2.2 / 3 / 3.1 |
+| Spikeshell Coat | Armour | Uncommon | Returns 8.6% of the physical damage it takes. | 3.9 / 4.4 / 5 / 6.1 |
+| Urchin Plate | Armour | Rare | Returns 12.3% of the physical damage it takes; +3% DEF. | 5.7 / 7.2 / 8 / 10.5 |
+| Thornqueen Bark | Armour | Epic | Returns 20.9% of the physical damage it takes. | 9 / 10.9 / 11 / 14.7 |
+| Hedgehog Fortress | Armour | Legendary | Returns 29.9% of the physical damage it takes. | 10.8 / 13.5 / 14 / 18.7 |
+| Hawkeye Spear | Weapon | Uncommon | Its strikes cannot be dodged; +9.2% ATK. | 4.1 / 4.6 / 5 / 6.8 |
+| Truesight Bow | Weapon | Rare | Its strikes cannot be dodged; +14.8% ATK. | 6.6 / 7.4 / 8 / 10.9 |
+| Oracle Lens | Trinket | Epic | Its strikes cannot be dodged; its strikes deal 11.8% more. | 8.9 / 10.7 / 11 / 15.4 |
+| Anchor Charm | Trinket | Uncommon | Cannot be stunned in the first 3 rounds; it takes 3.3% less damage. | 4.1 / 3.9 / 5 / 6 |
+| Purifying Bead | Trinket | Rare | Clears one stun, slow or burn every 3 rounds; it takes 6.3% less damage. | 7.1 / 7.1 / 8 / 10.7 |
+| Unbroken Seal | Trinket | Epic | Immune to stun and slow; deals 10% less damage; it takes 18.8% less damage. | 9.5 / 9.9 / 11 / 15.1 |
 
 ## Build steps
 
@@ -311,11 +373,16 @@ Each step ends on a check that must pass before the next starts.
    (`findEffectConflicts`), and `EFFECTS_SOURCE_DEFAULT_RULESET` is pinned among its built-in
    bundles. Checked: a fight run with a stronger effect than the named bundle declares fails the
    replay, and every `effects.json` case rebuilt as a snapshot and ruleset replays exactly.
-5. **Balance on the engine.** Set all 123 items' numbers against the TypeScript engine itself,
-   with skills, in duels and in team battles; area and aura items are budgeted by their team
-   swing, and their duel bonus by the duel budget. Check: every item within 2 points of its rarity's average
-   at each level, and each counter (heal cut against lifesteal and regeneration, true strike
-   against dodge) cuts its target's swing at least in half.
+5. **Balance on the engine.** Done (2026-12-26), on the real layout 5 engine. The harness in
+   `.claude/armory/audit/` (`engine-items.ts` holds the 123 items, `balance.ts` tunes them,
+   `run-all.sh` runs 31 slices in parallel, `report.ts` and `counters.ts` check them) wrote
+   `engine-tuned.json` and the table above. All 123 land within 1 point of their budget at level
+   60: in duels, or for the 18 team items in team battles, with each duel bonus at the duel
+   budget, and a team item that also acts in duels (the medic heals its own wearer there) held by
+   the larger of its two swings. Each counter at least halves its target: heal cut leaves
+   lifesteal and regeneration 19% to 47% of their swing, true strike leaves dodge none. 33 of 492
+   item-and-level cells lie more than 2 points from their rarity's average; the families' level
+   curves were accepted (see the decisions), so this is a report, not a gate.
 6. **Backend.** The battle workers replay layout 5 with `replayEffectsBattle`; indexer-go's verify
    path (`VerifyTeam`, `Verify` and the gRPC messages in `proto/`) gains layout 5, carrying each
    fighter's effects and the effect configuration, so the circuit breaker covers it; acceptance

@@ -867,7 +867,7 @@ invalid, and the battle is refused, when one pet wears two items of one effect k
 | 42 | formation | Speed raise | | |
 | 43 | medic | share of max HP | | |
 | 44 | taunt | rounds | | |
-| 45 | guardian | share | | |
+| 45 | guardian | share | cut on the share it takes, at most 10000 | |
 | 46 | twin | share a hit | share of each hit healed | |
 
 Second bonuses (`bonusKind`): 0 none; 1 strike bonus; 2 damage cut; 3 to 7 a raise of HP, ATK,
@@ -957,8 +957,9 @@ when an effect needs it, and since each slot is its own hash, reading one never 
    damage `· b / 10000` as item healing. On-hit effects then run once, with the hits' sum as the
    damage and the last hit's victim as the victim.
 9. **Who takes it.** The lowest-slot standing neighbour of the target wearing a guardian takes
-   `d · a / 10000` of it, when that is above 0, into its own shield and HP, without cutting it
-   again, and `d` loses that share. Then the guard, as now, when `target.hp + target.shield ≤ d`. The pet that takes the
+   `d · a / 10000` of it, when that is above 0, and `d` loses that share. The guardian takes the
+   share cut by its own `b` (`share · (10000 − b) / 10000`) into its shield and HP, with none of
+   its other cuts. Then the guard, as now, when `target.hp + target.shield ≤ d`. The pet that takes the
    rest is the victim `v`. A victim wearing a spell mirror with `b = 1` that has not used it takes
    none of a magic strike; `u` takes all of `d` as outside damage, the mirror is spent, and the
    strike ends.
