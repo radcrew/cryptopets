@@ -2231,9 +2231,10 @@ button.lineupWho:focus-visible {
     border-radius: 14px;
 }
 
-/* A pet, smaller than on the challenge's field, so its name and health fit over its head. */
+/* A pet, smaller than on the challenge's field, so its name and health fit over its head. Its feet
+   stand at the middle of its tile, the middle of its ring. */
 .fightPlane .token {
-    bottom: 30%;
+    bottom: 50%;
     width: 104%;
     gap: 0;
 }
@@ -2259,12 +2260,14 @@ button.lineupWho:focus-visible {
 }
 
 /* The glowing ring a pet stands on, flat on its tile (so the tilt draws it as an ellipse) and a
-   pixel off the floor, so the next row's tile cannot cover its edge. */
+   pixel off the floor, so the next row's tile cannot cover its edge. Centred in the tile and smaller
+   than its depth (a 4:3 tile is 75% as deep as it is wide) even at the top of its pulse (107%), so
+   it stays inside its square: centred near the tile's front, it hung over into the tile before. */
 .fightRing {
     position: absolute;
     left: 50%;
-    bottom: 30%;
-    width: 70%;
+    bottom: 50%;
+    width: 62%;
     aspect-ratio: 1;
     border-radius: 50%;
     translate: -50% 50% 1px;

@@ -151,13 +151,12 @@ describe('poseSheetFor', () => {
                 for (const pose of POSES) expect(sheet.poses[pose]).toBeTruthy();
                 expect(sheet.cry.eyes).toHaveLength(2);
                 expect(sheet.portrait.zoom).toBeGreaterThanOrEqual(1);
-                // Legs hang below the middle, front pair left of the back pair.
+                // Legs hang below the middle, across a span of the picture.
                 if (sheet.legs) {
-                    const { hip, split, from, to } = sheet.legs;
+                    const { hip, from, to } = sheet.legs;
                     expect(hip).toBeGreaterThan(0.5);
                     expect(hip).toBeLessThan(1);
-                    expect(from).toBeLessThan(split);
-                    expect(split).toBeLessThan(to);
+                    expect(from).toBeLessThan(to);
                 }
             }),
         );

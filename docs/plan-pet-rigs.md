@@ -364,12 +364,17 @@ trait vectors in both packages, and a look at a Ledger replay in a browser at 39
   no picture from before stands in for a pet whose animal changed. Clients ask under `?v=8`.
 - Islands rigs, development only: on the Sky Islands every walking pet whose species has a pose
   sheet with legs is drawn by a Spine rig built in code from that sheet (`shore/rig-data.ts`),
-  not in the editor. The species' idle picture is laid over a 24 by 24 mesh, weighted to a bone
-  at each pair of hips (`legs` in the sheet: the hip line, the span the legs stand across and
-  where the front pair ends), blending into the body over a short band at the hip, between the
-  pairs and either side of them, so a walk bends the picture round the legs instead of cutting
-  it. This replaced a first try that cut the picture at the hip and slanted the legs, which read
-  as legs cut off. `shore/rigs.ts` draws the rigs on their own Phaser canvas over the pets and
+  not in the editor. The species' idle picture is laid over a 48 by 48 mesh, and each leg is
+  found in the picture itself (`findLegs`, below the hip line and across the span `legs` in the
+  sheet gives): traced up from where it stands until it joins the body, with a bird's toes joined
+  into its foot. Each leg gets a bone of its own, fading into the body over its top quarter, and
+  the front pair and the back pair (the feet's left half and right half) swing opposite ways, so
+  a walk bends the picture where each leg meets the body and never cuts a leg. This replaced a
+  first try that cut the picture at the hip and slanted the legs, which read as legs cut off, and
+  a second that blended a bone at each pair of hips across a band around a line between the
+  pairs: the pose sheets draw a three-quarter view whose legs interleave, so that band always
+  crossed a leg and tore it in two. A species with no leg of each pair to be told apart walks on
+  its picture. `shore/rigs.ts` draws the rigs on their own Phaser canvas over the pets and
   follows each pet's element (its place, its gait's step, its facing); the element keeps its tap,
   its name and its other moods, its picture hidden while the rig stands in. Off with `?rigs=off`.
   A test reads every species' rig with Spine's own `SkeletonJson`. Not shipped: `ShoreScene`
