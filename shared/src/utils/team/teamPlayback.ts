@@ -2,7 +2,12 @@ import {
     type AttrBonus,
     applyBonus,
     bonusFromEquipment,
+    type EffectEvent,
+    type EffectsOutcome,
+    EVENT_FLAGS,
+    hashEffectsCombatLog,
     hashTeamCombatLog,
+    NO_SLOT,
     SKILL_SHELL,
     SKILL_SWIFT,
     type Tactic,
@@ -11,6 +16,7 @@ import {
     type GeneSet,
 } from '@cryptopets/protocol';
 import type { PetChain } from '../../types/pet';
+import { describeEffect, eventStaging, type PlaybackEffect, playbackEffect } from '../effectsPlayback';
 import { battleStats } from '../pets/battleStats';
 
 /** Re-exported so screens can name a tactic, and size a team, without depending on the protocol package. */
@@ -70,6 +76,8 @@ export interface TeamStrikeView {
     heal: number;
     healed: number | null;
     victimHpAfter: number;
+    /** Under ruleset layout 5, the event this came from: a strike, or a burn, a heal and the like. */
+    effect?: PlaybackEffect;
 }
 
 export interface TeamPlaybackFrame {
@@ -83,7 +91,8 @@ export interface TeamPlayback {
     frames: TeamPlaybackFrame[];
 }
 
-/** The combat log as `GET /api/battle/:id/combat-log` serves a team battle's: bigints as strings. */
+/** The combat log as `GET /api/battle/:id/combat-log` serves a team battle's: bigints as strings.
+ *  Under ruleset layout 5 the entries are combat log version 3's events. */
 export interface TeamCombatLogWire {
     startHp: (string | number)[][];
     log: Record<string, unknown>[];
@@ -97,14 +106,26 @@ export function buildTeamPlayback(receipt: TeamBattleReceipt, combatLog: TeamCom
         (combatLog.startHp[0] ?? []).map((hp) => BigInt(hp)),
         (combatLog.startHp[1] ?? []).map((hp) => BigInt(hp)),
     ];
-    const strikes = combatLog.log.map(toStrike);
-    const outcome: TeamOutcome = {
-        result: { attackerWins: receipt.result.attackerWon, rounds: receipt.result.rounds, winnerHpRemaining: receipt.result.winnerHpRemaining },
-        startHp,
-        finalHp: [[], []],
-        log: strikes.map((s) => ({ ...s, damage: BigInt(s.damage), heal: BigInt(s.heal), victimHpAfter: BigInt(s.victimHpAfter) })),
-    };
-    const hash = hashTeamCombatLog(outcome);
+    const result = { attackerWins: receipt.result.attackerWon, rounds: receipt.result.rounds, winnerHpRemaining: receipt.result.winnerHpRemaining };
+    let strikes: TeamStrikeView[];
+    let hash: string;
+    // Told apart by shape; the hash below is what decides. A log read as the wrong version
+    // cannot hash to the receipt, so a wrong guess is refused rather than played.
+    if (isEventLog(combatLog.log)) {
+        const events = combatLog.log.map(toEvent);
+        const outcome: EffectsOutcome = { result, startHp, finalHp: [[], []], log: events };
+        hash = hashEffectsCombatLog(outcome);
+        strikes = events.map(eventToStrike);
+    } else {
+        strikes = combatLog.log.map(toStrike);
+        const outcome: TeamOutcome = {
+            result,
+            startHp,
+            finalHp: [[], []],
+            log: strikes.map((s) => ({ ...s, damage: BigInt(s.damage), heal: BigInt(s.heal), victimHpAfter: BigInt(s.victimHpAfter) })),
+        };
+        hash = hashTeamCombatLog(outcome);
+    }
     if (hash.toLowerCase() !== receipt.combatLogHash.toLowerCase()) {
         throw new CombatLogMismatchError(`combat log hashes to ${hash}, but the receipt signed ${receipt.combatLogHash}`);
     }
@@ -114,9 +135,12 @@ export function buildTeamPlayback(receipt: TeamBattleReceipt, combatLog: TeamCom
 
     const hp: [number[], number[]] = [attackers.map((f) => f.startHp), defenders.map((f) => f.startHp)];
     const frames = strikes.map((strike) => {
-        const enemy = strike.side === 0 ? 1 : 0;
-        hp[enemy][strike.victim] = strike.victimHpAfter;
-        if (strike.healed !== null) {
+        // A layout 5 event names the side it reached; a strike before it always reached the enemy.
+        const reached = strike.effect ? strike.effect.victimSide : strike.side === 0 ? 1 : 0;
+        if (strike.victim !== NO_SLOT) hp[reached][strike.victim] = strike.victimHpAfter;
+        // A strike's Lifelink heal goes to the striker's side, topped at its starting HP. A heal
+        // event already records the healed pet's HP as its victim's.
+        if (strike.healed !== null && eventStaging(strike.effect) === 'strike') {
             const own = strike.side;
             const start = (own === 0 ? attackers : defenders)[strike.healed]?.startHp ?? 0;
             hp[own][strike.healed] = Math.min(start, (hp[own][strike.healed] ?? 0) + strike.heal);
@@ -141,6 +165,8 @@ export function summarizeTeamBattle(playback: TeamPlayback, attackerWon: boolean
     const damage: [number[], number[]] = [playback.fighters[0].map(() => 0), playback.fighters[1].map(() => 0)];
     const knockouts: [number[], number[]] = [playback.fighters[0].map(() => 0), playback.fighters[1].map(() => 0)];
     for (const { strike } of playback.frames) {
+        // A layout 5 event with no actor (none is written today, but the log allows one) credits nobody.
+        if (strike.actor === NO_SLOT) continue;
         damage[strike.side][strike.actor] = (damage[strike.side][strike.actor] ?? 0) + strike.damage;
         if (strike.knockedOut) knockouts[strike.side][strike.actor] = (knockouts[strike.side][strike.actor] ?? 0) + 1;
     }
@@ -158,6 +184,9 @@ export function summarizeTeamBattle(playback: TeamPlayback, attackerWon: boolean
  * to its display name; the default uses the pet id.
  */
 export function describeStrike(strike: TeamStrikeView, name: (side: 0 | 1, slot: number) => string = (s, i) => `${s === 0 ? 'Attacker' : 'Defender'} ${i + 1}`): string {
+    // Under layout 5, every event but a plain strike has its own sentence.
+    const event = strike.effect ? describeEffect(strike.effect, strike, name) : null;
+    if (event) return knockoutLine(event, strike, name);
     const enemy: 0 | 1 = strike.side === 0 ? 1 : 0;
     const actor = name(strike.side, strike.actor);
     const target = name(enemy, strike.target);
@@ -175,6 +204,18 @@ export function describeStrike(strike: TeamStrikeView, name: (side: 0 | 1, slot:
     if (strike.secondChance) line += ` ${name(enemy, strike.victim)} survives on 1 HP.`;
     if (strike.knockedOut) line += ` ${name(enemy, strike.victim)} is knocked out.`;
     if (strike.healed !== null && strike.heal > 0) line += ` ${name(strike.side, strike.healed)} heals ${strike.heal}.`;
+    if (strike.effect && strike.effect.flags & EVENT_FLAGS.dodged) line = `${actor} swings at ${target}, who dodges.`;
+    return line;
+}
+
+/** An event's sentence, with the save or the knockout it ended on. */
+function knockoutLine(line: string, strike: TeamStrikeView, name: (side: 0 | 1, slot: number) => string): string {
+    const effect = strike.effect!;
+    if (effect.victim === NO_SLOT) return line;
+    const victim = name(effect.victimSide, effect.victim);
+    if (effect.flags & EVENT_FLAGS.secondLife) return `${line} ${victim} rises again.`;
+    if (strike.secondChance) return `${line} ${victim} survives on 1 HP.`;
+    if (strike.knockedOut) return `${line} ${victim} is knocked out.`;
     return line;
 }
 
@@ -272,5 +313,62 @@ function toStrike(raw: Record<string, unknown>): TeamStrikeView {
         heal: n('heal'),
         healed: healed === null || healed === undefined || Number(healed) < 0 ? null : Number(healed),
         victimHpAfter: n('victimHpAfter'),
+    };
+}
+
+/** True for combat log version 3's events, which carry a kind and the side they reached. */
+function isEventLog(log: Record<string, unknown>[]): boolean {
+    const first = log[0];
+    return first !== undefined && typeof first.kind === 'number' && typeof first.victimSide === 'number';
+}
+
+function toEvent(raw: Record<string, unknown>): EffectEvent {
+    const n = (key: string) => Number(raw[key] ?? 0);
+    const big = (key: string) => BigInt((raw[key] as string | number | undefined) ?? 0);
+    const healed = raw.healed;
+    return {
+        round: n('round'),
+        kind: n('kind'),
+        side: n('side') === 0 ? 0 : 1,
+        actor: n('actor'),
+        victimSide: n('victimSide') === 0 ? 0 : 1,
+        target: n('target'),
+        victim: n('victim'),
+        flags: n('flags'),
+        damage: big('damage'),
+        absorbed: big('absorbed'),
+        elementMult: n('elementMult'),
+        combo: n('combo'),
+        heal: big('heal'),
+        healed: healed === null || healed === undefined || Number(healed) < 0 ? null : Number(healed),
+        victimHpAfter: big('victimHpAfter'),
+    };
+}
+
+/** A layout 5 event in the strike shape the team screens play, with the event attached. */
+function eventToStrike(e: EffectEvent): TeamStrikeView {
+    const flag = (bit: number) => (e.flags & bit) !== 0;
+    return {
+        round: e.round,
+        side: e.side,
+        actor: e.actor,
+        target: e.target,
+        victim: e.victim,
+        isMagic: flag(EVENT_FLAGS.magic),
+        crit: flag(EVENT_FLAGS.crit),
+        damage: Number(e.damage),
+        elementMult: e.elementMult,
+        combo: e.combo,
+        longShot: flag(EVENT_FLAGS.longShot),
+        furyTriggered: flag(EVENT_FLAGS.fury),
+        temperament: flag(EVENT_FLAGS.temperament),
+        exposed: flag(EVENT_FLAGS.exposed),
+        guarded: flag(EVENT_FLAGS.guarded),
+        secondChance: flag(EVENT_FLAGS.secondChance),
+        knockedOut: flag(EVENT_FLAGS.knockedOut),
+        heal: Number(e.heal),
+        healed: e.healed,
+        victimHpAfter: Number(e.victimHpAfter),
+        effect: playbackEffect(e),
     };
 }

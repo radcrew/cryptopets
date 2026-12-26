@@ -878,6 +878,12 @@ class StageScene extends Phaser.Scene {
         const uy = dy / dist;
         // Which way leaning back is: the root is never mirrored, so this holds on either side.
         const lean = ux < 0 ? 1 : -1;
+        if (show.delivery === 'still') {
+            // An event with no blow behind it (a burn's tick, thorns, a heal, a lost turn): nobody
+            // winds up or lunges, and it shows on its pet when a blow would have landed.
+            this.later(IMPACT_MS, () => this.impact(show, a, v, ux, uy));
+            return;
+        }
         a.rig?.play(show.delivery === 'ranged' ? 'cast' : 'attack');
         // Its element rises off it as it gathers itself, over a rune circle if it casts or shoots.
         this.effects.cast(a.element, a.home, a.size, show.delivery === 'ranged' || show.style === 'magic', IMPACT_MS, show.palette);
@@ -975,6 +981,10 @@ class StageScene extends Phaser.Scene {
 
     private impact(show: StrikeShow, a: Actor, v: Actor, ux: number, uy: number) {
         const { k } = this;
+        if (show.delivery === 'still') {
+            this.stillImpact(show, v, ux, uy);
+            return;
+        }
         const hold = Math.max(show.freezeMs, 70);
         const push = (show.landed ? 18 : 6) * k;
 
@@ -1055,6 +1065,40 @@ class StageScene extends Phaser.Scene {
         if (!this.effects.hit(a.element, at, v.size, show, v.home)) this.burst(at, show);
         if (show.rebirth) this.pillar(at);
         if (show.heal) this.rise(this.centre(a));
+    }
+
+    /**
+     * An event that happens to `v` where it stands. Damage (a burn, thorns) jolts it and bursts in
+     * the event's colours with a nudge of the camera; a heal raises motes off it; a status (a lost
+     * turn, a cleanse, a fizzle) only flashes its colours over it.
+     */
+    private stillImpact(show: StrikeShow, v: Actor, ux: number, uy: number) {
+        const at = this.centre(v);
+        if (show.staging === 'heal') {
+            this.rise(at);
+            return;
+        }
+        if (show.landed) {
+            const hold = Math.max(show.freezeMs, 70);
+            this.tweens.add({ targets: v.root, scaleX: 0.9, scaleY: 1.08, duration: 70, ease: 'Quad.Out' });
+            this.tweens.add({
+                targets: v.root,
+                scaleX: 1,
+                scaleY: 1,
+                delay: hold,
+                duration: SETTLE_MS - hold,
+                ease: 'Elastic.Out',
+                easeParams: [1.1, 0.5],
+            });
+            if (v.rig) {
+                v.rig.tint(0xffa0a0);
+                v.rig.play('hurt');
+                this.later(hold, () => v.rig?.tint(v.lying ? DOWN_TINT : null));
+            }
+            this.camera(show, this.centre(v, 0, ux, uy));
+        }
+        this.burst(at, show);
+        if (show.rebirth) this.pillar(at);
     }
 
     /** The camera: a nudge on every landed blow, a shake and a push toward the victim on a

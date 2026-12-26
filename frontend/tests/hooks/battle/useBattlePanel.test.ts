@@ -62,8 +62,11 @@ vi.mock('@shared/core', async () => {
     // wagmi and the rest of what this factory exists to replace.
     const animation = await import('../../../../shared/src/hooks/battle/useLiveBattleAnimation');
     const { shortHash } = await import('../../../../shared/src/utils/common/address');
+    // How a fight's entries are staged and popped, real for the same reason.
+    const playback = await import('../../../../shared/src/utils/effectsPlayback');
     return {
         ...animation,
+        ...playback,
         shortHash,
         // `src/config.ts` calls both of these at import time, and the hook now imports it
         // for BATTLE_ROOM_WS_URL. Stubs, not behaviour under test.

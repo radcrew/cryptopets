@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { StrikeLogEntry } from '@cryptopets/protocol';
+import { describeEffect, type DuelPlaybackEntry, effectLabel } from '../../utils/effectsPlayback';
 
 /** Time each strike stays on screen before the next one plays. */
 const STRIKE_INTERVAL_MS = 700;
@@ -32,10 +32,10 @@ export interface LiveBattleAnimationState {
     done: boolean;
     /** Every strike landed so far, oldest first — the persistent mechanical-log feed
      *  (as opposed to `flourish`, which is only the latest strike). */
-    history: StrikeLogEntry[];
+    history: DuelPlaybackEntry[];
     /** The strike playing now, from the moment it begins (before its blow lands), or null before
      *  the first. Stays on the last strike once the log has played, so a scene's ending holds. */
-    strike: StrikeLogEntry | null;
+    strike: DuelPlaybackEntry | null;
     /** How many strikes have begun, so a scene can key the playing strike's show on it. */
     strikeCount: number;
     /** Restarts the same log from the first strike — for a "Watch Again" action on the
@@ -56,7 +56,7 @@ export interface LiveBattleAnimationState {
  * replace it. Without it every strike lands at once and the last one reports done as it begins.
  */
 export function useLiveBattleAnimation(
-    log: StrikeLogEntry[] | null,
+    log: DuelPlaybackEntry[] | null,
     startHp1: bigint | null,
     startHp2: bigint | null,
     active: boolean,
@@ -135,10 +135,14 @@ function percentOf(hp: bigint, startHp: bigint): number {
 /** Persistent mechanical-log line for one strike — round number, named attacker/defender,
  *  and damage, as opposed to `describeStrike`'s punchier unnamed one-off flourish text. */
 export function describeMechanicalLogEntry(
-    entry: StrikeLogEntry,
+    entry: DuelPlaybackEntry,
     fighterName: string,
     opponentName: string,
 ): string {
+    // Under layout 5, every event but a plain strike has its own sentence.
+    const named = (side: 0 | 1) => (side === 0 ? fighterName : opponentName);
+    const event = entry.effect ? describeEffect(entry.effect, { ...entry, side: entry.attacker === 1 ? 0 : 1, actor: 0, target: 0 }, named) : null;
+    if (event) return `Round ${entry.round} — ${event}`;
     const attacker = entry.attacker === 1 ? fighterName : opponentName;
     const defender = entry.attacker === 1 ? opponentName : fighterName;
     const verb = entry.isMagic ? 'casts on' : 'strikes';
@@ -150,11 +154,18 @@ export function describeMechanicalLogEntry(
     if (entry.furyTriggered) tags.push('Fury!');
     if (entry.rebirthTriggered) tags.push('Rebirth!');
     if (entry.heal > 0n) tags.push(`+${entry.heal} HP leeched`);
+    // What an item made of the blow under layout 5: a dodge, a stun, a second life.
+    const itemTag = effectLabel(entry.effect);
+    if (itemTag) tags.push(itemTag);
     const base = `Round ${entry.round} — ${attacker} ${verb} ${defender} for ${damage}`;
     return tags.length ? `${base} (${tags.join(', ')})` : base;
 }
 
-function describeStrike(entry: StrikeLogEntry): string {
+function describeStrike(entry: DuelPlaybackEntry): string {
+    const event = entry.effect
+        ? describeEffect(entry.effect, { ...entry, side: entry.attacker === 1 ? 0 : 1, actor: 0, target: 0 }, (side) => (side === 0 ? 'Your pet' : 'The opponent'))
+        : null;
+    if (event) return event;
     const who = entry.attacker === 1 ? 'Your pet' : 'The opponent';
     const parts = [`${who} lands ${entry.isMagic ? 'a magic strike' : 'a physical strike'}`];
     if (entry.crit) parts.push('— critical hit!');

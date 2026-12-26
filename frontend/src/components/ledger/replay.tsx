@@ -13,16 +13,15 @@ import {
     useTeamBattleResult,
     useVerifiedBattleReceipt,
     type LedgerStoneSummary,
-    type StrikeLogEntry,
+    type DuelPlaybackEntry,
 } from '@shared/core';
 
 import FieldCrystal from '@components/game/field-crystal';
 import ResultStamp from '@components/game/result-stamp';
-import { strikeLabel } from '@components/game/strike-pop/label';
 import PetArt from '@components/pet/pet-art';
 import { duelTiming } from '@components/pet/interactions/panels/battle/battle-timing';
 import duel from '@components/pet/interactions/panels/battle/index.module.css';
-import BattleArena, { type ArenaStrike } from '@components/pet/interactions/panels/battle/parts/battle-arena';
+import BattleArena, { type ArenaStrike, arenaStrike } from '@components/pet/interactions/panels/battle/parts/battle-arena';
 import { FIGHT_FLOOR, FighterPlate, MechanicalLog } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
 import TeamBattleScene from '@components/pet/interactions/panels/team/team-battle-scene';
 import Icon, { BattleIcon, ReplayIcon, ScrollIcon } from '@components/ui/icon';
@@ -42,12 +41,14 @@ type ReplayProps = {
 /** A pet's name when nothing better is known: the one fallback the Ledger uses everywhere. */
 const unnamed = (petId: string | undefined) => `Pet #${petId ?? ''}`;
 
-/** A duel's strike told from the other side: the log's pet 1 becomes pet 2 and the reverse. */
-const turnAround = (entry: StrikeLogEntry): StrikeLogEntry => ({
+/** A duel's strike told from the other side: the log's pet 1 becomes pet 2 and the reverse, and
+ *  under layout 5 so does the side its event reached. */
+const turnAround = (entry: DuelPlaybackEntry): DuelPlaybackEntry => ({
     ...entry,
     attacker: entry.attacker === 1 ? 2 : 1,
     hp1After: entry.hp2After,
     hp2After: entry.hp1After,
+    ...(entry.effect && { effect: { ...entry.effect, victimSide: entry.effect.victimSide === 0 ? 1 : 0 } }),
 });
 
 /**
@@ -113,21 +114,7 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     const theirName = rivalLookup ?? unnamed(theirs?.petId);
     const last = animation.strike ?? undefined;
     const count = animation.strikeCount;
-    const strike = useMemo<ArenaStrike | null>(
-        () =>
-            last
-                ? {
-                      id: count,
-                      victim: last.attacker === 1 ? 'enemy' : 'fighter',
-                      damage: last.damage.toString(),
-                      crit: last.crit,
-                      magic: last.isMagic,
-                      label: strikeLabel(last),
-                      entry: last,
-                  }
-                : null,
-        [last, count],
-    );
+    const strike = useMemo<ArenaStrike | null>(() => (last ? arenaStrike(last, count) : null), [last, count]);
 
     const dialog = useRef<HTMLDivElement>(null);
     useDialogFocus(dialog);

@@ -39,11 +39,11 @@ import {
 } from '@components/pet/interactions/panels/battle/battle-utils';
 import { describeBattleFailure, logBattleFailure, signingLine } from '@components/pet/interactions/panels/battle/battle-words';
 import { duelTiming } from '@components/pet/interactions/panels/battle/battle-timing';
+import { arenaStrike } from '@components/pet/interactions/panels/battle/parts/battle-arena';
 import type { BattleOverlayProps, SceneExit } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
 import type { BattleSetupProps } from '@components/pet/interactions/panels/battle/parts/battle-setup';
 import type { RestingPet } from '@components/pet/interactions/panels/battle/parts/fighter-roster';
 import type { MechanicalLogLine } from '@components/pet/interactions/panels/battle/types';
-import { strikeLabel } from '@components/game/strike-pop/label';
 
 /** How long the mismatch interstitial stays up before revealing the (corrected)
  *  result card — see MISMATCH_NOTICE_MESSAGE / the reconciliation rule below. */
@@ -672,21 +672,7 @@ export const useBattlePanel = (): UseBattlePanel => {
     // the moment it begins, not when it lands: the arena plays the wind-up and lunge itself.
     const lastStrike = battle.liveReplay ? (animation.strike ?? undefined) : undefined;
     const strikeCount = animation.strikeCount;
-    const liveStrike = useMemo(
-        () =>
-            lastStrike
-                ? {
-                      id: strikeCount,
-                      victim: lastStrike.attacker === 1 ? ('enemy' as const) : ('fighter' as const),
-                      damage: lastStrike.damage.toString(),
-                      crit: lastStrike.crit,
-                      magic: lastStrike.isMagic,
-                      label: strikeLabel(lastStrike),
-                      entry: lastStrike,
-                  }
-                : null,
-        [lastStrike, strikeCount],
-    );
+    const liveStrike = useMemo(() => (lastStrike ? arenaStrike(lastStrike, strikeCount) : null), [lastStrike, strikeCount]);
 
     // The checks this browser ran on the signed receipt, carved into the Ledger Stone.
     const receipt = battle.verifiedReceipt;

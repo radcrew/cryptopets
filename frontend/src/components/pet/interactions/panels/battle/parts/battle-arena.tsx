@@ -1,15 +1,31 @@
 import React, { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { getPetAvatar, hasKnownSpecies, petVisualTraits, type Pet, type StrikeLogEntry } from '@shared/core';
+import { type DuelPlaybackEntry, eventSpot, getPetAvatar, hasKnownSpecies, petVisualTraits, type Pet } from '@shared/core';
 
 import { choreograph, deliveryOf, type Side } from '@components/game/battle-stage/choreography';
 import type { StagePet } from '@components/game/battle-stage/stage';
 import { useBattleStage } from '@components/game/battle-stage/useBattleStage';
 import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
+import { popLabel, popNumber } from '@components/game/strike-pop/label';
 import { petPictureUrl } from '@components/pet/pet-art';
 import styles from '../index.module.css';
 
-export type ArenaStrike = StrikeCue & { victim: 'fighter' | 'enemy'; entry: StrikeLogEntry };
+export type ArenaStrike = StrikeCue & { victim: 'fighter' | 'enemy'; entry: DuelPlaybackEntry };
+
+/**
+ * The arena's cue for one entry of a duel's log, `id` keying its pop: over the pet it happened
+ * to, which under layout 5 is not always the one struck (a heal, thorns, a lost turn), with the
+ * damage or health it moved and its word.
+ */
+export const arenaStrike = (entry: DuelPlaybackEntry, id: number): ArenaStrike => ({
+    id,
+    victim: eventSpot({ side: entry.attacker === 1 ? 0 : 1, actor: 0, victim: 0, effect: entry.effect }).side === 0 ? 'fighter' : 'enemy',
+    damage: popNumber(entry),
+    crit: entry.crit,
+    magic: entry.isMagic,
+    label: popLabel(entry),
+    entry,
+});
 
 /** What the stage needs to draw a pet: who it is, for its painting, and its DNA, rarity and
  *  species, for its emoji and the traits a rig dresses itself from. */

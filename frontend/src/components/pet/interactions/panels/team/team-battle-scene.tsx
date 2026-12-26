@@ -10,12 +10,13 @@ import ResultBanner from '@components/game/result-banner';
 import ResultConfetti from '@components/game/result-confetti';
 import RewardRow, { type Reward } from '@components/game/reward-row';
 import StrikePop from '@components/game/strike-pop';
-import { strikeLabel } from '@components/game/strike-pop/label';
+import { popLabel, popNumber } from '@components/game/strike-pop/label';
 import NeonButton from '@components/ui/neon-button';
 import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
 import { usePaintedFloor } from '@hooks/battle/usePaintedFloor';
 import {
     describeStrike,
+    eventSpot,
     getPetAvatar,
     hasKnownSpecies,
     petVisualTraits,
@@ -142,17 +143,21 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
     const shown = Math.min(index, frames.length);
     const frame = shown > 0 ? frames[shown - 1] : undefined;
     const strike = frame?.strike;
-    const enemy = strike ? (strike.side === 0 ? 1 : 0) : 0;
+    // The pet the strike happened to: the struck enemy, or under layout 5 whichever pet the event
+    // reached (a teammate a medic healed, the striker thorns answered, the caster of a fizzle).
+    // Memoised on the strike, a stable element of the playback: the staged strike depends on it,
+    // and a new object every render would have the stage play the strike again.
+    const spot = useMemo(() => (strike ? eventSpot(strike) : null), [strike]);
     // Keyed on the frame's own strike, so a re-render never replays the pop or its sound.
     const cue = useMemo(
         () =>
             strike
                 ? {
                       id: shown,
-                      damage: strike.damage.toString(),
+                      damage: popNumber(strike),
                       crit: strike.crit,
                       magic: strike.isMagic,
-                      label: strikeLabel(strike),
+                      label: popLabel(strike),
                   }
                 : null,
         [strike, shown],
@@ -191,7 +196,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                 ? {
                       id: shown,
                       attacker: `${strike.side}-${strike.actor}`,
-                      victim: `${enemy}-${strike.victim}`,
+                      victim: `${spot!.side}-${spot!.slot}`,
                       // The attacker fights its archetype's way, which is its skill.
                       show: choreographTeam(
                           strike,
@@ -199,7 +204,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                       ),
                   }
                 : null,
-        [strike, shown, enemy, result],
+        [strike, shown, spot, result],
     );
     // Read off the strike playing now, not the one landed: the stage times the fall to the blow
     // itself, so it is told as the strike begins.
@@ -499,7 +504,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                             <BattleBoard
                                 fighters={fighters}
                                 actor={strike ? { side: strike.side, slot: strike.actor } : null}
-                                victim={strike ? { side: enemy, slot: strike.victim } : null}
+                                victim={spot}
                                 concealedSide={result ? undefined : 1}
                                 victimPop={cue && landed === cue.id && <StrikePop key={cue.id} cue={cue} />}
                             />

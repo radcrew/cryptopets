@@ -50,7 +50,10 @@ const checked = (ok: boolean) => ({
 vi.mock('@shared/core', async () => {
     const real = await import('../../../shared/src/hooks/battle/useLiveBattleAnimation');
     const traits = await import('../../../shared/src/utils/pets/visualTraits');
+    // How a fight's entries are staged and popped, real: the arena reads it for every strike.
+    const playback = await import('../../../shared/src/utils/effectsPlayback');
     return {
+        ...playback,
         hasKnownSpecies: traits.hasKnownSpecies,
         usePetSpecies: (chain: string | null, ids: readonly string[]) => {
             asked.push({ chain, ids: [...ids] });

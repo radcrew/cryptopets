@@ -415,6 +415,14 @@ Each step ends on a check that must pass before the next starts.
    reads combat log 3's events. Effect text in the Bag, the shop and the Equipment tab; one stage visual per
    effect; the item pictures from `.claude/armory/items`. Check: frontend suite, and each screen
    at the usual window sizes.
+   Playback done (2026-12-26): the duel replay and the Ledger replay layout 5 with
+   `replayEffectsBattle`, the team playback takes combat log 3 once it hashes to the receipt, and
+   `shared/src/utils/effectsPlayback.ts` carries each event into the strike shapes the screens play,
+   with how to stage it, its pop and its sentence. Only strikes animate as attacks; burns, thorns,
+   heals and statuses play `still` on their pet, in colours of their own, which stand in until
+   each effect has its own visual. Every `effects.json` case, played back, ends on the HP both
+   engines wrote. Left: effect text in the Bag, the shop and the Equipment tab, refusing a second
+   item of one effect when equipping, the item pictures, and one stage visual per effect.
 8. **Ship.** In order: restart indexer-go so it answers `VerifyEffectsBattle`; run
    `pnpm tsx scripts/seed-item-catalog.ts --with-chain` from `backend/` (the 123 definitions and
    their ItemCore slots); run `set-shop-prices.ts --prices=scripts/shop-prices-armory.json`; then

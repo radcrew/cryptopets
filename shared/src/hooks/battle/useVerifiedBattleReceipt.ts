@@ -1,14 +1,15 @@
 import {
     anyReceiptFromWire,
     assertAnyBattleReceipt,
+    isEffectsRuleset,
     isTeamBattleReceipt,
     loadRulesetBundle,
     replayDuelBattle,
+    replayEffectsBattle,
     type AnyBattleReceipt,
     type BattleReceipt,
     type Hex,
     type Ruleset,
-    type SimOutcome,
     type WireBattleReceipt,
     type WireTeamBattleReceipt,
 } from '@cryptopets/protocol';
@@ -23,6 +24,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../contexts/ApiClientContext';
+import { type DuelPlayback, duelPlaybackFromEffects } from '../../utils/effectsPlayback';
 
 /**
  * Verifies a signed battle receipt in the browser, then replays the fight from it (§H, §J).
@@ -63,7 +65,7 @@ export interface VerifiedBattleReceipt {
     /** True only when every check passed. Anything else means do not animate. */
     verified: boolean;
     /** This client's own replay. The animation source, and only present when verified. */
-    outcome: SimOutcome | null;
+    outcome: DuelPlayback | null;
 }
 
 interface SignedArtifactResponse {
@@ -174,9 +176,13 @@ async function fetchRuleset(
  * ungeared one: wrong damage, wrong health, possibly the wrong pet falling, beside a result
  * card that was right.
  *
+ * Under ruleset layout 5 the fight is replayed by `replayEffectsBattle`, as `checkCombatReplay` ran
+ * it, and its events are carried into the duel log the screens play (`duelPlaybackFromEffects`).
+ *
  * Duels only. A team receipt is refused above, and team playback totals each fighter's
  * equipment itself (`buildTeamPlayback`).
  */
-function replay(receipt: BattleReceipt, ruleset: Ruleset): SimOutcome {
+function replay(receipt: BattleReceipt, ruleset: Ruleset): DuelPlayback {
+    if (isEffectsRuleset(ruleset)) return duelPlaybackFromEffects(replayEffectsBattle(receipt.snapshot, receipt.seed, ruleset));
     return replayDuelBattle(receipt.snapshot, receipt.seed, ruleset);
 }

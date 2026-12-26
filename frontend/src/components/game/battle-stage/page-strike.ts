@@ -46,6 +46,8 @@ const move = (line: StrikeLine, by: number) => `translate(${line.ux * by}px, ${l
  * replaces its transform for the length of the show.
  */
 export function lungeOnPage(attacker: HTMLElement | null, line: StrikeLine, show: StrikeShow): void {
+    // An event with no blow behind it moves nobody but the pet it happens to.
+    if (show.delivery === 'still') return;
     // The attacker's part of the show: it is home once it has recovered from the blow.
     const total = IMPACT_MS + show.freezeMs + RECOVER_MS;
     const at = (ms: number) => ms / total;
@@ -89,8 +91,10 @@ export function landOnPage(
 ): void {
     const after = show.freezeMs + RECOVER_MS;
     const hold = show.freezeMs / after;
-    const struck = `${move(line, show.landed ? 14 : 5)} scale(${show.landed ? 0.93 : 0.98})`;
-    const flash = show.landed ? 'brightness(2.3) saturate(0.5)' : 'brightness(1.3)';
+    // A still event jolts its pet where it stands rather than knocking it back along a line.
+    const knock = show.delivery === 'still' ? 0 : show.landed ? 14 : 5;
+    const struck = `${move(line, knock)} scale(${show.landed ? 0.93 : 0.98})`;
+    const flash = show.landed ? 'brightness(2.3) saturate(0.5)' : show.staging === 'heal' ? 'brightness(1.25) saturate(1.5)' : 'brightness(1.3)';
     victim?.animate?.(
         [
             { transform: struck, filter: flash, offset: 0 },
