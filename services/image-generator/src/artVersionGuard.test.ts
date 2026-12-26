@@ -25,7 +25,7 @@ import { describe, expect, it } from 'vitest';
 import { COMPOSE_TUNING, COMPOSE_VERSION, DRAWN_LAYERS, NFT_ASSETS_DIR } from './compose.js';
 import { MODEL_DEFAULTS, type WorkersAiConfig } from './config.js';
 import { CUTOUT_TUNING, cutOutPet } from './cutout.js';
-import { buildItemPrompt, ITEM_PROMPT_SOURCE } from './itemPrompt.js';
+import { buildItemPrompt } from './itemPrompt.js';
 import { ITEM_CATALOG } from './items.js';
 import { buildPetPrompt, PET_PROMPT_SOURCE, PROMPT_RUNGS } from './prompt.js';
 import { ART_VERSION, ITEM_ART_VERSION } from './store.js';
@@ -35,7 +35,30 @@ import { buildRequestBody } from './workersAi.js';
 
 const PINNED_PET = { artVersion: 9, hash: '387deff1670885bb44fac6f479ac096bd009ef124e229dbae557a17a19e09768' };
 const PINNED_COMPOSE = { artVersion: 1, hash: 'abfdb367c09f9f007c32595f508baaeb81b4394992f9d0a5e24bf85c134048e2' };
-const PINNED_ITEM = { artVersion: 1, hash: '4424826cefba9d05a95c61dde09f9621606908e04234e14b43471276bda330f0' };
+/** Each item's prompt, by token id. A new item is pinned without a bump, since nothing of it is
+ *  stored yet; a change to one already pinned repaints it, and needs one. */
+const PINNED_ITEMS: { artVersion: number; items: Record<string, string> } = {
+    artVersion: 1,
+    items: {
+        '1': 'ea8419c4d6981aacf387b4195c0dbc8eeb3b68ba12943bd91c8bc7f5b83b46f6',
+        '2': '0b9c2f1a97a5744ace324a2d17b58db36eb6db01ec8d078bc7ab8bc277645afe',
+        '3': '7e1450ac127e8b28e30e5cbe0846cf15aa3cadc5c5f6d69cad27d7ed95971876',
+        '10': 'b74a40c9c7ac5fd55f7667c73efe572e703351d9c3a2548156273cc46000800c',
+        '11': 'dcb46c6b9b49ce00692eb3fadd63967706306ed58e4159d4a2b683c46790ce5c',
+        '12': '3bd6b6e79cd729cf66e4229c1da0cc52537cb201d2e8bd7852ad598c266cc0f5',
+        '20': '6957a47d2cfaf21c83f5f764207b876428038019cb03e95ea9859f0d9365314d',
+        '21': '211c532445302174dedb4868a20e74e4091368cb7b6a13a7c747e5bba066263a',
+        '100': 'cbf18336e6c2a62f749190528586f171efc3537b635ceb8b91b16ce59fc6d854',
+        '101': '33d57dac124d0d40b9e7ebc2ebadb8e859a25a983d18d6b1ce665585056e9d9a',
+        '102': '120c38ddb8662b04ce563fa43ad11add103416effa81fec1cb528223d9209a0d',
+        '103': 'e4a3704784941a7619845dcf09aabe753147795196462ac15648bc92681ffeb5',
+        '110': 'b99803d0608bf7262f20521ec569f36212b694b055beb83e7df4083a03c2c3c9',
+        '200': '52ed8458ff032bc98520661d6107a338736ab9751c44356c8209a2f7729ae877',
+        '201': '2f292bd883dc4e3ece23592ad22531369509aa410fecf8b9616ad96567d92b49',
+        '300': '30eaa2394f35b12bd74b1d544d23a58aca48aca8b8a51147135b8fff2af1f6c7',
+        '301': 'ae94e7fb561d82f8ed5fde8d5a189acfe807b0e0fe08e3b7bdd90aea3502f626',
+    },
+};
 
 const sha = (value: unknown): string =>
     createHash('sha256')
@@ -114,8 +137,8 @@ const composeFingerprint = (): string => {
     });
 };
 
-const itemFingerprint = (): string =>
-    sha({ source: ITEM_PROMPT_SOURCE, prompts: ITEM_CATALOG.map((item) => buildItemPrompt(item)) });
+const itemFingerprints = (): Record<string, string> =>
+    Object.fromEntries(ITEM_CATALOG.map((item) => [item.itemType, sha(buildItemPrompt(item))]));
 
 const guard = (what: string, versionName: string, version: number, pinned: { artVersion: number; hash: string }, hash: string, bump: string) => {
     if (version !== pinned.artVersion) {
@@ -153,14 +176,22 @@ describe('art version guard', () => {
         );
     });
 
-    it('demands an ITEM_ART_VERSION bump when the item prompt tables change', () => {
-        guard(
-            'The item prompt tables',
-            'ITEM_ART_VERSION',
-            ITEM_ART_VERSION,
-            PINNED_ITEM,
-            itemFingerprint(),
-            'Bump ITEM_ART_VERSION in services/image-generator/src/store.ts.',
-        );
+    // Item by item rather than one hash over the catalog: adding an item changes no picture
+    // already stored, and a bump for it would repaint every item a marketplace has cached.
+    it('demands an ITEM_ART_VERSION bump when an item already pinned would be painted differently', () => {
+        const now = itemFingerprints();
+        if (ITEM_ART_VERSION !== PINNED_ITEMS.artVersion) {
+            throw new Error(`ITEM_ART_VERSION is now ${ITEM_ART_VERSION}: pin every item's hash for it in artVersionGuard.test.ts: ${JSON.stringify(now)}`);
+        }
+        for (const [itemType, hash] of Object.entries(PINNED_ITEMS.items)) {
+            expect(
+                now[itemType],
+                `Item ${itemType}'s prompt changed (hash ${now[itemType]}, pinned ${hash}). What is already stored keeps`
+                + ' its old look under one version number. Bump ITEM_ART_VERSION in services/image-generator/src/store.ts,'
+                + ' then pin every item again.',
+            ).toBe(hash);
+        }
+        const unpinned = Object.fromEntries(Object.entries(now).filter(([itemType]) => !(itemType in PINNED_ITEMS.items)));
+        expect(unpinned, `Pin these new items' prompts in artVersionGuard.test.ts: ${JSON.stringify(unpinned)}`).toEqual({});
     });
 });

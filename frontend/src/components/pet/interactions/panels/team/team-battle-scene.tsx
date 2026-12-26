@@ -13,6 +13,7 @@ import StrikePop from '@components/game/strike-pop';
 import { strikeLabel } from '@components/game/strike-pop/label';
 import NeonButton from '@components/ui/neon-button';
 import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
+import { usePaintedFloor } from '@hooks/battle/usePaintedFloor';
 import {
     describeStrike,
     getPetAvatar,
@@ -58,6 +59,12 @@ export interface TeamBattleSceneProps {
     /** The last key's label, for the way back. */
     doneLabel?: string;
 }
+
+/** Where the arena painting's floor lies, as fractions of its height (its court's floor runs from
+ *  about 0.4 at the back to 0.74 at the front): the battle map laid within it, back edge to front
+ *  edge, and the result's rings a little in front of its middle. */
+const MAP_FLOOR = { back: 0.42, front: 0.72 };
+const RING_FLOOR = 0.64;
 
 const SIDE_NAMES = ['Your squad', 'Rival team'] as const;
 
@@ -157,6 +164,12 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
     // replay, and each new map needs a stage of its own.
     const [board, setBoard] = useState<HTMLDivElement | null>(null);
     const [stageHost, setStageHost] = useState<HTMLDivElement | null>(null);
+    // The arena painting framed so its court floor lies under the battle map, and under the
+    // result's rings.
+    const [fightPanel, setFightPanel] = useState<HTMLDivElement | null>(null);
+    const [resultPanel, setResultPanel] = useState<HTMLDivElement | null>(null);
+    usePaintedFloor(fightPanel, MAP_FLOOR);
+    usePaintedFloor(resultPanel, RING_FLOOR);
     const cast = useMemo<StagePet[] | null>(() => {
         if (!result) return null;
         return result.playback.fighters.flat().map((f) => {
@@ -309,7 +322,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
             >
                 <div className={duel.sceneLayout}>
                     <div className={duel.sceneMain}>
-                        <div className={clsx(duel.sceneResultContent, duel.resultStage)}>
+                        <div ref={setResultPanel} className={clsx(duel.sceneResultContent, duel.resultStage)}>
                             {won && <ResultConfetti />}
                             <ResultBanner
                                 won={won}
@@ -330,7 +343,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                     const isMvp = summary.mvp?.side === f.side && summary.mvp.slot === f.slot;
                                     return (
                                         <li key={f.slot} className={clsx(styles.resultMember, isMvp && styles.resultMvp)}>
-                                            <span className={styles.resultRing} aria-hidden />
+                                            <span className={styles.resultRing} aria-hidden data-ground="0.5" />
                                             <span className={styles.resultArt} aria-hidden>
                                                 <PetArt
                                                     pet={fighterArt(result, f)}
@@ -439,7 +452,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
         >
             <div className={duel.sceneLayout}>
                 <div className={clsx(duel.sceneMain, styles.fightMain)}>
-                    <div className={clsx(duel.sceneArenaPanel, styles.fightPanel)}>
+                    <div ref={setFightPanel} className={clsx(duel.sceneArenaPanel, styles.fightPanel)}>
                         {/* The title on its plank, with the Back key at its end while the fight
                             can be left, as the fight mockups set it. */}
                         <div className={styles.fightTitle}>

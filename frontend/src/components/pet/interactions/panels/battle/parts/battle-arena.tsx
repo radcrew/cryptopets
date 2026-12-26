@@ -105,7 +105,7 @@ const BattleArena: React.FC<BattleArenaProps> = ({
     return (
         <div ref={setArena} className={styles.sceneArena} data-stage={live ? 'live' : undefined}>
             <div className={styles.sceneFighter}>
-                <span ref={fighterRef} className={styles.sceneActor}>
+                <span ref={fighterRef} className={styles.sceneActor} data-ground>
                     <span className={clsx(styles.sceneAvatar, styles.isFighter, out('fighter') && styles.sceneAvatarOut)} aria-hidden>
                         {fighterAvatar}
                     </span>
@@ -116,7 +116,7 @@ const BattleArena: React.FC<BattleArenaProps> = ({
             </div>
             {center}
             <div className={styles.sceneFighter}>
-                <span ref={enemyRef} className={styles.sceneActor}>
+                <span ref={enemyRef} className={styles.sceneActor} data-ground>
                     <span className={clsx(styles.sceneAvatar, styles.isEnemy, out('enemy') && styles.sceneAvatarOut)} aria-hidden>
                         {enemyAvatar}
                     </span>

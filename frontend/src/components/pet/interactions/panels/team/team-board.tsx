@@ -320,7 +320,8 @@ export interface BattleBoardProps {
 export const BattleBoard: React.FC<BattleBoardProps> = ({ fighters, actor, victim, concealedSide, victimPop }) => (
     <div className={clsx(styles.fightField, concealedSide !== undefined && styles.fightWaiting)} role="img" aria-label="Battle map">
         <div className={styles.fieldStage} data-camera>
-            <div className={clsx(styles.fieldPlane, styles.fightPlane)}>
+            {/* Laid within the arena painting's floor, edge to edge (usePaintedFloor). */}
+            <div className={clsx(styles.fieldPlane, styles.fightPlane)} data-ground>
                 {([0, 1] as const).map((side) => (
                     <React.Fragment key={side}>
                         {side === 1 && (

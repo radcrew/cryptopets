@@ -226,6 +226,31 @@ describe('PetArt', () => {
             expect(pictures).toHaveLength(1);
             expect(pictures[0].getAttribute('src')).toContain('fox/sleep');
         });
+
+        // Where the feet fall in the frame differs by species: a manta ray's frame ends far below
+        // it, an ibis's just under its toes. Standing whole, each is moved onto the one footline
+        // every pedestal and tile is placed from, so none floats over its ground.
+        it('stands a whole picture on the shared footline, whatever its species', async () => {
+            const { FOOTLINE, poseSheetFor } = await import('@components/game/pose-sheets');
+            const shifts = [animal(5, 10), animal(5, 14)].map((p) => {
+                const { container, unmount } = render(<PetArt pet={p} whole />);
+                const img = container.querySelector('img')!;
+                const { sheet } = poseSheetFor({ body: 5, animal: p.speciesId! >> 3 } as never)!;
+                expect(img.style.translate).toBe(`0 ${((FOOTLINE - sheet.foot) * 100).toFixed(1)}%`);
+                unmount();
+                return parseFloat(img.style.translate.split(' ')[1]!);
+            });
+            // The manta ray (its feet highest in its frame) moves down further than the ibis.
+            expect(shifts[0]).toBeGreaterThan(shifts[1]!);
+            expect(shifts[0]).toBeGreaterThan(20);
+        });
+
+        it('zooms a portrait on the animal rather than moving it', () => {
+            const { container } = render(<PetArt pet={animal(2, 0)} fill />);
+            const img = container.querySelector('img')!;
+            expect(img.style.translate).toBe('');
+            expect(img.style.scale).not.toBe('');
+        });
     });
 
     describe('fill', () => {

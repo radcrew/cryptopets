@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import clsx from 'clsx';
 import {
     battleStats,
@@ -31,6 +31,7 @@ import ItemArt from '@components/item/item-art';
 import Icon, { BattleIcon, BrainIcon, ChatIcon, CrystalBallIcon, HomeIcon, MedalIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
 import { SKILL_ICONS } from '@constants/skillIcons';
 import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
+import { usePaintedFloor } from '@hooks/battle/usePaintedFloor';
 import BattleArena, { type ArenaStrike } from './battle-arena';
 
 /**
@@ -39,6 +40,12 @@ import BattleArena, { type ArenaStrike } from './battle-arena';
  * stopped (`close`), or skip a replay to its result (`skip`). Escape does the same.
  */
 export type SceneExit = 'back' | 'cancel' | 'close' | 'skip';
+
+/** Where the arena painting's floor lies under the fighters' feet, as a fraction of its height
+ *  (its court's floor runs from about 0.4 at the back to 0.74 at the front): towards its front for
+ *  the fight, a little further back for the result's pedestals, which raise the pets off it. */
+const FIGHT_FLOOR = 0.65;
+const RESULT_FLOOR = 0.6;
 
 const EXIT_LABELS: Record<SceneExit, string> = {
     back: 'Back',
@@ -317,6 +324,13 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
 
     const isVictory = battleOutcome?.result === 'victory';
 
+    // The arena painting framed so its court floor lies under the pets: the two fighters stand
+    // on it towards its front, and the result's pedestals a little further back.
+    const [fightPanel, setFightPanel] = useState<HTMLDivElement | null>(null);
+    const [resultPanel, setResultPanel] = useState<HTMLDivElement | null>(null);
+    usePaintedFloor(fightPanel, FIGHT_FLOOR);
+    usePaintedFloor(resultPanel, RESULT_FLOOR);
+
     // Every fight starts at full health; the live figures move it from there.
     const fighterHp = liveHp1Percent ?? 100;
     const enemyHp = liveHp2Percent ?? 100;
@@ -335,7 +349,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
             <div ref={dialog.ref} className={styles.scene} role="dialog" aria-modal="true" aria-label="Battle" tabIndex={-1}>
                 <div className={styles.sceneLayout}>
                     <div className={styles.sceneMain}>
-                        <div className={styles.sceneArenaPanel}>
+                        <div ref={setFightPanel} className={styles.sceneArenaPanel}>
                             {/* A plate in each top corner and the fight's title between them, its
                                 key at the plank's end, as its mockup sets them. */}
                             <div className={styles.hud}>
@@ -424,7 +438,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
         >
             <div className={styles.sceneLayout}>
                 <div className={styles.sceneMain}>
-                    <div className={clsx(styles.sceneResultContent, styles.resultStage)}>
+                    <div ref={setResultPanel} className={clsx(styles.sceneResultContent, styles.resultStage)}>
                         {won && <ResultConfetti />}
                         <ResultBanner
                             won={won}

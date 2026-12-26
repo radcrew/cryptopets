@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getPetAvatar, hasKnownSpecies, petArtUrl, petVisualTraits, type Pet } from '@shared/core';
 
-import { poseSheetFor, type Pose, type PoseSheet } from '@components/game/pose-sheets';
+import { FOOTLINE, poseSheetFor, type Pose, type PoseSheet } from '@components/game/pose-sheets';
 import styles from './pet-art.module.css';
 
 /**
@@ -126,8 +126,8 @@ type PetArtProps = {
     warm?: boolean;
     /**
      * Draws the whole frame rather than zooming in on the animal: for a pet standing in a scene,
-     * on a pedestal or the ground, where its feet must land where the frame puts them, rather
-     * than one filling a portrait's window.
+     * on a pedestal or the ground, rather than one filling a portrait's window. A pose sheet's
+     * picture is moved so its feet land on `FOOTLINE`, the same line for every species.
      */
     whole?: boolean;
 };
@@ -180,9 +180,14 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     // A sheet's frame leaves room round the animal for its other poses, so a portrait zooms in on
     // it about its own middle. `scale` and `transform-origin` rather than `transform`, which stays
     // free for the mirror here and for a caller's own (the islands turn a pet with it).
-    const focus: React.CSSProperties = sheet && !whole
-        ? { scale: String(sheet.portrait.zoom), transformOrigin: `${sheet.portrait.x * 100}% ${sheet.portrait.y * 100}%` }
-        : {};
+    // Whole, its feet are moved onto the footline every scene places its ground from: where they
+    // fall in the frame differs by species, and a manta ray's stood a quarter of the frame above
+    // its pedestal. `translate` rather than `transform`, for the same reason.
+    const focus: React.CSSProperties = !sheet
+        ? {}
+        : whole
+          ? { translate: `0 ${((FOOTLINE - sheet.foot) * 100).toFixed(1)}%` }
+          : { scale: String(sheet.portrait.zoom), transformOrigin: `${sheet.portrait.x * 100}% ${sheet.portrait.y * 100}%` };
 
     const onError = () => {
         if (attempt > 0) {

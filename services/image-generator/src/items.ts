@@ -147,6 +147,25 @@ export const ITEM_CATALOG: readonly ItemDefinition[] = [
         name: 'Greater Tonic',
         description: 'Tastes worse, works better. Grants 200 XP.',
     },
+    // The Sky Market's own tonics, sold in ItemShop and limited per pet per day.
+    {
+        itemType: '102',
+        key: 'sky_tonic',
+        category: 'consumable',
+        rarity: 2,
+        effect: { kind: 'grant_xp', amount: 100 },
+        name: 'Sky Tonic',
+        description: 'Bottled at the Sky Market. Grants 100 XP; a pet may drink three shop tonics a day.',
+    },
+    {
+        itemType: '103',
+        key: 'grand_sky_tonic',
+        category: 'consumable',
+        rarity: 3,
+        effect: { kind: 'grant_xp', amount: 400 },
+        name: 'Grand Sky Tonic',
+        description: 'The Sky Market’s strongest brew. Grants 400 XP; a pet may drink three shop tonics a day.',
+    },
     {
         itemType: '110',
         key: 'cooldown_draught',

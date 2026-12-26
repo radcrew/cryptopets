@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { petKindName, getRarityColor, type Pet } from '@shared/core';
 
 import PetArt from '@components/pet/pet-art';
-import type { Pose } from '@components/game/pose-sheets';
+import { FOOTLINE, type Pose } from '@components/game/pose-sheets';
 import styles from './index.module.css';
 
 export type StageTone = 'cyan' | 'violet' | 'amber' | 'magenta' | 'sea' | 'flame';
@@ -49,6 +49,9 @@ const PetStage: React.FC<PetStageProps> = ({ pet, tone, emptyHint, children, pai
                 className={clsx(styles.figure, !pet && styles.empty)}
                 style={pet ? ({ '--rc': getRarityColor(pet.rarity, pet.chain) } as React.CSSProperties) : undefined}
                 data-pose={pose}
+                // Where its feet stand, for a scene that lays its painting's floor under them
+                // (usePaintedFloor).
+                data-ground={FOOTLINE}
             >
                 {pet ? (
                     // Keyed by the pet, so choosing another starts its picture afresh rather than

@@ -564,13 +564,17 @@
 /* The arena on its island (the battle page's own painting) behind the actual battle panel
    (banner, plates and arena in the fighting phase, the result card in the result phase), not
    the battle log or the banter rail, which are boards of their own. A light veil at the top
-   keeps the plates apart from the sky, cover-fit and anchored to the arena's floor. */
+   keeps the plates apart from the sky. The painting is framed so its court floor lies under the
+   pets (`usePaintedFloor`, which sets `--paint-size` and `--paint-at`); until it has, it covers
+   the panel from its foot. */
 .sceneArenaPanel,
 .sceneResultContent {
     background:
         linear-gradient(180deg, rgb(20 40 70 / 22%) 0%, transparent 30%),
-        url('../../../../../assets/sky/pages/arena.webp') center bottom / cover no-repeat,
+        url('../../../../../assets/sky/pages/arena.webp') no-repeat,
         #7fb6e8;
+    background-size: auto, var(--paint-size, cover);
+    background-position: 0 0, var(--paint-at, center bottom);
 }
 
 /* Two-column layout, edge to edge: arena/result (+ its mechanical log, same width)

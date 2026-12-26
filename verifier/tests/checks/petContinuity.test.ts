@@ -33,7 +33,8 @@ function firstAndRematch(): { first: BattleReceipt; rematch: BattleSnapshot } {
             xp: after.attacker.xp,
             lastOpponentId: after.attacker.lastOpponentId,
             streak: after.attacker.streak,
-            bond: after.attacker.bond,
+            // Every layout 4 receipt carries each pet's new Bond.
+            bond: after.attacker.bond ?? 0,
         },
         defender: {
             ...base.defender,
@@ -41,7 +42,7 @@ function firstAndRematch(): { first: BattleReceipt; rematch: BattleSnapshot } {
             xp: after.defender.xp,
             lastOpponentId: after.defender.lastOpponentId,
             streak: after.defender.streak,
-            bond: after.defender.bond,
+            bond: after.defender.bond ?? 0,
         },
     };
     return { first, rematch };

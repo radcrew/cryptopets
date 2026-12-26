@@ -43,6 +43,8 @@ const ITEM_SUBJECTS: Record<string, string> = {
     // ── consumables ──────────────────────────────────────────────────────────
     xp_potion_i: 'small round glass potion vial half full of dull copper-coloured liquid, cork stopper',
     xp_potion_ii: 'ornate faceted glass potion flask brimming with luminous amber elixir, gold collar, glass stopper',
+    sky_tonic: 'round glass potion bottle of sky-blue liquid with a tiny white cloud drifting inside, cork stopper tied with brass wire',
+    grand_sky_tonic: 'tall ornate glass potion flask of deep sky-blue elixir swirling with small white clouds and golden sparkles, brass collar, winged glass stopper',
     cooldown_draught: 'tall slender glass potion bottle of pale blue-green liquid, a curling wisp of vapour at its neck',
     // ── collectibles ─────────────────────────────────────────────────────────
     crate_key: 'ornate brass skeleton key with a scrollwork bow and sharp cut wards, faintly tarnished',
@@ -105,16 +107,6 @@ const NEGATIVE_PROMPT = [
     'blurry, low quality, jpeg artifacts, flat vector, clipart',
     'photorealistic, photograph, 3d render, cgi',
 ].join(', ');
-
-/** Every table and fixed phrase that decides what an item looks like, for the test that demands
- *  an ITEM_ART_VERSION bump whenever any of it changes (artVersionGuard.test.ts). */
-export const ITEM_PROMPT_SOURCE = {
-    ITEM_SUBJECTS,
-    CATEGORY_SUBJECTS,
-    RARITY_FINISH,
-    STYLE,
-    NEGATIVE_PROMPT,
-} as const;
 
 /** SDXL takes a uint32-ish seed. */
 const SEED_MODULUS = 2_147_483_647;
