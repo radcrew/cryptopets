@@ -10,6 +10,7 @@ import {
 } from '@repositories/inventory.repository';
 
 import { asItemEffect, type ItemEffect, type StatBonus } from './catalog';
+import { ITEM_CATALOG } from './catalog.data';
 
 /**
  * Inventory reads (roadmap §4).
@@ -125,6 +126,9 @@ export async function getInventory(chain: string, owner: string): Promise<Invent
     const catalog = await definitionsByType(balances.map((b) => b.itemType));
     const entries: InventoryEntry[] = [];
     for (const balance of balances) {
+        // A retired item is no longer part of the game, so the Bag does not offer it. What a
+        // pet already wears still shows on the pet (`getPetEquipment`), and still fights.
+        if (RETIRED_ITEM_TYPES.has(balance.itemType)) continue;
         const definition = catalog.get(balance.itemType);
         if (!definition) {
             console.warn(`[inventory] held item type ${balance.itemType} is not in the catalog; hidden from ${owner}`);
@@ -134,6 +138,9 @@ export async function getInventory(chain: string, owner: string): Promise<Invent
     }
     return entries;
 }
+
+/** Item types retired from the game (`ItemDefinitionSeed.retired`), read from the source catalog. */
+const RETIRED_ITEM_TYPES = new Set(ITEM_CATALOG.filter((item) => item.retired).map((item) => item.itemType));
 
 /** What one pet has equipped, empty slots omitted. */
 export async function getPetEquipment(chain: string, petId: string): Promise<EquippedItem[]> {

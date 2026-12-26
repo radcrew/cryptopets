@@ -20,6 +20,10 @@ import type { ItemDefinitionSeed } from './catalog';
  *   300-399  crafting materials
  *   1101-1399  Pulse Armory equipment, banded by slot (`armory.data.ts`)
  *
+ * The eight stat-only gear items (1 to 21) were retired on 2026-12-26 in favour of the Pulse
+ * Armory: off sale and out of the Bag, their definitions kept for the copies and receipts that
+ * name them.
+ *
  * Rarity reuses the game's five tiers verbatim (shared/src/utils/pets/cosmetics.ts), so
  * pets and items share one vocabulary rather than inventing a second scale.
  */
@@ -29,6 +33,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '1',
         key: 'iron_fang',
         category: 'equipment',
+        retired: true,
         slot: 'weapon',
         rarity: 1,
         effect: { kind: 'stat_bonus', hp: 0, atk: 4, def: 0, int: 0, mdef: 0 },
@@ -39,6 +44,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '2',
         key: 'storm_talon',
         category: 'equipment',
+        retired: true,
         slot: 'weapon',
         rarity: 3,
         effect: { kind: 'stat_bonus', hp: 0, atk: 10, def: 0, int: 4, mdef: 0 },
@@ -49,6 +55,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '3',
         key: 'sunder_maul',
         category: 'equipment',
+        retired: true,
         slot: 'weapon',
         rarity: 5,
         effect: { kind: 'stat_bonus', hp: 0, atk: 22, def: 0, int: 0, mdef: 0 },
@@ -61,6 +68,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '10',
         key: 'hide_vest',
         category: 'equipment',
+        retired: true,
         slot: 'armor',
         rarity: 1,
         effect: { kind: 'stat_bonus', hp: 12, atk: 0, def: 4, int: 0, mdef: 0 },
@@ -71,6 +79,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '11',
         key: 'scale_mail',
         category: 'equipment',
+        retired: true,
         slot: 'armor',
         rarity: 3,
         effect: { kind: 'stat_bonus', hp: 30, atk: 0, def: 10, int: 0, mdef: 0 },
@@ -81,6 +90,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '12',
         key: 'aegis_carapace',
         category: 'equipment',
+        retired: true,
         slot: 'armor',
         rarity: 4,
         effect: { kind: 'stat_bonus', hp: 45, atk: 0, def: 16, int: 0, mdef: 6 },
@@ -93,6 +103,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '20',
         key: 'river_charm',
         category: 'equipment',
+        retired: true,
         slot: 'trinket',
         rarity: 2,
         effect: { kind: 'stat_bonus', hp: 0, atk: 0, def: 0, int: 0, mdef: 6 },
@@ -103,6 +114,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '21',
         key: 'focus_sigil',
         category: 'equipment',
+        retired: true,
         slot: 'trinket',
         rarity: 4,
         effect: { kind: 'stat_bonus', hp: 0, atk: 0, def: 0, int: 12, mdef: 8 },

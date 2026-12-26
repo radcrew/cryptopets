@@ -28,7 +28,11 @@ engines implement.
   crit chance bonus: INT already holds every pet at the 30% cap from about level 20.
 - The shop sells all five rarities, Legendary priced high.
 - Three slots stay (weapon, armour, trinket); no relic slot.
-- The 8 stat-only items already sold (Iron Fang to Focus Sigil) stay plain stat gear.
+- The 8 stat-only items already sold (Iron Fang to Focus Sigil) stay plain stat gear. Changed
+  later the same day: they are retired in favour of the Pulse Armory (`retired` in the catalog).
+  They are off sale (price 0), out of the airdrop list and left out of a wallet's Bag; their
+  definitions stay, since copies exist on chain and signed receipts name them, and their modifiers
+  stay in the layout 4 ruleset, so no consent moves. A pet already wearing one keeps it.
 - Effects ship as ruleset layout 5. Every defender signs consent again once.
 
 ## What the balance model found

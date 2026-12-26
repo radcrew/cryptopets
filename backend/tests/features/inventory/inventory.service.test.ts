@@ -68,6 +68,23 @@ describe('getInventory', () => {
         ]);
     });
 
+    // The eight stat-only gear items were retired for the Pulse Armory: a wallet still holds
+    // them on chain, but the Bag no longer offers them.
+    it('leaves a retired item out of the Bag', async () => {
+        repo.findBalances.mockResolvedValue([
+            { itemType: '1', quantity: 3n },
+            { itemType: '100', quantity: 2n },
+        ]);
+        repo.findAllDefinitions.mockResolvedValue([
+            { ...POTION, itemType: '1', key: 'iron_fang', category: 'equipment', slot: 0, effect: { kind: 'stat_bonus', hp: 0, atk: 4, def: 0, int: 0, mdef: 0 }, name: 'Iron Fang' },
+            POTION,
+        ]);
+
+        const entries = await getInventory('evm', '0xABC');
+
+        expect(entries.map((e) => e.item.itemType)).toEqual(['100']);
+    });
+
     // The rows indexer-go writes are lowercased, so an unnormalized lookup key would return
     // an empty bag rather than an error, which reads as "you own nothing".
     it('folds an EVM owner to lowercase before looking anything up', async () => {

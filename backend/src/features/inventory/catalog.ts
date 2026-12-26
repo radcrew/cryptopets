@@ -56,6 +56,13 @@ export interface ItemDefinitionSeed {
      * item type with this left off, since a balance cannot tell where a unit came from.
      */
     shopTonic?: boolean;
+    /**
+     * No longer part of the game: off sale, left out of airdrops, and not listed in a wallet's
+     * Bag. The definition stays, because copies already exist on chain and receipts already
+     * signed name the item, and an equipment item's modifiers stay in the ruleset it was priced
+     * in, so no outstanding consent moves.
+     */
+    retired?: boolean;
 }
 
 /**
