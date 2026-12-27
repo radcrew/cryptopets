@@ -29,7 +29,7 @@ import "./SafeOwnableUpgradeable.sol";
  *      than being appended after it.
  */
 contract ItemCore is ERC1155Upgradeable, ERC1155HolderUpgradeable, UUPSUpgradeable, SafeOwnableUpgradeable {
-    string public constant VERSION = "1.3.0";
+    string public constant VERSION = "1.3.1";
 
     event ItemsMinted(address indexed to, uint256 indexed itemType, uint256 quantity);
     event ItemsBurned(address indexed from, uint256 indexed itemType, uint256 quantity);
@@ -351,9 +351,10 @@ contract ItemCore is ERC1155Upgradeable, ERC1155HolderUpgradeable, UUPSUpgradeab
     ///         changed slot is emptied before any is filled, so the events replay in the order
     ///         the state changed (each ItemUnequipped, then each ItemEquipped) and the indexer
     ///         ends on the chain's state. A return transfer calls the owner's receiver hook,
-    ///         which could re-enter and fill a slot mid-way; filling therefore requires the slot
-    ///         to be empty at that moment, so such a hook can only revert its own owner's call,
-    ///         never strand an item by overwriting it.
+    ///         which could re-enter and empty or fill a slot mid-way. Emptying therefore reads
+    ///         each slot as it stands, never as it stood, so an item is returned at most once;
+    ///         and filling requires the slot to be empty at that moment, so such a hook can only
+    ///         revert its own owner's call, never strand an item by overwriting it.
     function setLoadout(uint256 petId, uint256[SLOT_COUNT] calldata itemTypes) external {
         address petOwner = _petOwner(petId);
         require(msg.sender == petOwner, "Not the owner of this pet");
@@ -374,7 +375,10 @@ contract ItemCore is ERC1155Upgradeable, ERC1155HolderUpgradeable, UUPSUpgradeab
         }
 
         for (uint8 slot = 0; slot < SLOT_COUNT; slot++) {
-            uint256 current = before[slot];
+            // Read live, not from `before`: a return transfer's receiver hook may already have
+            // emptied or refilled a later slot, and sending its cached item again would hand out
+            // a token held in escrow for another pet (1.3.1).
+            uint256 current = _equipped[petId][slot];
             if (current == 0 || current == itemTypes[slot]) continue;
             delete _equipped[petId][slot];
             emit ItemUnequipped(petId, slot, current, petOwner);

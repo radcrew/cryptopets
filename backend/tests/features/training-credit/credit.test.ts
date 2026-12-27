@@ -89,6 +89,28 @@ describe('applyPendingCredits', () => {
         expect(db.petBattleProgress.updateMany).not.toHaveBeenCalled();
     });
 
+    // Pending credits stay undecided and first in line; a pass that read only the oldest page
+    // would never reach a training behind a hundred of them.
+    it('reads past a full page of pending credits to the ones behind it', async () => {
+        const stuck = Array.from({ length: 100 }, (_, i) => ({ ...CREDIT, txHash: `0x${i.toString(16).padStart(3, '0')}`, petId: 'locked' }));
+        const behind = { ...CREDIT, txHash: '0xfff', petId: '7', createdAt: new Date(1) };
+        db.petTrainingCredit.findMany.mockResolvedValueOnce(stuck).mockResolvedValueOnce([behind]);
+        db.petBattleLock.findUnique.mockImplementation(async ({ where }: { where: { chainId_petId: { petId: string } } }) =>
+            where.chainId_petId.petId === 'locked' ? { battleId: 'btl_1' } : null,
+        );
+        db.petBattleProgress.findUnique.mockResolvedValue({ level: 4, xp: 0 });
+
+        expect(await applyPendingCredits(SCOPE, () => NOW)).toEqual({ applied: 1, chain: 0, pending: 100 });
+        // The second page starts after the last credit of the first.
+        expect(db.petTrainingCredit.findMany).toHaveBeenCalledTimes(2);
+        const second = db.petTrainingCredit.findMany.mock.calls[1]![0] as { where: { OR: unknown[] } };
+        expect(second.where.OR).toEqual([
+            { createdAt: { gt: CREDIT.createdAt } },
+            { createdAt: CREDIT.createdAt, txHash: { gt: '0x063' } },
+            { createdAt: CREDIT.createdAt, txHash: '0x063', logIndex: { gt: 2 } },
+        ]);
+    });
+
     it('rolls back and retries later when the progress row moved under it', async () => {
         db.petBattleProgress.findUnique.mockResolvedValue({ level: 4, xp: 0 });
         db.petBattleProgress.updateMany.mockResolvedValue({ count: 0 });

@@ -337,7 +337,8 @@ describe('the bag', () => {
         // one transaction with the item in its slot.
         expect(setLoadout).not.toHaveBeenCalled();
         await userEvent.click(dialog.getByRole('button', { name: 'Confirm' }));
-        expect(setLoadout).toHaveBeenCalledWith(['1', null, null]);
+        // Its slot alone: the pet's other slots are kept as the chain has them.
+        expect(setLoadout).toHaveBeenCalledWith({ 0: '1' });
         expect(navigate).not.toHaveBeenCalled();
     });
 

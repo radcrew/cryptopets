@@ -1,5 +1,7 @@
 import { applyXp, chainFamily, type ChainId } from '@cryptopets/protocol';
 
+import type { PetTrainingCredit } from '@generated/prisma/client';
+
 import { prisma } from '@config/prisma';
 
 import { reachedBy } from './coverage';
@@ -134,7 +136,8 @@ export interface ApplyTally {
 class ProgressMoved extends Error {}
 
 /** Credits looked at per pass at most. */
-const MAX_CREDITS_PER_PASS = 100;
+/** Credits read at a time; a pass reads page after page until it has seen every undecided one. */
+const CREDITS_PER_PAGE = 100;
 
 /**
  * Decides every undecided credit it can, by where the training left the pet on chain
@@ -158,18 +161,51 @@ const MAX_CREDITS_PER_PASS = 100;
  * freezes the XP from before the credit, so the battle's own write replaces it. It needs a
  * training and a battle within seconds of each other; the item tonics have it too.
  *
+ * A pass reads every undecided credit, a page at a time, each page starting after the last
+ * credit of the one before. A credit left pending stays undecided and keeps its place at the
+ * front, so reading only the oldest page would let a hundred credits whose pets the indexer
+ * never records stall every training after them. Paging by key rather than by Prisma's
+ * cursor, whose `skip: 1` would drop a live credit once the cursor's own had been decided.
+ *
  * Each credit is claimed with a conditional update inside its own transaction, so two
  * processes sharing a database never apply one twice, and the progress write is a
  * compare-and-swap on level and XP, so it never overwrites a write it did not see.
  */
 export async function applyPendingCredits(scope: CreditScope, now: () => Date = () => new Date()): Promise<ApplyTally> {
     const tally: ApplyTally = { applied: 0, chain: 0, pending: 0 };
-    const credits = await prisma.petTrainingCredit.findMany({
-        where: { chainId: scope.chainId, deploymentId: scope.deploymentId, appliedAt: null },
-        orderBy: { createdAt: 'asc' },
-        take: MAX_CREDITS_PER_PASS,
-    });
+    let after: { createdAt: Date; txHash: string; logIndex: number } | null = null;
+    for (;;) {
+        const credits: PetTrainingCredit[] = await prisma.petTrainingCredit.findMany({
+            where: {
+                chainId: scope.chainId,
+                deploymentId: scope.deploymentId,
+                appliedAt: null,
+                ...(after && {
+                    OR: [
+                        { createdAt: { gt: after.createdAt } },
+                        { createdAt: after.createdAt, txHash: { gt: after.txHash } },
+                        { createdAt: after.createdAt, txHash: after.txHash, logIndex: { gt: after.logIndex } },
+                    ],
+                }),
+            },
+            orderBy: [{ createdAt: 'asc' }, { txHash: 'asc' }, { logIndex: 'asc' }],
+            take: CREDITS_PER_PAGE,
+        });
+        await decideCredits(credits, tally, now);
+        if (credits.length < CREDITS_PER_PAGE) {
+            return tally;
+        }
+        const last = credits[credits.length - 1]!;
+        after = { createdAt: last.createdAt, txHash: last.txHash, logIndex: last.logIndex };
+    }
+}
 
+/** Decides each credit of one page, counting the outcomes into `tally`. */
+async function decideCredits(
+    credits: readonly PetTrainingCredit[],
+    tally: ApplyTally,
+    now: () => Date,
+): Promise<void> {
     for (const credit of credits) {
         const creditKey = {
             chainId: credit.chainId,
@@ -231,5 +267,4 @@ export async function applyPendingCredits(scope: CreditScope, now: () => Date = 
             throw error;
         }
     }
-    return tally;
 }

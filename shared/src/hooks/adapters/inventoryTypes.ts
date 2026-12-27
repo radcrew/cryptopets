@@ -30,12 +30,17 @@ export interface UnequipArgs {
     slot: number;
 }
 
-/** A pet's whole loadout (ItemCore 1.3.0, `setLoadout`): by slot, the item type to wear, or null for none. */
+/**
+ * Changes to a pet's loadout, sent as one `setLoadout` (ItemCore 1.3.0): by slot, the item type
+ * to wear there, or null to empty it. A slot left out keeps what the pet wears on chain.
+ */
 export interface LoadoutArgs {
     petId: string;
-    /** Weapon, armour and trinket, in slot order. */
-    itemTypes: readonly [string | null, string | null, string | null];
+    changes: LoadoutChanges;
 }
+
+/** By slot, the item type to wear (null to empty the slot); a slot not listed is left as it is. */
+export type LoadoutChanges = Readonly<Partial<Record<number, string | null>>>;
 
 export interface InventoryAdapter {
     kind: 'evm' | 'solana' | 'none';

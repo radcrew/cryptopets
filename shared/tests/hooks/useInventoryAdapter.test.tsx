@@ -8,9 +8,13 @@ const writeContractAsync = vi.fn();
 const writeState = { writeContractAsync, data: undefined as string | undefined, isPending: false, error: null, reset: vi.fn() };
 const receiptState = { isSuccess: false, isError: false, error: null };
 
+/** The chain's read of a pet's gear, `equipmentOf`. */
+const readContract = vi.fn();
+
 vi.mock('wagmi', () => ({
     useWriteContract: () => writeState,
     useWaitForTransactionReceipt: () => receiptState,
+    usePublicClient: () => ({ readContract }),
 }));
 
 const chain = { kind: 'evm' as 'evm' | 'solana' | 'none' };
@@ -65,6 +69,29 @@ describe('useInventoryAdapter', () => {
                 chainId: 31337,
             }),
         );
+    });
+
+    // The indexed gear can lag the chain by minutes; a slot sent as it showed there would undo a
+    // change the player had just made, so the slots not being changed come from the chain.
+    it('sends a loadout change with every other slot as the chain has it', async () => {
+        readContract.mockResolvedValue([5n, 0n, 9n]);
+        const { result } = renderHook(() => useInventoryAdapter(), { wrapper });
+
+        await result.current.setLoadout.mutateAsync({ petId: '7', changes: { 2: '1344', 1: null } });
+
+        expect(readContract).toHaveBeenCalledWith(expect.objectContaining({ address: '0xitem', functionName: 'equipmentOf', args: [7n] }));
+        expect(writeContractAsync).toHaveBeenCalledWith(
+            expect.objectContaining({ functionName: 'setLoadout', args: [7n, [5n, 0n, 1344n]] }),
+        );
+    });
+
+    it('empties a slot sent as null, and keeps one the change leaves out', async () => {
+        readContract.mockResolvedValue([5n, 6n, 9n]);
+        const { result } = renderHook(() => useInventoryAdapter(), { wrapper });
+
+        await result.current.setLoadout.mutateAsync({ petId: '7', changes: { 0: null } });
+
+        expect(writeContractAsync).toHaveBeenCalledWith(expect.objectContaining({ args: [7n, [0n, 6n, 9n]] }));
     });
 
     it('sends unequip with just the pet and slot', async () => {

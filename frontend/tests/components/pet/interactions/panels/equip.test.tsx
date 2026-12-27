@@ -155,7 +155,7 @@ describe('planning a loadout', () => {
         expect(setLoadout).not.toHaveBeenCalled();
 
         await userEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
-        expect(setLoadout).toHaveBeenCalledWith(['1', null, null]);
+        expect(setLoadout).toHaveBeenCalledWith({ 0: '1' });
     });
 
     it('sends changes to several slots, a swap and a removal among them, as one transaction', async () => {
@@ -172,7 +172,7 @@ describe('planning a loadout', () => {
         expect(screen.getByText(/Swap Iron Fang for Woodsman Axe\. Wear Scale Mail\. Take off Focus Ring\./)).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: 'Confirm 3 changes' }));
         expect(setLoadout).toHaveBeenCalledTimes(1);
-        expect(setLoadout).toHaveBeenCalledWith(['5', '11', null]);
+        expect(setLoadout).toHaveBeenCalledWith({ 0: '5', 1: '11', 2: null });
     });
 
     it('undoes one slot\'s plan, and cancels the rest', async () => {
@@ -205,6 +205,32 @@ describe('while a transaction is in flight', () => {
     // The rows come from the indexed projection, which can lag the chain by minutes after a
     // busy spell. Once the receipt is in the change is done, so it shows at once and the panel
     // is free, while the gear is read back in the background.
+    // The overlay is the pet's: going to another pet and back before the indexer catches up still
+    // shows the change, rather than the lagging index as if it had not happened.
+    it('keeps a confirmed change shown after switching to another pet and back', async () => {
+        usePetList.mockReturnValue({
+            pets: [
+                { id: '7', name: 'Rex', dna: '1234567890123456', level: 10 },
+                { id: '8', name: 'Max', dna: '1234567890123456', level: 10 },
+            ],
+        });
+        useInventory.mockReturnValue(bag(BLADE));
+        setLoadout.mockResolvedValue(undefined);
+
+        const { rerender } = render(<EquipPanel />);
+        await userEvent.click(screen.getByRole('radio', { name: /Rex/ }));
+        await plan('Weapon', 'Iron Fang');
+        await userEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
+        useEquipItem.mockReturnValue(equipHook({ loadoutLifecycle: { phase: 'success', error: null, reset: vi.fn() } }));
+        rerender(<EquipPanel />);
+        expect(row('Weapon').getByText('Iron Fang')).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('radio', { name: /Max/ }));
+        expect(row('Weapon').queryByText('Iron Fang')).toBeNull();
+        await userEvent.click(screen.getByRole('radio', { name: /Rex/ }));
+        expect(row('Weapon').getByText('Iron Fang')).toBeInTheDocument();
+    });
+
     it('shows a loadout from the wallet to the receipt, then worn while the indexed gear catches up', async () => {
         const refetchGear = vi.fn();
         const refetchInventory = vi.fn();
@@ -273,9 +299,10 @@ describe('Pulse Armory effects', () => {
         const charm = trinkets.getByRole('button', { name: /^Blood Charm,/ });
         expect(charm).toBeDisabled();
         expect(charm).toHaveAccessibleName(/Same effect as Leech Fang/);
-        // An item of another effect is offered as usual, and goes into the one loadout.
+        // An item of another effect is offered as usual; only its slot is sent, the fang staying
+        // as the chain has it.
         await userEvent.click(trinkets.getByRole('button', { name: /^Thorn Bell,/ }));
         await userEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
-        expect(setLoadout).toHaveBeenCalledWith(['1110', null, '1311']);
+        expect(setLoadout).toHaveBeenCalledWith({ 2: '1311' });
     });
 });

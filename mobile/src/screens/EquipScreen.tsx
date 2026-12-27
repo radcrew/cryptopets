@@ -31,6 +31,12 @@ const SLOTS = [
 
 /** How often the gear is read again while a confirmed change waits for the indexer. */
 const INDEX_POLL_MS = 2_000;
+/**
+ * How long a confirmed change is shown over the indexed gear at most. Past it the index is
+ * believed again, so a change made since on another device cannot hold a slot, and the
+ * polling with it, for good.
+ */
+const LANDED_MAX_MS = 10 * 60_000;
 
 /** A change sent to the wallet: the slot, and what it will hold (null once emptied). */
 type Sent = { slot: number; item: ItemDefinition | null; kind: 'equip' | 'unequip' };
@@ -134,6 +140,11 @@ export default function EquipScreen() {
         const poll = setInterval(() => reads.current.refetchGear(), INDEX_POLL_MS);
         return () => clearInterval(poll);
     }, [waiting]);
+    useEffect(() => {
+        if (!waiting) return undefined;
+        const giveUp = setTimeout(() => setLanded({}), LANDED_MAX_MS);
+        return () => clearTimeout(giveUp);
+    }, [landed, waiting]);
 
     // Another pet's slots: what the last one had chosen or waiting goes.
     useEffect(() => {

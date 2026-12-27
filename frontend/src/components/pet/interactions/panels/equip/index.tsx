@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import {
     describeItemEffect,
@@ -50,9 +50,16 @@ const SLOTS = [
 
 /** How often the pet's gear is read again while a confirmed change waits to be indexed. */
 const INDEX_POLL_MS = 2_000;
+/**
+ * How long a confirmed change is shown over the indexed gear at most. Past it the index is
+ * believed again, so a change made since on another device cannot hold a slot here, and the
+ * polling with it, for good. Well past the few minutes the indexer has been seen to lag.
+ */
+const LANDED_MAX_MS = 10 * 60_000;
 
 /** By slot, what the player plans: an item to wear, or null to take one off. A slot not listed keeps what it has. */
 type Plan = Partial<Record<number, ItemDefinition | null>>;
+const NO_PLAN: Plan = {};
 
 export type EquipPanelProps = {
     /**
@@ -92,7 +99,18 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
     // indexed gear, which can lag the chain by minutes after a busy spell, is read again every
     // couple of seconds until it agrees, and then the overlay goes.
     const [sent, setSent] = useState<Plan | null>(null);
-    const [landed, setLanded] = useState<Plan>({});
+    // Kept by pet, so switching to another pet and back still shows a change the indexer has
+    // not caught up with. The pet picker is locked while a change is in flight, so what is
+    // sent is always the selected pet's.
+    const [landedByPet, setLandedByPet] = useState<Record<string, Plan>>({});
+    const landed = (petId ? landedByPet[petId] : undefined) ?? NO_PLAN;
+    const setLanded = useCallback(
+        (update: (current: Plan) => Plan) => {
+            if (!petId) return;
+            setLandedByPet((all) => ({ ...all, [petId]: update(all[petId] ?? NO_PLAN) }));
+        },
+        [petId],
+    );
     const reads = useRef({ refetchGear, refetchInventory });
     reads.current = { refetchGear, refetchInventory };
 
@@ -107,7 +125,7 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
         } else if (loadoutLifecycle.phase === 'error') {
             setSent(null);
         }
-    }, [sent, loadoutLifecycle.phase]);
+    }, [sent, loadoutLifecycle.phase, setLanded]);
 
     // Each landed slot goes once the indexed gear shows it.
     useEffect(() => {
@@ -121,19 +139,23 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
             return next;
         });
         reads.current.refetchInventory();
-    }, [landed, bySlot]);
+    }, [landed, bySlot, setLanded]);
     const waiting = Object.keys(landed).length > 0;
     useEffect(() => {
         if (!waiting) return undefined;
         const poll = setInterval(() => reads.current.refetchGear(), INDEX_POLL_MS);
         return () => clearInterval(poll);
     }, [waiting]);
+    useEffect(() => {
+        if (!waiting) return undefined;
+        const giveUp = setTimeout(() => setLanded(() => NO_PLAN), LANDED_MAX_MS);
+        return () => clearTimeout(giveUp);
+    }, [landed, waiting, setLanded]);
 
     // Another pet's slots are another story: what the last pet had planned or pending goes.
     useEffect(() => {
         setPlan({});
         setSent(null);
-        setLanded({});
     }, [petId]);
 
     /** What a slot holds now as far as the player is concerned: a confirmed change, or the indexed gear. */
@@ -184,7 +206,9 @@ const EquipPanel: React.FC<EquipPanelProps> = ({ initialPetId = null }) => {
         // The key is disabled for this; this only stops a double tap racing a re-render.
         if (busy || !selectedPet || changes.length === 0 || clashes.length > 0) return;
         loadoutLifecycle.reset();
-        const loadout = SLOTS.map(({ index }) => plannedAt(index)?.itemType ?? null) as [string | null, string | null, string | null];
+        // Only the slots changed: the others are sent as the chain has them, read at sending, so a
+        // slot shown from a lagging index cannot undo a change made a moment ago.
+        const loadout = Object.fromEntries(changes.map(({ index }) => [index, plannedAt(index)?.itemType ?? null]));
         setSent(Object.fromEntries(changes.map(({ index }) => [index, plannedAt(index)])));
         try {
             await setLoadout(loadout);

@@ -437,6 +437,32 @@ describe("ItemCore", async function () {
                 .map((l) => `${l.eventName}:${(l.args as { slot: number }).slot}:${(l.args as { itemType: bigint }).itemType}`);
         };
 
+        it("cannot be made to hand out one item twice by an owner's receiver hook", async function () {
+            const ctx = await geared();
+            // Bob's pet wears a ring: one ring in escrow is his.
+            await grant(ctx, ctx.bob.account.address, RING, 1n);
+            await ctx.itemCore.write.equip([3n, SLOT_TRINKET, RING], { account: ctx.bob.account });
+
+            // A contract owns pet 4 and gears it with a sword and a ring of its own.
+            const thief = await viem.deployContract("MockReentrantGearOwner", [ctx.itemCore.address]);
+            await ctx.petCore.write.createPet(["pet4", 1234567890123456n, 3, 0, 0, 0n, 0n]);
+            await ctx.petCore.write.mintTo([thief.address, 4n]);
+            await grant(ctx, thief.address, SWORD, 1n);
+            await grant(ctx, thief.address, RING, 1n);
+            await thief.write.equip([4n, SLOT_WEAPON, SWORD]);
+            await thief.write.equip([4n, SLOT_TRINKET, RING]);
+
+            // Emptying both: the sword's return re-enters and unequips the ring first.
+            await thief.write.setLoadoutReentering([4n, [0n, 0n, 0n], SLOT_TRINKET]);
+
+            assert.deepEqual(await ctx.itemCore.read.equipmentOf([4n]), [0n, 0n, 0n]);
+            // One ring back, not two: Bob's is still in escrow, and he can still take it off.
+            assert.equal(await ctx.itemCore.read.balanceOf([thief.address, RING]), 1n);
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.itemCore.address, RING]), 1n);
+            await ctx.itemCore.write.unequip([3n, SLOT_TRINKET], { account: ctx.bob.account });
+            assert.equal(await ctx.itemCore.read.balanceOf([ctx.bob.account.address, RING]), 1n);
+        });
+
         it("fills all three slots at once, escrowing each item", async function () {
             const ctx = await geared();
             await ctx.itemCore.write.setLoadout([1n, [SWORD, PLATE, RING]], { account: ctx.alice.account });

@@ -31,8 +31,9 @@ type EquipDialogProps = {
  * by picture and name, where it goes on the chosen pet and what stands in the way, and a Confirm
  * key, the only thing here that asks the wallet.
  *
- * Confirm sends the pet's whole loadout with this item in its slot (`ItemCore.setLoadout`), so
- * putting it on, or swapping it for what the pet wears there, is one signature. Once the
+ * Confirm sends this item's slot alone (`ItemCore.setLoadout`, its other slots kept as the chain
+ * has them), so putting it on, or swapping it for what the pet wears there, is one signature,
+ * and a slot shown from a lagging index cannot undo a change made a moment ago. Once the
  * transaction confirms, the dialog believes the chain and says it is done, while the indexed
  * gear catches up in the background.
  */
@@ -68,14 +69,9 @@ const EquipDialog: React.FC<EquipDialogProps> = ({ onClose, item, pets, chain })
     const confirm = async () => {
         loadoutLifecycle.reset();
         setSending(true);
-        // The pet's loadout as it is, with this item in its slot: one transaction, swap included.
-        const loadout = [0, 1, 2].map((s) => (s === slot ? item.itemType : (bySlot.get(s)?.item.itemType ?? null))) as [
-            string | null,
-            string | null,
-            string | null,
-        ];
+        // This item into its slot, the rest left as the chain has them: one transaction, swap included.
         try {
-            await setLoadout(loadout);
+            await setLoadout({ [slot]: item.itemType });
         } catch (err) {
             setSending(false);
             console.error('[equip]', err);
