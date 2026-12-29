@@ -24,7 +24,7 @@ import { join } from 'node:path';
 import { PNG as PngImage } from 'pngjs';
 import { encodeFunctionResult } from 'viem';
 import { PET_CORE_ABI } from '../dist/chain.js';
-import { ART_VERSION } from '../dist/store.js';
+import { COMPOSE_VERSION } from '../dist/compose.js';
 
 /** A painted pet on the flat white ground the prompt asks for, so the service's
  *  cut-out has a real picture to cut: a 1x1 pixel is not a pet, and the service
@@ -191,20 +191,24 @@ const main = async () => {
         check('metadata name from the chain', metadata.name, 'Smokey 1');
         check('metadata did not generate', generations, 0);
 
+        // An EVM pet's picture is composed from its species' pose sheet, its element's background
+        // and its tier's frame (compose.ts), so serving it costs no inference. The painting path
+        // is the warm CLI's below.
         const first = await fetch(`${base}/image/evm/1.png`);
         const bytes = Buffer.from(await first.arrayBuffer());
         check('GET image status', first.status, 200);
-        check('image is a PNG cut out of the painting', bytes.subarray(1, 4).toString() === 'PNG' && !bytes.equals(PNG), true);
-        check('and is the cut-out, not the uncut painting', first.headers.get('x-art-cutout'), null);
+        check('image is a composed PNG, not a painting', bytes.subarray(1, 4).toString() === 'PNG' && !bytes.equals(PNG), true);
+        check('and carries no uncut-painting mark', first.headers.get('x-art-cutout'), null);
         check('served as a cache miss', first.headers.get('x-art-cache'), 'miss');
-        check('one generation billed', generations, 1);
+        check('composing billed no generation', generations, 0);
 
         const second = await fetch(`${base}/image/evm/1.png`);
         check('second request is a cache hit', second.headers.get('x-art-cache'), 'hit');
-        check('still one generation billed', generations, 1);
+        check('still no generation billed', generations, 0);
 
-        const written = await readdir(join(artRoot, 'art', `v${ART_VERSION}`));
-        check('image and manifest persisted', written.length, 2);
+        // A composed picture has no manifest: everything it depends on is in its key.
+        const written = await readdir(join(artRoot, 'nft', `c${COMPOSE_VERSION}`));
+        check('composed picture persisted', written.length, 1);
 
         check('unminted pet is 404', (await fetch(`${base}/image/evm/99.png`)).status, 404);
 
@@ -212,7 +216,7 @@ const main = async () => {
         // must not start a generation.
         const headKnown = await fetch(`${base}/image/evm/1.png`, { method: 'HEAD' });
         check('HEAD on existing art is 200', headKnown.status, 200);
-        check('HEAD billed nothing', generations, 1);
+        check('HEAD billed nothing', generations, 0);
 
         // The warm CLI is an operational tool aimed at live collections, and its
         // full wiring only runs in a real process. Exercise it here rather than
@@ -286,13 +290,13 @@ const main = async () => {
             // pass through the service.
             const img = await fetch(`${r2Base}/image/evm/5.png`, { redirect: 'manual' });
             check('image 302s to the public bucket', img.status, 302);
-            check('and points at the configured domain', (img.headers.get('location') ?? '').startsWith(`https://cdn.example/art/v${ART_VERSION}/`), true);
-            check('generated once into the bucket', generations - before, 1);
-            check('bucket holds the image and its manifest', bucket.size, 2);
+            check('and points at the configured domain', (img.headers.get('location') ?? '').startsWith(`https://cdn.example/nft/c${COMPOSE_VERSION}/`), true);
+            check('composed into the bucket with no generation', generations - before, 0);
+            check('bucket holds the composed picture', bucket.size, 1);
 
             const again = await fetch(`${r2Base}/image/evm/5.png`, { redirect: 'manual' });
             check('second request still redirects', again.status, 302);
-            check('and bills nothing more', generations - before, 1);
+            check('and bills nothing', generations - before, 0);
         } finally {
             r2Server.kill();
         }
