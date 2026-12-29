@@ -2,10 +2,10 @@ import { env } from '@config/env';
 import { startKeeper, type SettleKeeperHandle } from './keeper';
 
 /**
- * Settles GameLogic breed/mint requests from a backend-held wallet the moment
- * Pyth Entropy reveals, so the player never has to send the second (settle)
- * transaction themselves. Battles no longer take this path at all
- * (docs/battle-protocol.md §L Phase 6), breed and mint still do.
+ * Settles GameLogic breed, starter mint and starter pack requests from a
+ * backend-held wallet the moment Pyth Entropy reveals, so the player never has to
+ * send the second (settle) transaction themselves. Battles no longer take this path
+ * at all (docs/battle-protocol.md §L Phase 6).
  *
  * Off unless KEEPER_ENABLED=true: the feature simply doesn't start rather than failing,
  * so local dev / CI without a configured keeper wallet is unaffected.

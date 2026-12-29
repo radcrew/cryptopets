@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { getPetAvatar, petArtUrl, petVisualTraits, type Pet } from '@shared/core';
+import { getPetAvatar, hasKnownSpecies, petArtUrl, petVisualTraits, type Pet } from '@shared/core';
 
-import { poseSheetFor, type Pose, type PoseSheet } from '@components/game/pose-sheets';
+import { FOOTLINE, poseSheetFor, type Pose, type PoseSheet } from '@components/game/pose-sheets';
 import styles from './pet-art.module.css';
 
 /**
@@ -43,18 +43,24 @@ const RETRY_AFTER_MS = 30_000;
 
 /** A pet's species and its pose sheet, or null when its species has none yet or its DNA cannot be
  *  read (a pet handed over with no DNA keeps its painting rather than breaking the picture). */
-const speciesSheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>) => {
+/** The chain is read when present: a 3.0 (EVM) pet's species id names its animal (`petVisualTraits`). */
+type SpeciesPet = Pick<Pet, 'dna' | 'speciesId'> & { chain?: Pet['chain'] };
+
+const speciesSheetOf = (pet: SpeciesPet) => {
     try {
-        return poseSheetFor(petVisualTraits({ dna: BigInt(pet.dna), rarity: 1, speciesId: pet.speciesId }));
+        // A 3.0 EVM pet without its species id is never drawn by the DNA rule, which would show a
+        // different animal: it keeps the art service's picture of that very pet, or its emoji.
+        if (!hasKnownSpecies(pet)) return null;
+        return poseSheetFor(petVisualTraits({ dna: BigInt(pet.dna), rarity: 1, speciesId: pet.speciesId, chain: pet.chain }));
     } catch {
         return null;
     }
 };
 
-const sheetOf = (pet: Pick<Pet, 'dna' | 'speciesId'>): PoseSheet | null => speciesSheetOf(pet)?.sheet ?? null;
+const sheetOf = (pet: SpeciesPet): PoseSheet | null => speciesSheetOf(pet)?.sheet ?? null;
 
 /** The name of a pet's species when it has a pose sheet (`fox`, `komodo-dragon`), or null. */
-export const petSpecies = (pet: Pick<Pet, 'dna' | 'speciesId'>): string | null => speciesSheetOf(pet)?.species ?? null;
+export const petSpecies = (pet: SpeciesPet): string | null => speciesSheetOf(pet)?.species ?? null;
 
 /**
  * The route shape lives in `@shared/core` so the mobile app addresses pets the
@@ -120,10 +126,16 @@ type PetArtProps = {
     warm?: boolean;
     /**
      * Draws the whole frame rather than zooming in on the animal: for a pet standing in a scene,
-     * on a pedestal or the ground, where its feet must land where the frame puts them, rather
-     * than one filling a portrait's window.
+     * on a pedestal or the ground, rather than one filling a portrait's window. A pose sheet's
+     * picture is moved so its feet land on `FOOTLINE`, the same line for every species.
      */
     whole?: boolean;
+    /**
+     * With `whole`, false keeps the frame centred rather than standing the feet on the footline:
+     * for a whole picture in a window with no ground under it, such as the summon dialog's round
+     * portal, where the footline put a species with high feet down in the curve, clipped.
+     */
+    grounded?: boolean;
 };
 
 /** The moods a pet about the islands changes to besides its idle one, decoded ahead so changing
@@ -141,13 +153,13 @@ const warm = (sheet: PoseSheet) => {
     }
 };
 
-const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle', warm: warmAhead = false, whole = false }) => {
+const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirror = false, pose = 'idle', warm: warmAhead = false, whole = false, grounded = true }) => {
     const [failed, setFailed] = useState(false);
     const [loaded, setLoaded] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-    const sheet = useMemo(() => sheetOf({ dna: pet.dna, speciesId: pet.speciesId }), [pet.dna, pet.speciesId]);
+    const sheet = useMemo(() => sheetOf({ dna: pet.dna, speciesId: pet.speciesId, chain: pet.chain }), [pet.dna, pet.speciesId, pet.chain]);
     useEffect(() => {
         if (sheet && warmAhead) warm(sheet);
     }, [sheet, warmAhead]);
@@ -174,9 +186,16 @@ const PetArt: React.FC<PetArtProps> = ({ pet, fill = false, emojiClassName, mirr
     // A sheet's frame leaves room round the animal for its other poses, so a portrait zooms in on
     // it about its own middle. `scale` and `transform-origin` rather than `transform`, which stays
     // free for the mirror here and for a caller's own (the islands turn a pet with it).
-    const focus: React.CSSProperties = sheet && !whole
-        ? { scale: String(sheet.portrait.zoom), transformOrigin: `${sheet.portrait.x * 100}% ${sheet.portrait.y * 100}%` }
-        : {};
+    // Whole, its feet are moved onto the footline every scene places its ground from: where they
+    // fall in the frame differs by species, and a manta ray's stood a quarter of the frame above
+    // its pedestal. `translate` rather than `transform`, for the same reason.
+    const focus: React.CSSProperties = !sheet
+        ? {}
+        : whole
+          ? grounded
+              ? { translate: `0 ${((FOOTLINE - sheet.foot) * 100).toFixed(1)}%` }
+              : {}
+          : { scale: String(sheet.portrait.zoom), transformOrigin: `${sheet.portrait.x * 100}% ${sheet.portrait.y * 100}%` };
 
     const onError = () => {
         if (attempt > 0) {

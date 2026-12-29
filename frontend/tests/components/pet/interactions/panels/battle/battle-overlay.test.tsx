@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { extract, getPetAvatar, type DialogueTurn, type OpponentPet, type Pet } from '@shared/core';
+import { battleStats, getPetAvatar, type DialogueTurn, type OpponentPet, type Pet } from '@shared/core';
+
+// Trained points and Bond come from the backend, which the overlay's tests do not run: each pet
+// reads as having trained nothing.
+vi.mock('@shared/core', async () => ({
+    ...(await vi.importActual<object>('@shared/core')),
+    usePetGrowth: () => ({ growth: null, isLoading: false }),
+}));
 
 vi.mock('@components/pet/interactions/panels/battle/battle-dialogue', () => ({
     default: ({ turns }: { turns: DialogueTurn[] }) => (
@@ -276,8 +283,9 @@ describe('BattleOverlay', () => {
     it('shows each fighter\'s DNA-derived combat stats in the top HP bar', () => {
         render(<BattleOverlay {...baseProps({ showResult: false, fighter })} />);
 
-        const fighterAttrs = extract(fighter.dna, fighter.rarity, fighter.level);
-        const opponentAttrs = extract(opponent.dna, opponent.rarity, opponent.level);
+        // An EVM pet's by the Attributes 2.0 rules, a pet with no chain by the older ones.
+        const fighterAttrs = battleStats(fighter);
+        const opponentAttrs = battleStats(opponent);
         // Each chip is named by its title; its icon is decoration, so the text is the number.
         const attack = screen.getAllByTitle('Attack').map((chip) => chip.textContent);
         const intelligence = screen.getAllByTitle('Intelligence').map((chip) => chip.textContent);

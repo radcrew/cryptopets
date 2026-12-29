@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-    getRarityColor,
+    getItemRarityColor,
     getRarityName,
     SLOT,
     useAuth,
@@ -9,6 +9,7 @@ import {
     usePetEquipment,
     usePetList,
     useTransferPet,
+    type PetChain,
 } from '@shared/core';
 import TransactionStatus from '@components/common/transaction-status';
 import NeonButton from '@components/ui/neon-button';
@@ -30,6 +31,8 @@ interface SendPetModalProps {
         dna: bigint;
         level: number;
         rarity: number;
+        /** Names the tier on the pet's own scale: Solana keeps five tiers, EVM has seven. */
+        chain?: PetChain;
     };
     petId: bigint;
 }
@@ -131,7 +134,7 @@ const SendPetModal: React.FC<SendPetModalProps> = ({ isOpen, onClose, pet, petId
                         <strong>DNA:</strong> {pet.dna.toString()}
                     </p>
                     <p>
-                        <strong>Rarity:</strong> {getRarityName(pet.rarity)}
+                        <strong>Rarity:</strong> {getRarityName(pet.rarity, pet.chain)}
                     </p>
                 </div>
             </div>
@@ -162,7 +165,7 @@ const SendPetModal: React.FC<SendPetModalProps> = ({ isOpen, onClose, pet, petId
                         {equipped.map(({ slot, item }) => (
                             <li
                                 key={slot}
-                                style={{ '--rarity': getRarityColor(item.rarity) } as React.CSSProperties}
+                                style={{ '--rarity': getItemRarityColor(item.rarity) } as React.CSSProperties}
                             >
                                 <span className={styles.gearSlot}>{SLOT_LABEL[slot] ?? `Slot ${slot}`}</span>
                                 <span className={styles.gearName}>{item.name}</span>

@@ -1,9 +1,9 @@
-import { useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
+import { usePublicClient, useWaitForTransactionReceipt, useWriteContract } from 'wagmi';
 
 import { usePetsConfig } from '../../contexts/PetsConfigContext';
 import { useActiveChain } from '../session/useActiveChain';
 import type { AdapterMutation, TxLifecycle, TxPhase } from './types';
-import type { EquipArgs, InventoryAdapter, UnequipArgs } from './inventoryTypes';
+import type { EquipArgs, InventoryAdapter, LoadoutArgs, UnequipArgs } from './inventoryTypes';
 
 /**
  * The active chain's inventory adapter (roadmap §4).
@@ -55,6 +55,11 @@ const disabledAdapter = (kind: InventoryAdapter['kind'], reason: string): Invent
         lifecycle: IDLE_LIFECYCLE,
         isPending: false,
     },
+    setLoadout: {
+        mutateAsync: () => Promise.reject(new Error(reason)),
+        lifecycle: IDLE_LIFECYCLE,
+        isPending: false,
+    },
 });
 
 export const useInventoryAdapter = (): InventoryAdapter => {
@@ -68,8 +73,11 @@ export const useInventoryAdapter = (): InventoryAdapter => {
     // One write hook per action, so an equip in flight does not blank an unequip's error.
     const equipW = useWriteContract();
     const unequipW = useWriteContract();
+    const loadoutW = useWriteContract();
     const equipR = useWaitForTransactionReceipt({ hash: equipW.data, query: { enabled: !!equipW.data } });
     const unequipR = useWaitForTransactionReceipt({ hash: unequipW.data, query: { enabled: !!unequipW.data } });
+    const loadoutR = useWaitForTransactionReceipt({ hash: loadoutW.data, query: { enabled: !!loadoutW.data } });
+    const publicClient = usePublicClient({ chainId: evm?.chainId });
 
     const equip: AdapterMutation<EquipArgs> = {
         async mutateAsync({ petId, slot, itemType }) {
@@ -103,6 +111,37 @@ export const useInventoryAdapter = (): InventoryAdapter => {
         isPending: isInFlight(unequipW as WriteState, unequipR),
     };
 
+    const setLoadout: AdapterMutation<LoadoutArgs> = {
+        async mutateAsync({ petId, changes }) {
+            if (!canEquip) throw new Error('ItemCore is not configured on this deployment');
+            if (!publicClient) throw new Error('No connection to the chain to read what the pet wears');
+            // setLoadout sets every slot, so the slots not being changed are sent as the chain has
+            // them, read now. The indexed gear can lag the chain by minutes, and sending a slot as
+            // it showed there would undo a change the player had just made.
+            const worn = (await publicClient.readContract({
+                address: itemCoreAddress as `0x${string}`,
+                abi: itemCoreAbi,
+                functionName: 'equipmentOf',
+                args: [BigInt(petId)],
+            })) as readonly bigint[];
+            const itemTypes = worn.map((current, slot) => {
+                if (!(slot in changes)) return current;
+                const change = changes[slot];
+                // 0 is ItemCore's empty slot.
+                return change ? BigInt(change) : 0n;
+            });
+            await loadoutW.writeContractAsync({
+                address: itemCoreAddress,
+                abi: itemCoreAbi,
+                functionName: 'setLoadout',
+                args: [BigInt(petId), itemTypes],
+                chainId: evm?.chainId,
+            } as unknown as Parameters<typeof loadoutW.writeContractAsync>[0]);
+        },
+        lifecycle: toLifecycle(loadoutW as WriteState, loadoutR),
+        isPending: isInFlight(loadoutW as WriteState, loadoutR),
+    };
+
     if (chain.kind === 'solana') {
         // Not a gap to fill later so much as the current scope: §4 validates the item and
         // equip model on EVM before porting it, and an SPL Token-2022 mint per item type is
@@ -113,5 +152,5 @@ export const useInventoryAdapter = (): InventoryAdapter => {
         return disabledAdapter(chain.kind === 'evm' ? 'evm' : 'none', 'ItemCore is not configured on this deployment');
     }
 
-    return { kind: 'evm', canEquip, equip, unequip };
+    return { kind: 'evm', canEquip, equip, unequip, setLoadout };
 };

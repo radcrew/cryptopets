@@ -1,34 +1,60 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { getRarityColor, getRarityName, isPetReadyAt } from '../../../src/utils/pets/cosmetics';
+import {
+    getItemRarityColor,
+    getItemRarityName,
+    getRarityColor,
+    getRarityName,
+    isPetReadyAt,
+} from '../../../src/utils/pets/cosmetics';
 
-describe('getRarityColor', () => {
-    it('maps known rarities to their colors', () => {
-        expect(getRarityColor(1)).toBe('#8B4513');
-        expect(getRarityColor(2)).toBe('#C0C0C0');
-        expect(getRarityColor(3)).toBe('#FFD700');
-        expect(getRarityColor(4)).toBe('#FF69B4');
-        expect(getRarityColor(5)).toBe('#8A2BE2');
+describe('getRarityName', () => {
+    it("names an EVM pet's seven tiers", () => {
+        expect([1, 2, 3, 4, 5, 6, 7].map((r) => getRarityName(r, 'evm'))).toEqual([
+            'Common', 'Uncommon', 'Rare', 'Epic', 'Mythic', 'Legendary', 'Fable',
+        ]);
     });
 
-    it('falls back to the common color for unknown rarities', () => {
+    it('reads the seven tiers when no chain is given', () => {
+        expect(getRarityName(5)).toBe('Mythic');
+        expect(getRarityName(7)).toBe('Fable');
+    });
+
+    it("keeps a Solana pet on the five-step scale, where 5 is Legendary", () => {
+        expect(getRarityName(5, 'solana')).toBe('Legendary');
+        expect(getRarityName(6, 'solana')).toBe('Unknown');
+    });
+
+    it('returns "Unknown" for unmapped tiers', () => {
+        expect(getRarityName(0)).toBe('Unknown');
+        expect(getRarityName(8)).toBe('Unknown');
+    });
+});
+
+describe('getRarityColor', () => {
+    it('gives each of the seven tiers its own colour', () => {
+        const colours = [1, 2, 3, 4, 5, 6, 7].map((r) => getRarityColor(r, 'evm'));
+        expect(new Set(colours).size).toBe(7);
+        expect(colours[0]).toBe('#8B4513');
+    });
+
+    it("keeps Legendary's purple for Legendary on both scales", () => {
+        expect(getRarityColor(6, 'evm')).toBe('#8A2BE2');
+        expect(getRarityColor(5, 'solana')).toBe('#8A2BE2');
+    });
+
+    it('falls back to the common colour for unknown tiers', () => {
         expect(getRarityColor(0)).toBe('#8B4513');
         expect(getRarityColor(99)).toBe('#8B4513');
         expect(getRarityColor(-1)).toBe('#8B4513');
     });
 });
 
-describe('getRarityName', () => {
-    it('maps known rarities to their names', () => {
-        expect(getRarityName(1)).toBe('Common');
-        expect(getRarityName(2)).toBe('Uncommon');
-        expect(getRarityName(3)).toBe('Rare');
-        expect(getRarityName(4)).toBe('Epic');
-        expect(getRarityName(5)).toBe('Legendary');
-    });
-
-    it('returns "Unknown" for unmapped rarities', () => {
-        expect(getRarityName(0)).toBe('Unknown');
-        expect(getRarityName(6)).toBe('Unknown');
+describe('item rarity', () => {
+    it("stays on the catalog's five-step scale", () => {
+        expect(getItemRarityName(5)).toBe('Legendary');
+        expect(getItemRarityName(6)).toBe('Unknown');
+        expect(getItemRarityColor(5)).toBe('#8A2BE2');
+        expect(getItemRarityColor(0)).toBe('#8B4513');
     });
 });
 

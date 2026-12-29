@@ -1,10 +1,18 @@
 import React from 'react';
 import clsx from 'clsx';
-import { IoChevronBack, IoChevronForward, IoClose, IoPause, IoPlay, IoRefresh } from 'react-icons/io5';
+import { IoChevronBack, IoChevronForward, IoClose, IoExpand, IoPause, IoPlay, IoRefresh } from 'react-icons/io5';
 
 import styles from './index.module.css';
 
-const GLYPHS = { close: IoClose, back: IoChevronBack, next: IoChevronForward, refresh: IoRefresh, pause: IoPause, play: IoPlay } as const;
+const GLYPHS = {
+    close: IoClose,
+    back: IoChevronBack,
+    next: IoChevronForward,
+    refresh: IoRefresh,
+    pause: IoPause,
+    play: IoPlay,
+    expand: IoExpand,
+} as const;
 
 export type RoundKeyProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type'> & {
     /** Close a dialog, step back (or on), reload what a page shows, or pause and play a fight. */

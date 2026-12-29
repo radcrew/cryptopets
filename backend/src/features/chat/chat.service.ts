@@ -47,9 +47,11 @@ export interface ChatThreadView {
         petId: string;
         petName: string;
         petDna: string;
+        petSpeciesId: number;
         spousePetId: string;
         spouseName: string;
         spouseDna: string;
+        spouseSpeciesId: number;
     }[];
     chain: string;
 }
@@ -85,9 +87,11 @@ export async function listThreads(rawCaller: string): Promise<ChatThreadView[]> 
             petId: marriage.petId,
             petName: marriage.petName,
             petDna: marriage.petDna,
+            petSpeciesId: marriage.petSpeciesId,
             spousePetId: marriage.spousePetId,
             spouseName: marriage.spouseName,
             spouseDna: marriage.spouseDna,
+            spouseSpeciesId: marriage.spouseSpeciesId,
         };
 
         const seen = byCounterpart.get(counterpart);

@@ -110,7 +110,7 @@ export const useLeaderboardPanel = (): UseLeaderboardPanel => {
                       },
                       title: entry.name,
                       sub: `Lv ${entry.level}`,
-                      accent: getRarityColor(entry.rarity),
+                      accent: getRarityColor(entry.rarity, entry.chain),
                       winCount: entry.winCount,
                       lossCount: entry.lossCount,
                       isYou: isYou(entry.owner),

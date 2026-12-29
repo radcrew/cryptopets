@@ -1,8 +1,15 @@
 import { applyDecayShift, BASE_XP_LOSS, BASE_XP_WIN, calcXp, recordBattleOpponent } from '../combat/xp';
+import { petLayoutOf } from '../domain/schemaVersions';
 import { assertTeamBattleSnapshot, type TeamBattleSnapshot } from '../snapshot/team';
 import type { PetSnapshot } from '../snapshot/types';
 
-import { DEFAULT_PROGRESSION_PARAMS, type PetProgression, petProgression, type ProgressionParams } from './progression';
+import {
+    bondingFor,
+    DEFAULT_PROGRESSION_PARAMS,
+    type PetProgression,
+    petProgression,
+    type ProgressionParams,
+} from './progression';
 
 /**
  * What one team battle does to each of its six fighters, in fight order: the three
@@ -23,11 +30,13 @@ export function computeTeamProgression(
     const attackers = checked.attackers.map((m) => m.pet);
     const defenders = checked.roster.map((m) => m.pet);
 
+    // Under Attributes 2.0 every fighter, winner or loser, also leaves with its new Bond.
+    const bonding = bondingFor(petLayoutOf(checked.schemaVersion), params);
     const award = (pet: PetSnapshot, enemies: PetSnapshot[], won: boolean): PetProgression => {
         const opponent = strongest(enemies);
         const history = recordBattleOpponent(pet, opponent.petId);
         const xp = applyDecayShift(calcXp(won ? BASE_XP_WIN : BASE_XP_LOSS, pet.level, opponent.level), history.decayShift);
-        return petProgression(pet, history, won, xp, params);
+        return bonding(pet, petProgression(pet, history, won, xp, params));
     };
     return [
         ...attackers.map((pet) => award(pet, defenders, attackerWon)),

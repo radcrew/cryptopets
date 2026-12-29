@@ -1,5 +1,5 @@
 import { findReadyOpponents, getAllPets, getPetById, searchPets, type RosterPet } from '@repositories/roster.repository';
-import { findBattleProgress, withBattleProgress } from '@repositories/battleProgress.overlay';
+import { withBattleProgress } from '@repositories/battleProgress.overlay';
 import {
     findPetLeaderboard,
     findPlayerLeaderboard,
@@ -14,6 +14,7 @@ import {
     getPetEquipmentForPets,
     type ItemView,
 } from '@features/inventory';
+import { readProgress } from '@features/progression';
 import { isSupportedChain, SUPPORTED_CHAINS } from '@typings/chain';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -231,14 +232,7 @@ export const rootValue = {
 
         // Bounded so one call cannot ask for the whole table. A player's own roster is
         // far below this; anything larger is not a pet list.
-        const petIds = args.petIds.slice(0, MAX_PROGRESS_PET_IDS);
-        const rows = await findBattleProgress(args.chain, petIds);
-
-        return rows.map(({ petId: id, readyAt, ...rest }) => ({
-            id,
-            ...rest,
-            readyAt: Number(readyAt),
-        }));
+        return readProgress(args.chain, args.petIds.slice(0, MAX_PROGRESS_PET_IDS));
     },
 
     winEstimate: async (args: WinEstimateArgs) => {

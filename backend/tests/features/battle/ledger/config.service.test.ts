@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { hashRuleset, SOURCE_DEFAULT_RULESET, TEAM_SOURCE_DEFAULT_RULESET } from '@cryptopets/protocol';
+import { ATTRIBUTES_SOURCE_DEFAULT_RULESET, hashRuleset, SOURCE_DEFAULT_RULESET, TEAM_SOURCE_DEFAULT_RULESET } from '@cryptopets/protocol';
 
 const battleEnv = vi.hoisted(() => ({
     enabled: true,
@@ -10,20 +10,25 @@ const battleEnv = vi.hoisted(() => ({
 }));
 
 // The catalog join has its own test; stubbed so this stays about what config serves.
+// Chain-aware like the real builder: EVM duels and team battles share the Attributes 2.0
+// ruleset, and Solana keeps layouts 2 and 3.
 vi.mock('../../../../src/features/battle/ledger/ruleset.builder', async () => {
-    const { SOURCE_DEFAULT_RULESET, TEAM_SOURCE_DEFAULT_RULESET } = await vi.importActual<
-        typeof import('@cryptopets/protocol')
-    >('@cryptopets/protocol');
-    const { hashRuleset } = await vi.importActual<typeof import('@cryptopets/protocol')>('@cryptopets/protocol');
+    const { ATTRIBUTES_SOURCE_DEFAULT_RULESET, SOURCE_DEFAULT_RULESET, TEAM_SOURCE_DEFAULT_RULESET, hashRuleset } =
+        await vi.importActual<typeof import('@cryptopets/protocol')>('@cryptopets/protocol');
+    const duel = (chainId: string) => (chainId.startsWith('eip155:') ? ATTRIBUTES_SOURCE_DEFAULT_RULESET : SOURCE_DEFAULT_RULESET);
+    const team = (chainId: string) => (chainId.startsWith('eip155:') ? ATTRIBUTES_SOURCE_DEFAULT_RULESET : TEAM_SOURCE_DEFAULT_RULESET);
     return {
-        servedRuleset: vi.fn(async () => SOURCE_DEFAULT_RULESET),
+        servedRuleset: vi.fn(async (chainId: string) => duel(chainId)),
         // Derived from the same object, so config cannot serve a hash for a ruleset it is
         // not also serving — which is what clients sign their consent against.
-        servedRulesetHash: vi.fn(async () => hashRuleset(SOURCE_DEFAULT_RULESET)),
-        servedTeamRuleset: vi.fn(async () => TEAM_SOURCE_DEFAULT_RULESET),
-        servedTeamRulesetHash: vi.fn(async () => hashRuleset(TEAM_SOURCE_DEFAULT_RULESET)),
+        servedRulesetHash: vi.fn(async (chainId: string) => hashRuleset(duel(chainId))),
+        servedTeamRuleset: vi.fn(async (chainId: string) => team(chainId)),
+        servedTeamRulesetHash: vi.fn(async (chainId: string) => hashRuleset(team(chainId))),
     };
 });
+
+const SOLANA = 'solana:devnet';
+const ref = (ruleset: typeof SOURCE_DEFAULT_RULESET) => ({ hash: hashRuleset(ruleset), version: ruleset.version });
 
 vi.mock('@config/env', () => ({ env: { battle: battleEnv } }));
 vi.mock('@config/prisma', () => ({
@@ -46,10 +51,10 @@ beforeEach(() => {
 });
 
 describe('getBattleConfig', () => {
-    it('serves the team ruleset apart from the duel one, and whether team battles are on', async () => {
+    it('serves the team ruleset apart from the duel one on Solana, and whether team battles are on', async () => {
         // A defence plan signed against the duel ruleset would be refused as ruleset-mismatch,
         // so a client has to be told which hash a plan binds to.
-        const config = await getBattleConfig();
+        const config = await getBattleConfig(SOLANA);
         expect(config.team).toEqual({
             enabled: false,
             ruleset: { hash: hashRuleset(TEAM_SOURCE_DEFAULT_RULESET), version: TEAM_SOURCE_DEFAULT_RULESET.version },
@@ -76,10 +81,31 @@ describe('getBattleConfig', () => {
     it('serves the ruleset the accept path actually commits battles under', async () => {
         // Not "some published ruleset" — the one `acceptBattle` binds a battle to, since a
         // defence authorization bound to any other is refused as `ruleset-mismatch`.
-        expect((await getBattleConfig()).ruleset).toEqual({
-            hash: hashRuleset(SOURCE_DEFAULT_RULESET),
-            version: SOURCE_DEFAULT_RULESET.version,
+        expect((await getBattleConfig(SOLANA)).ruleset).toEqual(ref(SOURCE_DEFAULT_RULESET));
+    });
+
+    // The rules depend on the chain, so a client signing for one chain needs that chain's hash.
+    it('serves each chain its own rulesets, EVM duels and team battles under one', async () => {
+        const config = await getBattleConfig();
+        expect(config.rulesets).toEqual({
+            'eip155:84532': { duel: ref(ATTRIBUTES_SOURCE_DEFAULT_RULESET), team: ref(ATTRIBUTES_SOURCE_DEFAULT_RULESET) },
+            [SOLANA]: { duel: ref(SOURCE_DEFAULT_RULESET), team: ref(TEAM_SOURCE_DEFAULT_RULESET) },
         });
+    });
+
+    // A client that predates per-chain rules reads the top-level fields, which stay right on a
+    // deployment that serves one chain.
+    it('describes the first served chain at the top level unless another is asked for', async () => {
+        const first = await getBattleConfig();
+        expect(first.ruleset).toEqual(ref(ATTRIBUTES_SOURCE_DEFAULT_RULESET));
+        expect(first.team.ruleset).toEqual(ref(ATTRIBUTES_SOURCE_DEFAULT_RULESET));
+
+        const solana = await getBattleConfig(SOLANA);
+        expect(solana.ruleset).toEqual(ref(SOURCE_DEFAULT_RULESET));
+        expect(solana.team.ruleset).toEqual(ref(TEAM_SOURCE_DEFAULT_RULESET));
+
+        // A chain this deployment does not serve is not answered as if it were.
+        expect((await getBattleConfig('eip155:1')).ruleset).toEqual(first.ruleset);
     });
 
     it('reflects a reconfigured deployment rather than a cached first read', async () => {

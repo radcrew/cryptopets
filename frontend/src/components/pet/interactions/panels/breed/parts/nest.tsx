@@ -20,6 +20,12 @@ type NestProps = {
     fee?: BreedFee | null;
     /** While the payment is on its way, the coins lift. */
     spending?: boolean;
+    /** What stops the egg being laid, said in place of its cost and the rarity note: the nest is
+     *  sized to the window, and a warning under them pushed the parents out of the panel. */
+    warning?: React.ReactNode;
+    /** The egg is laid and waiting on its randomness: it rocks in the nest, glowing warmer, and
+     *  the tag says it is hatching (the tag is all a phone shows of the nest). */
+    hatching?: boolean;
 };
 
 /**
@@ -39,25 +45,33 @@ const Nest: React.FC<NestProps> = ({
     children,
     fee,
     spending = false,
+    warning,
+    hatching = false,
 }) => {
     const generation =
         petA && petB ? Math.max(petA.generation ?? getGeneration(petA.dna), petB.generation ?? getGeneration(petB.dna)) + 1 : null;
 
     return (
         <div className={styles.nest}>
-            <div className={clsx(styles.eggSpot, !ready && styles.eggWaiting)}>
+            <div className={clsx(styles.eggSpot, !ready && !hatching && styles.eggWaiting, hatching && styles.eggHatching)}>
                 <span className={styles.glow} aria-hidden />
                 <img className={styles.nestArt} src={nestArt} alt="" draggable={false} />
-                <span className={styles.gen}>{generation ? `Gen ${generation}` : waiting}</span>
+                <span className={styles.gen} role={hatching ? 'status' : undefined}>
+                    {hatching ? 'Hatching…' : generation ? `Gen ${generation}` : waiting}
+                </span>
             </div>
             {children}
-            {fee && ready && (
-                <div className={styles.fee}>
-                    <FeeCoins amount={fee.total} spending={spending} />
-                    {fee.parts && <p className={styles.note}>{fee.parts}</p>}
-                </div>
+            {warning ?? (
+                <>
+                    {fee && ready && (
+                        <div className={styles.fee}>
+                            <FeeCoins amount={fee.total} spending={spending} />
+                            {fee.parts && <p className={styles.note}>{fee.parts}</p>}
+                        </div>
+                    )}
+                    <p className={styles.note}>Its rarity is decided when it hatches.</p>
+                </>
             )}
-            <p className={styles.note}>Its rarity is decided when it hatches.</p>
         </div>
     );
 };

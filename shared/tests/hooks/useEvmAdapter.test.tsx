@@ -32,7 +32,6 @@ const reads = {
 };
 const fees = {
     nextMintFee: 10n,
-    levelUpFee: 2n,
     trainFee: 3n,
     breedFee: 4n,
     studFee: 5n,
@@ -54,9 +53,23 @@ const config: {
     },
 };
 
+// Chain reads the breed makes at the moment it sends: who owns parent 1, and the spouse pet's fee.
+const chainReads = {
+    owner1: '0xwallet' as string,
+    studFeeFor: vi.fn((petId: bigint) => 50n + petId),
+};
+const publicClient = {
+    readContract: vi.fn(async ({ functionName, args }: { functionName: string; args: [bigint] }) => {
+        if (functionName === 'ownerOf') return chainReads.owner1;
+        if (functionName === 'studFeeFor') return chainReads.studFeeFor(args[0]);
+        throw new Error(`unexpected read ${functionName}`);
+    }),
+};
+
 vi.mock('wagmi', () => ({
     useWriteContract: () => write,
     useWaitForTransactionReceipt: () => receipt,
+    usePublicClient: () => publicClient,
 }));
 vi.mock('../../src/hooks/chains/ethereum/usePetsContract', () => ({ usePetsContract: () => reads }));
 vi.mock('../../src/hooks/chains/ethereum/useEvmFees', () => ({ useEvmFees: () => fees }));
@@ -71,9 +84,9 @@ beforeEach(() => {
     Object.assign(write, { isPending: false, data: undefined, error: null });
     Object.assign(receipt, { isSuccess: false, isError: false, error: null });
     Object.assign(reads, { address: '0xwallet', isConnected: true, isLoading: false, contractError: null });
+    chainReads.owner1 = '0xwallet';
     Object.assign(fees, {
         nextMintFee: 10n,
-        levelUpFee: 2n,
         trainFee: 3n,
         breedFee: 4n,
         studFee: 5n,
@@ -90,7 +103,7 @@ describe('EVM_CAPABILITIES', () => {
     it('describes the Ethereum chain', () => {
         expect(EVM_CAPABILITIES.chainLabel).toBe('Ethereum');
         expect(EVM_CAPABILITIES.renameMinLevel).toBe(2);
-        expect(EVM_CAPABILITIES.levelUpFee).toEqual({ amount: '0.004', symbol: 'ETH' });
+        expect(EVM_CAPABILITIES).not.toHaveProperty('levelUpFee');
     });
 
     it('validates addresses via viem', () => {
@@ -131,15 +144,8 @@ describe('useEvmAdapter', () => {
             }),
         );
 
-        await result.current.levelUpPet.mutateAsync({ petId: '5' });
-        expect(write.writeContractAsync).toHaveBeenCalledWith(
-            expect.objectContaining({
-                address: '0x1111111111111111111111111111111111111111',
-                functionName: 'levelUp',
-                args: [5n],
-                value: 2n,
-            }),
-        );
+        // 3.0 removed the paid level-up from PetCore, so the adapter has none to offer.
+        expect(result.current).not.toHaveProperty('levelUpPet');
 
         await result.current.renamePet.mutateAsync({ petId: '5', name: 'New Name' });
         expect(write.writeContractAsync).toHaveBeenCalledWith(
@@ -168,10 +174,46 @@ describe('useEvmAdapter', () => {
             expect.objectContaining({
                 address: '0x2222222222222222222222222222222222222222',
                 functionName: 'requestCreateFromDNA',
-                args: [1n, 2n, 'Baby'],
+                // A same-owner breed pays no stud fee and allows none.
+                args: [1n, 2n, 'Baby', 0n],
                 value: 4n,
                 gas: 800000n,
             }),
+        );
+        expect(publicClient.readContract).not.toHaveBeenCalled();
+
+        await result.current.trainPet.mutateAsync({ petId: '5' });
+        expect(write.writeContractAsync).toHaveBeenCalledWith(
+            expect.objectContaining({
+                address: '0x2222222222222222222222222222222222222222',
+                functionName: 'train',
+                args: [5n],
+                // One flat fee, whatever the level (the pet here is level 5).
+                value: 3n,
+            }),
+        );
+    });
+
+    it("pays the spouse pet's own stud fee on a cross-owner breed, and caps it at that", async () => {
+        const { result } = renderHook(() => useEvmAdapter({ enabled: true }));
+
+        // The caller owns parent 1, so the spouse is parent 2, whose fee is 52.
+        await result.current.breedPets.mutateAsync({ parentId1: '1', parentId2: '2', name: 'Baby', crossOwner: true });
+        expect(chainReads.studFeeFor).toHaveBeenLastCalledWith(2n);
+        expect(write.writeContractAsync).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                functionName: 'requestCreateFromDNA',
+                args: [1n, 2n, 'Baby', 52n],
+                value: 4n + 52n,
+            }),
+        );
+
+        // When someone else owns parent 1, parent 1 is the spouse.
+        chainReads.owner1 = '0xSOMEONE';
+        await result.current.breedPets.mutateAsync({ parentId1: '1', parentId2: '2', name: 'Baby', crossOwner: true });
+        expect(chainReads.studFeeFor).toHaveBeenLastCalledWith(1n);
+        expect(write.writeContractAsync).toHaveBeenLastCalledWith(
+            expect.objectContaining({ args: [1n, 2n, 'Baby', 51n], value: 4n + 51n }),
         );
     });
 

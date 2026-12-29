@@ -76,7 +76,6 @@ const baseProps = (over: Partial<BattleSetupProps> = {}): BattleSetupProps => ({
     battleDisabled: false,
     battleButtonLabel: 'Battle!',
     onClear: vi.fn(),
-    winEstimate: { isLoading: false, winProbability: null, samples: null },
     ...over,
 });
 
@@ -239,8 +238,9 @@ describe('BattleSetup (fighter-vs-rival showdown)', () => {
     it("offers a battle put away back, and keeps the rosters out from under a fight's scene", async () => {
         const onWatchBattle = vi.fn();
         const { rerender } = render(<BattleSetup {...baseProps({ inFlight: true, onWatchBattle })} />);
-        expect(screen.getByRole('status')).toHaveTextContent('Your battle is still running.');
-        await userEvent.click(screen.getByRole('button', { name: 'Watch it' }));
+        // In the fight key's place, rather than on a plank over the arena.
+        expect(screen.queryByRole('button', { name: 'Battle!' })).toBeNull();
+        await userEvent.click(screen.getByRole('button', { name: 'Watch your battle' }));
         expect(onWatchBattle).toHaveBeenCalledOnce();
         expect(screen.getByRole('button', { name: 'Clear' })).toBeDisabled();
 
@@ -248,27 +248,10 @@ describe('BattleSetup (fighter-vs-rival showdown)', () => {
         expect(screen.queryByRole('region', { name: 'Rosters' })).toBeNull();
     });
 
-    it('renders the win chance from the estimate', () => {
-        const { rerender } = render(<BattleSetup {...baseProps()} />);
-        // The chance of this fight, not the pet's record, which the pet sheet calls its win rate.
-        expect(screen.getByText('Win chance')).toBeInTheDocument();
-        expect(screen.getByText('—')).toBeInTheDocument();
-
-        rerender(
-            <BattleSetup
-                {...baseProps({
-                    winEstimate: { isLoading: false, winProbability: 0.5, samples: 10 },
-                })}
-            />,
-        );
-        expect(screen.getByText('50%')).toBeInTheDocument();
-
-        rerender(
-            <BattleSetup
-                {...baseProps({ winEstimate: { isLoading: true, winProbability: null, samples: null } })}
-            />,
-        );
-        expect(screen.getByText('…')).toBeInTheDocument();
+    // The players are not shown the odds of a fight.
+    it('shows no win chance', () => {
+        render(<BattleSetup {...baseProps()} />);
+        expect(screen.queryByText(/win chance/i)).toBeNull();
     });
 
     it('wires the battle and clear controls', async () => {

@@ -16,6 +16,7 @@ import { useActiveChain } from '../session/useActiveChain';
 import { chainIdFor } from './chainIdFor';
 import { type StoredSessionKey } from '../../auth/sessionKeyStore';
 import { signIntentWithSession, useBattleSession } from './useBattleSession';
+import { duelRulesetFor } from './rulesetFor';
 import { useBattleConfig } from './useBattleConfig';
 
 /**
@@ -98,7 +99,8 @@ export function useSubmitBattleIntent() {
                     defenderPetId: BigInt(vars.defenderPetId),
                     challengeId: vars.challengeId ?? null,
                     clientNonce: newClientNonce(),
-                    rulesetHash: config.ruleset.hash as `0x${string}`,
+                    // This chain's duel rules: the Attributes 2.0 ruleset on EVM.
+                    rulesetHash: duelRulesetFor(config, chainId).hash as `0x${string}`,
                     expiresAt: Math.floor(Date.now() / 1000) + INTENT_TTL_SECONDS,
                 };
 

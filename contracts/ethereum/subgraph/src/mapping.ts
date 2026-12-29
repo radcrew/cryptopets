@@ -8,6 +8,7 @@
 
 import {
   NewPet,
+  Transfer,
   PetLevelUp,
   PetNameChanged,
   PetTransferred,
@@ -37,6 +38,14 @@ export function handlePetNameChanged(event: PetNameChanged): void {
 }
 
 export function handlePetTransferred(event: PetTransferred): void {
+  refreshPet(event.params.tokenId, event.block.timestamp);
+}
+
+// The ERC-721 Transfer, for a mint above all. NewPet is emitted by createPet, before the pet has
+// an owner; GameLogic mints in the same transaction, so the refresh NewPet asks for sees the
+// owner at the block's end. A pet minted in a later transaction (an airdrop's PetCore.mintTo)
+// had no owner when NewPet's refresh ran, so it was never recorded. PetTransferred skips mints.
+export function handleTransfer(event: Transfer): void {
   refreshPet(event.params.tokenId, event.block.timestamp);
 }
 

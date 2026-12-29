@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../../contexts/ApiClientContext';
 import { useInventoryAdapter } from '../adapters/useInventoryAdapter';
+import type { LoadoutChanges } from '../adapters/inventoryTypes';
 import type { TxLifecycle } from '../adapters/types';
 import type { PetChain } from '../../types/pet';
 import { inventoryQueryKey } from './useInventory';
@@ -32,8 +33,14 @@ export interface UseEquipItemResult {
     canEquip: boolean;
     equip(slot: number, itemType: string): Promise<void>;
     unequip(slot: number): Promise<void>;
+    /**
+     * Changes to the pet's loadout in one transaction (ItemCore 1.3.0): by slot, the item to wear
+     * or null to empty it. Slots not listed keep what the pet wears on chain, read at sending.
+     */
+    setLoadout(changes: LoadoutChanges): Promise<void>;
     equipLifecycle: TxLifecycle;
     unequipLifecycle: TxLifecycle;
+    loadoutLifecycle: TxLifecycle;
     isPending: boolean;
 }
 
@@ -76,8 +83,14 @@ export const useEquipItem = ({ chain, petId }: UseEquipItemOptions): UseEquipIte
             await adapter.unequip.mutateAsync({ petId, slot });
             await refresh();
         },
+        setLoadout: async (changes) => {
+            if (!petId) throw new Error('No pet selected');
+            await adapter.setLoadout.mutateAsync({ petId, changes });
+            await refresh();
+        },
         equipLifecycle: adapter.equip.lifecycle,
         unequipLifecycle: adapter.unequip.lifecycle,
-        isPending: adapter.equip.isPending || adapter.unequip.isPending,
+        loadoutLifecycle: adapter.setLoadout.lifecycle,
+        isPending: adapter.equip.isPending || adapter.unequip.isPending || adapter.setLoadout.isPending,
     };
 };

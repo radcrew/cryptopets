@@ -96,6 +96,7 @@ jest.mock('@shared/core', () => ({
     }),
     useSpendItem: () => ({ spend: mockSpend, isPending: false, error: null, reset: jest.fn() }),
     getRarityColor: () => '#ffffff',
+    getItemRarityColor: () => '#ffffff',
     describeItemEffect: () => 'Grants 50 XP',
     explainItem: () => 'Used on one of your pets.',
     itemStats: () => [{ label: 'XP', value: 50 }],

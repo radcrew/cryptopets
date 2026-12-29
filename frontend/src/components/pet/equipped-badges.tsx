@@ -1,6 +1,6 @@
 import React from 'react';
 import clsx from 'clsx';
-import { getRarityColor, type EquippedItem } from '@shared/core';
+import { getItemRarityColor, type EquippedItem } from '@shared/core';
 import { itemImageUrl } from '@components/item/item-art';
 
 import styles from './equipped-badges.module.css';
@@ -67,7 +67,7 @@ const EquippedBadges: React.FC<EquippedBadgesProps> = ({
             )}
             // Set once here and inherited by every badge: custom properties cascade, and one
             // tint for the whole strip is exactly the point.
-            style={{ '--rarity': getRarityColor(rarity) } as React.CSSProperties}
+            style={{ '--rarity': getItemRarityColor(rarity) } as React.CSSProperties}
             // One label for the strip rather than one per icon: a screen reader should hear
             // "wearing Iron Fang, Hide Vest", not three separate images interrupting the card.
             role="img"

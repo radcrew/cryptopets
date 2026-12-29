@@ -23,10 +23,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	GameDataService_GetPetState_FullMethodName      = "/cryptopets.GameDataService/GetPetState"
-	GameDataService_EstimateWin_FullMethodName      = "/cryptopets.GameDataService/EstimateWin"
-	GameDataService_VerifyBattle_FullMethodName     = "/cryptopets.GameDataService/VerifyBattle"
-	GameDataService_VerifyTeamBattle_FullMethodName = "/cryptopets.GameDataService/VerifyTeamBattle"
+	GameDataService_GetPetState_FullMethodName         = "/cryptopets.GameDataService/GetPetState"
+	GameDataService_EstimateWin_FullMethodName         = "/cryptopets.GameDataService/EstimateWin"
+	GameDataService_VerifyBattle_FullMethodName        = "/cryptopets.GameDataService/VerifyBattle"
+	GameDataService_VerifyTeamBattle_FullMethodName    = "/cryptopets.GameDataService/VerifyTeamBattle"
+	GameDataService_VerifyEffectsBattle_FullMethodName = "/cryptopets.GameDataService/VerifyEffectsBattle"
 )
 
 // GameDataServiceClient is the client API for GameDataService service.
@@ -55,6 +56,10 @@ type GameDataServiceClient interface {
 	// "Team battles"): the fight and all six fighters' progression, recomputed by the Go
 	// port. Release safety only, exactly as VerifyBattle.
 	VerifyTeamBattle(ctx context.Context, in *VerifyTeamBattleRequest, opts ...grpc.CallOption) (*VerifyTeamBattleResponse, error)
+	// VerifyBattle's job for a ruleset layout 5 battle, duel or team (docs/battle-protocol.md
+	// §F, "Item effects: ruleset layout 5"): the fight with each pet's item effects, and every
+	// fighter's progression. Release safety only, exactly as VerifyBattle.
+	VerifyEffectsBattle(ctx context.Context, in *VerifyEffectsBattleRequest, opts ...grpc.CallOption) (*VerifyEffectsBattleResponse, error)
 }
 
 type gameDataServiceClient struct {
@@ -105,6 +110,16 @@ func (c *gameDataServiceClient) VerifyTeamBattle(ctx context.Context, in *Verify
 	return out, nil
 }
 
+func (c *gameDataServiceClient) VerifyEffectsBattle(ctx context.Context, in *VerifyEffectsBattleRequest, opts ...grpc.CallOption) (*VerifyEffectsBattleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerifyEffectsBattleResponse)
+	err := c.cc.Invoke(ctx, GameDataService_VerifyEffectsBattle_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GameDataServiceServer is the server API for GameDataService service.
 // All implementations must embed UnimplementedGameDataServiceServer
 // for forward compatibility.
@@ -131,6 +146,10 @@ type GameDataServiceServer interface {
 	// "Team battles"): the fight and all six fighters' progression, recomputed by the Go
 	// port. Release safety only, exactly as VerifyBattle.
 	VerifyTeamBattle(context.Context, *VerifyTeamBattleRequest) (*VerifyTeamBattleResponse, error)
+	// VerifyBattle's job for a ruleset layout 5 battle, duel or team (docs/battle-protocol.md
+	// §F, "Item effects: ruleset layout 5"): the fight with each pet's item effects, and every
+	// fighter's progression. Release safety only, exactly as VerifyBattle.
+	VerifyEffectsBattle(context.Context, *VerifyEffectsBattleRequest) (*VerifyEffectsBattleResponse, error)
 	mustEmbedUnimplementedGameDataServiceServer()
 }
 
@@ -152,6 +171,9 @@ func (UnimplementedGameDataServiceServer) VerifyBattle(context.Context, *VerifyB
 }
 func (UnimplementedGameDataServiceServer) VerifyTeamBattle(context.Context, *VerifyTeamBattleRequest) (*VerifyTeamBattleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method VerifyTeamBattle not implemented")
+}
+func (UnimplementedGameDataServiceServer) VerifyEffectsBattle(context.Context, *VerifyEffectsBattleRequest) (*VerifyEffectsBattleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method VerifyEffectsBattle not implemented")
 }
 func (UnimplementedGameDataServiceServer) mustEmbedUnimplementedGameDataServiceServer() {}
 func (UnimplementedGameDataServiceServer) testEmbeddedByValue()                         {}
@@ -246,6 +268,24 @@ func _GameDataService_VerifyTeamBattle_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GameDataService_VerifyEffectsBattle_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyEffectsBattleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameDataServiceServer).VerifyEffectsBattle(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameDataService_VerifyEffectsBattle_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameDataServiceServer).VerifyEffectsBattle(ctx, req.(*VerifyEffectsBattleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // GameDataService_ServiceDesc is the grpc.ServiceDesc for GameDataService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -268,6 +308,10 @@ var GameDataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "VerifyTeamBattle",
 			Handler:    _GameDataService_VerifyTeamBattle_Handler,
+		},
+		{
+			MethodName: "VerifyEffectsBattle",
+			Handler:    _GameDataService_VerifyEffectsBattle_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

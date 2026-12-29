@@ -44,10 +44,15 @@ func (s *Server) VerifyTeamBattle(_ context.Context, req *pb.VerifyTeamBattleReq
 	}
 	copy(verifyReq.Seed[:], seed)
 
-	tc, err := teamConfigFromProto(req.GetTeamConfig())
+	rules, err := statRulesFromProto(req.GetStatRules())
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "stat_rules: %v", err)
+	}
+	tc, err := teamConfigFromProto(req.GetTeamConfig(), rules.Layout4())
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "team_config: %v", err)
 	}
+	tc.Stats = rules
 	verifyReq.TeamConfig = tc
 
 	maxLevel := req.GetMaxLevel()
@@ -93,15 +98,28 @@ func teamPetFromProto(p *pb.VerifyTeamPet) (combat.TeamPet, error) {
 
 // teamConfigFromProto defaults an absent config, as skillConfigFromProto does, so a client
 // that omits it gets the launch values rather than a zeroed struct that switches off every
-// cooperation rule. A config that is present is taken as sent.
-func teamConfigFromProto(p *pb.VerifyTeamConfig) (combat.TeamConfig, error) {
+// cooperation rule; under ruleset layout 4 those launch values run in the speed order. A
+// config that is present is taken as sent.
+//
+// The turn order must match the layout: "int" below layout 4, "speed" at layout 4, where
+// each fighter's speed is its SPD. combat.VerifyTeam checks the same pairing again.
+func teamConfigFromProto(p *pb.VerifyTeamConfig, layout4 bool) (combat.TeamConfig, error) {
 	if p == nil {
-		return combat.DefaultTeamConfig(), nil
+		tc := combat.DefaultTeamConfig()
+		if layout4 {
+			tc.TurnOrder = combat.TurnOrderSpeed
+		}
+		return tc, nil
 	}
-	// Only the int order until Attributes 2.0: the speed order needs speeds this request
-	// does not carry.
-	if p.GetTurnOrder() != "int" {
-		return combat.TeamConfig{}, fmt.Errorf("turn_order must be \"int\", got %q", p.GetTurnOrder())
+	order := combat.TurnOrderInt
+	switch {
+	case !layout4 && p.GetTurnOrder() == "int":
+	case layout4 && p.GetTurnOrder() == "speed":
+		order = combat.TurnOrderSpeed
+	case layout4:
+		return combat.TeamConfig{}, fmt.Errorf("turn_order must be \"speed\" under ruleset layout 4, got %q", p.GetTurnOrder())
+	default:
+		return combat.TeamConfig{}, fmt.Errorf("turn_order must be \"int\" below ruleset layout 4, got %q", p.GetTurnOrder())
 	}
 	values := []uint32{p.GetComboStepPct(), p.GetExposePct(), p.GetAuraPct(), p.GetTailwindBps(), p.GetLongShotPct(), p.GetTemperamentPct()}
 	for _, v := range values {
@@ -110,7 +128,7 @@ func teamConfigFromProto(p *pb.VerifyTeamConfig) (combat.TeamConfig, error) {
 		}
 	}
 	return combat.TeamConfig{
-		TurnOrder:      combat.TurnOrderInt,
+		TurnOrder:      order,
 		ComboStepPct:   uint16(p.GetComboStepPct()),
 		ExposePct:      uint16(p.GetExposePct()),
 		AuraPct:        uint16(p.GetAuraPct()),

@@ -21,10 +21,13 @@ export interface MarriedCounterpart {
     petId: string;
     petName: string;
     petDna: string;
+    /** Species ids: on a 3.0 EVM pet, the animal its picture shows (skill + 8 x animal). */
+    petSpeciesId: number;
     /** The spouse pet, and the wallet that owns it. */
     spousePetId: string;
     spouseName: string;
     spouseDna: string;
+    spouseSpeciesId: number;
     counterpart: string;
 }
 
@@ -71,9 +74,11 @@ export async function findMarriedCounterparts(caller: string): Promise<MarriedCo
                p.pet_id AS "petId",
                p.name   AS "petName",
                p.dna    AS "petDna",
+               p.species_id AS "petSpeciesId",
                s.pet_id AS "spousePetId",
                s.name   AS "spouseName",
                s.dna    AS "spouseDna",
+               s.species_id AS "spouseSpeciesId",
                s.owner  AS counterpart
         ${where}
         ORDER BY p.pet_id ASC

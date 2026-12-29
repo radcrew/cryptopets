@@ -1,5 +1,4 @@
 import { useActiveChain } from './useActiveChain';
-import { useFees } from './useFees';
 import { EVM_CAPABILITIES } from '../adapters/useEvmAdapter';
 import { SOLANA_CAPABILITIES } from '../adapters/useSolanaAdapter';
 import type { ChainCapabilities } from '../adapters/types';
@@ -8,7 +7,6 @@ import type { PetChain } from '../../types/pet';
 const NULL_CAPABILITIES: ChainCapabilities = {
     chainLabel: '',
     address: { label: 'Address', placeholder: '', isValid: () => false },
-    levelUpFee: null,
     renameMinLevel: 1,
     randomness: { provider: null, appliesTo: [] },
     explorerTxUrl: () => null,
@@ -27,17 +25,11 @@ export interface ChainContext extends ChainCapabilities {
 
 export const useChainCapabilities = (): ChainContext => {
     const chain = useActiveChain();
-    const fees = useFees();
 
-    const base =
+    const capabilities: ChainCapabilities =
         chain.kind === 'evm' ? EVM_CAPABILITIES
         : chain.kind === 'solana' ? SOLANA_CAPABILITIES
         : NULL_CAPABILITIES;
-
-    const capabilities: ChainCapabilities =
-        fees.levelUpFee != null && fees.symbol != null
-            ? { ...base, levelUpFee: { amount: fees.formatAmountOnly(fees.levelUpFee), symbol: fees.symbol } }
-            : base;
 
     return {
         ...capabilities,

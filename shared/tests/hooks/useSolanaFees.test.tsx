@@ -34,7 +34,6 @@ vi.mock('../../src/utils/solana/pdas', () => ({
 // ---- account client stubs ----
 const globalStateData = {
     baseMintFeeLamports: 20_000_000,
-    levelUpFeeLamports:   4_000_000,
     breedFeeLamports:    10_000_000,
     trainFeeLamports:    10_000_000,
     studFeeLamports:     20_000_000,
@@ -75,7 +74,6 @@ describe('useSolanaFees', () => {
         await waitFor(() => expect(result.current.trainFeeLamports).toBeDefined());
 
         expect(result.current.baseMintFeeLamports).toBe(20_000_000n);
-        expect(result.current.levelUpFeeLamports).toBe(4_000_000n);
         expect(result.current.breedFeeLamports).toBe(10_000_000n);
         expect(result.current.trainFeeLamports).toBe(10_000_000n);
         expect(result.current.studFeeLamports).toBe(20_000_000n);

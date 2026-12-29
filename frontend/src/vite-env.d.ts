@@ -18,6 +18,8 @@ interface ImportMetaEnv {
     readonly VITE_GAMECONFIG_ADDRESS?: string;
     /** ItemCore address (ERC-1155 inventory, roadmap §4). Unset until a deployment has one. */
     readonly VITE_ITEMCORE_ADDRESS?: string;
+    /** ItemShop address (catalog items sold for ETH). Unset leaves the Sky Market's stall closed. */
+    readonly VITE_ITEMSHOP_ADDRESS?: string;
     /** Target cluster for CryptoPets / wallet flows (e.g. `devnet`, `mainnet-beta`, `localnet`). */
     readonly VITE_SOLANA_CLUSTER?: string;
     /** Deployed CryptoPets program id (public key). */

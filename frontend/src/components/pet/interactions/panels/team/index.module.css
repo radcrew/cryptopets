@@ -16,35 +16,15 @@
     font-size: 0.9rem;
 }
 
+/* A rules mistake on the rules sign, under the field it is about. Its own margin and size, so it
+   does not take the panels' default paragraph style (a 20px margin under it), which grew the sign
+   by more than the line. */
 .error {
+    margin: 0;
     color: var(--color-danger, #ff6b8a);
-}
-
-/* A line about the battle above the arena (a battle put away, still running), on a wooden plank
-   with a brass rim as the islands' signs are, its key beside the words. */
-.status {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 6px 12px;
-    align-self: center;
-    margin: 0 auto 6px;
-    padding: 6px 8px 6px 16px;
-    border-radius: 10px;
-    background: linear-gradient(180deg, #8a5428, #6a3d1b);
-    box-shadow: inset 0 0 0 1.5px rgb(226 182 92 / 70%), 0 0 0 1.5px #2a1708, 0 4px 10px rgb(30 15 4 / 35%);
-    color: #fff1d0;
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 1.35;
     text-align: center;
-}
-
-/* A saved team the rules have since left behind: the same plank, its rim in amber, since it
-   needs saving again. */
-.stale {
-    composes: status;
-    padding-right: 16px;
-    box-shadow: inset 0 0 0 2px #f6b434, 0 0 0 1.5px #2a1708, 0 0 16px rgb(246 180 52 / 35%), 0 4px 10px rgb(30 15 4 / 35%);
 }
 
 /* A 3×3 zone. Columns share the width they are given rather than being fixed, so it fits a phone
@@ -218,6 +198,27 @@ button.tile:focus-visible {
 .lifting .token {
     cursor: grabbing;
     filter: drop-shadow(0 10px 10px rgb(0 0 0 / 55%));
+}
+
+/* A standing pet while a copy of it is carried: a faint shape left on its tile, so the floor
+   shows where it came from. Its contents fade rather than the token, whose opacity Motion sets
+   inline for its glide between tiles. */
+.carriedAway > * {
+    opacity: 0.3;
+}
+
+/* The copy carried over the page, its feet on the pointer (team-board.tsx). Flat on the screen
+   rather than in the tilted floor, so it follows the pointer exactly and never cuts a tile. */
+.dragGhost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 2000;
+    display: block;
+    pointer-events: none;
+    scale: 1.08;
+    transform-origin: 50% 92%;
+    filter: drop-shadow(0 14px 12px rgb(30 15 4 / 50%));
 }
 
 /* PetArt draws at 1em, so font-size is what sizes the art. Clicks and drags pass through to the
@@ -1336,13 +1337,57 @@ button.lineupWho:focus-visible {
     opacity: 0;
 }
 
+/* The stage's canvas covers the floor, so while it draws the pets their names and health stand
+   in a layer above it (`FightTags`), each where the map's own tag stands; the map's own tags keep
+   their places, unseen, to be measured. */
+.sceneBoard[data-stage='live'] .fightPlane .fightTag {
+    visibility: hidden;
+}
+
+.fightTags {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 0;
+    z-index: 4;
+    pointer-events: none;
+    container-type: inline-size;
+}
+
+/* Above the map's own tag rule, which comes later and would set them back in the flow. */
+.fightTags .fightTagAbove {
+    position: absolute;
+    margin: 0;
+}
+
+.fightTagAbove[data-side='1'] .hpFill {
+    background: #ff7b9c;
+}
+
+.fightTagAbove[data-out] .hpTrack {
+    filter: grayscale(1);
+    opacity: 0.45;
+}
+
+.fightTagAbove[data-out] .fightHpText {
+    font-weight: 800;
+    color: #ff3d6e;
+}
+
+/* Under the field: the Pulse and the status before the fight, its keys during it. One height for
+   both (the round pause key's, 52px, and the padding under it), so the swap as the fight starts
+   does not resize the field and move every pet. */
 .sceneControls {
     flex-shrink: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    align-content: center;
     justify-content: center;
     gap: 10px;
+    box-sizing: border-box;
+    min-height: 66px;
     padding: 0 24px 14px;
 }
 
@@ -1723,6 +1768,23 @@ button.lineupWho:focus-visible {
     width: 100%;
     font-size: calc(100cqi / 6 * 1.05);
     filter: drop-shadow(0 6px 6px rgb(30 15 4 / 45%));
+    transition: filter 0.15s ease;
+}
+
+/* The pet a click takes lights up under the pointer, a bright rim round its shape in its side's
+   colour, and grows a little: standing pets overlap the tiles behind them, and without this a
+   press could land on a pet the player did not mean. Its tile's own hover lights the floor; a pet
+   being carried leaves its faded shape unlit. */
+.fieldPlane .token {
+    transition: scale 0.15s ease;
+}
+
+.fieldPlane button.tile:hover .token:not(.carriedAway) {
+    scale: 1.07;
+}
+
+.fieldPlane button.tile:hover .token:not(.carriedAway) .tokenArt {
+    filter: drop-shadow(0 0 2px #fff6d0) drop-shadow(0 0 2px #fff6d0) drop-shadow(0 0 12px rgb(var(--side))) drop-shadow(0 6px 6px rgb(30 15 4 / 45%));
 }
 
 .fieldPlane .tokenArt img {
@@ -1934,6 +1996,44 @@ button.lineupWho:focus-visible {
 .planDetails .detailsArt,
 .planDetails .tacticRow {
     display: none;
+}
+
+/* Its gear a line a slot, so the board stays short enough to leave the save key above the tray:
+   the slot, the item and its effect in a row. */
+.planDetails .gearRow {
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 6px;
+    padding: 2px 6px 2px 2px;
+    border-width: 1.5px;
+    border-radius: 8px;
+}
+
+.planDetails .gearArt {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+}
+
+.planDetails .gearText {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.planDetails .gearText > * {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Effect names are short ("Element tuning" at most), and say what the item does: the item's own
+   name is the part cut short. */
+.planDetails .gearSlot,
+.planDetails .gearEffect {
+    flex-shrink: 0;
 }
 
 /* A short window: the keys stand under your team's sign, so the battlefield has the centre's whole
@@ -2168,13 +2268,26 @@ button.lineupWho:focus-visible {
     padding-top: 8%;
 }
 
-.fightPlane .tile {
-    border-radius: 14px;
+/* The fight's floor: the two sides stand apart across a lane of open floor, where the Pulse's
+   crystal floats, and the tiles are faint marks on the court rather than the stones the
+   challenge's field shows, where the pets are placed. The ring under each pet says where it
+   stands, and which pet strikes and which is struck. */
+.fightPlane {
+    grid-template-columns: minmax(0, 1fr) calc(100cqi / 6 * 0.8) minmax(0, 1fr);
 }
 
-/* A pet, smaller than on the challenge's field, so its name and health fit over its head. */
+.fightPlane .tile,
+.fightPlane .occupied,
+.fightPlane .rival {
+    border-radius: 14px;
+    background: radial-gradient(circle at 50% 50%, rgb(var(--side) / 12%), transparent 72%);
+    box-shadow: inset 0 0 0 1.5px rgb(var(--side) / 22%);
+}
+
+/* A pet, smaller than on the challenge's field, so its name and health fit over its head. Its feet
+   stand at the middle of its tile, the middle of its ring. */
 .fightPlane .token {
-    bottom: 30%;
+    bottom: 50%;
     width: 104%;
     gap: 0;
 }
@@ -2200,12 +2313,14 @@ button.lineupWho:focus-visible {
 }
 
 /* The glowing ring a pet stands on, flat on its tile (so the tilt draws it as an ellipse) and a
-   pixel off the floor, so the next row's tile cannot cover its edge. */
+   pixel off the floor, so the next row's tile cannot cover its edge. Centred in the tile and smaller
+   than its depth (a 4:3 tile is 75% as deep as it is wide) even at the top of its pulse (107%), so
+   it stays inside its square: centred near the tile's front, it hung over into the tile before. */
 .fightRing {
     position: absolute;
     left: 50%;
-    bottom: 30%;
-    width: 70%;
+    bottom: 50%;
+    width: 62%;
     aspect-ratio: 1;
     border-radius: 50%;
     translate: -50% 50% 1px;
@@ -2293,18 +2408,15 @@ button.lineupWho:focus-visible {
     color: #ff3d6e;
 }
 
-/* The striker's and the struck tiles light up under them. */
-.fightPlane .actor {
-    box-shadow: inset 0 0 0 3px #fff3c4, inset 0 0 22px rgb(255 214 120 / 70%), 0 0 26px rgb(255 214 120 / 60%), 0 6px 0 #6f675c;
-}
-
-.fightPlane .victim {
-    box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 22px rgb(var(--side) / 80%), 0 0 26px rgb(var(--side) / 70%), 0 6px 0 #6f675c;
-}
-
-/* The line between the zones, with a pool of the crystal's light on the floor at its middle. */
+/* The line down the middle of the lane, faint, with a pool of the crystal's light on the floor at
+   its middle. */
 .fightPlane .fieldLine {
     position: relative;
+    justify-self: center;
+    width: 3px;
+    margin-inline: 0;
+    background: linear-gradient(180deg, transparent, rgb(255 214 120 / 45%), transparent);
+    box-shadow: none;
     transform-style: preserve-3d;
 }
 
@@ -2630,4 +2742,174 @@ button.lineupWho:focus-visible {
     .resultMvp {
         --pet: clamp(150px, min(42vh, 21vw), 290px);
     }
+}
+
+/* A pet's gear on its tile: each item's picture in a ring of its tier's colour. On the battlefield
+   the name and line are hidden, so the row stands at the pet's feet, small enough not to cover the
+   pets behind it. */
+.tokenGear {
+    display: inline-flex;
+    justify-content: center;
+    gap: 2px;
+    max-width: 100%;
+}
+
+.gearPip {
+    display: block;
+    flex: 0 0 auto;
+    width: clamp(12px, 17cqi, 18px);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 2px solid var(--rarity);
+    border-radius: 50%;
+    background: #3a1f0a;
+    box-shadow: 0 1px 3px rgb(20 10 2 / 55%);
+}
+
+.gearPip img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.fieldPlane .gearPip {
+    width: clamp(14px, calc(100cqi / 6 * 0.17), 22px);
+}
+
+/* The details card a tap on a squad pet opens: the details board in a dialog. Wider than the
+   modal's 440px, so the five stats and an item's name and effect have room. Specificity bumped to
+   win against `.neon-modal .dialog`, as the network switcher does. */
+:global(.neon-modal .dialog).cardDialog {
+    width: min(100%, 580px);
+}
+
+.cardBody {
+    display: grid;
+    gap: 12px;
+}
+
+.cardDetails {
+    min-height: 0;
+    border-radius: 14px;
+}
+
+/* Laid out for a dialog rather than a zone's height: the body in the flow, a square portrait beside
+   who the pet is, where it stands and its skill, then its stats, its gear and its tactic across the
+   card. The info's own box steps aside (`display: contents`) so its parts join the body's grid. A
+   portrait down the card's whole height cropped the animal to a sliver. */
+.cardDetails .detailsBody {
+    position: static;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 12px;
+    padding: 12px;
+}
+
+.cardDetails .detailsInfo {
+    display: contents;
+}
+
+.cardDetails .detailsArt {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 2px solid rgb(226 182 92 / 55%);
+    border-radius: 12px;
+    background: radial-gradient(circle at 50% 45%, rgb(125 214 255 / 30%), rgb(125 214 255 / 8%) 70%);
+}
+
+.cardDetails .stats,
+.cardDetails .gearList,
+.cardDetails .tacticRow {
+    grid-column: 1 / -1;
+}
+
+/* The dialog's title names the pet. */
+.cardDetails .detailsName {
+    display: none;
+}
+
+/* The card has the room the board lacks: the skill's line wraps rather than cutting short. */
+.cardDetails .detailsSkill {
+    white-space: normal;
+}
+
+@media (max-width: 520px) {
+    .cardDetails .detailsBody {
+        grid-template-columns: 84px minmax(0, 1fr);
+    }
+}
+
+.cardKeys {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* What the pet wears, slot by slot, each item framed in its tier's colour. */
+.gearList {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.gearRow {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px 3px 3px;
+    border: 2px solid var(--rarity, rgb(226 182 92 / 35%));
+    border-radius: 10px;
+    background: rgb(40 20 6 / 45%);
+}
+
+.gearEmpty {
+    border-style: dashed;
+    opacity: 0.7;
+}
+
+/* A dark socket, which an item's picture fills and an empty slot leaves showing. */
+.gearArt {
+    display: block;
+    width: 34px;
+    height: 34px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: rgb(20 10 2 / 50%);
+    box-shadow: inset 0 0 0 1px rgb(255 214 150 / 16%);
+}
+
+.gearText {
+    display: grid;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+.gearText strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gearSlot {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.7;
+}
+
+.gearEffect {
+    font-weight: 700;
+    color: #b8f08a;
 }

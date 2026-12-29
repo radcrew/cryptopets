@@ -30,6 +30,8 @@ RUN pnpm install --ignore-workspace --frozen-lockfile --prod \
     && pnpm store prune
 
 COPY --from=build /app/dist ./dist
+# The painted backgrounds and tier frames EVM pictures are composed from (src/compose.ts).
+COPY assets ./assets
 
 # Runs unprivileged. The filesystem store would need a writable volume, but
 # production uses R2 (IMAGE_STORE=r2), so the container needs no write access.

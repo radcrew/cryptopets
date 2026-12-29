@@ -39,6 +39,7 @@ const TeamFormationCheck: React.FC<TeamFormationCheckProps> = ({ roster, pets })
                         dna: pet.dna,
                         rarity: pet.rarity,
                         level: pet.level,
+                        chain: pet.chain,
                     },
                 ];
             }),

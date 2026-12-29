@@ -13,13 +13,20 @@ export { CHAT_REACTIONS, isChatReaction, type ChatReaction } from './hooks/chat/
 // The item vocabulary (roadmap §4): the backend validates its catalog against the same
 // types a client renders, so an added effect kind cannot land on one side only.
 export {
+    armoryEffectName,
+    armoryItemEffect,
     describeItemEffect,
     explainItem,
     itemStats,
     ITEM_CATEGORIES,
     parseItemEffect,
+    readArmoryEffect,
+    sameEffectWorn,
     SLOT,
     SLOT_NAMES,
+    type ArmoryBonusName,
+    type ArmoryEffect,
+    type ArmoryEffectName,
     type EquippedItem,
     type InventoryEntry,
     type ItemCategory,

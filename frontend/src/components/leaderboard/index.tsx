@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import {
     getRarityColor,
     sameAccount,
+    servedSpeciesId,
     shortAddress,
     useChainCapabilities,
     useLeaderboard,
@@ -380,11 +381,14 @@ const Leaderboard: React.FC = () => {
                           chain: entry.chain,
                           assetKey: entry.asset || undefined,
                           dna: BigInt(entry.dna),
+                          // A 3.0 EVM pet's animal is its species id; without it the DNA would
+                          // draw a different animal on the podium and the rows.
+                          speciesId: servedSpeciesId(entry.chain, entry.speciesId),
                           name: entry.name,
                       },
                       title: entry.name,
                       sub: `Lv ${entry.level}`,
-                      accent: getRarityColor(entry.rarity),
+                      accent: getRarityColor(entry.rarity, entry.chain),
                       winCount: entry.winCount,
                       lossCount: entry.lossCount,
                       isYou: isYou(entry.owner),

@@ -58,7 +58,7 @@ const MaxTeamSize = 3
 // TeamFighter is one fighter's inputs. Col counts within the fighter's own zone: 0 back,
 // 1 mid, 2 front. Speed is read only under TurnOrderSpeed.
 type TeamFighter struct {
-	DNA         uint64
+	DNA         DNA
 	Rarity      uint8
 	Level       uint16
 	Skill       uint8
@@ -69,6 +69,10 @@ type TeamFighter struct {
 	Range       Range
 	Temperament Temperament
 	Speed       uint16
+	// Trained and Bond are read only when TeamConfig.Stats is layout 4, where they enter
+	// the fighter's stats (docs/battle-protocol.md §F, "Attributes 2.0").
+	Trained Trained
+	Bond    uint16
 }
 
 // TeamConfig holds the team rules' tunable values, which the ruleset publishes.
@@ -80,6 +84,9 @@ type TeamConfig struct {
 	TailwindBps    uint16
 	LongShotPct    uint16
 	TemperamentPct uint16
+	// Stats is the ruleset's layout 4 block. Its zero value keeps Extract and the rarity,
+	// as layouts 1 to 3 do; layout 4 derives each fighter's stats with ResolveLayout4.
+	Stats StatRules
 }
 
 // DefaultTeamConfig is the launch configuration.
@@ -154,10 +161,10 @@ func SimulateTeam(attackers, defenders []TeamFighter, seed [32]byte, sc SkillCon
 
 	units := make([]*teamUnit, 0, len(attackers)+len(defenders))
 	for i, f := range attackers {
-		units = append(units, newTeamUnit(f, 0, uint8(i), sc))
+		units = append(units, newTeamUnit(f, 0, uint8(i), sc, tc.Stats))
 	}
 	for i, f := range defenders {
-		units = append(units, newTeamUnit(f, 1, uint8(i), sc))
+		units = append(units, newTeamUnit(f, 1, uint8(i), sc, tc.Stats))
 	}
 
 	alive := func(side uint8) bool {
@@ -412,10 +419,14 @@ func SimulateTeam(attackers, defenders []TeamFighter, seed [32]byte, sc SkillCon
 	return result, nil
 }
 
-// newTeamUnit computes a fighter's stats exactly as a duel does: extract, then gear, then
+// newTeamUnit computes a fighter's stats exactly as a duel does: extract (or, under layout 4,
+// ResolveLayout4 with its trained points and Bond), then gear, then
 // the Tank, Shell and Sage multipliers.
-func newTeamUnit(f TeamFighter, side, slot uint8, sc SkillConfig) *teamUnit {
+func newTeamUnit(f TeamFighter, side, slot uint8, sc SkillConfig, rules StatRules) *teamUnit {
 	st := Extract(f.DNA, f.Rarity, f.Level)
+	if rules.Layout4() {
+		st = ResolveLayout4(f.DNA, f.Trained, f.Bond, f.Level, rules)
+	}
 	applyBonus(&st, f.Bonus)
 	switch f.Skill {
 	case SkillTank:

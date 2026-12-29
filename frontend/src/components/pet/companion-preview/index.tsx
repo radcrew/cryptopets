@@ -41,7 +41,7 @@ const CompanionPreview: React.FC<{ pet: Pet; onClose: () => void }> = ({ pet, on
     return createPortal(
         <div ref={root} className={styles.veil} role="dialog" aria-modal="true" aria-label={`Talk with ${pet.name}`}>
             <RoundKey ref={closeButton} icon="close" className={styles.close} onClick={onClose} aria-label="Close" />
-            <div className={styles.panel} style={{ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties}>
+            <div className={styles.panel} style={{ '--rc': getRarityColor(pet.rarity, pet.chain) } as React.CSSProperties}>
                 <header className={styles.head}>
                     <span className={styles.portrait}>
                         <PetArt pet={pet} fill />

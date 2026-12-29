@@ -2,6 +2,8 @@ import { normalizeAccount } from '@cryptopets/protocol';
 
 import { prisma } from '@config/prisma';
 
+import { servedDeploymentId } from './domain';
+
 /**
  * The public receipt corpus (§H item 3): paginated export by pet, by wallet, and
  * by signing-key sequence range, with no authentication.
@@ -98,8 +100,14 @@ export async function listReceiptsByPet(
     const rows = await prisma.battleReceipt.findMany({
         // A team receipt names its fighters in battle_receipt_fighter rather than the two duel
         // columns, so a pet's team battles are found there.
+        //
+        // Scoped to the served deployment: two deployments on one chain number their pets
+        // independently (the 3.0 contracts started again from 1), so a pet id alone would list
+        // another pet's battles. A single receipt stays readable by its battle id whatever its
+        // deployment, so an old one is still checkable by link.
         where: {
             chainId,
+            deploymentId: servedDeploymentId(),
             OR: [{ attackerPetId: petId }, { defenderPetId: petId }, { fighters: { some: { chainId, petId } } }],
         },
         orderBy: [{ createdAt: 'asc' }, { receiptHash: 'asc' }],
@@ -133,6 +141,9 @@ export async function listReceiptsByWallet(
     const take = clampLimit(limit);
     const rows = await prisma.battleReceipt.findMany({
         where: {
+            // The served deployment's battles only, as for a pet: a wallet that played the
+            // previous deployment would otherwise see those battles beside the new pets.
+            deploymentId: servedDeploymentId(),
             battle: {
                 OR: [
                     { attackerOwner: { equals: normalized, mode: 'insensitive' } },
@@ -159,6 +170,10 @@ export interface SequencePage {
  * is receipt N-1's hash under this same key, so walking the chain means walking
  * this endpoint's pages in order, not the pet/wallet views above (which can mix
  * receipts from different keys with no single chain between them).
+ *
+ * Deliberately not scoped to the served deployment, unlike the pet and wallet views. A key's
+ * chain runs through every receipt it signed, across deployments, so leaving one out would
+ * show a verifier a sequence gap and a link to a receipt it was never given.
  */
 export async function listReceiptsBySequence(
     signingKeyId: string,

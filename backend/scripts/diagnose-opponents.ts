@@ -31,7 +31,9 @@ async function main(): Promise<void> {
 
     const chainId = servedChainIdForFamily(chain as never);
     const deploymentId = servedDeploymentId();
-    const served = await servedRuleset();
+    // The duel ruleset this chain is served: the Attributes 2.0 one on EVM, the earlier one on
+    // Solana. An unserved family falls back to its family's rules.
+    const served = await servedRuleset(chainId ?? (chain === 'evm' ? 'eip155:0' : 'solana:devnet'));
     const servedHash = hashRuleset(served);
     const sourceHash = hashRuleset(SOURCE_DEFAULT_RULESET);
 

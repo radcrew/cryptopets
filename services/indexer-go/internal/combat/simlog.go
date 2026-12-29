@@ -36,8 +36,8 @@ type LoggedResult struct {
 // log the TypeScript engine also produces. Used only for verification, never
 // for the on-chain-facing Result Simulate itself returns.
 func SimulateWithLog(
-	dna1 uint64, rarity1 uint8, level1 uint16, skill1 uint8,
-	dna2 uint64, rarity2 uint8, level2 uint16, skill2 uint8,
+	dna1 DNA, rarity1 uint8, level1 uint16, skill1 uint8,
+	dna2 DNA, rarity2 uint8, level2 uint16, skill2 uint8,
 	seed [32]byte, sc SkillConfig,
 ) LoggedResult {
 	return SimulateWithLogAndBonus(
@@ -50,13 +50,27 @@ func SimulateWithLog(
 // SimulateWithLogAndBonus is SimulateWithLog with equipment (roadmap §4). See
 // SimulateWithBonus for why this is a separate entry point.
 func SimulateWithLogAndBonus(
-	dna1 uint64, rarity1 uint8, level1 uint16, skill1 uint8,
-	dna2 uint64, rarity2 uint8, level2 uint16, skill2 uint8,
+	dna1 DNA, rarity1 uint8, level1 uint16, skill1 uint8,
+	dna2 DNA, rarity2 uint8, level2 uint16, skill2 uint8,
 	seed [32]byte, sc SkillConfig, bonus1, bonus2 AttrBonus,
 ) LoggedResult {
-	a := Extract(dna1, rarity1, level1)
-	b := Extract(dna2, rarity2, level2)
+	return simulateLogged(
+		Extract(dna1, rarity1, level1), skill1, bonus1,
+		Extract(dna2, rarity2, level2), skill2, bonus2,
+		seed, sc, false,
+	)
+}
 
+// simulateLogged is the logged duel over stats already derived from DNA, before equipment
+// and skills. Layouts 1 to 3 derive them with Extract and keep today's initiative;
+// layout 4 derives them with ResolveLayout4 and sets speedOrder, under which the pet with
+// the higher SPD strikes first each round and today's initiative only breaks an SPD tie
+// (docs/battle-protocol.md §F, "Attributes 2.0").
+func simulateLogged(
+	a Attrs, skill1 uint8, bonus1 AttrBonus,
+	b Attrs, skill2 uint8, bonus2 AttrBonus,
+	seed [32]byte, sc SkillConfig, speedOrder bool,
+) LoggedResult {
 	// Same insertion point as SimulateWithBonus and as the TypeScript engine.
 	applyBonus(&a, bonus1)
 	applyBonus(&b, bonus2)
@@ -95,6 +109,8 @@ func SimulateWithLogAndBonus(
 
 		var aFirst bool
 		switch {
+		case speedOrder && a.SPD != b.SPD:
+			aFirst = a.SPD > b.SPD
 		case skill1 == SkillShell && skill2 != SkillShell:
 			aFirst = false
 		case skill2 == SkillShell && skill1 != SkillShell:

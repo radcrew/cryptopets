@@ -1,5 +1,12 @@
 import * as grpc from '@grpc/grpc-js';
-import { bonusFromEquipment, type PetSnapshot } from '@cryptopets/protocol';
+import {
+    ATTRIBUTES_RULESET_SCHEMA_VERSION,
+    bonusFromEquipment,
+    type EffectConfig,
+    type ItemEffect,
+    type PetSnapshot,
+    type Ruleset,
+} from '@cryptopets/protocol';
 
 import { env } from '@config/env';
 
@@ -49,6 +56,19 @@ export interface VerifyPetInputsWire {
     bonusDef: number;
     bonusInt: number;
     bonusMdef: number;
+    /**
+     * The trained points and Bond a layout 4 pet fights with (docs/battle-protocol.md §F,
+     * "Attributes 2.0"). Zero for every earlier pet, which is also what a server that predates
+     * them reads, so a layout 4 battle sent to an old verifier disagrees loudly rather than
+     * passing.
+     */
+    trainedHp: number;
+    trainedAtk: number;
+    trainedDef: number;
+    trainedInt: number;
+    trainedMdef: number;
+    trainedSpd: number;
+    bond: number;
 }
 
 /** One frozen pet as the verify calls send it. Shared by the duel and team verify paths. */
@@ -72,6 +92,58 @@ export function verifyPetInputs(pet: PetSnapshot): VerifyPetInputsWire {
         bonusDef: bonus.def,
         bonusInt: bonus.int,
         bonusMdef: bonus.mdef,
+        trainedHp: pet.trained?.hp ?? 0,
+        trainedAtk: pet.trained?.atk ?? 0,
+        trainedDef: pet.trained?.def ?? 0,
+        trainedInt: pet.trained?.int ?? 0,
+        trainedMdef: pet.trained?.mdef ?? 0,
+        trainedSpd: pet.trained?.spd ?? 0,
+        bond: pet.bond ?? 0,
+    };
+}
+
+/** The layout 4 values the Go engine needs, mirroring proto's `VerifyStatRules`. */
+export interface VerifyStatRulesWire {
+    layout: number;
+    tierCuts: number[];
+    genePointsPerLevel: number;
+    geneMax: number;
+    bondMax: number;
+    bondStep: number;
+    bondLoyalStep: number;
+    bondMaxPermille: number;
+    potentialMin: number;
+    potentialSpan: number;
+    reachMin: number;
+    rangedMin: number;
+}
+
+/**
+ * The stat rules a verify call sends for `ruleset`: the Attributes 2.0 values under layout 4,
+ * and nothing before it, which the Go server reads as today's rules.
+ */
+export function verifyStatRules(ruleset: Ruleset): VerifyStatRulesWire | undefined {
+    const layout = ruleset.schemaVersion ?? 1;
+    if (layout < ATTRIBUTES_RULESET_SCHEMA_VERSION) {
+        return undefined;
+    }
+    const a = ruleset.attributes;
+    if (!a) {
+        throw new Error(`ruleset version ${ruleset.version} is layout ${layout} but carries no Attributes 2.0 values`);
+    }
+    return {
+        layout,
+        tierCuts: [...a.tierCuts],
+        genePointsPerLevel: a.genePointsPerLevel,
+        geneMax: a.geneMax,
+        bondMax: a.bondMax,
+        bondStep: a.bondStep,
+        bondLoyalStep: a.bondLoyalStep,
+        bondMaxPermille: a.bondMaxPermille,
+        potentialMin: a.potentialMin,
+        potentialSpan: a.potentialSpan,
+        reachMin: a.reachMin,
+        rangedMin: a.rangedMin,
     };
 }
 
@@ -93,6 +165,8 @@ export interface VerifyBattleParams {
     seed: string;
     skillConfig: VerifySkillConfigWire;
     maxLevel: number;
+    /** Present only under ruleset layout 4. */
+    statRules?: VerifyStatRulesWire;
 }
 
 export interface VerifyStrikeLogEntryWire {
@@ -119,6 +193,8 @@ export interface VerifyPetProgressionWire {
     level: number;
     xp: number;
     leveledUp: boolean;
+    /** Bond after the battle under layout 4; 0 under earlier layouts. */
+    bond: number;
 }
 
 export interface VerifyBattleWire {
@@ -145,9 +221,9 @@ export interface VerifyTeamPetWire {
     tactic: 'focus' | 'breaker' | 'hunter' | 'bodyguard';
 }
 
-/** Mirrors protocol's TeamConfig. `turnOrder` is 'int' until Attributes 2.0. */
+/** Mirrors protocol's TeamConfig. `turnOrder` is 'speed' under layout 4 and 'int' before it. */
 export interface VerifyTeamConfigWire {
-    turnOrder: 'int';
+    turnOrder: 'int' | 'speed';
     comboStepPct: number;
     exposePct: number;
     auraPct: number;
@@ -166,6 +242,8 @@ export interface VerifyTeamBattleParams {
     skillConfig: VerifySkillConfigWire;
     teamConfig: VerifyTeamConfigWire;
     maxLevel: number;
+    /** Present only under ruleset layout 4. */
+    statRules?: VerifyStatRulesWire;
 }
 
 /** One team strike, mirroring protocol's TeamStrikeLogEntry. The 64-bit fields arrive as
@@ -207,6 +285,65 @@ export interface VerifyTeamBattleWire {
 
 export type VerifyTeamBattleResult = { ok: true; response: VerifyTeamBattleWire } | VerifyFailure;
 
+/**
+ * A ruleset layout 5 fighter (docs/battle-protocol.md §F, "Item effects: ruleset layout 5"): its
+ * frozen inputs and placement, and its items' effects, resolved from the ruleset by item type.
+ * A duel's fighter is placed by the Go server itself, as the specification places it.
+ */
+export interface VerifyEffectsPetWire {
+    placed: VerifyTeamPetWire;
+    effects: ItemEffect[];
+}
+
+export interface VerifyEffectsBattleParams {
+    /** One pet a side; otherwise three. */
+    duel: boolean;
+    attackers: VerifyEffectsPetWire[];
+    roster: VerifyEffectsPetWire[];
+    /** 32-byte seed, 0x-hex. */
+    seed: string;
+    skillConfig: VerifySkillConfigWire;
+    /** Turn order 'speed': layout 5 builds on layout 4. */
+    teamConfig: VerifyTeamConfigWire;
+    effectConfig: EffectConfig;
+    maxLevel: number;
+    statRules: VerifyStatRulesWire;
+}
+
+/** One combat log version 3 event, mirroring protocol's EffectEvent. 64-bit fields arrive as strings. */
+export interface VerifyEffectEventWire {
+    round: number;
+    kind: number;
+    side: number;
+    /** 255 for none. */
+    actor: number;
+    victimSide: number;
+    target: number;
+    victim: number;
+    flags: number;
+    damage: string;
+    absorbed: string;
+    elementMult: number;
+    combo: number;
+    heal: string;
+    /** Slot on the actor's side, or -1 when nothing was healed. */
+    healed: number;
+    victimHpAfter: string;
+}
+
+export interface VerifyEffectsBattleWire {
+    attackerWins: boolean;
+    rounds: number;
+    winnerHpRemaining: number;
+    attackerStartHp: number[];
+    defenderStartHp: number[];
+    log: VerifyEffectEventWire[];
+    /** A duel's attacker and defender, or a team battle's six fighters, attackers then defenders. */
+    progression: VerifyPetProgressionWire[];
+}
+
+export type VerifyEffectsBattleResult = { ok: true; response: VerifyEffectsBattleWire } | VerifyFailure;
+
 type Callback<T> = (err: grpc.ServiceError | null, res: T) => void;
 
 type VerifyClient = grpc.Client & {
@@ -215,6 +352,11 @@ type VerifyClient = grpc.Client & {
         request: Record<string, unknown>,
         options: grpc.CallOptions,
         callback: Callback<VerifyTeamBattleWire>,
+    ): void;
+    verifyEffectsBattle(
+        request: Record<string, unknown>,
+        options: grpc.CallOptions,
+        callback: Callback<VerifyEffectsBattleWire>,
     ): void;
 };
 
@@ -252,6 +394,7 @@ export function callVerifyBattle(params: VerifyBattleParams): Promise<VerifyBatt
         seed: Buffer.from(params.seed.replace(/^0x/, ''), 'hex'),
         skillConfig: params.skillConfig,
         maxLevel: params.maxLevel,
+        ...(params.statRules && { statRules: params.statRules }),
     });
 }
 
@@ -268,12 +411,31 @@ export function callVerifyTeamBattle(params: VerifyTeamBattleParams): Promise<Ve
         skillConfig: params.skillConfig,
         teamConfig: params.teamConfig,
         maxLevel: params.maxLevel,
+        ...(params.statRules && { statRules: params.statRules }),
     });
 }
 
-/** The fail-closed call both verifications share. */
+/**
+ * VerifyEffectsBattle: the Go recomputation of a ruleset layout 5 battle, duel or team, with each
+ * pet's item effects. Fail-closed, on the same client and breaker as the other two.
+ */
+export function callVerifyEffectsBattle(params: VerifyEffectsBattleParams): Promise<VerifyEffectsBattleResult> {
+    return invoke<VerifyEffectsBattleWire>('verifyEffectsBattle', {
+        duel: params.duel,
+        attackers: params.attackers,
+        roster: params.roster,
+        seed: Buffer.from(params.seed.replace(/^0x/, ''), 'hex'),
+        skillConfig: params.skillConfig,
+        teamConfig: params.teamConfig,
+        effectConfig: params.effectConfig,
+        maxLevel: params.maxLevel,
+        statRules: params.statRules,
+    });
+}
+
+/** The fail-closed call the verifications share. */
 function invoke<T>(
-    method: 'verifyBattle' | 'verifyTeamBattle',
+    method: 'verifyBattle' | 'verifyTeamBattle' | 'verifyEffectsBattle',
     request: Record<string, unknown>,
 ): Promise<{ ok: true; response: T } | VerifyFailure> {
     if (!env.indexerGrpc.addr) {

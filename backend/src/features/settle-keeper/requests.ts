@@ -1,18 +1,30 @@
 import type { SettleFunctionName } from './abi';
 
-export type TrackedRequestType = 'breed' | 'mint';
+export type TrackedRequestType = 'breed' | 'mint' | 'pack';
 
 const REQUEST_EVENT_TYPE: Record<string, TrackedRequestType> = {
     BreedRandomnessRequested: 'breed',
     MintRequested: 'mint',
+    StarterPackRequested: 'pack',
 };
 
 const SETTLE_FUNCTION: Record<TrackedRequestType, SettleFunctionName> = {
     breed: 'settleBreed',
     mint: 'settleMint',
+    pack: 'settleStarterPack',
 };
 
-const SETTLED_EVENTS = new Set(['BreedSettled', 'MintSettled']);
+/** Every event after which a request is no longer pending: settled, cancelled, or (breeds
+ *  only) abandoned at settle because the marriage it relied on had ended. */
+const ENDED_EVENTS = new Set([
+    'BreedSettled',
+    'MintSettled',
+    'StarterPackSettled',
+    'BreedCancelled',
+    'BreedAbandoned',
+    'MintCancelled',
+    'StarterPackCancelled',
+]);
 
 /**
  * Minimal shape shared by viem's decoded `getContractEvents`/`watchContractEvent` logs.
@@ -40,25 +52,24 @@ export function settleFunctionFor(type: TrackedRequestType): SettleFunctionName 
     return SETTLE_FUNCTION[type];
 }
 
-export function isSettledEvent(eventName: string): boolean {
-    return SETTLED_EVENTS.has(eventName);
+/** True for an event that ends a request: settled, cancelled or abandoned. */
+export function isEndedEvent(eventName: string): boolean {
+    return ENDED_EVENTS.has(eventName);
 }
 
 /**
  * Builds the still-pending requestId -> type map from a window of historical
- * logs: every tracked request minus every settlement seen in the same
- * window. Used for keeper startup backfill, so a keeper restart after
- * downtime self-heals instead of losing track of anything left pending.
+ * logs: every tracked request minus every request that ended (settled,
+ * cancelled or abandoned) in the same window. Used for keeper startup backfill,
+ * so a keeper restart after downtime self-heals instead of losing track of
+ * anything left pending.
  *
- * Note this can't distinguish a settled request from a *cancelled* one:
- * cancelBreed/cancelMint emitted no event before GameLogic 2.2.0, and the
- * BreedCancelled/MintCancelled events it added are not read here. That's
- * fine: the settle-simulation step (see submitter.ts) is the authoritative
- * pending check, and simulating a cancelled request simply fails harmlessly.
+ * The settle simulation (see submitter.ts) stays the authoritative pending check:
+ * a request that ended outside the window simply fails to simulate, harmlessly.
  */
 export function buildPendingMap(
     requestLogs: DecodedGameLogicLog[],
-    settledLogs: DecodedGameLogicLog[],
+    endedLogs: DecodedGameLogicLog[],
 ): Map<bigint, TrackedRequestType> {
     const pending = new Map<bigint, TrackedRequestType>();
     for (const log of requestLogs) {
@@ -66,7 +77,7 @@ export function buildPendingMap(
         const requestId = log.args.requestId as bigint | undefined;
         if (type && requestId != null) pending.set(requestId, type);
     }
-    for (const log of settledLogs) {
+    for (const log of endedLogs) {
         const requestId = log.args.requestId as bigint | undefined;
         if (requestId != null) pending.delete(requestId);
     }

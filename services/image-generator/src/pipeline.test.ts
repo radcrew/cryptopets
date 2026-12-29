@@ -584,6 +584,23 @@ describe("carrying an earlier version's picture forward", () => {
         expect((await manifestAt(store, petManifestKey(SWAPPED))).carriedFrom).toBeUndefined();
     });
 
+    // Version 9 carries from 8, which carried from 7. A Solana pet painted at 7 and never asked
+    // for under 8 has no picture at 8: it is carried on from 7, rather than painted anew with
+    // the day's allowance and perhaps a look its players have not seen.
+    it('carries on from the version the newest one carried from, when the pet was never asked for in between', async () => {
+        const store = new MemoryImageStore();
+        const bytes = storedCutOut();
+        await store.put(petImageKeyAt(PET, 7), { bytes, contentType: 'image/png' });
+        await store.put(petManifestKeyAt(PET, 7), { bytes: Buffer.from(JSON.stringify({ artVersion: 7, prompt: 'the version 7 prompt', floor: 0, ground: 0 })), contentType: 'application/json' });
+        const { generate, calls } = fakeGenerator();
+
+        const result = await getOrCreatePetImage(deps(store, generate, { carryFrom: 8 }), PET);
+
+        expect(calls()).toBe(0);
+        expect(result.bytes.equals(bytes)).toBe(true);
+        expect(await manifestAt(store, petManifestKey(PET))).toMatchObject({ artVersion: ART_VERSION, carriedFrom: 7 });
+    });
+
     it('paints the pet as usual when the earlier version never painted it', async () => {
         const store = new MemoryImageStore();
         const { generate, calls } = fakeGenerator();

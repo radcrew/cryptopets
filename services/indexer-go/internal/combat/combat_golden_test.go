@@ -5,7 +5,6 @@ import (
 	"math/big"
 	"os"
 	"path/filepath"
-	"strconv"
 	"testing"
 )
 
@@ -73,9 +72,9 @@ func seedBytes(t *testing.T, decimal string) [32]byte {
 	return seed
 }
 
-func parseDNA(t *testing.T, s string) uint64 {
+func parseDNA(t *testing.T, s string) DNA {
 	t.Helper()
-	v, err := strconv.ParseUint(s, 10, 64)
+	v, err := ParseDNA(s)
 	if err != nil {
 		t.Fatalf("bad dna %q: %v", s, err)
 	}

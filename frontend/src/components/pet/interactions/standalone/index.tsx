@@ -1,5 +1,5 @@
 import React from 'react';
-import { useChainCapabilities, usePetList } from '@shared/core';
+import { useChainCapabilities, usePetList, useStarterPack } from '@shared/core';
 import type { InteractionAction } from '@constants/routes';
 import { HOME_PATH, STANDALONE_INTERACTION_HEADERS } from '@constants/routes';
 import { Tones } from '@constants/tones';
@@ -33,6 +33,9 @@ const InteractionStandalone: React.FC<InteractionStandaloneProps> = ({
     const { isConnected } = useChainCapabilities();
     const { pets, isLoading, error, refetch } = usePetList();
     const { openSummon } = useParty();
+    // A new wallet may still take the starter pack, or has one hatching.
+    const packStatus = useStarterPack().status;
+    const packOpen = packStatus === 'eligible' || packStatus === 'pending';
     const header = STANDALONE_INTERACTION_HEADERS[action];
     const goBack = () => navigate(HOME_PATH);
 
@@ -93,7 +96,12 @@ const InteractionStandalone: React.FC<InteractionStandaloneProps> = ({
         return (
             <StateCard containerClassName={viewClass} title={title} back={goBack}>
                 <GateScene kind="egg" title="No pets yet" text="You don't have any pets yet. Summon one to begin.">
-                    <NeonButton tone="amber" onClick={openSummon}>
+                    {packOpen && (
+                        <NeonButton tone="amber" onClick={() => openSummon('pack')}>
+                            Starter pack: 3 pets
+                        </NeonButton>
+                    )}
+                    <NeonButton tone={packOpen ? 'ghost' : 'amber'} onClick={() => openSummon('one')}>
                         Summon a pet
                     </NeonButton>
                 </GateScene>

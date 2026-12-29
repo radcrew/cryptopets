@@ -2,6 +2,10 @@ import { chainFamily, type ChainId, type EquipEntry, type PetSnapshot } from '@c
 
 import { prisma } from '@config/prisma';
 import { getPetEquipmentForCombat } from '@features/inventory';
+// The module itself rather than the feature's index, which reaches back into this ledger for
+// the deployment id: importing the index here would load the two in a cycle.
+import { effectiveBond, trainedOf } from '@features/progression/genes';
+import { progressSeed, trainingCredited } from '@features/training-credit/coverage';
 
 import { servedDeploymentId } from './domain';
 
@@ -27,7 +31,20 @@ import { servedDeploymentId } from './domain';
 
 const SKILL_ARCHETYPES = 8;
 
-export async function buildPetSnapshot(chainId: ChainId, petId: string): Promise<PetSnapshot | null> {
+export interface PetSnapshotOptions {
+    /**
+     * Freeze the pet's trained points and Bond, as a layout 4 ruleset fights with them
+     * (docs/battle-protocol.md §F, "Attributes 2.0"). Off for every other ruleset, whose
+     * snapshots have nowhere to put them and refuse them outright.
+     */
+    attributes?: boolean;
+}
+
+export async function buildPetSnapshot(
+    chainId: ChainId,
+    petId: string,
+    options: PetSnapshotOptions = {},
+): Promise<PetSnapshot | null> {
     const family = chainFamily(chainId);
     const roster = await prisma.petRoster.findUnique({ where: { chain_petId: { chain: family, petId } } });
     if (!roster) {
@@ -40,6 +57,7 @@ export async function buildPetSnapshot(chainId: ChainId, petId: string): Promise
     const [progress, equipment] = await Promise.all([
         getOrInitProgress(chainId, petId, {
             level: roster.level,
+            xp: roster.xp,
             winCount: roster.winCount,
             lossCount: roster.lossCount,
         }),
@@ -64,6 +82,13 @@ export async function buildPetSnapshot(chainId: ChainId, petId: string): Promise
         // existed, so a diff of stored rows shows only the pets that actually wear
         // something.
         ...(equipment.length > 0 && { equipment }),
+        // The training the owner spent points on, which stays with the pet through a sale,
+        // and the Bond the current owner earned: zero when it was earned under another owner,
+        // so a sale resets it the moment the indexer records the new one.
+        ...(options.attributes && {
+            trained: trainedOf(progress),
+            bond: effectiveBond(progress.bond, progress.bondOwner, roster.owner),
+        }),
     };
 }
 
@@ -110,11 +135,12 @@ async function resolveEquipment(family: string, petId: string): Promise<EquipEnt
  * both miss the row and both attempt to create it. Whichever loses the unique-constraint race
  * simply re-reads, which is safe because the initial values are a pure function of the
  * on-chain state passed in, not of anything the loser would have computed differently.
+ * Seeded as every first use seeds a row (`progressSeed`).
  */
 async function getOrInitProgress(
     chainId: ChainId,
     petId: string,
-    seed: { level: number; winCount: number; lossCount: number },
+    seed: { level: number; xp: number; winCount: number; lossCount: number },
 ) {
     const deploymentId = servedDeploymentId();
     const key = { chainId_deploymentId_petId: { chainId, deploymentId, petId } };
@@ -131,7 +157,9 @@ async function getOrInitProgress(
         // threshold, which only grows with the adopted level, so no clamp is needed.
         // The write is idempotent under a concurrent-accept race — both setters
         // compute the same max from the same roster row.
-        if (seed.level > existing.level) {
+        // Not while the training credit carries this chain's trainings: the credit adds each
+        // one's XP to the row, and adopting the level it reached as well counted it twice.
+        if (seed.level > existing.level && !trainingCredited(chainId)) {
             return prisma.petBattleProgress.update({ where: key, data: { level: seed.level } });
         }
         return existing;
@@ -143,8 +171,7 @@ async function getOrInitProgress(
                 chainId,
                 deploymentId,
                 petId,
-                level: seed.level,
-                xp: 0,
+                ...progressSeed(chainId, seed),
                 winCount: seed.winCount,
                 lossCount: seed.lossCount,
             },

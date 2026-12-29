@@ -120,6 +120,45 @@ export const env = {
     },
 
     /**
+     * Training credit: adds the XP of every on-chain `GameLogic.Trained` event to the pet's
+     * backend battle level, as the contract's own doc says the backend does. Off unless
+     * TRAINING_CREDIT_ENABLED=true. It only reads, so it needs no key: it reuses the
+     * keeper's KEEPER_RPC_URL, KEEPER_CHAIN_ID and KEEPER_GAME_LOGIC_ADDRESS.
+     *
+     * The start block matters only the first time, before a cursor exists. Set it to the
+     * block GameLogic was deployed in, or trainings before the reader first ran are never
+     * credited; left unset, the reader starts KEEPER_BACKFILL_BLOCKS behind the chain head.
+     */
+    trainingCredit: {
+        enabled: process.env.TRAINING_CREDIT_ENABLED?.trim().toLowerCase() === 'true',
+        startBlock: process.env.TRAINING_CREDIT_START_BLOCK?.trim()
+            ? BigInt(process.env.TRAINING_CREDIT_START_BLOCK.trim())
+            : undefined,
+        pollIntervalMs: Number(process.env.TRAINING_CREDIT_POLL_MS?.trim() || '15000'),
+    },
+
+    /**
+     * Metadata refresh: when a gene allocation raises a 3.0 pet's current tier, its NFT picture's
+     * frame changes (the image service composes it by current tier), so this wallet calls
+     * `PetCore.refreshMetadata([petId])`, which emits the ERC-4906 event marketplaces watch.
+     *
+     * Off unless METADATA_UPDATER_ENABLED=true, and every field below is required once it is.
+     * Best effort: a failed call is logged and never fails the allocation. The wallet must be
+     * PetCore's `metadataUpdater` (`setMetadataUpdater`), and needs only gas.
+     */
+    metadataUpdater: {
+        enabled: process.env.METADATA_UPDATER_ENABLED?.trim().toLowerCase() === 'true',
+        rpcUrl: process.env.METADATA_UPDATER_RPC_URL?.trim() || undefined,
+        privateKey: (process.env.METADATA_UPDATER_PRIVATE_KEY?.trim()
+            ? (process.env.METADATA_UPDATER_PRIVATE_KEY.trim().startsWith('0x')
+                ? process.env.METADATA_UPDATER_PRIVATE_KEY.trim()
+                : `0x${process.env.METADATA_UPDATER_PRIVATE_KEY.trim()}`)
+            : undefined) as `0x${string}` | undefined,
+        chainId: process.env.METADATA_UPDATER_CHAIN_ID ? Number(process.env.METADATA_UPDATER_CHAIN_ID) : undefined,
+        petCoreAddress: process.env.METADATA_UPDATER_PETCORE_ADDRESS?.trim() as `0x${string}` | undefined,
+    },
+
+    /**
      * Inventory (roadmap §4): the wallet that mints claimed items and burns spent
      * consumables through ItemCore.
      *
@@ -144,6 +183,12 @@ export const env = {
             : undefined) as `0x${string}` | undefined,
         chainId: process.env.ITEM_CORE_CHAIN_ID ? Number(process.env.ITEM_CORE_CHAIN_ID) : undefined,
         address: process.env.ITEM_CORE_ADDRESS?.trim() as `0x${string}` | undefined,
+        /**
+         * GameConfig, read for `shopTonicDailyLimit` over ITEM_CORE_RPC_URL. Optional: without
+         * it every other item still works, and only shop tonics refuse, because the limit is
+         * the owner's to tune on chain and a guessed number here would quietly disagree.
+         */
+        gameConfigAddress: process.env.ITEM_GAME_CONFIG_ADDRESS?.trim() as `0x${string}` | undefined,
         /**
          * Whether a settled battle pays item drops.
          *
@@ -202,6 +247,13 @@ export const env = {
          * same reason backend mode's reads do.
          */
         teamEnabled: process.env.TEAM_BATTLES_ENABLED?.trim().toLowerCase() === 'true',
+        /**
+         * The Pulse Armory (docs/plan-pulse-armory.md): EVM duels and team battles are served
+         * ruleset layout 5, whose items carry effects, instead of layout 4. Off by default.
+         * Turning it on moves the served `rulesetHash`, so every defender signs consent again,
+         * and the ruleset is built once per process, so a change needs a restart.
+         */
+        pulseArmoryEnabled: process.env.PULSE_ARMORY_ENABLED?.trim().toLowerCase() === 'true',
         deploymentId: process.env.BATTLE_DEPLOYMENT_ID?.trim() || 'local-dev',
         /** Comma-separated protocol chain ids, e.g. `eip155:84532,solana:devnet`. */
         chainIds: (process.env.BATTLE_CHAIN_IDS?.trim() || 'eip155:31337,solana:localnet')

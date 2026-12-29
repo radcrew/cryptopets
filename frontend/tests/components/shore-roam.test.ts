@@ -85,6 +85,38 @@ describe('the paths pets walk on the Sky Islands', () => {
         });
     }
 
+    // A hidden tab holds its timers back while the steps' transitions run on, and the pets slid
+    // about the islands on return; out of sight, they stand still instead.
+    it('stands everyone still while paused, and sets them walking again after', () => {
+        vi.useFakeTimers();
+        const walkway = walkwayOf(WIDE.paths);
+        const feet = WALKER_NAMES.map((names) => footprintOf(names, 64, 1));
+        const starts = placeWalkers(walkway, startingPoints(WIDE.paths, ['arena', 'hall', 'stones', 'training', 'market', 'nest']), feet);
+        const crowd = new Crowd(walkway, false, seeded(5));
+        const latest = new Map<number, Walk>();
+        let steps = 0;
+        starts.forEach((start, i) => {
+            if (!start) return;
+            crowd.join(String(i), start, feet[i], 40, (walk: Walk) => {
+                latest.set(i, walk);
+                if (walk.walking) steps += 1;
+            });
+        });
+        vi.advanceTimersByTime(20_000);
+        expect(steps).toBeGreaterThan(0);
+
+        crowd.setPaused(true);
+        // Each stands at the end of its step, at once, not walking.
+        for (const walk of latest.values()) expect(walk).toMatchObject({ walking: false, seconds: 0 });
+        const before = steps;
+        vi.advanceTimersByTime(120_000);
+        expect(steps).toBe(before);
+
+        crowd.setPaused(false);
+        vi.advanceTimersByTime(20_000);
+        expect(steps).toBeGreaterThan(before);
+    });
+
     it('stays put when there is nowhere free to go', () => {
         const walkway = walkwayOf(WIDE.paths);
         expect(strollFrom(walkway, 'ar1', () => false, seeded(3))).toEqual(['ar1']);

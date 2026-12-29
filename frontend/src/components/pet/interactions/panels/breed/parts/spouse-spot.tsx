@@ -29,11 +29,13 @@ const SpouseSpot: React.FC<SpouseSpotProps> = ({ chain, spouseId, hint }) => {
                 level: spouse.level ?? 1,
                 dna: BigInt(spouse.dna),
                 rarity: spouse.rarity ?? 1,
+                // A 3.0 EVM pet's animal is its species id, not its DNA.
+                speciesId: spouse.speciesId,
             } as Pet;
         } catch {
             return null;
         }
-    }, [chain, spouseId, spouse.dna, spouse.name, spouse.level, spouse.rarity]);
+    }, [chain, spouseId, spouse.dna, spouse.name, spouse.level, spouse.rarity, spouse.speciesId]);
 
     return (
         <div className={styles.parent}>

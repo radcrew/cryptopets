@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
+import { IoChevronDown, IoSearch } from 'react-icons/io5';
 import { useSearchPets } from '@shared/core';
 import type { OpponentPet, PetChain } from '@shared/core';
 import PetArt from '@components/pet/pet-art';
+import RoundKey from '@components/ui/round-key';
 import styles from './index.module.css';
 
 export type PetSearchDropdownProps = {
@@ -184,8 +186,8 @@ const PetSearchDropdown: React.FC<PetSearchDropdownProps> = ({
                                   <PetArt pet={pet} />
                               </span>
                               <span className={styles.psdRowName}>{pet.name}</span>
-                              <span className={styles.psdRowId}>#{pet.id}</span>
                               <span className={styles.psdRowLevel}>Lv {pet.level}</span>
+                              <span className={styles.psdRowId}>#{pet.id}</span>
                           </button>
                       ))}
                   </div>,
@@ -202,11 +204,15 @@ const PetSearchDropdown: React.FC<PetSearchDropdownProps> = ({
                     open && styles.isOpen,
                 )}
             >
-                {/* The chosen pet, shown rather than described. Search results are a
-                    name and a number until you can see which pet they are. */}
-                {isSelected && (
+                {/* The chosen pet, shown rather than described, in a round window where the
+                    magnifier's brass seal stands while searching. */}
+                {isSelected ? (
                     <span className={styles.psdSelectedArt} aria-hidden>
                         <PetArt pet={selected} />
+                    </span>
+                ) : (
+                    <span className={styles.psdSeal} aria-hidden>
+                        <IoSearch />
                     </span>
                 )}
                 <input
@@ -229,17 +235,10 @@ const PetSearchDropdown: React.FC<PetSearchDropdownProps> = ({
                     </span>
                 )}
                 {isSelected ? (
-                    <button
-                        type="button"
-                        className={styles.psdClear}
-                        onClick={handleClear}
-                        aria-label="Clear selection"
-                    >
-                        ✕
-                    </button>
+                    <RoundKey icon="close" size="sm" className={styles.psdClear} onClick={handleClear} aria-label="Clear selection" />
                 ) : (
                     <span className={clsx(styles.psdChevron, open && styles.up)} aria-hidden>
-                        ▾
+                        <IoChevronDown />
                     </span>
                 )}
             </div>

@@ -22,6 +22,13 @@ import { env } from '@config/env';
  * the pet's owner, so the backend physically cannot send one; the player's wallet does,
  * from the client. That is not a gap to fill later — it is the property that makes an
  * equip a statement by the owner rather than by us.
+ *
+ * Since ItemCore 1.2.0 the two calls need two separate grants for this wallet, both made by
+ * ItemCore's owner (the deployment module makes them for ITEM_WALLET):
+ *   mintTo    an authorized caller (`authorizeCaller`)
+ *   burnFrom  a burner (`setBurner`), and only for item types marked consumable on chain,
+ *             which the catalog seeder does (`setConsumable`). Equipment can never be burned.
+ * A missing grant fails the simulation below, so nothing is sent and nothing is burned.
  */
 
 const ITEM_CORE_ABI = [

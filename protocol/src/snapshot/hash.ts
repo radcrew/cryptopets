@@ -1,8 +1,10 @@
 import { writeHeader } from '../domain/deployment';
+import { petLayoutOf } from '../domain/schemaVersions';
 import type { Hex } from '../encoding/bytes';
 import { DOMAIN_TAGS } from '../encoding/domain';
 import { keccak256Hex } from '../encoding/hash';
 import { CanonicalWriter } from '../encoding/writer';
+import { STAT_GENES } from '../progression/genes';
 
 import { assertBattleSnapshot, type BattleSnapshot, type PetSnapshot } from './types';
 
@@ -23,8 +25,9 @@ export function encodeBattleSnapshot(snapshot: BattleSnapshot): Uint8Array {
     const version = checked.schemaVersion ?? 1;
     const writer = CanonicalWriter.withDomain(DOMAIN_TAGS.SNAPSHOT);
     writeHeader(writer, 'snapshot', checked.domain, version);
-    writePetSnapshot(writer, checked.attacker, version);
-    writePetSnapshot(writer, checked.defender, version);
+    const petLayout = petLayoutOf(version);
+    writePetSnapshot(writer, checked.attacker, petLayout);
+    writePetSnapshot(writer, checked.defender, petLayout);
     return writer.u64(checked.takenAt).build();
 }
 
@@ -34,12 +37,15 @@ export function hashBattleSnapshot(snapshot: BattleSnapshot): Hex {
 }
 
 /**
- * One pet's fields, in the layout `version` defines.
+ * One pet's fields, in the pet layout `version` names (`petLayoutOf` of the snapshot's
+ * version: 1, 2 or 4).
  *
- * Version 1 stops at `sourceVersion`; version 2 appends the equipment list (roadmap §4).
+ * Layout 1 stops at `sourceVersion`; layout 2 appends the equipment list (roadmap §4).
  * Everything before it is byte-identical across the two, so an ungeared v2 snapshot
  * differs from the v1 of the same pet only by the version in the header and a zero-length
  * array — which is the point: adding the field cannot change what an old fight hashed to.
+ * Layout 4 (Attributes 2.0) appends the six trained values, one byte each in the order HP,
+ * ATK, DEF, INT, MDEF, SPD, and then Bond as a u16, after the equipment list.
  */
 export function writePetSnapshot(writer: CanonicalWriter, pet: PetSnapshot, version: number): void {
     writer
@@ -71,4 +77,16 @@ export function writePetSnapshot(writer: CanonicalWriter, pet: PetSnapshot, vers
             .u16(entry.int)
             .u16(entry.mdef);
     });
+    if (version < 4) {
+        return;
+    }
+
+    const trained = pet.trained;
+    if (!trained || pet.bond === undefined) {
+        throw new Error('pet layout 4 requires trained points and Bond'); // unreachable after assertPetSnapshot
+    }
+    for (const stat of STAT_GENES) {
+        writer.u8(trained[stat]);
+    }
+    writer.u16(pet.bond);
 }

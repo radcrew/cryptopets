@@ -4,8 +4,9 @@
  * artifacts. Keeping this hand-rolled avoids giving `backend` a build
  * dependency on `contracts/ethereum`'s compiled artifacts.
  *
- * Battle entries are gone (§L Phase 6): the keeper now settles breed and mint
- * only, the two flows that still resolve on chain.
+ * Battle entries are gone (§L Phase 6): the keeper settles breeds, single starter
+ * mints and three-pet starter packs (GameLogic 3.0.0), the flows that still resolve
+ * on chain. The event shapes below are copied from GameLogic 3.0.0.
  */
 
 export const GAME_LOGIC_ABI = [
@@ -47,6 +48,57 @@ export const GAME_LOGIC_ABI = [
         ],
     },
     {
+        type: 'event',
+        name: 'StarterPackRequested',
+        inputs: [
+            { indexed: true, name: 'owner', type: 'address' },
+            { indexed: true, name: 'requestId', type: 'uint256' },
+        ],
+    },
+    {
+        type: 'event',
+        name: 'StarterPackSettled',
+        inputs: [
+            { indexed: true, name: 'owner', type: 'address' },
+            { indexed: true, name: 'requestId', type: 'uint256' },
+            { indexed: false, name: 'petIds', type: 'uint256[3]' },
+        ],
+    },
+    // A request also ends when it is cancelled, or (breeds only) abandoned at settle because
+    // the marriage it relied on ended. Reading these stops the keeper retrying a dead request.
+    {
+        type: 'event',
+        name: 'BreedCancelled',
+        inputs: [
+            { indexed: true, name: 'requestId', type: 'uint256' },
+            { indexed: true, name: 'cancelledBy', type: 'address' },
+        ],
+    },
+    {
+        type: 'event',
+        name: 'BreedAbandoned',
+        inputs: [
+            { indexed: true, name: 'requestId', type: 'uint256' },
+            { indexed: true, name: 'owner', type: 'address' },
+        ],
+    },
+    {
+        type: 'event',
+        name: 'MintCancelled',
+        inputs: [
+            { indexed: true, name: 'requestId', type: 'uint256' },
+            { indexed: true, name: 'cancelledBy', type: 'address' },
+        ],
+    },
+    {
+        type: 'event',
+        name: 'StarterPackCancelled',
+        inputs: [
+            { indexed: true, name: 'requestId', type: 'uint256' },
+            { indexed: true, name: 'cancelledBy', type: 'address' },
+        ],
+    },
+    {
         type: 'function',
         name: 'settleBreed',
         stateMutability: 'nonpayable',
@@ -56,6 +108,13 @@ export const GAME_LOGIC_ABI = [
     {
         type: 'function',
         name: 'settleMint',
+        stateMutability: 'nonpayable',
+        inputs: [{ name: 'requestId', type: 'uint256' }],
+        outputs: [],
+    },
+    {
+        type: 'function',
+        name: 'settleStarterPack',
         stateMutability: 'nonpayable',
         inputs: [{ name: 'requestId', type: 'uint256' }],
         outputs: [],
@@ -116,11 +175,21 @@ export const ENTROPY_ABI = [
     },
 ] as const;
 
-export type SettleFunctionName = 'settleBreed' | 'settleMint';
+export type SettleFunctionName = 'settleBreed' | 'settleMint' | 'settleStarterPack';
 
-/** Gas limits for settle calls — RPC gas estimation fails on these (mirrors the
- *  identical comment/values in shared/src/hooks/chains/ethereum/gasLimits.ts). */
+/**
+ * Gas limits for settle calls. RPC gas estimation fails on these, so they are fixed (the
+ * breed and mint values mirror shared/src/hooks/chains/ethereum/gasLimits.ts).
+ *
+ * Measured against GameLogic 3.0.0 on the Hardhat stack, worst case (a new wallet and
+ * 32-byte names, so every storage slot is written fresh). A limit must cover the gas
+ * needed before storage refunds, which is the node's estimate, not the receipt's gasUsed:
+ *   settleMint         estimate 393,498 (gasUsed 347,963)
+ *   settleBreed        estimate 469,314 (gasUsed 399,815), cross-owner, first child
+ *   settleStarterPack  estimate 820,030 (gasUsed 749,742), three pets
+ */
 export const SETTLE_GAS_LIMIT: Record<SettleFunctionName, bigint> = {
     settleBreed: 800_000n,
     settleMint: 500_000n,
+    settleStarterPack: 1_200_000n,
 };

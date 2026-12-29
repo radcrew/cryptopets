@@ -21,8 +21,14 @@ vi.mock('@components/common', () => ({
 }));
 
 // Names for the defenders a result reveals. Only pet 70 is known, so 71 shows its fallback.
+/** What each squad pet wears, by pet id; empty unless a case sets it. */
+const gear = vi.hoisted(() => ({ byPet: new Map<string, { slot: number; item: Record<string, unknown> }[]>() }));
+
 vi.mock('@shared/core', async () => ({
     ...(await vi.importActual<object>('@shared/core')),
+    usePetEquipmentForPets: () => ({ byPet: gear.byPet, isLoading: false, error: null, refetch: () => undefined }),
+    // Species ids come from the backend's roster, which these tests do not run.
+    usePetSpecies: () => new Map(),
     useChainCapabilities: () => ({ activeKind: 'evm', isConnected: true }),
     usePetNames: () => new Map([['70', 'Fang']]),
 }));
@@ -141,7 +147,10 @@ describe('TeamChallenge showdown', () => {
         expect(panel.selectPet).toHaveBeenCalledWith('1');
         // Nothing picked up: an empty tile is not a target, and tapping a pet never swaps.
         expect(screen.queryByRole('button', { name: /Move here/ })).toBeNull();
+        // A tap on the battlefield opens the pet's card; its Move key picks it up.
         await user.click(screen.getByRole('button', { name: 'Mine 2, front column, top row' }));
+        const card = within(screen.getByRole('dialog', { name: 'Mine 2' }));
+        await user.click(card.getByRole('button', { name: 'Move' }));
         expect(panel.selectPet).toHaveBeenCalledWith('2');
         expect(placePet).not.toHaveBeenCalled();
         await user.selectOptions(screen.getByRole('combobox', { name: 'Tactic for Mine 1' }), 'bodyguard');
@@ -152,6 +161,23 @@ describe('TeamChallenge showdown', () => {
         render(<TeamChallenge />);
         await user.click(screen.getByRole('button', { name: 'Move here: back column, bottom row' }));
         expect(panel.placeMoving).toHaveBeenCalledWith(0, 2);
+    });
+
+    it("shows each squad pet's gear on its tile, and in full on its card", async () => {
+        const user = userEvent.setup();
+        gear.byPet = new Map([
+            ['2', [{ slot: 0, item: { itemType: '1103', key: 'chainspark_rod', category: 'equipment', slot: 0, rarity: 3, name: 'Chainspark Rod', description: 'Magic strikes jump.', effect: null } }]],
+        ]);
+        render(<TeamChallenge />);
+        // On the tile: an icon for what it wears, named for a screen reader.
+        expect(screen.getByLabelText('Wears Chainspark Rod')).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: 'Mine 2, front column, top row' }));
+        const card = within(screen.getByRole('dialog', { name: 'Mine 2' }));
+        const slots = within(card.getByRole('list', { name: 'Gear' }));
+        expect(slots.getByText('Chainspark Rod')).toBeInTheDocument();
+        expect(slots.getAllByText('Empty')).toHaveLength(2);
+        gear.byPet = new Map();
     });
 
     it('asks a signed-out player to sign in, rather than saying no teams are open', () => {
@@ -173,7 +199,10 @@ describe('TeamChallenge showdown', () => {
         // Read-only lineup and zone: no tactic picker, no tile to move to, no pet to pick up.
         expect(screen.queryByRole('combobox', { name: 'Tactic for Mine 1' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Select Mine 1' })).toBeNull();
-        expect(screen.getByText('Your team battle is under way.')).toBeInTheDocument();
+        // Its scene put away: said where the hint is, the way back where the fight's key stands.
+        expect(screen.getByText('Your team battle is still running.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Start Team Battle' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Watch it' })).toBeInTheDocument();
     });
 
     it('tells the page a battle is in flight, so it can lock its tabs', () => {
@@ -314,7 +343,7 @@ describe('TeamChallenge battle scene', () => {
             col: 2, row: slot, x: side === 0 ? 2 : 3, startHp: 100,
         });
         const result = {
-            receipt: { progression: [0, 1, 2, 3, 4, 5].map(() => ({ xpAwarded: 10 })) },
+            receipt: { domain: { chainId: 'eip155:84532' }, progression: [0, 1, 2, 3, 4, 5].map(() => ({ xpAwarded: 10 })) },
             playback: {
                 fighters: [
                     [fighter(0, 0, '1'), fighter(0, 1, '2'), fighter(0, 2, '3')],

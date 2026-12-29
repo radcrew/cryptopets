@@ -97,3 +97,17 @@ export const inventoryWriteRateLimit = rateLimit({
     keyGenerator: walletKey,
     message: { error: 'Too many item actions, try again shortly' },
 });
+
+/**
+ * Spending gene points is a database write with no transaction behind it, so it is cheap,
+ * but a player spends them a few at a time across a pet's six stats. The budget allows a
+ * whole roster's worth of choices in a minute while still stopping a loop.
+ */
+export const progressionWriteRateLimit = rateLimit({
+    windowMs: 60_000,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    keyGenerator: walletKey,
+    message: { error: 'Too many changes, try again shortly' },
+});

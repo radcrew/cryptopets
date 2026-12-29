@@ -16,6 +16,42 @@ export { usePendingSolanaBreed, type PendingSolanaBreed } from './chains/solana/
 export { useSyncMetadata, type UseSyncMetadataResult } from './pets/useSyncMetadata';
 // Solana stud fee earnings: balance query + withdraw_stud_fees action.
 export { useStudFees, type UseStudFeesResult } from './marriage/useStudFees';
+// A spouse pet's stud fee: set per pet by its owner on EVM, one global fee on Solana.
+export { useStudFeeFor } from './marriage/useStudFeeFor';
+export { useSetStudFee, type UseSetStudFeeResult } from './marriage/useSetStudFee';
+// 3.0 (Attributes 2.0): a pet's trained genes, Bond and tier, and spending its gene points.
+export {
+    petGrowthQueryKey,
+    useAllocateGenes,
+    usePetGrowth,
+    type AllocateGenesArgs,
+    type UseAllocateGenesResult,
+    type UsePetGrowthResult,
+} from './pets/usePetGrowth';
+export { usePetSpecies } from './pets/usePetSpecies';
+// The starter pack: three pets for a new wallet from one Entropy request (GameLogic 3.0).
+export {
+    STARTER_PACK_CANCEL_DELAY_S,
+    STARTER_PACK_SIZE,
+    starterPackCancelAt,
+    starterPackEligible,
+    starterPackPending,
+    useStarterPack,
+    type StarterPackStatus,
+    type UseStarterPackResult,
+} from './pets/useStarterPack';
+// The item shop (ItemShop): catalog items sold for ETH.
+export {
+    itemCatalogQueryKey,
+    shopStock,
+    useBuyItem,
+    useItemCatalog,
+    useShopStock,
+    type CatalogItem,
+    type ShopItem,
+    type UseBuyItemResult,
+    type UseShopStockResult,
+} from './shop/useShop';
 // v2.1 marriage: write actions + per-pet marriage state (EVM + Solana).
 export { useMarriage, type MarriageAction } from './marriage/useMarriage';
 export { useMarriageInfo, type MarriageInfo } from './marriage/useMarriageInfo';
@@ -47,7 +83,6 @@ export {
     type PetMutationOptions,
     type PetMutationResult,
 } from './pets/useCreatePet';
-export { useLevelUpPet, type LevelUpPetArgs } from './pets/useLevelUpPet';
 export { useTrainPet, type TrainPetArgs } from './pets/useTrainPet';
 export { useRenamePet, type RenamePetArgs } from './pets/useRenamePet';
 export {
@@ -241,15 +276,19 @@ export {
     type UsePetEquipmentForPetsResult,
 } from './inventory/usePetEquipmentForPets';
 export { useInventoryAdapter } from './adapters/useInventoryAdapter';
-export type { EquipArgs, InventoryAdapter, UnequipArgs } from './adapters/inventoryTypes';
+export type { EquipArgs, InventoryAdapter, LoadoutArgs, LoadoutChanges, UnequipArgs } from './adapters/inventoryTypes';
 export {
+    armoryEffectName,
     describeItemEffect,
     explainItem,
     itemStats,
     ITEM_CATEGORIES,
     parseItemEffect,
+    sameEffectWorn,
     SLOT,
     SLOT_NAMES,
+    type ArmoryEffect,
+    type ArmoryEffectName,
     type EquippedItem,
     type InventoryEntry,
     type ItemCategory,

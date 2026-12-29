@@ -185,7 +185,7 @@ const PetToken: React.FC<PetTokenProps> = ({ walker, gait, walking, side, partne
             )}
             style={
                 {
-                    '--rc': getRarityColor(pet.rarity),
+                    '--rc': getRarityColor(pet.rarity, pet.chain),
                     '--stride': `${STRIDE[gait]}s`,
                     // Each pet breathes at its own tempo and out of step with the others.
                     '--idle-s': `${1.8 + (seedOf(pet.id) % 13) / 10}s`,

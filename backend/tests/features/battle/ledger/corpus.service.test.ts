@@ -6,6 +6,7 @@ vi.mock('@config/prisma', () => ({
 
 import { prisma } from '@config/prisma';
 import { listReceiptsByPet, listReceiptsBySequence, listReceiptsByWallet } from '@features/battle/ledger';
+import { servedDeploymentId } from '@features/battle/ledger/domain';
 
 function row(overrides: Partial<Record<string, unknown>> = {}) {
     return {
@@ -190,5 +191,39 @@ describe('listReceiptsBySequence', () => {
         vi.mocked(prisma.battleReceipt.findMany).mockResolvedValue([row({ sequence: 42n })] as never);
         const page = await listReceiptsBySequence('battle-signer-2026-07', undefined, 100);
         expect(page.nextAfter).toBeNull();
+    });
+});
+
+/**
+ * Two deployments on one chain number their pets independently: Base Sepolia's 3.0 contracts
+ * started again from pet 1, so new pet 1 and old pet 1 share a chain id and a pet id. The player
+ * lists are therefore scoped to the served deployment, and only the signing-key export is not.
+ */
+describe('receipts from another deployment', () => {
+    it('are not listed for a pet that shares its chain and id', async () => {
+        vi.mocked(prisma.battleReceipt.findMany).mockResolvedValue([]);
+        await listReceiptsByPet('eip155:84532', '1');
+
+        const where = vi.mocked(prisma.battleReceipt.findMany).mock.calls[0]![0]!.where as Record<string, unknown>;
+        expect(where.deploymentId).toBe(servedDeploymentId());
+        expect(where.chainId).toBe('eip155:84532');
+    });
+
+    it('are not listed for a wallet that played both deployments', async () => {
+        vi.mocked(prisma.battleReceipt.findMany).mockResolvedValue([]);
+        await listReceiptsByWallet('0xAbC0000000000000000000000000000000000001');
+
+        const where = vi.mocked(prisma.battleReceipt.findMany).mock.calls[0]![0]!.where as Record<string, unknown>;
+        expect(where.deploymentId).toBe(servedDeploymentId());
+    });
+
+    // A signing key's hash chain runs through every receipt it signed, across deployments, so
+    // leaving some out would show a verifier a gap and a link to a receipt it never received.
+    it('stay in the signing-key export, whose chain spans deployments', async () => {
+        vi.mocked(prisma.battleReceipt.findMany).mockResolvedValue([]);
+        await listReceiptsBySequence('battle-signer-2026-07');
+
+        const where = vi.mocked(prisma.battleReceipt.findMany).mock.calls[0]![0]!.where as Record<string, unknown>;
+        expect(where).not.toHaveProperty('deploymentId');
     });
 });

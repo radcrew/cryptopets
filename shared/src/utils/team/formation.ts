@@ -7,6 +7,7 @@ import {
     SKILL_SWIFT,
     SKILL_TANK,
 } from '@cryptopets/protocol';
+import type { PetChain } from '../../types/pet';
 
 import { previewSquadTurnOrder } from './teamPlayback';
 
@@ -31,6 +32,8 @@ export interface FormationPet {
     rarity: number;
     level: number;
     equipment?: readonly AttrBonus[];
+    /** The pet's chain: an EVM pet's turn comes from its SPD (Attributes 2.0). */
+    chain?: PetChain | null;
 }
 
 export type FormationNoteKind = 'good' | 'warning' | 'info';

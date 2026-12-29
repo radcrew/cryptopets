@@ -8,6 +8,7 @@ import { saveBattleEvidence } from '../../utils/battleEvidence';
 import { toBattleRejection } from '../../utils/battleFailureMessage';
 import { useActiveChain } from '../session/useActiveChain';
 import { chainIdFor } from './chainIdFor';
+import { teamRulesetFor } from './rulesetFor';
 import { useBattleConfig } from './useBattleConfig';
 import { signIntentWithSession, useBattleSession } from './useBattleSession';
 import { type AcceptedBattle, newClientNonce } from './useSubmitBattleIntent';
@@ -48,7 +49,8 @@ export function useSubmitTeamChallenge() {
                 setError(new Error('team battles are on Base only for now; connect an EVM wallet'));
                 return null;
             }
-            const team = config?.team;
+            // This chain's team rules: on EVM the same Attributes 2.0 ruleset duels use.
+            const team = config && config.team ? teamRulesetFor(config, chainIdFor('evm', config.chainIds)) : undefined;
             if (!config || !team) {
                 setError(new Error('team battle configuration is not loaded yet'));
                 return null;
@@ -64,7 +66,7 @@ export function useSubmitTeamChallenge() {
                     defensePlanHash: vars.defensePlanHash as `0x${string}`,
                     challengeId: null,
                     clientNonce: newClientNonce(),
-                    rulesetHash: team.ruleset.hash as `0x${string}`,
+                    rulesetHash: team.hash as `0x${string}`,
                     expiresAt: Math.floor(Date.now() / 1000) + INTENT_TTL_SECONDS,
                 };
                 const typed = teamBattleIntentTypedData(intent);

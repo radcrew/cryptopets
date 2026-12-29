@@ -204,3 +204,6 @@ frontend/src/components/game/battle-stage/trial-rig/
 
 # Sky Islands art drafts (scripts/sky-art/make.mjs)
 .sky-art
+
+# Stray temporary files some tools leave at the repository root
+/_tmp_*

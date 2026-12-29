@@ -9,6 +9,8 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: (
 vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard' }));
 
 vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: vi.fn() }));
+const successAlert = vi.fn();
+vi.mock('@hooks/useNoticeAlert', () => ({ useSuccessAlert: (...args: unknown[]) => successAlert(...args) }));
 
 const renamePet = {
     mutate: vi.fn().mockResolvedValue(undefined),
@@ -79,7 +81,7 @@ describe('RenamePanel', () => {
 
         expect(screen.getByRole('radio', { name: /Alpha/ })).toBeInTheDocument();
         await choosePet('Alpha');
-        expect(screen.getByRole('status')).toHaveTextContent('Renaming needs a level 3 pet. Level Alpha up first.');
+        expect(screen.getByRole('status')).toHaveTextContent('Renaming needs a level 3 pet. Train Alpha up first.');
         expect(screen.getByRole('button', { name: 'Change Name' })).toBeDisabled();
     });
 
@@ -104,7 +106,7 @@ describe('RenamePanel', () => {
     it('says on the empty stage when no pet is high enough yet', () => {
         capabilities.renameMinLevel = 9;
         render(<RenamePanel />);
-        expect(screen.getByText('Renaming needs a pet at level 9 on chain. Level one up first.')).toBeInTheDocument();
+        expect(screen.getByText('Renaming needs a pet at level 9 on chain. Train one up first.')).toBeInTheDocument();
     });
 
     // The slot has to be occupied before a pet is chosen, or picking one grows the
@@ -175,10 +177,11 @@ describe('RenamePanel', () => {
             capturedOnSuccess?.();
         });
 
-        expect(screen.getByText('Alpha is now called "Gamma".')).toBeInTheDocument();
+        // Raised as an alert over the page, not a ribbon in it.
+        expect(successAlert).toHaveBeenLastCalledWith('Alpha is now called "Gamma".', 'Renamed');
         expect(petList.refetch).toHaveBeenCalled();
 
         await choosePet('Beta');
-        expect(screen.queryByText(/is now called/)).toBeNull();
+        expect(successAlert).toHaveBeenLastCalledWith(null, 'Renamed');
     });
 });

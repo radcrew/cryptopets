@@ -1,7 +1,8 @@
 import type { Hex } from '../encoding/bytes';
 
+import { EFFECT_CONFIG_FIELDS } from '../combat/effects';
 import { assertRulesetHash, hashRuleset } from './hash';
-import { assertRuleset, type Ruleset, SKILL_CONFIG_FIELDS, TEAM_CONFIG_FIELDS } from './types';
+import { assertRuleset, ATTRIBUTES_CONFIG_FIELDS, type Ruleset, SKILL_CONFIG_FIELDS, TEAM_CONFIG_FIELDS } from './types';
 
 /**
  * The published, content-addressed ruleset artifact (§H item 2).
@@ -57,6 +58,32 @@ export function serializeRuleset(ruleset: Ruleset): string {
         }
         document.teamConfig = teamConfig;
     }
+    // Likewise only from version 4.
+    if (checked.attributes) {
+        const attributes: Record<string, unknown> = { tierCuts: [...checked.attributes.tierCuts] };
+        for (const [field] of ATTRIBUTES_CONFIG_FIELDS) {
+            attributes[field] = checked.attributes[field];
+        }
+        document.attributes = attributes;
+    }
+
+    // Likewise only from version 5, with item types as decimal strings, as the catalog's are.
+    if (checked.effectConfig) {
+        const effectConfig: Record<string, unknown> = {};
+        for (const field of EFFECT_CONFIG_FIELDS) {
+            effectConfig[field] = checked.effectConfig[field];
+        }
+        document.effectConfig = effectConfig;
+        document.itemEffects = (checked.itemEffects ?? []).map((row) => ({
+            itemType: row.itemType.toString(),
+            kind: row.kind,
+            a: row.a,
+            b: row.b,
+            c: row.c,
+            bonusKind: row.bonusKind,
+            bonus: row.bonus,
+        }));
+    }
 
     return `${JSON.stringify(document, null, 2)}\n`;
 }
@@ -70,8 +97,13 @@ const RULESET_KEYS = [
     'skillConfig',
     'itemCatalog',
     'teamConfig',
+    'attributes',
+    'effectConfig',
+    'itemEffects',
     'schemaVersion',
 ] as const;
+
+const EFFECT_ROW_KEYS = ['itemType', 'kind', 'a', 'b', 'c', 'bonusKind', 'bonus'] as const;
 
 const ITEM_KEYS = ['itemType', 'slot', 'hp', 'atk', 'def', 'int', 'mdef'] as const;
 
@@ -141,7 +173,47 @@ export function parseRulesetBundle(json: string): Ruleset {
         }
     }
 
-    return assertRuleset({ ...record, itemCatalog: parsedCatalog } as unknown as Ruleset);
+    const attributes = record.attributes;
+    if (typeof attributes === 'object' && attributes !== null) {
+        const known: readonly string[] = ['tierCuts', ...ATTRIBUTES_CONFIG_FIELDS.map(([field]) => field)];
+        const unexpectedAttributes = Object.keys(attributes).filter((key) => !known.includes(key));
+        if (unexpectedAttributes.length > 0) {
+            throw new Error(`ruleset bundle attributes has unexpected keys: ${unexpectedAttributes.join(', ')}`);
+        }
+    }
+
+    const effectConfig = record.effectConfig;
+    if (typeof effectConfig === 'object' && effectConfig !== null) {
+        const unexpectedEffects = Object.keys(effectConfig).filter((key) => !EFFECT_CONFIG_FIELDS.includes(key as never));
+        if (unexpectedEffects.length > 0) {
+            throw new Error(`ruleset bundle effectConfig has unexpected keys: ${unexpectedEffects.join(', ')}`);
+        }
+    }
+
+    const parsedEffects = Array.isArray(record.itemEffects)
+        ? record.itemEffects.map((entry, index) => {
+              if (typeof entry !== 'object' || entry === null) {
+                  throw new Error(`ruleset bundle itemEffects[${index}] is not an object`);
+              }
+              const row = entry as Record<string, unknown>;
+              const unexpectedRowKeys = Object.keys(row).filter((key) => !EFFECT_ROW_KEYS.includes(key as never));
+              if (unexpectedRowKeys.length > 0) {
+                  throw new Error(`ruleset bundle itemEffects[${index}] has unexpected keys: ${unexpectedRowKeys.join(', ')}`);
+              }
+              if (typeof row.itemType !== 'string' || !/^[0-9]+$/.test(row.itemType)) {
+                  throw new Error(
+                      `ruleset bundle itemEffects[${index}].itemType must be a decimal string, got ${JSON.stringify(row.itemType)}`,
+                  );
+              }
+              return { ...row, itemType: BigInt(row.itemType) };
+          })
+        : record.itemEffects;
+
+    return assertRuleset({
+        ...record,
+        itemCatalog: parsedCatalog,
+        ...(parsedEffects !== undefined && { itemEffects: parsedEffects }),
+    } as unknown as Ruleset);
 }
 
 /**

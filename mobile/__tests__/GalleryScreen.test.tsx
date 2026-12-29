@@ -24,6 +24,7 @@ jest.mock('@shared/core', () => ({
     ...jest.requireActual('../../shared/src/utils/pets/skills'),
     ...jest.requireActual('../../shared/src/utils/pets/kindName'),
     getRarityColor: (r: number) => (r === 2 ? '#C0C0C0' : '#8B4513'),
+    getItemRarityColor: (r: number) => (r === 2 ? '#C0C0C0' : '#8B4513'),
     // No image service in tests, so the badge falls back to its rarity-tinted initial.
     // That fallback is the interesting path anyway: it is what a deployment without
     // IMAGE_SERVICE_URL shows, and it still says a slot is filled.

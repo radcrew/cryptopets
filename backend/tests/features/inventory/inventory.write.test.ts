@@ -13,10 +13,11 @@ vi.mock('@features/inventory/inventory.chain', async () => ({
     getItemCoreClient: () => chain.getItemCoreClient(),
 }));
 
-const repo = { findBalance: vi.fn(), findDefinitionByType: vi.fn() };
+const repo = { findBalance: vi.fn(), findDefinitionByType: vi.fn(), isServedEntitlement: vi.fn(async () => true) };
 vi.mock('@repositories/inventory.repository', () => ({
     findBalance: (c: string, o: string, t: string) => repo.findBalance(c, o, t),
     findDefinitionByType: (t: string) => repo.findDefinitionByType(t),
+    isServedEntitlement: (row: unknown) => repo.isServedEntitlement(row),
 }));
 
 vi.mock('@repositories/battleProgress.overlay', () => ({
@@ -37,11 +38,18 @@ vi.mock('@config/prisma', () => ({
         petBattleProgress: { findUnique: vi.fn(), upsert: vi.fn() },
         petBattleLock: { findUnique: vi.fn() },
         itemEntitlement: { findUnique: vi.fn(), updateMany: vi.fn(), update: vi.fn(), create: vi.fn() },
+        petItemUseDaily: { createMany: vi.fn(), updateMany: vi.fn() },
     },
+}));
+
+const tonicLimit = { get: vi.fn(async (): Promise<number | null> => 3) };
+vi.mock('@features/inventory/tonicLimit', () => ({
+    getShopTonicDailyLimit: () => tonicLimit.get(),
 }));
 
 import { UnconfirmedTxError } from '@features/inventory/inventory.chain';
 import { claimEntitlement, grantItem, isAdmin, useItem } from '@features/inventory/inventory.write';
+import { setCreditedChain } from '@features/training-credit/coverage';
 import { prisma } from '@config/prisma';
 
 const OWNER = '0xaaa0000000000000000000000000000000000001';
@@ -80,6 +88,25 @@ describe('useItem', () => {
 
         expect(client.burnFrom).toHaveBeenCalledWith(OWNER, '100', 1);
         expect(result).toMatchObject({ burnTxHash: '0xburn', xp: 50, leveledUp: false });
+    });
+
+    // As a first battle seeds it (training-credit/coverage.ts), so whichever comes first agrees,
+    // and the tonic's XP goes on top of the chain's.
+    it("seeds a first row from the chain's level and XP, with their mark, while the training credit runs", async () => {
+        setCreditedChain('eip155:31337');
+        try {
+            happyPath(POTION);
+            vi.mocked(prisma.petRoster.findUnique).mockResolvedValue({ owner: OWNER, level: 4, xp: 120, winCount: 1, lossCount: 0 } as never);
+
+            const result = await useItem('evm', OWNER, '7', '100');
+
+            expect(vi.mocked(prisma.petBattleProgress.upsert).mock.calls[0]![0]).toMatchObject({
+                create: { level: 4, xp: 170, seedChainLevel: 4, seedChainXp: 120 },
+            });
+            expect(result).toMatchObject({ xp: 170 });
+        } finally {
+            setCreditedChain(null);
+        }
     });
 
     // The threshold curve and level cap come from the combat engine, so a potion moves a
@@ -172,6 +199,78 @@ describe('useItem', () => {
     });
 });
 
+describe('useItem with a shop tonic', () => {
+    const TONIC = { ...POTION, itemType: '102', shopTonic: true };
+    const useKey = { chainId: 'eip155:31337', deploymentId: 'local', petId: '7', day: expect.any(Date) };
+
+    beforeEach(() => {
+        tonicLimit.get.mockResolvedValue(3);
+        vi.mocked(prisma.petItemUseDaily.createMany).mockResolvedValue({ count: 1 } as never);
+        vi.mocked(prisma.petItemUseDaily.updateMany).mockResolvedValue({ count: 1 } as never);
+    });
+
+    it('takes one of today’s uses against the on-chain limit before burning', async () => {
+        happyPath(TONIC);
+
+        const result = await useItem('evm', OWNER, '7', '102');
+
+        expect(result).toMatchObject({ burnTxHash: '0xburn', xp: 50 });
+        expect(prisma.petItemUseDaily.updateMany).toHaveBeenCalledTimes(1);
+        expect(prisma.petItemUseDaily.updateMany).toHaveBeenCalledWith({
+            where: { ...useKey, shopTonics: { lt: 3 } },
+            data: { shopTonics: { increment: 1 } },
+        });
+        const reserveOrder = vi.mocked(prisma.petItemUseDaily.updateMany).mock.invocationCallOrder[0]!;
+        expect(reserveOrder).toBeLessThan(client.burnFrom.mock.invocationCallOrder[0]!);
+    });
+
+    it('refuses once the day’s uses are gone, without burning', async () => {
+        happyPath(TONIC);
+        vi.mocked(prisma.petItemUseDaily.updateMany).mockResolvedValue({ count: 0 } as never);
+
+        expect(await useItem('evm', OWNER, '7', '102')).toBe('daily-limit-reached');
+        expect(client.burnFrom).not.toHaveBeenCalled();
+    });
+
+    it('refuses rather than guessing when the limit cannot be read', async () => {
+        happyPath(TONIC);
+        tonicLimit.get.mockResolvedValue(null);
+
+        expect(await useItem('evm', OWNER, '7', '102')).toBe('tonic-limit-unavailable');
+        expect(prisma.petItemUseDaily.updateMany).not.toHaveBeenCalled();
+        expect(client.burnFrom).not.toHaveBeenCalled();
+    });
+
+    it('gives the use back when the burn definitely failed', async () => {
+        happyPath(TONIC);
+        client.burnFrom.mockRejectedValue(new Error('ItemCore.burnFrom reverted on chain (0xdead)'));
+
+        await expect(useItem('evm', OWNER, '7', '102')).rejects.toThrow('reverted');
+        expect(prisma.petItemUseDaily.updateMany).toHaveBeenLastCalledWith({
+            where: { ...useKey, shopTonics: { gt: 0 } },
+            data: { shopTonics: { decrement: 1 } },
+        });
+    });
+
+    // The tonic very likely burned, so giving the use back would let a slow RPC buy an extra one.
+    it('keeps the use when the burn was broadcast but not confirmed', async () => {
+        happyPath(TONIC);
+        client.burnFrom.mockRejectedValue(new UnconfirmedTxError('0xmaybe', 'unconfirmed', new Error('timeout')));
+
+        await expect(useItem('evm', OWNER, '7', '102')).rejects.toBeInstanceOf(UnconfirmedTxError);
+        expect(prisma.petItemUseDaily.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the counter alone for a tonic that is not from the shop', async () => {
+        happyPath(POTION);
+
+        await useItem('evm', OWNER, '7', '100');
+
+        expect(tonicLimit.get).not.toHaveBeenCalled();
+        expect(prisma.petItemUseDaily.updateMany).not.toHaveBeenCalled();
+    });
+});
+
 describe('claimEntitlement', () => {
     const ROW = { id: 'e1', owner: OWNER, itemType: '100', quantity: 2, claimedAt: null };
 
@@ -187,6 +286,18 @@ describe('claimEntitlement', () => {
         expect(prisma.itemEntitlement.update).toHaveBeenCalledWith({
             where: { id: 'e1' }, data: { txHash: '0xmint' },
         });
+    });
+
+    // The bag hides a drop from the previous deployment; claimed by its id anyway, it must not
+    // mint that deployment's item on this ItemCore.
+    it('refuses a drop from another deployment as if it did not exist, minting nothing', async () => {
+        vi.mocked(prisma.itemEntitlement.findUnique).mockResolvedValue({ ...ROW, source: 'battle_drop', sourceRef: 'btl_old' } as never);
+        repo.isServedEntitlement.mockResolvedValueOnce(false);
+
+        expect(await claimEntitlement(OWNER, 'e1')).toBe('unknown-entitlement');
+        expect(repo.isServedEntitlement).toHaveBeenCalledWith(expect.objectContaining({ sourceRef: 'btl_old' }));
+        expect(prisma.itemEntitlement.updateMany).not.toHaveBeenCalled();
+        expect(client.mintTo).not.toHaveBeenCalled();
     });
 
     // Both callers pass the read; only one updates a row, and the loser stops before

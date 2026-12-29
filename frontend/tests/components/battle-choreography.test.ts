@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import type { StrikeLogEntry, TeamStrikeView } from '@shared/core';
+import { describe, expect, it, vi } from 'vitest';
+import { type DuelPlaybackEntry, EVENT_KINDS, type StrikeLogEntry, type TeamStrikeView } from '@shared/core';
 
 import { choreograph, choreographTeam, IMPACT_MS, showLength } from '@components/game/battle-stage/choreography';
+import { lungeOnPage, strikeLine } from '@components/game/battle-stage/page-strike';
 
 const entry = (over: Partial<StrikeLogEntry> = {}): StrikeLogEntry => ({
     round: 1,
@@ -107,5 +108,36 @@ describe('choreographTeam', () => {
     it('reads a lifelink heal off the plain numbers a team log carries', () => {
         expect(choreographTeam(teamStrike({ heal: 4 })).heal).toBe(true);
         expect(choreographTeam(teamStrike({ damage: 0 })).landed).toBe(false);
+    });
+});
+
+/** Ruleset layout 5's events (docs/battle-protocol.md §F, "Item effects: ruleset layout 5"). */
+describe('layout 5 events', () => {
+    const event = (kind: number, victimSide: 0 | 1, over: Partial<DuelPlaybackEntry> = {}): DuelPlaybackEntry => ({
+        ...entry(over),
+        effect: { kind, flags: 0, absorbed: 0, victimSide, victim: 0 },
+    });
+
+    it('stages a strike as an attack, as before', () => {
+        expect(choreograph(event(EVENT_KINDS.strike, 1))).toMatchObject({ attacker: 'fighter', victim: 'enemy', staging: 'strike', delivery: 'melee' });
+    });
+
+    it('lets nobody lunge for a burn, thorns or a lost turn', () => {
+        for (const kind of [EVENT_KINDS.burn, EVENT_KINDS.thorns, EVENT_KINDS.lostTurn]) {
+            expect(choreograph(event(kind, 1)).delivery).toBe('still');
+        }
+        const animate = vi.fn();
+        lungeOnPage({ animate } as unknown as HTMLElement, strikeLine(null, null, null), choreograph(event(EVENT_KINDS.burn, 1)));
+        expect(animate).not.toHaveBeenCalled();
+    });
+
+    it("shows a heal on the healed pet, on the healer's own side, with nothing landed", () => {
+        const heal = choreograph(event(EVENT_KINDS.lifesteal, 0, { damage: 0n, heal: 9n }));
+        expect(heal).toMatchObject({ attacker: 'fighter', victim: 'fighter', staging: 'heal', landed: false, heal: true });
+    });
+
+    it('stages a team event on the side it reached', () => {
+        const medic = { ...teamStrike(), damage: 0, effect: { kind: EVENT_KINDS.medic, flags: 0, absorbed: 0, victimSide: 0 as const, victim: 2 } };
+        expect(choreographTeam(medic)).toMatchObject({ staging: 'heal', delivery: 'still' });
     });
 });

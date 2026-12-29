@@ -1,15 +1,31 @@
 import React, { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { getPetAvatar, petVisualTraits, type Pet, type StrikeLogEntry } from '@shared/core';
+import { type DuelPlaybackEntry, eventSpot, getPetAvatar, hasKnownSpecies, petVisualTraits, type Pet } from '@shared/core';
 
 import { choreograph, deliveryOf, type Side } from '@components/game/battle-stage/choreography';
 import type { StagePet } from '@components/game/battle-stage/stage';
 import { useBattleStage } from '@components/game/battle-stage/useBattleStage';
 import StrikePop, { type StrikeCue } from '@components/game/strike-pop';
+import { popLabel, popNumber } from '@components/game/strike-pop/label';
 import { petPictureUrl } from '@components/pet/pet-art';
 import styles from '../index.module.css';
 
-export type ArenaStrike = StrikeCue & { victim: 'fighter' | 'enemy'; entry: StrikeLogEntry };
+export type ArenaStrike = StrikeCue & { victim: 'fighter' | 'enemy'; entry: DuelPlaybackEntry };
+
+/**
+ * The arena's cue for one entry of a duel's log, `id` keying its pop: over the pet it happened
+ * to, which under layout 5 is not always the one struck (a heal, thorns, a lost turn), with the
+ * damage or health it moved and its word.
+ */
+export const arenaStrike = (entry: DuelPlaybackEntry, id: number): ArenaStrike => ({
+    id,
+    victim: eventSpot({ side: entry.attacker === 1 ? 0 : 1, actor: 0, victim: 0, effect: entry.effect }).side === 0 ? 'fighter' : 'enemy',
+    damage: popNumber(entry),
+    crit: entry.crit,
+    magic: entry.isMagic,
+    label: popLabel(entry),
+    entry,
+});
 
 /** What the stage needs to draw a pet: who it is, for its painting, and its DNA, rarity and
  *  species, for its emoji and the traits a rig dresses itself from. */
@@ -21,7 +37,9 @@ const stagePet = (side: Side, pet: ArenaPet): StagePet => ({
     art: petPictureUrl(pet),
     emoji: getPetAvatar(pet.dna),
     team: side === 'fighter' ? 0 : 1,
-    traits: petVisualTraits({ dna: pet.dna, rarity: pet.rarity, speciesId: pet.speciesId }),
+    // No traits for a 3.0 pet whose species is not known: the stage then draws its picture rather
+    // than dressing a rig as the different animal its DNA alone would name.
+    traits: hasKnownSpecies(pet) ? petVisualTraits({ dna: pet.dna, rarity: pet.rarity, speciesId: pet.speciesId, chain: pet.chain }) : undefined,
 });
 
 type BattleArenaProps = {
@@ -103,7 +121,7 @@ const BattleArena: React.FC<BattleArenaProps> = ({
     return (
         <div ref={setArena} className={styles.sceneArena} data-stage={live ? 'live' : undefined}>
             <div className={styles.sceneFighter}>
-                <span ref={fighterRef} className={styles.sceneActor}>
+                <span ref={fighterRef} className={styles.sceneActor} data-ground>
                     <span className={clsx(styles.sceneAvatar, styles.isFighter, out('fighter') && styles.sceneAvatarOut)} aria-hidden>
                         {fighterAvatar}
                     </span>
@@ -114,7 +132,7 @@ const BattleArena: React.FC<BattleArenaProps> = ({
             </div>
             {center}
             <div className={styles.sceneFighter}>
-                <span ref={enemyRef} className={styles.sceneActor}>
+                <span ref={enemyRef} className={styles.sceneActor} data-ground>
                     <span className={clsx(styles.sceneAvatar, styles.isEnemy, out('enemy') && styles.sceneAvatarOut)} aria-hidden>
                         {enemyAvatar}
                     </span>

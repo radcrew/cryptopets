@@ -7,8 +7,11 @@ const DEFAULT_POLLING_INTERVAL_MS = 4_000;
 /**
  * Widest span asked for in one `eth_getLogs`. Public RPCs cap this — Base
  * Sepolia's default endpoint (which is what `wagmi.ts` configures, via
- * `chain.rpcUrls.default`) rejects anything wider with "Invalid parameters",
- * not with a partial result.
+ * `chain.rpcUrls.default`) refuses `toBlock - fromBlock` above 200 ("eth_getLogs
+ * is limited to a 200 range"), not with a partial result. It was 450 here until
+ * the endpoint tightened: every chunk then failed once a watch fell 200 blocks
+ * behind (a tab left in the background), and a settled breed never reached the
+ * page, so its hatch was never shown.
  *
  * The cap is why the range is walked in chunks rather than queried in one
  * span. A single failed poll used to leave `fromBlock` where it was, so the
@@ -18,7 +21,7 @@ const DEFAULT_POLLING_INTERVAL_MS = 4_000;
  * error, just an event that never arrives, so a mint waiting on Entropy's
  * `Revealed` would sit at "Awaiting randomness..." forever.
  */
-const MAX_BLOCK_SPAN = 450n;
+const MAX_BLOCK_SPAN = 200n;
 
 export interface UsePolledContractEventParams {
     address?: Address;

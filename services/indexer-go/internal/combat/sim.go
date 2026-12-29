@@ -18,8 +18,8 @@ type Result struct {
 // The supporting pieces live alongside: skills.go (archetype constants +
 // SkillConfig), strike.go (per-attack damage/heal), rng.go (keccak round seeds).
 func Simulate(
-	dna1 uint64, rarity1 uint8, level1 uint16, skill1 uint8,
-	dna2 uint64, rarity2 uint8, level2 uint16, skill2 uint8,
+	dna1 DNA, rarity1 uint8, level1 uint16, skill1 uint8,
+	dna2 DNA, rarity2 uint8, level2 uint16, skill2 uint8,
 	seed [32]byte, sc SkillConfig,
 ) Result {
 	return SimulateWithBonus(
@@ -36,8 +36,8 @@ func Simulate(
 // is checked through. Leaving it untouched is what proves the modifier path costs an
 // ungeared fight nothing.
 func SimulateWithBonus(
-	dna1 uint64, rarity1 uint8, level1 uint16, skill1 uint8,
-	dna2 uint64, rarity2 uint8, level2 uint16, skill2 uint8,
+	dna1 DNA, rarity1 uint8, level1 uint16, skill1 uint8,
+	dna2 DNA, rarity2 uint8, level2 uint16, skill2 uint8,
 	seed [32]byte, sc SkillConfig, bonus1, bonus2 AttrBonus,
 ) Result {
 	a := Extract(dna1, rarity1, level1)

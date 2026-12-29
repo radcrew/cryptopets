@@ -2,10 +2,23 @@
    Marriage panel: the tab keys, the married pairs and the proposal rows. The altar itself
    lives in altar.module.css. Shared chrome (.interface/.action-controls/.success-message)
    stays global in interactions.css. */
+/* The tabs stay at the top whichever tab is open, and the open tab stands in the middle of the
+   height under them. Centred as one block, as other pages are, the tabs rose and fell with the
+   height of the tab they opened. */
 .root {
     display: flex;
     flex-direction: column;
     gap: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+:global(.dashboard-panel.pet-interactions .panel-body) > .root:global(.interface) {
+    margin-block: 0;
+}
+
+.tabs + * {
+    margin-block: auto;
 }
 
 /* Propose or Accept: two chunky keys side by side, the chosen one lit. */

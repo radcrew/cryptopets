@@ -40,16 +40,77 @@ func (s *Server) VerifyBattle(_ context.Context, req *pb.VerifyBattleRequest) (*
 	if maxLevel == 0 || maxLevel > 0xFFFF {
 		return nil, status.Errorf(codes.InvalidArgument, "max_level must be 1-65535, got %d", maxLevel)
 	}
+	rules, err := statRulesFromProto(req.GetStatRules())
+	if err != nil {
+		return nil, status.Errorf(codes.InvalidArgument, "stat_rules: %v", err)
+	}
 
-	result := combat.Verify(combat.VerifyRequest{
+	result, err := combat.Verify(combat.VerifyRequest{
 		Attacker:    attacker,
 		Defender:    defender,
 		Seed:        seedBytes,
 		SkillConfig: sc,
 		MaxLevel:    uint16(maxLevel),
+		Rules:       rules,
 	})
+	if err != nil {
+		// A layout 4 pet the rules forbid: no honest snapshot holds one.
+		return nil, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
 
 	return verifyResultToProto(result), nil
+}
+
+// statRulesFromProto reads the ruleset's layout 4 block. Absent, or a layout below 4, is
+// today's rules, so a caller that predates Attributes 2.0 is unaffected. A layout 4 block
+// is taken as sent, after the same range checks as every other field: a value past its
+// width is refused rather than wrapped into a rule nobody published.
+func statRulesFromProto(p *pb.VerifyStatRules) (combat.StatRules, error) {
+	if p == nil || p.GetLayout() < 4 {
+		return combat.StatRules{}, nil
+	}
+	if p.GetLayout() != 4 {
+		return combat.StatRules{}, fmt.Errorf("unknown ruleset layout %d", p.GetLayout())
+	}
+	if n := len(p.GetTierCuts()); n != 6 {
+		return combat.StatRules{}, fmt.Errorf("tier_cuts must hold 6 values, got %d", n)
+	}
+	rules := combat.StatRules{Layout: 4}
+	for i, cut := range p.GetTierCuts() {
+		if cut > 0xFFFF {
+			return combat.StatRules{}, fmt.Errorf("tier_cuts[%d] out of range: %d", i, cut)
+		}
+		rules.TierCuts[i] = uint16(cut)
+	}
+	bytes := []struct {
+		name  string
+		value uint32
+		dst   *uint8
+	}{
+		{"gene_points_per_level", p.GetGenePointsPerLevel(), &rules.GenePointsPerLevel},
+		{"gene_max", p.GetGeneMax(), &rules.GeneMax},
+		{"bond_step", p.GetBondStep(), &rules.BondStep},
+		{"bond_loyal_step", p.GetBondLoyalStep(), &rules.BondLoyalStep},
+		{"potential_min", p.GetPotentialMin(), &rules.PotentialMin},
+		{"potential_span", p.GetPotentialSpan(), &rules.PotentialSpan},
+		{"reach_min", p.GetReachMin(), &rules.ReachMin},
+		{"ranged_min", p.GetRangedMin(), &rules.RangedMin},
+	}
+	for _, f := range bytes {
+		if f.value > 0xFF {
+			return combat.StatRules{}, fmt.Errorf("%s out of range: %d", f.name, f.value)
+		}
+		*f.dst = uint8(f.value)
+	}
+	if p.GetBondMax() > 0xFFFF || p.GetBondMaxPermille() > 0xFFFF {
+		return combat.StatRules{}, fmt.Errorf("bond_max and bond_max_permille must fit 16 bits, got %d and %d", p.GetBondMax(), p.GetBondMaxPermille())
+	}
+	rules.BondMax = uint16(p.GetBondMax())
+	rules.BondMaxPermille = uint16(p.GetBondMaxPermille())
+	if err := rules.Validate(); err != nil {
+		return combat.StatRules{}, err
+	}
+	return rules, nil
 }
 
 func petInputsFromProto(p *pb.VerifyPetInputs) (combat.PetInputs, error) {
@@ -60,9 +121,10 @@ func petInputsFromProto(p *pb.VerifyPetInputs) (combat.PetInputs, error) {
 	if err != nil {
 		return combat.PetInputs{}, fmt.Errorf("invalid pet_id %q: %w", p.GetPetId(), err)
 	}
-	dna, err := strconv.ParseUint(p.GetDna(), 10, 64)
+	// Up to 24 digits: PetCore 3.0 DNA does not fit a uint64.
+	dna, err := combat.ParseDNA(p.GetDna())
 	if err != nil {
-		return combat.PetInputs{}, fmt.Errorf("invalid dna %q: %w", p.GetDna(), err)
+		return combat.PetInputs{}, err
 	}
 	// proto3's zero value for an unset string field is "", not "0" — and "" is
 	// exactly what a fresh pet with no prior opponent sends. Treat it as 0
@@ -91,7 +153,13 @@ func petInputsFromProto(p *pb.VerifyPetInputs) (combat.PetInputs, error) {
 	if err != nil {
 		return combat.PetInputs{}, err
 	}
+	trained, bond, err := growthFromProto(p)
+	if err != nil {
+		return combat.PetInputs{}, err
+	}
 	return combat.PetInputs{
+		Trained:        trained,
+		Bond:           bond,
 		PetID:          petID,
 		DNA:            dna,
 		Rarity:         uint8(p.GetRarity()),
@@ -131,6 +199,39 @@ func bonusFromProto(p *pb.VerifyPetInputs) (combat.AttrBonus, error) {
 		INT:  uint16(p.GetBonusInt()),
 		MDEF: uint16(p.GetBonusMdef()),
 	}, nil
+}
+
+// growthFromProto narrows the trained points to 8 bits and Bond to 16, refusing anything
+// wider. Unset fields are 0, a pet that has trained nothing and bonded with nobody, which
+// is what every pet before ruleset layout 4 is.
+func growthFromProto(p *pb.VerifyPetInputs) (combat.Trained, uint16, error) {
+	fields := []struct {
+		name  string
+		value uint32
+	}{
+		{"trained_hp", p.GetTrainedHp()},
+		{"trained_atk", p.GetTrainedAtk()},
+		{"trained_def", p.GetTrainedDef()},
+		{"trained_int", p.GetTrainedInt()},
+		{"trained_mdef", p.GetTrainedMdef()},
+		{"trained_spd", p.GetTrainedSpd()},
+	}
+	for _, f := range fields {
+		if f.value > 0xFF {
+			return combat.Trained{}, 0, fmt.Errorf("%s out of range: %d", f.name, f.value)
+		}
+	}
+	if p.GetBond() > 0xFFFF {
+		return combat.Trained{}, 0, fmt.Errorf("bond out of range: %d", p.GetBond())
+	}
+	return combat.Trained{
+		HP:   uint8(p.GetTrainedHp()),
+		ATK:  uint8(p.GetTrainedAtk()),
+		DEF:  uint8(p.GetTrainedDef()),
+		INT:  uint8(p.GetTrainedInt()),
+		MDEF: uint8(p.GetTrainedMdef()),
+		SPD:  uint8(p.GetTrainedSpd()),
+	}, uint16(p.GetBond()), nil
 }
 
 func skillConfigFromProto(p *pb.VerifySkillConfig) combat.SkillConfig {
@@ -189,5 +290,6 @@ func petProgressionToProto(p combat.PetProgression) *pb.VerifyPetProgression {
 		Level:          uint32(p.Level),
 		Xp:             p.XP,
 		LeveledUp:      p.LeveledUp,
+		Bond:           uint32(p.Bond),
 	}
 }

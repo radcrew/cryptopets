@@ -21,7 +21,7 @@ export async function getTeamOpponents(req: AuthenticatedRequest, res: Response)
         return;
     }
     const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : undefined;
-    const rulesetHash = await servedTeamRulesetHash();
+    const rulesetHash = await servedTeamRulesetHash(chainId);
     const opponents = await listTeamOpponents({
         chainId,
         caller: wallet,

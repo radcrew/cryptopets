@@ -28,6 +28,13 @@ export interface BattleConfig {
      * moves duels onto it. Absent from a backend that predates team battles.
      */
     team?: { enabled: boolean; ruleset: { hash: string; version: number } };
+    /**
+     * Both rulesets for every served chain, keyed by chain id. The rules depend on the chain:
+     * EVM pets fight under the Attributes 2.0 ruleset for duels and team battles alike, while
+     * Solana keeps its earlier ones. Absent from a backend that predates per-chain rules, where
+     * the top-level fields above apply to every chain.
+     */
+    rulesets?: Record<string, { duel: { hash: string; version: number }; team: { hash: string; version: number } }>;
 }
 
 export const BATTLE_CONFIG_QUERY_KEY = ['battle', 'config'] as const;

@@ -7,6 +7,7 @@ import React from 'react';
 const mocks = vi.hoisted(() => ({
     navigate: vi.fn(),
     errorAlert: vi.fn(),
+    successAlert: vi.fn(),
 }));
 
 vi.mock('@tanstack/react-query', () => ({
@@ -16,6 +17,7 @@ vi.mock('@tanstack/react-query', () => ({
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
 vi.mock('@constants/routes', () => ({ HOME_PATH: '/dashboard' }));
 vi.mock('@hooks/useErrorAlert', () => ({ useErrorAlert: mocks.errorAlert }));
+vi.mock('@hooks/useNoticeAlert', () => ({ useSuccessAlert: mocks.successAlert }));
 vi.mock('@components/ui/icon', () => ({
     default: () => null,
     CheckIcon: () => null,
@@ -173,7 +175,8 @@ describe('MarriagePanel', () => {
         await userEvent.type(screen.getByPlaceholderText('Search by name or ID…'), '5');
         await userEvent.click(screen.getByRole('button', { name: /Send Proposal/ }));
         expect(marriage.propose.mutateAsync).toHaveBeenCalledWith({ petIdA: '1', petIdB: '5' });
-        expect(await screen.findByText('Proposal sent!')).toBeInTheDocument();
+        // Raised as an alert over the page, not a ribbon in it.
+        await vi.waitFor(() => expect(mocks.successAlert).toHaveBeenLastCalledWith('Proposal sent!'));
     });
 
     it('raises a failed write as a game alert, with the error itself, so it is said in plain words', async () => {
@@ -184,7 +187,7 @@ describe('MarriagePanel', () => {
         await userEvent.type(screen.getByPlaceholderText('Search by name or ID…'), '5');
         await userEvent.click(screen.getByRole('button', { name: /Send Proposal/ }));
         await vi.waitFor(() => expect(mocks.errorAlert).toHaveBeenCalledWith(refused, 'marriage', expect.any(String)));
-        expect(screen.queryByText('Proposal sent!')).toBeNull();
+        expect(mocks.successAlert).not.toHaveBeenCalledWith('Proposal sent!');
     });
 
     it('offers only pets a proposal would not revert for', () => {
@@ -358,6 +361,6 @@ describe('MarriagePanel', () => {
         expect(screen.getByText(/Accept Proposal/)).toBeInTheDocument();
         await userEvent.click(screen.getByRole('button', { name: /Confirm/ }));
         expect(marriage.accept.mutateAsync).toHaveBeenCalledWith({ petIdA: '3', petIdB: '1' });
-        expect(await screen.findByText('Marriage accepted!')).toBeInTheDocument();
+        await vi.waitFor(() => expect(mocks.successAlert).toHaveBeenLastCalledWith('Marriage accepted!'));
     });
 });

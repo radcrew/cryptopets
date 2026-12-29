@@ -1,6 +1,12 @@
 import { assertProtocolDomain, type ProtocolDomain } from '../domain/deployment';
-import { assertSupportedSchemaVersion, DUEL_SCHEMA_VERSIONS } from '../domain/schemaVersions';
+import {
+    assertSupportedSchemaVersion,
+    DUEL_SCHEMA_VERSIONS,
+    isTeamSnapshotVersion,
+    petLayoutOf,
+} from '../domain/schemaVersions';
 import { normalizeAccount } from '../encoding/bytes';
+import { type GeneSet, STAT_GENES } from '../progression/genes';
 
 /**
  * One equipped item, frozen with the pet (roadmap §4, snapshot schema v2).
@@ -52,9 +58,13 @@ export interface PetSnapshot {
     petId: bigint;
     /** Owner at snapshot time, per finalized chain state. */
     owner: string;
-    /** 16-digit DNA, the sole source of base attributes. */
+    /** DNA: 16 digits up to pet layout 2, 24 digits at pet layout 4 (Attributes 2.0). */
     dna: bigint;
-    /** Rarity tier 1-5, the DNA multiplier. */
+    /**
+     * Up to pet layout 2, the rarity tier 1-5 and the DNA multiplier. At pet layout 4, the
+     * birth tier 1-7 PetCore recorded at mint, which combat does not read (the current tier
+     * comes from genes); it is kept so a checker can compare it with chain state.
+     */
     rarity: number;
     level: number;
     /** Skill archetype 0-7, or any other value for "no archetype" (`NO_SKILL`). */
@@ -81,6 +91,16 @@ export interface PetSnapshot {
      * silently here would hide an upstream bug that produced two weapons.
      */
     equipment?: EquipEntry[];
+    /**
+     * Points trained into each of the six stat genes (pet layout 4: duel snapshot 4, team
+     * snapshot 5). Required there and refused before it, like equipment at version 1.
+     */
+    trained?: GeneSet;
+    /**
+     * Bond at acceptance (pet layout 4). 0 when the pet's owner is not the owner the Bond was
+     * earned under: a sale resets Bond.
+     */
+    bond?: number;
 }
 
 /** Both pets, frozen together. This is what `snapshotHash` covers. */
@@ -110,24 +130,40 @@ export interface BattleSnapshot {
  */
 export const SNAPSHOT_SCHEMA_VERSION = DUEL_SCHEMA_VERSIONS.snapshot;
 
-/** DNA is a 16-digit number on both chains (see `combat/dna.ts`). */
+/** DNA is a 16-digit number on both chains up to pet layout 2 (see `combat/dna.ts`). */
 const MAX_DNA = 10n ** 16n;
+/** The 3.0 contracts' DNA has 24 digits, twelve pairs (pet layout 4). */
+const MAX_DNA_ATTRIBUTES = 10n ** 24n;
 const MAX_U256 = 1n << 256n;
 const SAFE_ACCOUNT_PATTERN = /^[A-Za-z0-9._:-]+$/;
 
-/** Validates one pet snapshot, returning a normalized copy. */
-export function assertPetSnapshot(pet: PetSnapshot, label: string): PetSnapshot {
+/**
+ * Validates one pet snapshot, returning a normalized copy.
+ *
+ * `petLayout` is the pet layout of the snapshot carrying it (`petLayoutOf`): 1 or 2 for every
+ * snapshot before Attributes 2.0, 4 after. Absent means 2, the layout every caller before
+ * Attributes 2.0 meant. Pet layout 4 widens the DNA to 24 digits and the rarity to 1-7, and
+ * requires trained points and Bond; earlier layouts refuse them, because they have nowhere to
+ * put them and encoding one would silently hash a pet without its training.
+ *
+ * Only shape is checked here. Whether the trained points and Bond are possible for this pet
+ * (genes within `geneMax`, points within what its levels earned, Bond within `bondMax`)
+ * depends on the ruleset, and `assertAttributesPet` checks it when the battle is replayed.
+ */
+export function assertPetSnapshot(pet: PetSnapshot, label: string, petLayout = 2): PetSnapshot {
+    const attributes = petLayout >= 4;
     if (typeof pet.petId !== 'bigint' || pet.petId <= 0n || pet.petId >= MAX_U256) {
         throw new Error(`${label}.petId is not a valid pet id: ${pet.petId}`);
     }
     if (typeof pet.owner !== 'string' || !SAFE_ACCOUNT_PATTERN.test(pet.owner)) {
         throw new Error(`${label}.owner is not a valid account: ${JSON.stringify(pet.owner)}`);
     }
-    if (typeof pet.dna !== 'bigint' || pet.dna < 0n || pet.dna >= MAX_DNA) {
-        throw new Error(`${label}.dna must be a 16-digit value, got ${pet.dna}`);
+    if (typeof pet.dna !== 'bigint' || pet.dna < 0n || pet.dna >= (attributes ? MAX_DNA_ATTRIBUTES : MAX_DNA)) {
+        throw new Error(`${label}.dna must be a ${attributes ? 24 : 16}-digit value, got ${pet.dna}`);
     }
-    if (!Number.isSafeInteger(pet.rarity) || pet.rarity < 1 || pet.rarity > 5) {
-        throw new Error(`${label}.rarity must be 1-5, got ${pet.rarity}`);
+    const maxRarity = attributes ? 7 : 5;
+    if (!Number.isSafeInteger(pet.rarity) || pet.rarity < 1 || pet.rarity > maxRarity) {
+        throw new Error(`${label}.rarity must be 1-${maxRarity}, got ${pet.rarity}`);
     }
     assertU16(pet.level, `${label}.level`, 1);
     assertU16(pet.skill, `${label}.skill`, 0);
@@ -147,7 +183,44 @@ export function assertPetSnapshot(pet: PetSnapshot, label: string): PetSnapshot 
         throw new Error(`${label}.sourceVersion must fit in 64 bits, got ${pet.sourceVersion}`);
     }
     const equipment = assertEquipment(pet.equipment, label);
-    return { ...pet, owner: normalizeAccount(pet.owner), ...(equipment.length > 0 && { equipment }) };
+    // Spread first, then the trained points and Bond pulled back out, so a pet before layout 4
+    // never carries them in its normalized copy.
+    const { trained, bond, ...rest } = pet;
+    const normalized: PetSnapshot = { ...rest, owner: normalizeAccount(pet.owner), ...(equipment.length > 0 && { equipment }) };
+    if (!attributes) {
+        if (trained !== undefined || bond !== undefined) {
+            throw new Error(`${label}: pet layout ${petLayout} cannot carry trained points or Bond; use snapshot version 4 or 5`);
+        }
+        return normalized;
+    }
+    return { ...normalized, trained: assertTrained(trained, label), bond: assertBond(bond, label) };
+}
+
+/** Each trained value is encoded as one byte. Whether it is possible is the ruleset's question. */
+function assertTrained(trained: GeneSet | undefined, label: string): GeneSet {
+    if (typeof trained !== 'object' || trained === null) {
+        throw new Error(`${label}.trained is required at pet layout 4`);
+    }
+    const unexpected = Object.keys(trained).filter((key) => !STAT_GENES.includes(key as never));
+    if (unexpected.length > 0) {
+        throw new Error(`${label}.trained has unexpected keys: ${unexpected.join(', ')}`);
+    }
+    const checked = {} as GeneSet;
+    for (const stat of STAT_GENES) {
+        const value = trained[stat];
+        if (!Number.isSafeInteger(value) || value < 0 || value > 0xff) {
+            throw new Error(`${label}.trained.${stat} must be 0-255, got ${value}`);
+        }
+        checked[stat] = value;
+    }
+    return checked;
+}
+
+function assertBond(bond: number | undefined, label: string): number {
+    if (!Number.isSafeInteger(bond) || (bond as number) < 0 || (bond as number) > 0xffff) {
+        throw new Error(`${label}.bond is required at pet layout 4 and must be 0-65535, got ${bond}`);
+    }
+    return bond as number;
 }
 
 /** Highest slot index the protocol accepts, matching ItemCore's three gear slots. */
@@ -210,12 +283,13 @@ export function assertBattleSnapshot(snapshot: BattleSnapshot): BattleSnapshot {
     // sets the version explicitly, and `SNAPSHOT_SCHEMA_VERSION` is what it should set.
     const schemaVersion = snapshot.schemaVersion ?? 1;
     assertSupportedSchemaVersion('snapshot', schemaVersion);
-    if (schemaVersion > DUEL_SCHEMA_VERSIONS.snapshot) {
+    if (isTeamSnapshotVersion(schemaVersion)) {
         throw new Error(`snapshot schema version ${schemaVersion} is a team battle's layout, not a duel's`);
     }
 
-    const attacker = assertPetSnapshot(snapshot.attacker, 'attacker');
-    const defender = assertPetSnapshot(snapshot.defender, 'defender');
+    const petLayout = petLayoutOf(schemaVersion);
+    const attacker = assertPetSnapshot(snapshot.attacker, 'attacker', petLayout);
+    const defender = assertPetSnapshot(snapshot.defender, 'defender', petLayout);
     if (attacker.petId === defender.petId) {
         throw new Error(`a pet cannot fight itself (petId ${attacker.petId})`);
     }

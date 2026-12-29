@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
     chainLevelOf,
-    levelUpBlockReason,
-    levelUpPrice,
-    MAX_PET_LEVEL,
     nameByteLength,
     petNameProblem,
     renameBlockReason,
+    trainPrice,
     type OwnPet,
 } from '../../../src/utils/pets/actions';
 
@@ -34,31 +32,17 @@ describe('chainLevelOf', () => {
     });
 });
 
-describe('levelUpPrice', () => {
-    it('scales with the chain level on EVM, as PetCore.levelUp does', () => {
-        // level 5: 1000 * (100 + 4²) / 100
-        expect(levelUpPrice('evm', 1000n, 5)).toBe(1160n);
+describe('trainPrice', () => {
+    it('is one flat fee on EVM, whatever the level, as GameLogic 3.0 charges it', () => {
+        expect(trainPrice('evm', 1000n, 1)).toBe(1000n);
+        expect(trainPrice('evm', 1000n, 40)).toBe(1000n);
     });
 
-    it('is the flat fee on Solana, whatever the level', () => {
-        expect(levelUpPrice('solana', 1000n, 5)).toBe(1000n);
-        expect(levelUpPrice('solana', 1000n, 40)).toBe(1000n);
-    });
-});
-
-describe('levelUpBlockReason', () => {
-    it('lets a pet whose levels agree level up', () => {
-        expect(levelUpBlockReason(pet({ level: 3 }))).toBeNull();
-    });
-
-    it('stops a pet at the cap', () => {
-        expect(levelUpBlockReason(pet({ level: MAX_PET_LEVEL }))).toMatch(/highest level/);
-    });
-
-    it('says why a pet above its chain level would gain nothing', () => {
-        expect(levelUpBlockReason(pet({ level: 6, chainLevel: 1 }))).toBe(
-            'Yasu is level 6 from battles. A paid level-up raises the level kept on chain, which is 1, so it would not change anything yet.',
-        );
+    it("scales with the level on Solana, as the program's train_fee_for does", () => {
+        // level 5: 1000 * (100 + 2 * 5) / 100
+        expect(trainPrice('solana', 1000n, 5)).toBe(1100n);
+        // integer division, as on chain: 333 * 102 / 100 = 339.66
+        expect(trainPrice('solana', 333n, 1)).toBe(339n);
     });
 });
 
@@ -68,8 +52,8 @@ describe('renameBlockReason', () => {
         expect(renameBlockReason(pet({ level: 2 }), 2)).toBeNull();
     });
 
-    it('asks for a level-up when both levels are below the floor', () => {
-        expect(renameBlockReason(pet({ level: 1 }), 2)).toBe('Renaming needs a level 2 pet. Level Yasu up first.');
+    it('asks for training when both levels are below the floor', () => {
+        expect(renameBlockReason(pet({ level: 1 }), 2)).toBe('Renaming needs a level 2 pet. Train Yasu up first.');
     });
 });
 

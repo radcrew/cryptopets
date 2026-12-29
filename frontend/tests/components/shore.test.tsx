@@ -115,10 +115,10 @@ describe('ShoreScene', () => {
     // The stall the painting shows is a shop, so it opens the Sky Market; the Bag is on the dock.
     it('has an island for every place, the stall for the market', async () => {
         renderShore();
-        for (const name of [/^Arena:/, /^Training:/, /^Nest:/, /^Hall of Champions:/, /^Market · soon:/, /^Ledger Stones:/, /^Tower · soon:/]) {
+        for (const name of [/^Arena:/, /^Training:/, /^Nest:/, /^Hall of Champions:/, /^Sky Market:/, /^Ledger Stones:/, /^Tower · soon:/]) {
             expect(screen.getByRole('button', { name })).toBeInTheDocument();
         }
-        await userEvent.click(screen.getByRole('button', { name: /^Market · soon:/ }));
+        await userEvent.click(screen.getByRole('button', { name: /^Sky Market:/ }));
         expect(screen.getByText('at /market')).toBeInTheDocument();
     });
 

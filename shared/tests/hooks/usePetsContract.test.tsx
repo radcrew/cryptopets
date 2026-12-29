@@ -9,11 +9,18 @@ const account: { address: `0x${string}` | undefined; isConnected: boolean } = {
 
 const petIds: bigint[] = [];
 const petsData: { status: string; result?: unknown }[] = [];
+// A batch read for a changed id list has no data until it lands.
+const reads = { pending: false };
 
 vi.mock('wagmi', () => ({
     useAccount: () => account,
     useReadContract: () => ({ data: petIds, refetch: vi.fn(), error: null }),
-    useReadContracts: () => ({ data: petsData, isLoading: false, error: null, refetch: vi.fn() }),
+    useReadContracts: () => ({
+        data: reads.pending ? undefined : petsData,
+        isLoading: reads.pending,
+        error: null,
+        refetch: vi.fn(),
+    }),
 }));
 
 import { usePetsContract } from '../../src/hooks/chains/ethereum/usePetsContract';
@@ -25,6 +32,7 @@ beforeEach(() => {
     account.isConnected = true;
     petIds.length = 0;
     petsData.length = 0;
+    reads.pending = false;
 });
 
 describe('usePetsContract', () => {
@@ -74,6 +82,43 @@ describe('usePetsContract', () => {
             xp: 100,
             generation: 1,
         });
+    });
+
+    it('keeps the last full list while a new pet joins it, rather than going empty', () => {
+        // The regression this guards: a hatched egg added an id, the batch read for the new id
+        // list started with no data, and the list went empty. The action pages swapped in their
+        // loading panel, so the breed page lost the egg it was hatching.
+        const pet = (name: string) => ({ status: 'success', result: { name, dna: 1n, level: 1, readyTime: 0n, rarity: 1 } });
+        petIds.push(1n);
+        petsData.push(pet('Rex'));
+        const { result, rerender } = renderHook(() => usePetsContract({ contractAddress: '0xcore', abi: ABI }));
+        expect(result.current.pets.map((p) => p.name)).toEqual(['Rex']);
+
+        petIds.push(2n);
+        reads.pending = true;
+        rerender();
+        expect(result.current.pets.map((p) => p.name)).toEqual(['Rex']);
+        expect(result.current.petIds).toEqual([1n]);
+        expect(result.current.isLoading).toBe(false);
+
+        petsData.push(pet('Beast'));
+        reads.pending = false;
+        rerender();
+        expect(result.current.pets.map((p) => p.name)).toEqual(['Rex', 'Beast']);
+        expect(result.current.petIds).toEqual([1n, 2n]);
+    });
+
+    it("never shows one wallet's pets while another wallet's list loads", () => {
+        petIds.push(1n);
+        petsData.push({ status: 'success', result: { name: 'Rex', dna: 1n, level: 1, readyTime: 0n, rarity: 1 } });
+        const { result, rerender } = renderHook(() => usePetsContract({ contractAddress: '0xcore', abi: ABI }));
+        expect(result.current.pets).toHaveLength(1);
+
+        account.address = '0xother' as `0x${string}`;
+        reads.pending = true;
+        rerender();
+        expect(result.current.pets).toEqual([]);
+        expect(result.current.isLoading).toBe(true);
     });
 
     it('filters out failed contract reads', () => {

@@ -1,5 +1,5 @@
 import { assertProtocolDomain, assertSameDomain, type ProtocolDomain, writeHeader } from '../domain/deployment';
-import { TEAM_SCHEMA_VERSIONS } from '../domain/schemaVersions';
+import { ATTRIBUTES_TEAM_SCHEMA_VERSIONS, isTeamReceiptVersion, TEAM_SCHEMA_VERSIONS } from '../domain/schemaVersions';
 import type { Hex } from '../encoding/bytes';
 import { DOMAIN_TAGS } from '../encoding/domain';
 import { keccak256Hex } from '../encoding/hash';
@@ -15,6 +15,7 @@ import {
     assertHash,
     assertId,
     assertOptionalHash,
+    assertProgressionBond,
     assertReceiptBeacon,
     assertResult,
     type BattleReceipt,
@@ -31,7 +32,9 @@ import {
 } from './wire';
 
 /**
- * The signed, permanent record of one team battle: receipt schema version 2.
+ * The signed, permanent record of one team battle: receipt schema version 2, or 4 under
+ * Attributes 2.0 (ruleset layout 4), whose snapshot is version 5 and whose progression carries
+ * each fighter's Bond.
  *
  * Everything a duel receipt promises (§G), for six fighters. The differences are the ones a
  * team battle forces:
@@ -42,7 +45,7 @@ import {
  *   attackers by slot, then defenders by slot.
  */
 export interface TeamBattleReceipt {
-    schemaVersion: 2;
+    schemaVersion: 2 | 4;
     domain: ProtocolDomain;
     battleId: string;
     intentHash: Hex;
@@ -69,7 +72,7 @@ export interface TeamBattleReceipt {
 export type AnyBattleReceipt = BattleReceipt | TeamBattleReceipt;
 
 export function isTeamBattleReceipt(receipt: AnyBattleReceipt): receipt is TeamBattleReceipt {
-    return receipt.schemaVersion === TEAM_SCHEMA_VERSIONS.receipt;
+    return isTeamReceiptVersion(receipt.schemaVersion);
 }
 
 /** The six fighters' pet ids, in the order `progression` and the links use. */
@@ -84,9 +87,13 @@ export function teamFighterIds(receipt: TeamBattleReceipt): bigint[] {
  * battle adds: the progression and per-fighter links list exactly the six fighters, in order.
  */
 export function assertTeamBattleReceipt(receipt: TeamBattleReceipt): TeamBattleReceipt {
-    if (receipt.schemaVersion !== TEAM_SCHEMA_VERSIONS.receipt) {
-        throw new Error(`a team receipt is schema version ${TEAM_SCHEMA_VERSIONS.receipt}, got ${String(receipt.schemaVersion)}`);
+    const version = receipt.schemaVersion;
+    if (!isTeamReceiptVersion(version)) {
+        throw new Error(
+            `a team receipt is schema version ${TEAM_SCHEMA_VERSIONS.receipt} or ${ATTRIBUTES_TEAM_SCHEMA_VERSIONS.receipt}, got ${String(version)}`,
+        );
     }
+    const attributes = version === ATTRIBUTES_TEAM_SCHEMA_VERSIONS.receipt;
     const domain = assertProtocolDomain(receipt.domain);
     assertId(receipt.battleId, 'battleId');
     assertId(receipt.signingKeyId, 'signingKeyId');
@@ -100,6 +107,10 @@ export function assertTeamBattleReceipt(receipt: TeamBattleReceipt): TeamBattleR
 
     const snapshot = assertTeamBattleSnapshot(receipt.snapshot);
     assertSameDomain(domain, snapshot.domain);
+    // A version 4 receipt records a layout 4 fight, which only a version 5 snapshot describes.
+    if (attributes !== (snapshot.schemaVersion === ATTRIBUTES_TEAM_SCHEMA_VERSIONS.snapshot)) {
+        throw new Error(`a version ${version} team receipt cannot carry a version ${snapshot.schemaVersion} snapshot`);
+    }
     const beacon = assertReceiptBeacon(receipt.beacon);
     if (!Number.isSafeInteger(receipt.rulesetVersion) || receipt.rulesetVersion < 1) {
         throw new Error(`rulesetVersion must be a positive integer, got ${receipt.rulesetVersion}`);
@@ -138,7 +149,7 @@ export function assertTeamBattleReceipt(receipt: TeamBattleReceipt): TeamBattleR
     }
 
     const normalized: TeamBattleReceipt = {
-        schemaVersion: TEAM_SCHEMA_VERSIONS.receipt,
+        schemaVersion: version,
         domain,
         battleId: receipt.battleId,
         intentHash: receipt.intentHash,
@@ -165,6 +176,7 @@ export function assertTeamBattleReceipt(receipt: TeamBattleReceipt): TeamBattleR
     }
     receipt.progression.forEach((p, i) => {
         if (p.petId !== fighters[i]) throw new Error(`progression[${i}] is pet ${p.petId}, expected ${fighters[i]}`);
+        assertProgressionBond(p, `progression[${i}]`, attributes);
     });
     if (!Array.isArray(receipt.fighterPreviousReceiptHashes) || receipt.fighterPreviousReceiptHashes.length !== fighters.length) {
         throw new Error(`fighterPreviousReceiptHashes must list the ${fighters.length} fighters`);
@@ -174,15 +186,16 @@ export function assertTeamBattleReceipt(receipt: TeamBattleReceipt): TeamBattleR
 }
 
 /**
- * Canonical encoding: header at version 2, then the duel receipt's fields in the duel
+ * Canonical encoding: header at version 2 (or 4), then the duel receipt's fields in the duel
  * receipt's order, with the team's additions where their duel counterparts sit. The plan
  * hash takes the authorization hash's place, and the six fighters' links follow the global
- * one.
+ * one. At version 4 each progression entry ends with its Bond, as in a version 3 duel receipt.
  */
 export function encodeTeamBattleReceipt(receipt: TeamBattleReceipt): Uint8Array {
     const checked = assertTeamBattleReceipt(receipt);
+    const withBond = checked.schemaVersion === ATTRIBUTES_TEAM_SCHEMA_VERSIONS.receipt;
     const writer = CanonicalWriter.withDomain(DOMAIN_TAGS.RECEIPT);
-    writeHeader(writer, 'receipt', checked.domain, TEAM_SCHEMA_VERSIONS.receipt)
+    writeHeader(writer, 'receipt', checked.domain, checked.schemaVersion)
         .text(checked.battleId)
         .hash(checked.intentHash)
         .hash(checked.commitmentHash)
@@ -199,7 +212,7 @@ export function encodeTeamBattleReceipt(receipt: TeamBattleReceipt): Uint8Array 
         .u16(checked.result.rounds)
         .u16(checked.result.winnerHpRemaining)
         .hash(checked.combatLogHash)
-        .array(checked.progression, (w, p) => writePetProgression(w, p));
+        .array(checked.progression, (w, p) => writePetProgression(w, p, withBond));
     return writer
         .u64(checked.sequence)
         .optional(checked.previousReceiptHash, (w, v) => w.hash(v))
@@ -233,9 +246,9 @@ export type WireTeamBattleReceipt = Omit<TeamBattleReceipt, 'snapshot' | 'progre
     progression: WirePetProgression[];
 };
 
-/** Converts a JSON-wire receipt of either kind. A team receipt declares schema version 2. */
+/** Converts a JSON-wire receipt of either kind. A team receipt declares schema version 2 or 4. */
 export function anyReceiptFromWire(wire: WireBattleReceipt | WireTeamBattleReceipt): AnyBattleReceipt {
-    return wire.schemaVersion === TEAM_SCHEMA_VERSIONS.receipt
+    return isTeamReceiptVersion(wire.schemaVersion)
         ? teamReceiptFromWire(wire as WireTeamBattleReceipt)
         : receiptFromWire(wire as WireBattleReceipt);
 }

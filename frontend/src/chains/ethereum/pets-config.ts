@@ -13,6 +13,8 @@ export const petsContractParams: PetsEvmConfig = {
     // Undefined unless VITE_ITEMCORE_ADDRESS is set: no deployment to fall back to yet, so
     // equipping stays unavailable rather than pointing at a wrong address.
     itemCore: evmContracts.itemCore,
+    // Undefined unless VITE_ITEMSHOP_ADDRESS is set, which leaves the shop's stall closed.
+    itemShop: evmContracts.itemShop,
     enabled: true,
     chainId: evmChainId,
 };

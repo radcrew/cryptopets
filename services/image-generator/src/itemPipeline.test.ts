@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { WorkersAiConfig } from './config.js';
 import { getOrCreateItemImage, UnknownItemError, type ItemArtManifest } from './itemPipeline.js';
 import { buildItemPrompt, hasSubject, seedFromItemType } from './itemPrompt.js';
-import { ITEM_CATALOG } from './items.js';
+import { ITEM_CATALOG, PAINTED_CATALOG } from './items.js';
 import type { PipelineDeps } from './pipeline.js';
 import { itemImageKey, itemManifestKey, MemoryImageStore } from './store.js';
 import { paintedPet } from './testing/pictures.js';
@@ -113,8 +113,8 @@ describe('buildItemPrompt', () => {
         }
     });
 
-    it('has a written brief for every catalog item, not the category fallback', () => {
-        const missing = ITEM_CATALOG.filter((i) => !hasSubject(i.key)).map((i) => i.key);
+    it('has a written brief for every catalog item a model paints, not the category fallback', () => {
+        const missing = PAINTED_CATALOG.filter((i) => !hasSubject(i.key)).map((i) => i.key);
         expect(missing, `these items would fall back to a generic brief: ${missing.join(', ')}`).toEqual([]);
     });
 
@@ -142,13 +142,14 @@ describe('buildItemPrompt', () => {
 });
 
 describe('warmItems', () => {
-    it('generates the whole catalog once', async () => {
+    it('generates every item a model paints once, and none whose picture ships', async () => {
         const d = deps();
         const summary = await warmItems(d);
 
-        expect(summary.total).toBe(ITEM_CATALOG.length);
-        expect(summary.generated).toBe(ITEM_CATALOG.length);
-        expect(d.generate).toHaveBeenCalledTimes(ITEM_CATALOG.length);
+        expect(summary.total).toBe(PAINTED_CATALOG.length);
+        expect(summary.generated).toBe(PAINTED_CATALOG.length);
+        expect(d.generate).toHaveBeenCalledTimes(PAINTED_CATALOG.length);
+        expect(PAINTED_CATALOG.length).toBe(ITEM_CATALOG.length - 123);
     });
 
     it('is safe to re-run', async () => {
@@ -156,9 +157,9 @@ describe('warmItems', () => {
         await warmItems(d);
         const again = await warmItems(d);
 
-        expect(again.cached).toBe(ITEM_CATALOG.length);
+        expect(again.cached).toBe(PAINTED_CATALOG.length);
         expect(again.generated).toBe(0);
-        expect(d.generate).toHaveBeenCalledTimes(ITEM_CATALOG.length);
+        expect(d.generate).toHaveBeenCalledTimes(PAINTED_CATALOG.length);
     });
 
     // A dry run that generates is worse than no dry run, because it bills for the answer.
@@ -166,7 +167,7 @@ describe('warmItems', () => {
         const d = deps();
         const summary = await warmItems(d, { dryRun: true });
 
-        expect(summary.wouldGenerate).toBe(ITEM_CATALOG.length);
+        expect(summary.wouldGenerate).toBe(PAINTED_CATALOG.length);
         expect(d.generate).not.toHaveBeenCalled();
     });
 
@@ -180,7 +181,7 @@ describe('warmItems', () => {
         const summary = await warmItems(d);
 
         expect(summary.failed).toBe(1);
-        expect(summary.generated).toBe(ITEM_CATALOG.length - 1);
+        expect(summary.generated).toBe(PAINTED_CATALOG.length - 1);
         expect(summary.events.find((e) => e.outcome === 'failed')?.error).toBe('model unavailable');
     });
 
@@ -198,7 +199,7 @@ describe('warmItems', () => {
         warn.mockRestore();
 
         expect(generate).toHaveBeenCalledTimes(2);
-        expect(summary).toMatchObject({ generated: 1, failed: 1, skipped: ITEM_CATALOG.length - 2 });
+        expect(summary).toMatchObject({ generated: 1, failed: 1, skipped: PAINTED_CATALOG.length - 2 });
         expect(summary.stopped).toMatch(/paused/);
     });
 });

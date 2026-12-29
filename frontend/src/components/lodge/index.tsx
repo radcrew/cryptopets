@@ -143,7 +143,7 @@ const Glimpses: React.FC<{
                             className={clsx(styles.glimpseCell, entry.best && styles.owned)}
                             style={
                                 entry.best
-                                    ? ({ '--rc': getRarityColor(entry.best.rarity) } as React.CSSProperties)
+                                    ? ({ '--rc': getRarityColor(entry.best.rarity, entry.best.chain) } as React.CSSProperties)
                                     : undefined
                             }
                         >
@@ -206,7 +206,7 @@ const BestiaryGrid: React.FC<{ rows: BestiaryEntry[][] }> = ({ rows }) => {
                                 )}
                                 style={
                                     entry.best
-                                        ? ({ '--rc': getRarityColor(entry.best.rarity) } as React.CSSProperties)
+                                        ? ({ '--rc': getRarityColor(entry.best.rarity, entry.best.chain) } as React.CSSProperties)
                                         : undefined
                                 }
                                 aria-pressed={chosen === entry}
@@ -231,8 +231,8 @@ const BestiaryGrid: React.FC<{ rows: BestiaryEntry[][] }> = ({ rows }) => {
                 {chosen
                     ? chosen.best
                         ? `${kindName(chosen)} with the ${skillName(chosen)} skill: your best is ${chosen.best.name}, level ${chosen.best.level}.`
-                        : `${kindName(chosen)} with the ${skillName(chosen)} skill: not found yet. A pet's kind comes from its DNA and its skill from its species, so hatching new pets fills the book.`
-                    : 'Tap an entry. Some older pets and Solana pets have no recorded skill, so they light up their element only.'}
+                        : `${kindName(chosen)} with the ${skillName(chosen)} skill: not found yet. Hatching new pets fills the book.`
+                    : 'Tap an entry. Older pets and Solana pets have no recorded skill, so they light up their element only.'}
             </p>
         </div>
     );
@@ -426,7 +426,7 @@ const Lodge: React.FC = () => {
                             <div className={styles.champion}>
                                 <span
                                     className={styles.championArt}
-                                    style={{ '--rc': getRarityColor(champion.rarity) } as React.CSSProperties}
+                                    style={{ '--rc': getRarityColor(champion.rarity, champion.chain) } as React.CSSProperties}
                                 >
                                     <PetArt pet={champion} fill />
                                 </span>

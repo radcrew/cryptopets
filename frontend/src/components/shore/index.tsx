@@ -156,6 +156,15 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [groupsKey, walkway, starts, petPx, scale],
     );
+    // Out of sight the pets stop where their steps end, and set off again when the tab is back:
+    // left walking, they slid about the islands on return (Crowd.setPaused).
+    useEffect(() => {
+        const { crowd } = placement;
+        const sync = () => crowd.setPaused(document.visibilityState === 'hidden');
+        sync();
+        document.addEventListener('visibilitychange', sync);
+        return () => document.removeEventListener('visibilitychange', sync);
+    }, [placement]);
     const placed = groups.flatMap((group: Pet[], i) => {
         const spot = placement.spots[i];
         return spot ? [{ group, ...spot }] : [];
@@ -237,7 +246,7 @@ const ShoreScene: React.FC<{ fullscreen?: boolean }> = ({ fullscreen = false }) 
             {isConnected && !isLoading && !error && pets.length === 0 && (
                 <div className={clsx(styles.sign, noticeAt && styles.placed)} style={noticeAt}>
                     <span>The islands are empty. Summon your first pet!</span>
-                    <NeonButton tone="amber" size="sm" onClick={openSummon}>
+                    <NeonButton tone="amber" size="sm" onClick={() => openSummon()}>
                         Summon a pet
                     </NeonButton>
                 </div>

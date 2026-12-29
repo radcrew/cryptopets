@@ -3,12 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearPublishedRulesetCache } from '@features/battle/ledger/rulesetBundle.store';
 
 import {
+    ATTRIBUTES_DUEL_SCHEMA_VERSIONS,
+    ATTRIBUTES_SOURCE_DEFAULT_RULESET,
     computeProgression,
     deriveBattleSeed,
+    hashBattleSnapshot,
     hashCombatLog,
     hashRuleset,
     publishRuleset,
     QUICKNET,
+    replayDuelBattle,
     roundTime,
     simulate,
     SOURCE_DEFAULT_RULESET,
@@ -323,5 +327,130 @@ describe('idempotence', () => {
     it('throws if computed but missing a computed field, rather than verifying garbage', async () => {
         vi.mocked(prisma.battleLedger.findUnique).mockResolvedValue({ ...BATTLE, combatLogHash: null } as never);
         await expect(processVerifyMessage(MESSAGE, NOW)).rejects.toThrow(/missing a computed field/);
+    });
+});
+
+/**
+ * Bond is part of what the two engines must agree on under layout 4 (docs/battle-protocol.md §F,
+ * "Attributes 2.0"), so a disagreement holds the battle the way an XP disagreement does. Before
+ * layout 4 the TypeScript side carries no Bond and Go reports the proto default of zero, which
+ * must not read as a disagreement.
+ */
+describe('Bond', () => {
+    const LAYOUT4_HASH = hashRuleset(ATTRIBUTES_SOURCE_DEFAULT_RULESET);
+    const trained = { hp: 3, atk: 12, def: 0, int: 6, mdef: 0, spd: 9 };
+    const A = { ...ATTACKER_FIXTURE, dna: '398173550000187130456207', rarity: 1, level: 21, trained, bond: 430 };
+    const D = { ...DEFENDER_FIXTURE, dna: '150104034124040404040000', rarity: 1, level: 21, trained: { hp: 0, atk: 0, def: 0, int: 0, mdef: 0, spd: 0 }, bond: 0 };
+    const stored = { domain: DOMAIN, attacker: A, defender: D, takenAt: NOW - 6, schemaVersion: ATTRIBUTES_DUEL_SCHEMA_VERSIONS.snapshot };
+    const pet = (p: typeof A) => ({ ...p, petId: BigInt(p.petId), dna: BigInt(p.dna), lastOpponentId: BigInt(p.lastOpponentId), sourceVersion: BigInt(p.sourceVersion) });
+    const decoded = { domain: DOMAIN as never, attacker: pet(A) as never, defender: pet(D) as never, takenAt: stored.takenAt, schemaVersion: stored.schemaVersion };
+    const layoutSeed = deriveBattleSeed({
+        domain: DOMAIN as never,
+        drandRandomness: `0x${'ab'.repeat(32)}`,
+        battleId: 'btl_1',
+        snapshotHash: hashBattleSnapshot(decoded),
+        rulesetHash: LAYOUT4_HASH,
+    });
+    const fight = replayDuelBattle(decoded, layoutSeed.hex, ATTRIBUTES_SOURCE_DEFAULT_RULESET);
+    const grown = computeProgression(decoded, fight.result.firstWins, {
+        maxLevel: ATTRIBUTES_SOURCE_DEFAULT_RULESET.maxLevel,
+        attributes: ATTRIBUTES_SOURCE_DEFAULT_RULESET.attributes!,
+    });
+    const LAYOUT4_BATTLE = {
+        ...BATTLE,
+        rulesetHash: LAYOUT4_HASH,
+        snapshot: stored,
+        seed: layoutSeed.hex,
+        attackerWon: fight.result.firstWins,
+        rounds: fight.result.rounds,
+        winnerHpRemaining: fight.result.winnerHpRemaining,
+        combatLogHash: hashCombatLog(fight),
+        progression: JSON.parse(JSON.stringify(grown, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))),
+    };
+    const goPet = (p: typeof grown.attacker) => ({
+        petId: p.petId.toString(),
+        won: p.won,
+        decayShift: p.decayShift,
+        xpAwarded: p.xpAwarded,
+        lastOpponentId: p.lastOpponentId.toString(),
+        streak: p.streak,
+        level: p.level,
+        xp: p.xp,
+        leveledUp: p.leveledUp,
+        bond: p.bond ?? 0,
+    });
+    const goLayout4 = () => ({
+        firstWins: fight.result.firstWins,
+        rounds: fight.result.rounds,
+        winnerHpRemaining: fight.result.winnerHpRemaining,
+        startHp1: Number(fight.startHp1),
+        startHp2: Number(fight.startHp2),
+        log: fight.log.map((e) => ({
+            round: e.round,
+            attacker: e.attacker,
+            isMagic: e.isMagic,
+            crit: e.crit,
+            damage: e.damage.toString(),
+            heal: e.heal.toString(),
+            elementMult: e.elementMult,
+            furyTriggered: e.furyTriggered,
+            rebirthTriggered: e.rebirthTriggered,
+            hp1After: Number(e.hp1After),
+            hp2After: Number(e.hp2After),
+        })),
+        attacker: goPet(grown.attacker),
+        defender: goPet(grown.defender),
+    });
+
+    function serveLayout4() {
+        vi.mocked(prisma.battleLedger.findUnique).mockResolvedValue(LAYOUT4_BATTLE as never);
+        const { json } = publishRuleset(ATTRIBUTES_SOURCE_DEFAULT_RULESET);
+        vi.mocked(prisma.battleRuleset.findUnique).mockResolvedValue({ bundle: JSON.parse(json) } as never);
+    }
+
+    it('sends Go the stat rules, the trained points and the Bond under layout 4', async () => {
+        serveLayout4();
+        vi.mocked(callVerifyBattle).mockResolvedValue({ ok: true, response: goLayout4() as never });
+
+        await processVerifyMessage(MESSAGE, NOW);
+
+        const params = vi.mocked(callVerifyBattle).mock.calls[0]![0];
+        expect(params.statRules).toMatchObject({ layout: 4, tierCuts: [298, 347, 390, 430, 459, 492], potentialMin: 90, potentialSpan: 20 });
+        expect(params.attacker).toMatchObject({ trainedHp: 3, trainedAtk: 12, trainedInt: 6, trainedSpd: 9, bond: 430 });
+        expect(params.defender).toMatchObject({ trainedAtk: 0, bond: 0 });
+    });
+
+    it('verifies when the two engines agree on Bond too', async () => {
+        serveLayout4();
+        vi.mocked(callVerifyBattle).mockResolvedValue({ ok: true, response: goLayout4() as never });
+
+        await processVerifyMessage(MESSAGE, NOW);
+
+        expect((vi.mocked(applyTransition).mock.calls[0]![0] as { to: string }).to).toBe('verified');
+    });
+
+    it('holds the battle when Go computes a different Bond', async () => {
+        serveLayout4();
+        const wire = goLayout4();
+        wire.attacker.bond += 1;
+        vi.mocked(callVerifyBattle).mockResolvedValue({ ok: true, response: wire as never });
+
+        await processVerifyMessage(MESSAGE, NOW);
+
+        const call = vi.mocked(applyTransition).mock.calls[0]![0] as { to: string; patch: { failureReason: string } };
+        expect(call.to).toBe('verification_failed');
+        expect(call.patch.failureReason).toContain('attacker.bond');
+    });
+
+    it('sends no stat rules and ignores Go’s zero Bond before layout 4', async () => {
+        vi.mocked(callVerifyBattle).mockResolvedValue({
+            ok: true,
+            response: { ...goWireAgreeing(), attacker: { ...goWireAgreeing().attacker, bond: 0 }, defender: { ...goWireAgreeing().defender, bond: 0 } } as never,
+        });
+
+        await processVerifyMessage(MESSAGE, NOW);
+
+        expect(vi.mocked(callVerifyBattle).mock.calls[0]![0]).not.toHaveProperty('statRules');
+        expect((vi.mocked(applyTransition).mock.calls[0]![0] as { to: string }).to).toBe('verified');
     });
 });

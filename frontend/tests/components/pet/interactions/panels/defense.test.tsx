@@ -47,6 +47,8 @@ vi.mock('@shared/core', () => ({
     }),
 }));
 vi.mock('@hooks/useNotifyError', () => ({ useNotifyError: () => vi.fn() }));
+const successAlert = vi.fn();
+vi.mock('@hooks/useNoticeAlert', () => ({ useSuccessAlert: (...args: unknown[]) => successAlert(...args) }));
 vi.mock('@components/pet/pet-art', () => ({ default: () => <span>art</span> }));
 
 import DefensePanel from '@components/pet/interactions/panels/defense';
@@ -90,7 +92,8 @@ describe('DefensePanel, the guard post', () => {
         expect(screen.getByRole('radio', { name: /All my pets/ })).toHaveAttribute('aria-checked', 'true');
         await userEvent.click(screen.getByRole('button', { name: 'Allow Challenges' }));
         expect(consent.grant).toHaveBeenCalledWith({ allPets: true });
-        expect(await screen.findByText('Every pet you own can now be challenged.')).toBeInTheDocument();
+        // Raised as an alert over the page, not a ribbon in it.
+        await vi.waitFor(() => expect(successAlert).toHaveBeenLastCalledWith('Every pet you own can now be challenged.'));
     });
 
     it('allows only the pets tapped in, and nothing until one is', async () => {

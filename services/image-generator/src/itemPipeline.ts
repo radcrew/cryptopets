@@ -18,8 +18,12 @@
  * to save a cache-then-generate that is eight lines long.
  */
 
+import { readFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { gateFor } from './generationGate.js';
-import { findItem, type ItemDefinition } from './items.js';
+import { findItem, hasBundledArt, type ItemDefinition } from './items.js';
 import { buildItemPrompt, summariseItem } from './itemPrompt.js';
 import type { PipelineDeps } from './pipeline.js';
 import type { StoredObject } from './store.js';
@@ -60,6 +64,27 @@ export interface ItemArtManifest {
     generatedAt: string;
 }
 
+/** Where the Pulse Armory's painted pictures are: assets/items beside src and dist. */
+export const ITEM_ASSETS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'items');
+
+/**
+ * An item's picture shipped with the service, or null when it has none. The Pulse Armory's 123
+ * pictures were painted and approved before the items existed (docs/plan-pulse-armory.md), so
+ * each is served as it is, under its key, and no model ever paints one. Read per request rather
+ * than held in memory: they are 2 MB together and a picture is cached for a year downstream.
+ */
+export const bundledItemArt = async (
+    item: ItemDefinition,
+    read: (file: string) => Promise<Buffer> = (file) => readFile(join(ITEM_ASSETS_DIR, file)),
+): Promise<StoredObject | null> => {
+    if (!hasBundledArt(item)) return null;
+    try {
+        return { bytes: await read(`${item.key}.webp`), contentType: 'image/webp' };
+    } catch {
+        return null;
+    }
+};
+
 /** Per-store, for the reason `pipeline.ts` documents: two stores asked for the same item are
  *  two separate generations, and a global map would hand the second caller a promise that
  *  writes somewhere it cannot read. */
@@ -82,6 +107,12 @@ export const getOrCreateItemImage = async (
     if (!item) throw new UnknownItemError(itemType);
 
     const key = itemImageKey(item.itemType);
+
+    // A bundled picture first, ahead of the store, so a painting generated before it shipped
+    // never stands in for it. Answered directly: the store holds nothing at this key to send
+    // a caller to.
+    const bundled = await bundledItemArt(item);
+    if (bundled) return { ...bundled, key, cached: true, summary: summariseItem(item) };
 
     // In flight first, then the store, as for pets (pipeline.ts): a request arriving while a
     // generation is being written waits for it rather than reading a half-written object.

@@ -160,6 +160,16 @@ const GLYPHS: Record<string, (tint: string, uid: string) => string[]> = {
         ...flask(tint, 262, uid),
         line('M196 366 L316 366', tint, 8),
     ],
+    // The Sky Market's tonics: a cloud floating in the liquid, two for the grand one.
+    sky_tonic: (tint, uid) => [
+        ...flask(tint, 300, uid),
+        line('M222 350 C222 334 246 330 252 342 C262 328 288 334 286 352 Z', '#FFFFFF', 8),
+    ],
+    grand_sky_tonic: (tint, uid) => [
+        ...flask(tint, 262, uid),
+        line('M196 330 C196 316 216 312 222 322 C230 310 252 316 250 332 Z', '#FFFFFF', 8),
+        line('M262 370 C262 356 282 352 288 362 C296 350 318 356 316 372 Z', '#FFFFFF', 8),
+    ],
     cooldown_draught: (tint, uid) => [
         ...flask(tint, 300, uid),
         line('M212 344 C240 316 272 372 300 344', '#FFFFFF', 9),

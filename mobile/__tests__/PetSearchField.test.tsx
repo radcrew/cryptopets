@@ -47,7 +47,7 @@ const render = async (props: Partial<React.ComponentProps<typeof PetSearchField>
     let tree!: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(() => {
         tree = ReactTestRenderer.create(
-            <PetSearchField chain="ethereum" value="" onChange={onChange} {...props} />,
+            <PetSearchField chain="evm" value="" onChange={onChange} {...props} />,
         );
     });
     return tree;
@@ -141,10 +141,10 @@ describe('choosing', () => {
         // once the proposal lands. Both halves have to be replayed or the clear is
         // indistinguishable from the initial empty render.
         await ReactTestRenderer.act(async () => {
-            tree.update(<PetSearchField chain="ethereum" value="42" onChange={onChange} />);
+            tree.update(<PetSearchField chain="evm" value="42" onChange={onChange} />);
         });
         await ReactTestRenderer.act(async () => {
-            tree.update(<PetSearchField chain="ethereum" value="" onChange={onChange} />);
+            tree.update(<PetSearchField chain="evm" value="" onChange={onChange} />);
         });
 
         // Back to a searchable field rather than still naming a pet it no longer reports.

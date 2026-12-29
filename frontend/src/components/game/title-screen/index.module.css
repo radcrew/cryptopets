@@ -1,23 +1,31 @@
 /* CSS Module — class names are local; reference via `import styles from './index.module.css'`.
    The title screen: the Sky Islands' painting, the bobbing logo on it, the name of the place on a
-   wooden ribbon, and a gold key to tap. */
+   wooden ribbon, what a player does on the islands, and a wooden board with the loading bar that
+   turns into a gold key to tap. */
 .title {
     position: fixed;
     inset: 0;
     z-index: var(--cp-z-modal);
     display: grid;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: minmax(0, 1fr) auto;
     place-items: center;
-    padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 20px);
-    overflow: hidden;
+    padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+    overflow: hidden auto;
     text-align: center;
     background: #7fb6e8;
-    transition: opacity 0.5s ease, transform 0.5s ease;
+    transition:
+        opacity 0.5s ease,
+        transform 0.5s ease;
 }
 
 /* Focused on load only so keys reach it; the prompt already says what to do. */
 .title:focus {
     outline: none;
+}
+
+/* Ready: a tap anywhere enters. */
+.ready {
+    cursor: var(--cp-cursor-pointer);
 }
 
 .leaving {
@@ -44,28 +52,24 @@
     background: radial-gradient(ellipse at 50% 46%, rgb(20 40 80 / 0%) 35%, rgb(20 40 80 / 32%) 100%);
 }
 
-/* The whole middle of the screen is the key, so a tap anywhere near the name enters. */
-.enter {
+.content {
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 16px;
-    border: 0;
-    border-radius: 24px;
-    background: none;
-    color: inherit;
-    cursor: var(--cp-cursor-pointer);
+    gap: clamp(14px, 3.2vh, 34px);
+    width: min(1120px, 100%);
 }
 
-.enter:focus-visible {
-    outline: 3px solid var(--cp-focus-ring);
-    outline-offset: 6px;
+.brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 }
 
 /* White lettering in a deep blue outline, standing on a darker edge, as the mockup's logo. */
 .logo {
-    font: 400 clamp(54px, 12vw, 136px) / 1 var(--cp-display-font);
+    font: 400 clamp(54px, min(11vw, 15vh), 132px) / 1 var(--cp-display-font);
     letter-spacing: 0.01em;
     background: linear-gradient(180deg, #fff, #f2f8ff 55%, #c4defa);
     -webkit-background-clip: text;
@@ -87,22 +91,209 @@
     color: #fff6dc;
     text-shadow: 0 2px 0 #3a1f0a;
     background: linear-gradient(180deg, #b07a42, #8a5428 55%, #6a3d1b);
-    box-shadow: inset 0 0 0 2px #e2b65c, inset 0 3px 0 rgb(255 236 190 / 22%), 0 5px 0 rgb(58 31 10 / 45%);
+    box-shadow:
+        inset 0 0 0 2px #e2b65c,
+        inset 0 3px 0 rgb(255 236 190 / 22%),
+        0 5px 0 rgb(58 31 10 / 45%);
+}
+
+/* What a player does on the islands: six wooden plaques, each with its place's painted icon in a
+   round sky window over its name and a line about it, rising in one after another. */
+.features {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 168px));
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.feature {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 0 10px 12px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgb(138 84 40 / 94%), rgb(90 52 22 / 94%));
+    box-shadow:
+        inset 0 0 0 2px var(--isle-brass),
+        inset 0 3px 0 rgb(255 236 190 / 18%),
+        0 0 0 2px #3a1d0a,
+        0 5px 0 2px #3a1d0a,
+        0 12px 20px rgb(30 15 4 / 35%);
+    animation: rise 0.5s var(--cp-ease-spring) both;
+    animation-delay: calc(var(--i, 0) * 70ms + 150ms);
+}
+
+.medal {
+    display: grid;
+    place-items: center;
+    width: 66px;
+    height: 66px;
+    margin-top: -22px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 38%, #d4ecff, #7fb6e8 70%);
+    box-shadow:
+        inset 0 0 0 3px var(--isle-brass),
+        inset 0 3px 6px rgb(255 255 255 / 45%),
+        0 0 0 2px #3a1d0a,
+        0 4px 8px rgb(30 15 4 / 40%);
+}
+
+.medal img {
+    width: 82%;
+    height: 82%;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 2px rgb(30 15 4 / 40%));
+}
+
+.featureTitle {
+    font: 400 17px var(--cp-display-font);
+    letter-spacing: 0.04em;
+    color: #ffe9a8;
+    text-shadow: 0 2px 0 #3a1f0a;
+}
+
+.featureText {
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: #fff1d0;
+}
+
+/* The loading bar, what it is doing and a tip, on a wooden board with a brass rim, so they read
+   over the bright painting. */
+.gate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: min(600px, 100%);
+    min-height: 132px;
+    justify-content: center;
+    padding: 16px 22px 14px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgb(110 68 32 / 92%), rgb(74 42 18 / 94%));
+    box-shadow:
+        inset 0 0 0 2px var(--isle-brass),
+        inset 0 3px 0 rgb(255 236 190 / 18%),
+        0 0 0 2px #3a1d0a,
+        0 6px 0 2px #3a1d0a,
+        0 16px 28px rgb(30 15 4 / 40%);
+}
+
+.loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+/* A groove of dark wood in a brass rim, filling with gold, the light running along it. */
+.bar {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    height: 24px;
+    padding: 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2a1708, #3a2210);
+    box-shadow:
+        inset 0 0 0 2px var(--isle-brass),
+        inset 0 3px 6px rgb(0 0 0 / 55%),
+        0 0 0 2px #3a1d0a;
+}
+
+.fill {
+    position: relative;
+    display: block;
+    height: 100%;
+    min-width: 16px;
+    border-radius: 999px;
+    background:
+        linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 55%) 45%, transparent 60%) 0 0 / 220% 100%,
+        linear-gradient(180deg, #fff3b8, #ffd25a 45%, #e8a326);
+    box-shadow: 0 0 12px rgb(255 214 120 / 70%);
+    transition: width 0.25s ease-out;
+    animation: shine 1.6s linear infinite;
+}
+
+/* A spark at the fill's leading edge. */
+.spark {
+    position: absolute;
+    top: 50%;
+    right: -6px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    translate: 0 -50%;
+    background: radial-gradient(circle, #fff 0 22%, rgb(255 236 170 / 85%) 40%, transparent 70%);
+    animation: twinkle 0.9s ease-in-out infinite;
+}
+
+.stage {
+    margin: 0;
+    font: 400 16px var(--cp-display-font);
+    letter-spacing: 0.04em;
+    color: #fff1d0;
+    text-shadow: 0 2px 0 #3a1f0a;
+}
+
+.stage b {
+    font-weight: 400;
+    color: #ffd25a;
+    font-variant-numeric: tabular-nums;
+}
+
+.tip {
+    margin: 0;
+    max-width: 52ch;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #f3dcb0;
+    animation: fade 0.5s ease both;
+}
+
+.tip b {
+    margin-right: 6px;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--isle-brass);
+    color: #3e1f05;
+    font: 400 11px var(--cp-display-font);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 /* A gold key, breathing gently so it asks to be tapped. */
 .tap {
-    margin-top: clamp(26px, 5vh, 48px);
-    padding: 12px 36px 13px;
+    padding: 12px 40px 13px;
+    border: 0;
     border-radius: 16px;
-    font: 400 clamp(16px, 2vw, 22px) var(--cp-display-font);
+    font: 400 clamp(17px, 2vw, 22px) var(--cp-display-font);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #2a1600;
     background: linear-gradient(180deg, #ffe3a6, #f0a43c);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 45%), inset 0 -4px 0 rgb(0 0 0 / 12%), 0 5px 0 #7a4410,
-        0 12px 20px rgb(122 68 16 / 35%);
-    animation: breathe 1.8s ease-in-out infinite;
+    box-shadow:
+        inset 0 2px 0 rgb(255 255 255 / 45%),
+        inset 0 -4px 0 rgb(0 0 0 / 12%),
+        0 5px 0 #7a4410,
+        0 12px 20px rgb(122 68 16 / 35%),
+        0 0 26px rgb(255 214 120 / 55%);
+    cursor: var(--cp-cursor-pointer);
+    animation:
+        appear 0.35s var(--cp-ease-spring) both,
+        breathe 1.8s ease-in-out 0.35s infinite;
+}
+
+.tap:focus-visible {
+    outline: 3px solid var(--cp-focus-ring);
+    outline-offset: 4px;
 }
 
 .note {
@@ -113,6 +304,54 @@
     line-height: 1.5;
     color: #fff;
     text-shadow: 0 1px 3px rgb(20 40 80 / 90%);
+}
+
+/* Narrower: the plaques stand three to a row. */
+@media (max-width: 1000px) {
+    .features {
+        grid-template-columns: repeat(3, minmax(0, 200px));
+        row-gap: 30px;
+    }
+}
+
+/* A short window or a phone: the plaques keep their icons and names, and the lines about them go. */
+@media (max-height: 760px), (max-width: 600px) {
+    .content {
+        gap: 12px;
+    }
+
+    .features {
+        row-gap: 24px;
+    }
+
+    .feature {
+        padding-bottom: 8px;
+    }
+
+    .medal {
+        width: 52px;
+        height: 52px;
+        margin-top: -18px;
+    }
+
+    .featureText {
+        display: none;
+    }
+
+    .gate {
+        min-height: 112px;
+        padding: 12px 16px 10px;
+    }
+}
+
+@media (max-width: 600px) {
+    .features {
+        gap: 22px 8px;
+    }
+
+    .featureTitle {
+        font-size: 14px;
+    }
 }
 
 @keyframes bob {
@@ -127,13 +366,50 @@
     }
 }
 
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.92);
+    }
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+}
+
+@keyframes shine {
+    to {
+        background-position: -220% 0, 0 0;
+    }
+}
+
+@keyframes twinkle {
+    50% {
+        opacity: 0.55;
+        scale: 0.8;
+    }
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .title {
         transition: none;
     }
 
     .logo,
-    .tap {
+    .tap,
+    .feature,
+    .fill,
+    .spark,
+    .tip {
         animation: none;
     }
 }

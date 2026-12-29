@@ -122,9 +122,11 @@ async function deployToNetwork(networkName: string): Promise<void> {
     mkdirSync(paramsDir, { recursive: true });
     const paramsPath = join(paramsDir, `.runtime-${network.name}.json`);
     // Short cooldowns only where the network asks for them. Everywhere else the module's
-    // defaults apply, which are GameConfig's production timings.
+    // defaults apply, which are GameConfig's production timings. A marriage proposal keeps
+    // its production lifetime of 7 days even here: it waits on another player, and at 60
+    // seconds it lapsed before the other side had seen it.
     const devTimings = network.devTimings
-        ? { trainCooldown: 60, marriageCooldown: 60, proposalTTL: 60 }
+        ? { trainCooldown: 60, marriageCooldown: 60 }
         : {};
     // Operator wallets only when set; the module defaults the publisher, item wallet and
     // catalog manager to the deployer and the metadata updater to nobody.

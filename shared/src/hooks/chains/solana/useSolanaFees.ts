@@ -7,8 +7,6 @@ import { useProgram } from './useProgram';
 export interface SolanaFees {
     /** GlobalState.base_mint_fee_lamports — base gacha mint fee before per-wallet escalation. */
     baseMintFeeLamports?: bigint;
-    /** GlobalState.level_up_fee_lamports — base level-up fee (not level-scaled in this hook). */
-    levelUpFeeLamports?: bigint;
     /** GlobalState.breed_fee_lamports — same-owner breed fee. */
     breedFeeLamports?: bigint;
     /** GlobalState.train_fee_lamports — base train fee, level-scaled at call time. */
@@ -65,7 +63,6 @@ export const useSolanaFees = (enabled: boolean): SolanaFees => {
 
     return {
         baseMintFeeLamports: baseMint,
-        levelUpFeeLamports:  toBigInt(gs?.levelUpFeeLamports),
         breedFeeLamports:    toBigInt(gs?.breedFeeLamports),
         trainFeeLamports:    toBigInt(gs?.trainFeeLamports),
         studFeeLamports:     toBigInt(gs?.studFeeLamports),

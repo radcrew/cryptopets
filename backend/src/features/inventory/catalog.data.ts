@@ -1,3 +1,4 @@
+import { ARMORY_CATALOG } from './armory.data';
 import type { ItemDefinitionSeed } from './catalog';
 
 /**
@@ -17,6 +18,12 @@ import type { ItemDefinitionSeed } from './catalog';
  *   100-199  consumables
  *   200-299  collectibles
  *   300-399  crafting materials
+ *   1101-1399  Pulse Armory equipment, banded by slot (`armory.data.ts`)
+ *
+ * Every item above was retired on 2026-12-26 in favour of the Pulse Armory: the eight stat-only
+ * gear items (1 to 21), and then the consumables, collectibles and materials (100 to 301). They
+ * are off sale, out of airdrops and drops, and not listed in the Bag; their definitions stay for
+ * the copies and receipts that name them. The game's items are now the armory's 123.
  *
  * Rarity reuses the game's five tiers verbatim (shared/src/utils/pets/cosmetics.ts), so
  * pets and items share one vocabulary rather than inventing a second scale.
@@ -27,6 +34,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '1',
         key: 'iron_fang',
         category: 'equipment',
+        retired: true,
         slot: 'weapon',
         rarity: 1,
         effect: { kind: 'stat_bonus', hp: 0, atk: 4, def: 0, int: 0, mdef: 0 },
@@ -37,6 +45,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '2',
         key: 'storm_talon',
         category: 'equipment',
+        retired: true,
         slot: 'weapon',
         rarity: 3,
         effect: { kind: 'stat_bonus', hp: 0, atk: 10, def: 0, int: 4, mdef: 0 },
@@ -47,6 +56,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '3',
         key: 'sunder_maul',
         category: 'equipment',
+        retired: true,
         slot: 'weapon',
         rarity: 5,
         effect: { kind: 'stat_bonus', hp: 0, atk: 22, def: 0, int: 0, mdef: 0 },
@@ -59,6 +69,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '10',
         key: 'hide_vest',
         category: 'equipment',
+        retired: true,
         slot: 'armor',
         rarity: 1,
         effect: { kind: 'stat_bonus', hp: 12, atk: 0, def: 4, int: 0, mdef: 0 },
@@ -69,6 +80,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '11',
         key: 'scale_mail',
         category: 'equipment',
+        retired: true,
         slot: 'armor',
         rarity: 3,
         effect: { kind: 'stat_bonus', hp: 30, atk: 0, def: 10, int: 0, mdef: 0 },
@@ -79,6 +91,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '12',
         key: 'aegis_carapace',
         category: 'equipment',
+        retired: true,
         slot: 'armor',
         rarity: 4,
         effect: { kind: 'stat_bonus', hp: 45, atk: 0, def: 16, int: 0, mdef: 6 },
@@ -91,6 +104,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '20',
         key: 'river_charm',
         category: 'equipment',
+        retired: true,
         slot: 'trinket',
         rarity: 2,
         effect: { kind: 'stat_bonus', hp: 0, atk: 0, def: 0, int: 0, mdef: 6 },
@@ -101,6 +115,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '21',
         key: 'focus_sigil',
         category: 'equipment',
+        retired: true,
         slot: 'trinket',
         rarity: 4,
         effect: { kind: 'stat_bonus', hp: 0, atk: 0, def: 0, int: 12, mdef: 8 },
@@ -113,6 +128,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '100',
         key: 'xp_potion_i',
         category: 'consumable',
+        retired: true,
         rarity: 1,
         effect: { kind: 'grant_xp', amount: 50 },
         name: 'Lesser Tonic',
@@ -122,15 +138,43 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '101',
         key: 'xp_potion_ii',
         category: 'consumable',
+        retired: true,
         rarity: 3,
         effect: { kind: 'grant_xp', amount: 200 },
         name: 'Greater Tonic',
         description: 'Tastes worse, works better. Grants 200 XP.',
     },
+    // Sold in ItemShop for ETH, priced from daily training's rate (100 XP for 0.001 ETH), and
+    // limited per pet per day by GameConfig.shopTonicDailyLimit. Separate token ids from the
+    // drop tonics above, because an ERC-1155 balance cannot say where a token came from and
+    // the limit applies to shop tonics only.
+    {
+        itemType: '102',
+        key: 'sky_tonic',
+        category: 'consumable',
+        retired: true,
+        rarity: 2,
+        effect: { kind: 'grant_xp', amount: 100 },
+        name: 'Sky Tonic',
+        description: 'Bottled at the Sky Market. Grants 100 XP; a pet may drink three shop tonics a day.',
+        shopTonic: true,
+    },
+    {
+        itemType: '103',
+        key: 'grand_sky_tonic',
+        category: 'consumable',
+        retired: true,
+        rarity: 3,
+        effect: { kind: 'grant_xp', amount: 400 },
+        name: 'Grand Sky Tonic',
+        description: 'The Sky Market’s strongest brew. Grants 400 XP; a pet may drink three shop tonics a day.',
+        shopTonic: true,
+    },
     {
         itemType: '110',
         key: 'cooldown_draught',
         category: 'consumable',
+        retired: true,
         rarity: 2,
         effect: { kind: 'clear_battle_cooldown' },
         name: 'Second Wind',
@@ -142,6 +186,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '200',
         key: 'crate_key',
         category: 'collectible',
+        retired: true,
         rarity: 2,
         name: 'Crate Key',
         description: 'Opens nothing yet. Crates are a later feature; the keys drop now.',
@@ -150,6 +195,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '201',
         key: 'founders_badge',
         category: 'collectible',
+        retired: true,
         rarity: 5,
         name: 'Founder’s Badge',
         description: 'Proof you were here early. Does nothing else, deliberately.',
@@ -160,6 +206,7 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '300',
         key: 'ember_shard',
         category: 'material',
+        retired: true,
         rarity: 1,
         name: 'Ember Shard',
         description: 'Still warm. Common enough that nobody keeps count.',
@@ -168,8 +215,12 @@ export const ITEM_CATALOG: readonly ItemDefinitionSeed[] = [
         itemType: '301',
         key: 'void_dust',
         category: 'material',
+        retired: true,
         rarity: 3,
         name: 'Void Dust',
         description: 'Pools in corners and does not settle.',
     },
+
+    // ─── equipment: the Pulse Armory (ruleset layout 5) ───────────────────────
+    ...ARMORY_CATALOG,
 ];

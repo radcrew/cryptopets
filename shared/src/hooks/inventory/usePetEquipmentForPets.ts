@@ -93,6 +93,13 @@ export const usePetEquipmentForPets = ({
     const query = useQuery({
         queryKey: petEquipmentForPetsQueryKey(baseURL, chain, petIds),
         enabled: enabled && chain != null && petIds.length > 0 && isAuthenticated,
+        // A changed list of pets (one added to a team) keeps the last answer while the new one
+        // loads, so the pets still in it keep showing their gear rather than blinking bare. The
+        // map is keyed by pet, so a pet new to the list finds nothing until its gear arrives.
+        // Only on the same chain and backend: pet ids repeat across chains (EVM and Solana both
+        // number theirs), so another chain's answer would dress its pets in the wrong gear.
+        placeholderData: (previous, previousQuery) =>
+            previousQuery?.queryKey[1] === baseURL && previousQuery.queryKey[2] === chain ? previous : undefined,
         queryFn: async () => {
             const { data } = await apiClient.post<GraphQLResponse>('/graphql', {
                 query: PET_EQUIPMENT_FOR_PETS_QUERY,

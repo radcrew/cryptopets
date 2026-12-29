@@ -48,7 +48,7 @@ describe('schema versions', () => {
 
 describe('assertSupportedSchemaVersion', () => {
     it('rejects a future version rather than guessing at its layout', () => {
-        expect(() => assertSupportedSchemaVersion('receipt', 3)).toThrow(/unsupported receipt schema version 3/);
+        expect(() => assertSupportedSchemaVersion('receipt', 5)).toThrow(/unsupported receipt schema version 5/);
     });
 
     it.each([0, -1, 1.5])('rejects %s as a version', (version) => {

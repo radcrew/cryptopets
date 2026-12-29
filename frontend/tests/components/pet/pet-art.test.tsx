@@ -47,7 +47,7 @@ describe('PetArt', () => {
         const PetArt = await loadPetArt();
         render(<PetArt pet={pet()} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=8&d=1l3t5xz`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=9&d=1l3t5xz`);
     });
 
     it('addresses a Solana pet by its Core asset pubkey, as the service expects', async () => {
@@ -55,7 +55,7 @@ describe('PetArt', () => {
         const asset = 'So11111111111111111111111111111111111111112';
         render(<PetArt pet={pet({ chain: 'solana', assetKey: asset })} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/solana/${asset}.png?v=8&d=1l3t5xz`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/solana/${asset}.png?v=9&d=1l3t5xz`);
     });
 
     // Progressive enhancement: nothing configured means nothing changes.
@@ -177,7 +177,7 @@ describe('PetArt', () => {
         const PetArt = await loadPetArt();
         render(<PetArt pet={pet()} />);
 
-        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=8&d=1l3t5xz`);
+        expect(screen.getByRole('img')).toHaveAttribute('src', `${SERVICE}/image/evm/7.png?v=9&d=1l3t5xz`);
     });
 
     it('labels the image with the pet name, so the card is readable to a screen reader', async () => {
@@ -211,10 +211,8 @@ describe('PetArt', () => {
             sheets.on = false;
         });
 
-        // DNA naming an animal, as the islands' gait test builds it: its body from speciesId, its
-        // animal from DNA pairs 6, 3 and 2.
-        const animal = (body: number, which: number) =>
-            pet({ dna: BigInt(body) * 100n ** 6n + BigInt((((which - body * 7) % 15) + 15) % 15) * 100n ** 2n, speciesId: body });
+        // A 3.0 (EVM) pet's species id is its body plus eight times its animal (petVisualTraits).
+        const animal = (body: number, which: number) => pet({ speciesId: body + 8 * which });
 
         it('names the species of a pet that has a pose sheet, and no other', () => {
             expect(petSpecies(animal(2, 0))).toBe('fox');
@@ -227,6 +225,38 @@ describe('PetArt', () => {
             const pictures = container.querySelectorAll('img');
             expect(pictures).toHaveLength(1);
             expect(pictures[0].getAttribute('src')).toContain('fox/sleep');
+        });
+
+        // Where the feet fall in the frame differs by species: a manta ray's frame ends far below
+        // it, an ibis's just under its toes. Standing whole, each is moved onto the one footline
+        // every pedestal and tile is placed from, so none floats over its ground.
+        it('stands a whole picture on the shared footline, whatever its species', async () => {
+            const { FOOTLINE, poseSheetFor } = await import('@components/game/pose-sheets');
+            const shifts = [animal(5, 10), animal(5, 14)].map((p) => {
+                const { container, unmount } = render(<PetArt pet={p} whole />);
+                const img = container.querySelector('img')!;
+                const { sheet } = poseSheetFor({ body: 5, animal: p.speciesId! >> 3 } as never)!;
+                expect(img.style.translate).toBe(`0 ${((FOOTLINE - sheet.foot) * 100).toFixed(1)}%`);
+                unmount();
+                return parseFloat(img.style.translate.split(' ')[1]!);
+            });
+            // The manta ray (its feet highest in its frame) moves down further than the ibis.
+            expect(shifts[0]).toBeGreaterThan(shifts[1]!);
+            expect(shifts[0]).toBeGreaterThan(20);
+        });
+
+        // The summon dialog's round portal has no ground: there the footline put a manta ray down
+        // in the curve, clipped.
+        it('keeps a whole picture centred where there is no ground to stand on', () => {
+            const { container } = render(<PetArt pet={animal(5, 10)} fill whole grounded={false} />);
+            expect(container.querySelector('img')!.style.translate).toBe('');
+        });
+
+        it('zooms a portrait on the animal rather than moving it', () => {
+            const { container } = render(<PetArt pet={animal(2, 0)} fill />);
+            const img = container.querySelector('img')!;
+            expect(img.style.translate).toBe('');
+            expect(img.style.scale).not.toBe('');
         });
     });
 

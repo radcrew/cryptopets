@@ -26,6 +26,9 @@ type PetProgression struct {
 	Level          uint16
 	XP             uint32
 	LeveledUp      bool
+	// Bond is the pet's Bond after the battle under ruleset layout 4, and 0 under layouts
+	// 1 to 3, which have no Bond.
+	Bond uint16
 }
 
 // BattleProgression is what one battle does to both pets.
@@ -38,17 +41,24 @@ type BattleProgression struct {
 // `attackerWon` is Result.FirstWins, since the simulator states its result
 // from the attacker's perspective.
 func ComputeProgression(attacker, defender PetInputs, attackerWon bool, maxLevel uint16) BattleProgression {
+	return ComputeProgressionWithRules(attacker, defender, attackerWon, maxLevel, StatRules{})
+}
+
+// ComputeProgressionWithRules is ComputeProgression under a ruleset's stat rules. Under
+// layout 4 each pet also leaves with its new Bond; XP and level follow the same rules as
+// every earlier layout.
+func ComputeProgressionWithRules(attacker, defender PetInputs, attackerWon bool, maxLevel uint16, rules StatRules) BattleProgression {
 	attackerBase, defenderBase := uint32(BaseXPLoss), uint32(BaseXPWin)
 	if attackerWon {
 		attackerBase, defenderBase = BaseXPWin, BaseXPLoss
 	}
 	return BattleProgression{
-		Attacker: progressionFor(attacker, defender, attackerWon, attackerBase, maxLevel),
-		Defender: progressionFor(defender, attacker, !attackerWon, defenderBase, maxLevel),
+		Attacker: progressionFor(attacker, defender, attackerWon, attackerBase, maxLevel, rules),
+		Defender: progressionFor(defender, attacker, !attackerWon, defenderBase, maxLevel, rules),
 	}
 }
 
-func progressionFor(self, opponent PetInputs, won bool, baseXP uint32, maxLevel uint16) PetProgression {
+func progressionFor(self, opponent PetInputs, won bool, baseXP uint32, maxLevel uint16, rules StatRules) PetProgression {
 	history := RecordBattleOpponent(
 		OpponentHistory{LastOpponentID: self.LastOpponentID, Streak: self.Streak},
 		opponent.PetID,
@@ -64,7 +74,14 @@ func progressionFor(self, opponent PetInputs, won bool, baseXP uint32, maxLevel 
 		level, xp, leveledUp = update.Level, update.XP, update.LeveledUp
 	}
 
+	// Bond grows for every fighter, winner or loser, under layout 4 only.
+	var bond uint16
+	if rules.Layout4() {
+		bond = BondAfter(self.DNA, self.Bond, rules)
+	}
+
 	return PetProgression{
+		Bond:           bond,
 		PetID:          self.PetID,
 		Won:            won,
 		DecayShift:     history.DecayShift,
@@ -84,7 +101,7 @@ func progressionFor(self, opponent PetInputs, won bool, baseXP uint32, maxLevel 
 // the subset both computations actually read.
 type PetInputs struct {
 	PetID          uint64
-	DNA            uint64
+	DNA            DNA
 	Rarity         uint8
 	Level          uint16
 	Skill          uint8
@@ -94,4 +111,9 @@ type PetInputs struct {
 	// Bonus is the pet's equipment total, resolved from the frozen snapshot (roadmap §4).
 	// Zero value means ungeared, so a caller that predates equipment is unaffected.
 	Bonus AttrBonus
+	// Trained and Bond are read only under ruleset layout 4 (docs/battle-protocol.md §F,
+	// "Attributes 2.0"). Their zero values are a pet that has trained nothing and bonded
+	// with nobody, so a caller that predates them is unaffected.
+	Trained Trained
+	Bond    uint16
 }

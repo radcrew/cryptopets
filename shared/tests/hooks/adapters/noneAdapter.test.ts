@@ -13,7 +13,6 @@ describe('noneAdapter', () => {
     it('exposes inert, never-valid capabilities', () => {
         const caps = noneAdapter.capabilities;
         expect(caps.chainLabel).toBe('');
-        expect(caps.levelUpFee).toBeNull();
         expect(caps.renameMinLevel).toBe(1);
         expect(caps.address.isValid('anything')).toBe(false);
         expect(caps.explorerTxUrl('0xabc')).toBeNull();

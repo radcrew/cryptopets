@@ -230,11 +230,15 @@
 }
 
 /* Reading the stone, and watching its fight again where it holds true. */
+/* The stone's keys, on its face under the caption. */
 .keys {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 12px;
+    gap: 10px;
+    margin: 4px 0 2px;
 }
 
 .note {

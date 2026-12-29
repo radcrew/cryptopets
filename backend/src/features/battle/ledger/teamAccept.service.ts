@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
     type ChainId,
+    findEffectConflicts,
     findEquipmentMismatches,
     hashTeamBattleSnapshot,
     type Hex,
@@ -12,7 +13,6 @@ import {
     QUICKNET,
     type Ruleset,
     type Tactic,
-    TEAM_SCHEMA_VERSIONS,
     type TeamBattleSnapshot,
 } from '@cryptopets/protocol';
 import { BattleState } from '@generated/prisma/enums';
@@ -29,6 +29,7 @@ import {
     type AcceptRejection,
     catalogRejection,
     ensureRulesetPublished,
+    invalidAttributesPet,
     loadAcceptableIntent,
     proceed,
     progressOf,
@@ -45,6 +46,7 @@ import { servedDeploymentId } from './domain';
 import { BATTLE_KIND } from './kind';
 import { teamBattlesEnabled } from './mode';
 import { servedTeamRuleset, servedTeamRulesetHash } from './ruleset.builder';
+import { isAttributesRuleset, teamSchemaFor } from './rulesetLayout';
 import { buildPetSnapshot } from './snapshot.builder';
 import { openBattle } from './transitions';
 
@@ -81,16 +83,24 @@ export async function acceptTeamBattle(request: AcceptBattleRequest): Promise<Ac
     const plan = await loadPlan(row.defensePlanHash);
     if (!plan.ok) return plan.refusal;
 
-    const frozen = await freezeSquads(chainId, row, plan.value, request.nowSeconds);
+    // The rules first, because they decide what the photo holds: a layout 4 ruleset freezes
+    // each pet's trained points and Bond, and every other ruleset must not.
+    const served = await loadServedTeamRuleset(chainId);
+    if (!served.ok) return served.refusal;
+    const ruleset = served.value;
+
+    const frozen = await freezeSquads(chainId, row, plan.value, request.nowSeconds, ruleset);
     if (!frozen.ok) return frozen.refusal;
     const { attackers, roster } = frozen.value;
 
     const priced = await priceUnderTeamRuleset(
+        chainId,
         attackers.map((m) => m.pet),
         roster.map((m) => m.pet),
+        ruleset,
     );
     if (!priced.ok) return priced.refusal;
-    const { ruleset, rulesetHash } = priced.value;
+    const { rulesetHash } = priced.value;
     if (row.rulesetHash.toLowerCase() !== rulesetHash.toLowerCase()) {
         return reject(BATTLE_REFUSALS.INTENT_RULESET_STALE, `intent agreed to ${row.rulesetHash}; team battles are served under ${rulesetHash}`);
     }
@@ -121,7 +131,8 @@ export async function acceptTeamBattle(request: AcceptBattleRequest): Promise<Ac
         attackers,
         roster,
         takenAt: request.nowSeconds,
-        schemaVersion: TEAM_SCHEMA_VERSIONS.snapshot,
+        // Named from the ruleset's table: snapshot 5 under layout 4, snapshot 3 before it.
+        schemaVersion: teamSchemaFor(ruleset).snapshot,
     };
 
     // Stage A: consume the intent, lock all six pets, persist the photo.
@@ -248,11 +259,13 @@ async function freezeSquads(
     row: IntentRow,
     plan: LoadedPlan,
     nowSeconds: number,
+    ruleset: Ruleset,
 ): Promise<Step<{ attackers: TeamBattleSnapshot['attackers']; roster: TeamBattleSnapshot['roster'] }>> {
     const placements = (row.attackers ?? []) as { petId: string; col: number; row: number; tactic: Tactic }[];
+    const options = { attributes: isAttributesRuleset(ruleset) };
     const [attackerBuild, rosterBuild] = await Promise.allSettled([
-        Promise.all(placements.map((a) => buildPetSnapshot(chainId, a.petId))),
-        Promise.all(plan.wire.roster.map((e) => buildPetSnapshot(chainId, e.petId))),
+        Promise.all(placements.map((a) => buildPetSnapshot(chainId, a.petId, options))),
+        Promise.all(plan.wire.roster.map((e) => buildPetSnapshot(chainId, e.petId, options))),
     ]);
     if (attackerBuild.status === 'rejected') {
         return { ok: false, refusal: catalogRejection(attackerBuild.reason) };
@@ -284,7 +297,21 @@ async function freezeSquads(
         if (!isBattleReady(pet, nowSeconds)) return concealed(BATTLE_REFUSALS.DEFENDER_NOT_READY, `defending pet ${entry.petId} ready at ${pet.readyAt}`);
         roster.push({ pet, col: entry.col, row: entry.row, tactic: entry.tactic });
     }
+    // A layout 4 pet the rules cannot fight with. A defender's is concealed, like its gear.
+    const invalidAttacker = invalidAttributesPet(ruleset, attackers.map((m) => [`pet ${m.pet.petId}`, m.pet] as const));
+    if (invalidAttacker) return refuse(BATTLE_REFUSALS.PET_ATTRIBUTES_INVALID, invalidAttacker);
+    const invalidDefender = invalidAttributesPet(ruleset, roster.map((m) => [`defending pet ${m.pet.petId}`, m.pet] as const));
+    if (invalidDefender) return concealed(BATTLE_REFUSALS.PET_ATTRIBUTES_INVALID, invalidDefender);
     return proceed({ attackers, roster });
+}
+
+/** The team ruleset on `chainId`, read before anything is frozen; a stale catalog is a refusal. */
+async function loadServedTeamRuleset(chainId: ChainId): Promise<Step<Ruleset>> {
+    try {
+        return proceed(await servedTeamRuleset(chainId));
+    } catch (error) {
+        return { ok: false, refusal: catalogRejection(error) };
+    }
 }
 
 /**
@@ -294,15 +321,11 @@ async function freezeSquads(
  * attacker may not see yet, so its mismatches are logged rather than returned.
  */
 async function priceUnderTeamRuleset(
+    chainId: ChainId,
     attackerPets: PetSnapshot[],
     defenderPets: PetSnapshot[],
-): Promise<Step<{ ruleset: Ruleset; rulesetHash: Hex }>> {
-    let ruleset: Ruleset;
-    try {
-        ruleset = await servedTeamRuleset();
-    } catch (error) {
-        return { ok: false, refusal: catalogRejection(error) };
-    }
+    ruleset: Ruleset,
+): Promise<Step<{ rulesetHash: Hex }>> {
     const mismatchesOf = (pets: PetSnapshot[]) =>
         findEquipmentMismatches(
             pets.map((pet) => ({ role: `pet ${pet.petId}`, equipment: pet.equipment })),
@@ -316,9 +339,24 @@ async function priceUnderTeamRuleset(
     if (defenderMismatches.length > 0) {
         return concealed(BATTLE_REFUSALS.EQUIPMENT_CATALOG_MISMATCH, defenderMismatches.join('; '));
     }
-    const rulesetHash = await servedTeamRulesetHash();
+    // Empty below layout 5, whose rules give items no effects. The defenders' detail stays in
+    // the server log, as above: it would name their gear.
+    const conflictsOf = (pets: PetSnapshot[]) =>
+        findEffectConflicts(
+            pets.map((pet) => ({ role: `pet ${pet.petId}`, equipment: pet.equipment })),
+            ruleset,
+        );
+    const attackerConflicts = conflictsOf(attackerPets);
+    if (attackerConflicts.length > 0) {
+        return refuse(BATTLE_REFUSALS.EQUIPMENT_EFFECT_CONFLICT, attackerConflicts.join('; '));
+    }
+    const defenderConflicts = conflictsOf(defenderPets);
+    if (defenderConflicts.length > 0) {
+        return concealed(BATTLE_REFUSALS.EQUIPMENT_EFFECT_CONFLICT, defenderConflicts.join('; '));
+    }
+    const rulesetHash = await servedTeamRulesetHash(chainId);
     await ensureRulesetPublished(ruleset, rulesetHash);
-    return proceed({ ruleset, rulesetHash });
+    return proceed({ rulesetHash });
 }
 
 /** What the attacker is told about a refusal caused by the defending side. */

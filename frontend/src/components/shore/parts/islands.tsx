@@ -2,6 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 
 import { PLACE_PATHS, type PlaceId, placeTransitionName } from '@constants/places';
+import { useArenaPath } from '@components/game/arena-modes/entry';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import { boxStyle, type Layout } from '../layout';
 import styles from './islands.module.css';
@@ -13,16 +14,16 @@ type Island = {
     opens: string;
 };
 
-/** Each island is a door to a page that already exists. The Tower and the Market are still to
- *  come and open their previews; the Market's stall is the shop the painting shows, so it is not
- *  the Bag, which has its key on the dock. Team battles have no island of their own: they are the
+/** Each island is a door to a page that already exists. The Tower is still to come and opens its
+ *  preview; the Market's stall is the shop the painting shows, open now as the game's stall, so it
+ *  is not the Bag, which has its key on the dock. Team battles have no island of their own: they are the
  *  Arena's second mode (game/arena-modes). */
 const ISLANDS: readonly Island[] = [
     { id: 'tower', label: 'Tower · soon', opens: 'a preview of the Tower' },
     { id: 'hall', label: 'Hall of Champions', opens: 'the leaderboard' },
     { id: 'training', label: 'Training', opens: 'the Training Ground' },
     { id: 'stones', label: 'Ledger Stones', opens: 'the stones of your battles' },
-    { id: 'market', label: 'Market · soon', opens: 'a preview of the Sky Market' },
+    { id: 'market', label: 'Sky Market', opens: "the Sky Market and the game's stall" },
     { id: 'nest', label: 'Nest', opens: 'the Nest, where pets breed' },
     { id: 'arena', label: 'Arena', opens: 'the Battle Arena: duels and team battles' },
 ];
@@ -39,6 +40,8 @@ const ISLANDS: readonly Island[] = [
  */
 const Islands: React.FC<{ layout: Layout; painting: string }> = ({ layout, painting }) => {
     const navigate = useIsleNavigate();
+    // The arena opens on the mode the player last chose, or Team 3v3 for a squad.
+    const arenaPath = useArenaPath();
     const { frame, places } = layout;
     const depth = [...ISLANDS].sort((a, b) => places[a.id].island.y - places[b.id].island.y).map((island) => island.id);
 
@@ -55,7 +58,7 @@ const Islands: React.FC<{ layout: Layout; painting: string }> = ({ layout, paint
                             className={clsx(styles.island, styles[id])}
                             onClick={(e) => {
                                 e.currentTarget.dataset.leaving = 'true';
-                                navigate(PLACE_PATHS[id]);
+                                navigate(id === 'arena' ? arenaPath : PLACE_PATHS[id]);
                             }}
                             style={
                                 {

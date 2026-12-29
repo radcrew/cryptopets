@@ -1,11 +1,10 @@
 import type { Pet, PetChain } from '../../types/pet';
-import { levelUpCost } from '../ethereum/fees';
 
 /**
- * The rules the paid pet actions (level up, train, rename, and the names given at a mint or a
- * breed) are checked against, written once so the web app and the mobile app price and gate them
- * exactly as the chain does. A screen that checks against anything else offers an action the
- * transaction then reverts.
+ * The rules the paid pet actions (train, rename, and the names given at a mint or a breed) are
+ * checked against, written once so the web app and the mobile app price and gate them exactly as
+ * the chain does. A screen that checks against anything else offers an action the transaction
+ * then reverts.
  */
 
 /**
@@ -38,36 +37,22 @@ export type OwnPet = Pet & { chainLevel?: number };
 export const chainLevelOf = (pet: OwnPet): number => pet.chainLevel ?? pet.level;
 
 /**
- * What a level-up costs, as the transaction will send it. PetCore scales its fee with the level
- * (`levelUpCost`); the Solana program charges its flat `level_up_fee_lamports` at every level.
+ * What a training session costs, as the transaction will send it. GameLogic 3.0 charges one flat
+ * `trainFee` at every level, because it cannot see the battle level the backend keeps. The Solana
+ * program still scales its fee with the pet's level (`train_fee_for`: base × (100 + 2 × level) / 100,
+ * integer division included).
  */
-export const levelUpPrice = (chain: PetChain | null | undefined, baseFee: bigint, chainLevel: number): bigint =>
-    chain === 'solana' ? baseFee : levelUpCost(baseFee, chainLevel);
-
-/**
- * Why a paid level-up cannot help this pet now, in plain words, or null when it can. A pet at the
- * cap is refused by both chains. A pet whose battles took it above its level on chain would pay
- * to raise a number nobody sees, because the backend keeps the higher of the two.
- */
-export const levelUpBlockReason = (pet: OwnPet): string | null => {
-    const chainLevel = chainLevelOf(pet);
-    if (chainLevel >= MAX_PET_LEVEL) {
-        return `${pet.name} is at the highest level there is, ${MAX_PET_LEVEL}.`;
-    }
-    if (pet.level > chainLevel) {
-        return `${pet.name} is level ${pet.level} from battles. A paid level-up raises the level kept on chain, which is ${chainLevel}, so it would not change anything yet.`;
-    }
-    return null;
-};
+export const trainPrice = (chain: PetChain | null | undefined, baseFee: bigint, chainLevel: number): bigint =>
+    chain === 'solana' ? (baseFee * BigInt(100 + 2 * chainLevel)) / 100n : baseFee;
 
 /** Why this pet cannot be renamed yet, or null when it can: the chain checks its own level. */
 export const renameBlockReason = (pet: OwnPet, minLevel: number): string | null => {
     const chainLevel = chainLevelOf(pet);
     if (chainLevel >= minLevel) return null;
     if (pet.level >= minLevel) {
-        return `Renaming needs level ${minLevel} on chain. ${pet.name} is level ${pet.level} from battles, but level ${chainLevel} on chain, which a paid level-up raises.`;
+        return `Renaming needs level ${minLevel} on chain. ${pet.name} is level ${pet.level} from battles, but level ${chainLevel} on chain, which training raises.`;
     }
-    return `Renaming needs a level ${minLevel} pet. Level ${pet.name} up first.`;
+    return `Renaming needs a level ${minLevel} pet. Train ${pet.name} up first.`;
 };
 
 /** How many bytes a name takes once encoded, which is what both chains measure. */

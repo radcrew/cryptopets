@@ -51,6 +51,7 @@ export interface UsePetGallery {
     onBattle: (pet: Pet) => void;
     onRename: (pet: Pet) => void;
     onDefend: (pet: Pet) => void;
+    onEquip: (pet: Pet) => void;
     /** The pet being transferred, or null when the send sheet is closed. */
     sendingPet: Pet | null;
     onSend: (pet: Pet) => void;

@@ -10,15 +10,26 @@ import ResultBanner from '@components/game/result-banner';
 import ResultConfetti from '@components/game/result-confetti';
 import RewardRow, { type Reward } from '@components/game/reward-row';
 import StrikePop from '@components/game/strike-pop';
-import { strikeLabel } from '@components/game/strike-pop/label';
+import { popLabel, popNumber } from '@components/game/strike-pop/label';
 import NeonButton from '@components/ui/neon-button';
 import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
-import { describeStrike, getPetAvatar, petVisualTraits, type TeamBattleResult } from '@shared/core';
+import { usePaintedFloor } from '@hooks/battle/usePaintedFloor';
+import {
+    describeStrike,
+    eventSpot,
+    eventStaging,
+    getPetAvatar,
+    hasKnownSpecies,
+    petVisualTraits,
+    usePetSpecies,
+    type PetChain,
+    type TeamBattleResult,
+} from '@shared/core';
 
-import { teamFinishTail } from '../battle/battle-timing';
+import { QUICK_STEP_MS, teamFinishTail } from '../battle/battle-timing';
 import duel from '../battle/index.module.css';
 import { teamPetArt } from './art';
-import { BattleBoard, type BoardFighter } from './team-board';
+import { BattleBoard, FightTags, type BoardFighter } from './team-board';
 import RoundKey from '@components/ui/round-key';
 import styles from './index.module.css';
 import Icon, { BattleIcon, MedalIcon, ReplayIcon, SparklesIcon } from '@components/ui/icon';
@@ -51,7 +62,17 @@ export interface TeamBattleSceneProps {
     doneLabel?: string;
 }
 
+/** Where the arena painting's floor lies, as fractions of its height (its court's floor runs from
+ *  about 0.4 at the back to 0.74 at the front): the battle map laid within it, back edge to front
+ *  edge, and the result's rings a little in front of its middle. */
+const MAP_FLOOR = { back: 0.42, front: 0.72 };
+const RING_FLOOR = 0.64;
+
 const SIDE_NAMES = ['Your squad', 'Rival team'] as const;
+
+/** The chain a fight was fought on, from its signed receipt's domain (`eip155:` ids are EVM). */
+const receiptChain = (result: TeamBattleResult): PetChain =>
+    result.receipt.domain.chainId.startsWith('eip155:') ? 'evm' : 'solana';
 
 /**
  * The team battle, full screen like the duel's: both teams on the 6×3 map with their HP, the
@@ -86,6 +107,19 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
     doneLabel = 'New Challenge',
 }) => {
     const frames = useMemo(() => result?.playback.frames ?? [], [result]);
+    // Each fighter's species from the roster, on the fight's own chain: the snapshot freezes only
+    // its skill (speciesId % 8), and a 3.0 pet's animal is its species id, so the skill would draw
+    // the first animal of its body. Until the species arrives a fighter keeps its own painting.
+    const fighterIds = useMemo(
+        () => [...(result?.playback.fighters.flat().map((f) => f.petId) ?? []), ...lineup.map((f) => String(f.art.id))],
+        [lineup, result],
+    );
+    const species = usePetSpecies(result ? receiptChain(result) : (lineup[0]?.art.chain ?? null), fighterIds);
+    const fighterArt = useCallback(
+        (fight: TeamBattleResult, f: { petId: string; dna: string | bigint; side: 0 | 1; slot: number }) =>
+            teamPetArt(receiptChain(fight), f.petId, f.dna, name(f.side, f.slot), species.get(f.petId)),
+        [name, species],
+    );
     const [index, setIndex] = useState(0);
     const [playing, setPlaying] = useState(true);
     // One step past the last strike: the time it stays on screen, for the blow, its damage and
@@ -103,24 +137,31 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
 
     useEffect(() => {
         if (!result || !playing || finished) return undefined;
-        const timer = setTimeout(() => setIndex((i) => i + 1), index < frames.length ? stepMs : tail);
+        // A frame that is not a strike (a burn's tick, a heal, a lost turn) stays a shorter while.
+        const current = index > 0 ? frames[index - 1]?.strike : undefined;
+        const step = current && eventStaging(current.effect) !== 'strike' ? Math.min(stepMs, QUICK_STEP_MS + 100) : stepMs;
+        const timer = setTimeout(() => setIndex((i) => i + 1), index < frames.length ? step : tail);
         return () => clearTimeout(timer);
-    }, [finished, frames.length, index, playing, result, stepMs, tail]);
+    }, [finished, frames, index, playing, result, stepMs, tail]);
 
     const shown = Math.min(index, frames.length);
     const frame = shown > 0 ? frames[shown - 1] : undefined;
     const strike = frame?.strike;
-    const enemy = strike ? (strike.side === 0 ? 1 : 0) : 0;
+    // The pet the strike happened to: the struck enemy, or under layout 5 whichever pet the event
+    // reached (a teammate a medic healed, the striker thorns answered, the caster of a fizzle).
+    // Memoised on the strike, a stable element of the playback: the staged strike depends on it,
+    // and a new object every render would have the stage play the strike again.
+    const spot = useMemo(() => (strike ? eventSpot(strike) : null), [strike]);
     // Keyed on the frame's own strike, so a re-render never replays the pop or its sound.
     const cue = useMemo(
         () =>
             strike
                 ? {
                       id: shown,
-                      damage: strike.damage.toString(),
+                      damage: popNumber(strike),
                       crit: strike.crit,
                       magic: strike.isMagic,
-                      label: strikeLabel(strike),
+                      label: popLabel(strike),
                   }
                 : null,
         [strike, shown],
@@ -132,25 +173,34 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
     // replay, and each new map needs a stage of its own.
     const [board, setBoard] = useState<HTMLDivElement | null>(null);
     const [stageHost, setStageHost] = useState<HTMLDivElement | null>(null);
-    const cast = useMemo<StagePet[] | null>(
-        () =>
-            result?.playback.fighters.flat().map((f) => ({
+    // The arena painting framed so its court floor lies under the battle map, and under the
+    // result's rings.
+    const [fightPanel, setFightPanel] = useState<HTMLDivElement | null>(null);
+    const [resultPanel, setResultPanel] = useState<HTMLDivElement | null>(null);
+    usePaintedFloor(fightPanel, MAP_FLOOR);
+    usePaintedFloor(resultPanel, RING_FLOOR);
+    const cast = useMemo<StagePet[] | null>(() => {
+        if (!result) return null;
+        return result.playback.fighters.flat().map((f) => {
+            const pet = { ...fighterArt(result, f), rarity: f.rarity };
+            return {
                 key: `${f.side}-${f.slot}`,
-                art: petPictureUrl(teamPetArt(f.petId, f.dna, '', f.skill)),
+                art: petPictureUrl(pet),
                 emoji: getPetAvatar(BigInt(f.dna)),
                 team: f.side,
-                // A fighter's skill is its species' archetype (speciesId % 8), which is its body.
-                traits: petVisualTraits({ dna: BigInt(f.dna), rarity: f.rarity, speciesId: f.skill }),
-            })) ?? null,
-        [result],
-    );
+                // No traits until its species is known: the stage then draws its painting rather
+                // than a rig dressed as another animal.
+                traits: hasKnownSpecies(pet) ? petVisualTraits(pet) : undefined,
+            };
+        });
+    }, [result, fighterArt]);
     const staged = useMemo(
         () =>
             strike
                 ? {
                       id: shown,
                       attacker: `${strike.side}-${strike.actor}`,
-                      victim: `${enemy}-${strike.victim}`,
+                      victim: `${spot!.side}-${spot!.slot}`,
                       // The attacker fights its archetype's way, which is its skill.
                       show: choreographTeam(
                           strike,
@@ -158,7 +208,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                       ),
                   }
                 : null,
-        [strike, shown, enemy, result],
+        [strike, shown, spot, result],
     );
     // Read off the strike playing now, not the one landed: the stage times the fall to the blow
     // itself, so it is told as the strike begins.
@@ -202,12 +252,12 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
             slot: f.slot,
             x: f.x,
             row: f.row,
-            art: teamPetArt(f.petId, f.dna, name(f.side, f.slot), f.skill),
+            art: fighterArt(result, f),
             name: name(f.side, f.slot),
             startHp: f.startHp,
             hp: hitFrame ? hitFrame.hp[f.side][f.slot] ?? f.startHp : f.startHp,
         }));
-    }, [hitFrame, lineup, name, result]);
+    }, [fighterArt, hitFrame, lineup, name, result]);
     const log = frames.slice(0, hits).map((f) => ({
         side: f.strike.side,
         round: f.strike.round,
@@ -281,7 +331,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
             >
                 <div className={duel.sceneLayout}>
                     <div className={duel.sceneMain}>
-                        <div className={clsx(duel.sceneResultContent, duel.resultStage)}>
+                        <div ref={setResultPanel} className={clsx(duel.sceneResultContent, duel.resultStage)}>
                             {won && <ResultConfetti />}
                             <ResultBanner
                                 won={won}
@@ -302,10 +352,10 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                     const isMvp = summary.mvp?.side === f.side && summary.mvp.slot === f.slot;
                                     return (
                                         <li key={f.slot} className={clsx(styles.resultMember, isMvp && styles.resultMvp)}>
-                                            <span className={styles.resultRing} aria-hidden />
+                                            <span className={styles.resultRing} aria-hidden data-ground="0.5" />
                                             <span className={styles.resultArt} aria-hidden>
                                                 <PetArt
-                                                    pet={teamPetArt(f.petId, f.dna, name(f.side, f.slot), f.skill)}
+                                                    pet={fighterArt(result, f)}
                                                     whole
                                                     mirror={mine === 0}
                                                     pose={won ? 'victory' : 'defeated'}
@@ -365,7 +415,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                                             <tr key={`${f.side}-${f.slot}`} className={f.side !== mine ? styles.sceneRowRival : undefined}>
                                                 <td>
                                                     <span className={styles.miniArt} aria-hidden>
-                                                        <PetArt pet={teamPetArt(f.petId, f.dna, name(f.side, f.slot), f.skill)} />
+                                                        <PetArt pet={fighterArt(result, f)} />
                                                     </span>{' '}
                                                     {name(f.side, f.slot)}
                                                     {isMvp && (
@@ -411,7 +461,7 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
         >
             <div className={duel.sceneLayout}>
                 <div className={clsx(duel.sceneMain, styles.fightMain)}>
-                    <div className={clsx(duel.sceneArenaPanel, styles.fightPanel)}>
+                    <div ref={setFightPanel} className={clsx(duel.sceneArenaPanel, styles.fightPanel)}>
                         {/* The title on its plank, with the Back key at its end while the fight
                             can be left, as the fight mockups set it. */}
                         <div className={styles.fightTitle}>
@@ -458,11 +508,14 @@ const TeamBattleScene: React.FC<TeamBattleSceneProps> = ({
                             <BattleBoard
                                 fighters={fighters}
                                 actor={strike ? { side: strike.side, slot: strike.actor } : null}
-                                victim={strike ? { side: enemy, slot: strike.victim } : null}
+                                victim={spot}
                                 concealedSide={result ? undefined : 1}
                                 victimPop={cue && landed === cue.id && <StrikePop key={cue.id} cue={cue} />}
                             />
                             <div ref={setStageHost} className={duel.sceneFx} aria-hidden />
+                            {/* Names and health over the stage, which would otherwise cover those of pets standing
+                                behind another. */}
+                            {live && <FightTags board={board} fighters={fighters} />}
                         </div>
 
                         {result ? (

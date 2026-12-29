@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { chainLevelOf, trainCost as trainFeeFor, useChainCapabilities, useFees, useTrainPet } from '@shared/core';
+import { chainLevelOf, trainPrice, useChainCapabilities, useFees, useTrainPet } from '@shared/core';
 
 import PetPicker from '../components/PetPicker';
 import { usePetPicker } from '../hooks/usePetPicker';
@@ -26,14 +26,13 @@ export default function TrainScreen() {
 
     useTxErrorToast(error);
 
-    // The level the chain holds, which the transaction's fee is scaled by, not a battle level.
-    const selectedLevel = picker.selectedPet ? chainLevelOf(picker.selectedPet) : undefined;
-
-    // The level-scaled fee, as the transaction will send it.
+    // The fee as the transaction will send it: one flat price on EVM, and on Solana scaled by the
+    // level the chain holds, not a battle level.
+    const selected = picker.selectedPet;
     const trainCost = useMemo(() => {
-        if (selectedLevel == null || fees.trainFee == null) return null;
-        return fees.formatAmount(trainFeeFor(fees.trainFee, selectedLevel));
-    }, [fees, selectedLevel]);
+        if (!selected || fees.trainFee == null) return null;
+        return fees.formatAmount(trainPrice(selected.chain, fees.trainFee, chainLevelOf(selected)));
+    }, [fees, selected]);
 
     const handleTrain = async () => {
         if (!isConnected) {
@@ -58,7 +57,7 @@ export default function TrainScreen() {
     return (
         <ActionScreenLayout
             title="Training Ground"
-            subtitle="Pay a level-scaled fee for an instant XP boost."
+            subtitle="Pay a fee for an instant XP boost."
             success={success}
             actionLabel={isPending ? 'Training…' : trainCost ? `Train (${trainCost})` : 'Train'}
             onAction={handleTrain}

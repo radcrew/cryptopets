@@ -77,7 +77,7 @@ export type Stat = {
 export const FEATURES: FeatureCard[] = [
   { title: 'Breed and Marry', text: 'Pair two pets to pass traits down a bloodline, or marry a partner pet and unlock a private thread only the two owners can read.', iconImage: '/images/icons/interaction/breed.png' },
   { title: 'Battle for Rank', text: 'Both owners sign in before a fight. It settles from a seed committed in advance, and the result is signed and anchored on chain.', iconImage: '/images/icons/interaction/battle.png' },
-  { title: 'Train and Equip', text: 'Level up, train stats, rename, and equip ERC-1155 gear that is escrowed on chain for as long as your pet wears it.', iconImage: '/images/icons/interaction/levelup.png' },
+  { title: 'Train and Equip', text: 'Train, spend gene points on stats, rename, and equip ERC-1155 gear that is escrowed on chain for as long as your pet wears it.', iconImage: '/images/icons/interaction/levelup.png' },
   { title: 'Own and Trade', text: 'Pets are NFTs in your own wallet on Ethereum or Solana. Transfer them, trade them, or walk away with them.', iconImage: '/images/icons/interaction/trading.png' },
 ];
 
@@ -111,12 +111,12 @@ export const COMMUNITIES: CommunityCard[] = [
 export const STEPS: Step[] = [
   { number: '01', title: 'Connect', text: 'Bring the wallet you already have. MetaMask on Ethereum, Phantom on Solana — the same game runs on both.' },
   { number: '02', title: 'Hatch', text: 'Mint a starter pet. Its traits come from on-chain randomness, not a number we picked for you.' },
-  { number: '03', title: 'Raise', text: 'Level up, train stats, equip gear, breed new bloodlines, and marry a partner pet.' },
+  { number: '03', title: 'Raise', text: 'Train, spend gene points, equip gear, breed new bloodlines, and marry a partner pet.' },
   { number: '04', title: 'Battle', text: 'Both owners opt in, the fight settles from a public beacon round, and you keep the receipt.' },
 ];
 
 export const ROADMAP: RoadmapItem[] = [
-  { phase: '01', title: 'Foundation', status: 'shipped', bullets: ['Dual-chain pet minting', 'Breeding, bloodlines and marriage', 'Level up, train, rename, transfer'], art: '/images/pets/starlit-prowler.png' },
+  { phase: '01', title: 'Foundation', status: 'shipped', bullets: ['Dual-chain pet minting', 'Breeding, bloodlines and marriage', 'Train, rename, transfer'], art: '/images/pets/starlit-prowler.png' },
   { phase: '02', title: 'Provable Arena', status: 'shipped', bullets: ['Beacon-seeded battles', 'Signed, chain-anchored receipts', 'Open-source public verifier'], art: '/images/pets/nova-brute.png' },
   { phase: '03', title: 'Progression', status: 'in-progress', bullets: ['Leaderboard and seasons', 'CPET season rewards', 'Equipment and item NFTs'], art: '/images/pets/ember-oracle.png' },
   { phase: '04', title: 'Expansion', status: 'planned', bullets: ['Daily quests', 'Team battles', 'Pet and item marketplace'], art: '/images/pets/tidefang.png' },

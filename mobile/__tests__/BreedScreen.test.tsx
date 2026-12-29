@@ -83,6 +83,8 @@ jest.mock('@shared/core', () => ({
         activeKind: 'evm',
     }),
     useFees: () => ({ studFee: 500n, formatAmount: (v: bigint) => `${v} wei` }),
+    // The spouse pet's own fee, which its owner sets on EVM; the default above is not it.
+    useStudFeeFor: (petId?: string | null) => (petId ? 700n : undefined),
     useMarriageInfo: () => ({
         isLoading: false,
         isMarried: mockState.isMarried,
@@ -292,7 +294,7 @@ describe('BreedScreen — with spouse', () => {
         mockState.isMarried = true;
         mockState.spouseId = 42n;
         const tree = await render();
-        expect(textOf(tree)).toContain('Stud fee: 500 wei');
+        expect(textOf(tree)).toContain('Stud fee: 700 wei');
     });
 });
 

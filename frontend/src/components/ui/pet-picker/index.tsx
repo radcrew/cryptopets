@@ -114,7 +114,7 @@ const PetPicker: React.FC<PetPickerProps> = ({
                         // The ring takes the pet's rarity colour; a legendary one also turns
                         // (`[data-rarity='5']` in styles/rarity.css).
                         data-rarity={option.pet.rarity}
-                        style={{ '--rc': getRarityColor(option.pet.rarity) } as React.CSSProperties}
+                        style={{ '--rc': getRarityColor(option.pet.rarity, option.pet.chain) } as React.CSSProperties}
                         disabled={disabled}
                         onClick={() => onChange(option.id)}
                         onKeyDown={onKeyDown}

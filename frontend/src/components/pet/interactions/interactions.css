@@ -107,10 +107,9 @@
    banner and tints its tray.
    ============================================================================= */
 /* ==========================================================================
-   Single-pet action screens (level up, train, rename): the pet on its stage, the
+   Single-pet action screens (train, rename): the pet on its stage, the
    roster as a tray beneath it, and the action as one big key under that.
    ========================================================================== */
-.dashboard-panel.pet-interactions.interaction-standalone--levelup .interface,
 .dashboard-panel.pet-interactions.interaction-standalone--train .interface,
 .dashboard-panel.pet-interactions.interaction-standalone--changename .interface {
     display: flex;
@@ -131,10 +130,6 @@
 .interaction-standalone--breed {
     --view-wash: var(--cp-wash-breed);
     --view-accent: 255 207 112;
-}
-.interaction-standalone--levelup {
-    --view-wash: var(--cp-wash-levelup);
-    --view-accent: 181 140 255;
 }
 .interaction-standalone--train {
     --view-wash: var(--cp-wash-train);

@@ -12,6 +12,8 @@ const useAuth = vi.fn();
 const navigate = vi.fn();
 const itemArtUrl = vi.fn<(itemType: string) => string | null>(() => null);
 const usePetEquipmentForPets = vi.fn();
+const setLoadout = vi.fn();
+const idleTx = { phase: 'idle' as const, error: null, reset: vi.fn() };
 
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
@@ -33,11 +35,17 @@ vi.mock('@shared/core', () => ({
     usePendingItems: (chain: unknown) => usePendingItems(chain),
     usePetList: () => usePetList(),
     usePetEquipmentForPets: () => usePetEquipmentForPets(),
+    // The bag's own equip dialog: one pet's gear read and the equip itself.
+    usePetEquipment: () => ({ equipped: [], bySlot: new Map(), isLoading: false, error: null, refetch: vi.fn() }),
+    useEquipItem: () => ({ canEquip: true, setLoadout, loadoutLifecycle: idleTx, isPending: false }),
+    sameEffectWorn: () => null,
+    describeItemEffect: (effect: { kind: string; atk?: number } | null) => (effect?.kind === 'stat_bonus' ? `+${effect.atk} ATK` : null),
     useSpendItem: () => useSpendItem(),
-    // The real ones: the five rarity tiers and the effect wording are shared with the pet
-    // cards on purpose, so a test that stubbed them would stop checking that.
+    // The real ones: the catalog's five rarity tiers and the effect wording are shared with the
+    // pet cards on purpose, so a test that stubbed them would stop checking that.
     getRarityColor: (r: number) => ['#8B4513', '#C0C0C0', '#FFD700', '#FF69B4', '#8A2BE2'][r - 1] ?? '#8B4513',
-    getRarityName: (r: number) =>
+    getItemRarityColor: (r: number) => ['#8B4513', '#C0C0C0', '#FFD700', '#FF69B4', '#8A2BE2'][r - 1] ?? '#8B4513',
+    getItemRarityName: (r: number) =>
         ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'][r - 1] ?? 'Unknown',
     SLOT_NAMES: { 0: 'weapon', 1: 'armor', 2: 'trinket' },
     // The real list: the bag derives its display order from it, so stubbing a different set
@@ -310,7 +318,7 @@ describe('the bag', () => {
         expect(screen.getByTestId('equip-panel')).toBeInTheDocument();
     });
 
-    it('sends an item to the equipment tab instead of navigating away', async () => {
+    it('equips an item from the bag in a dialog: a pet chosen by picture and name, then Confirm', async () => {
         useInventory.mockReturnValue({
             entries: [{ item: BLADE, quantity: '1' }],
             isLoading: false,
@@ -321,7 +329,16 @@ describe('the bag', () => {
         renderBag();
         await userEvent.click(screen.getByRole('button', { name: 'Equip Iron Fang on a pet' }));
 
-        expect(screen.getByTestId('equip-panel')).toBeInTheDocument();
+        const dialog = within(screen.getByRole('dialog', { name: 'Equip Iron Fang' }));
+        // The pets to choose from, by name, with the first chosen and where the item goes said.
+        expect(dialog.getByRole('radio', { name: /Rex/ })).toBeChecked();
+        expect(dialog.getByText("Goes in Rex's weapon slot.")).toBeInTheDocument();
+        // Nothing is asked of the wallet until Confirm, and then the pet's whole loadout goes as
+        // one transaction with the item in its slot.
+        expect(setLoadout).not.toHaveBeenCalled();
+        await userEvent.click(dialog.getByRole('button', { name: 'Confirm' }));
+        // Its slot alone: the pet's other slots are kept as the chain has them.
+        expect(setLoadout).toHaveBeenCalledWith({ 0: '1' });
         expect(navigate).not.toHaveBeenCalled();
     });
 

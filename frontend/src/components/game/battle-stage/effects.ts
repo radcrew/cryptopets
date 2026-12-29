@@ -9,23 +9,27 @@
 //
 // As the attacker gathers itself its element rises off it, and a pet that casts or shoots stands on
 // a rune circle, its ring of runes and its star turning opposite ways. A shot flies (a fireball, a
-// water orb in a twin spiral, spiralling leaves, a shadow orb trailing ink, a comet; lightning does
-// not fly, it leaps), a weapon leaves its mark and a long one sweeps. Where the blow lands a cross of
+// water orb in a twin spiral, spiralling leaves, a shadow orb trailing ink, a meteor falling out of
+// the sky onto the victim; lightning does not fly, it leaps), a weapon leaves its mark and a long one sweeps. Where the blow lands a cross of
 // light flares, and a blow that did damage is finished in its element's way: a crown of fire and a
 // pillar, a bubble of water bursting into spray and ripples, a bolt from the sky, a blossom opening
 // under the pet with vines and falling petals, an ink pool with shadow claws, a crossing rend and
-// the dark falling in on itself, or a constellation drawn round the pet with falling stars. A
+// the dark falling in on itself, or a meteor's crater ringed with stardust under the pet. A
 // shockwave runs over the floor and a critical hit blooms. A pet without traits strikes in the
 // neutral colours its show already chose. Every texture is painted here in code. Like the stage,
 // this is only ever reached through the stage's dynamic import, so Phaser stays in a battle's own
 // chunk.
 import Phaser from 'phaser';
 
+import { EVENT_FLAGS, EVENT_KINDS } from '@shared/core';
+
 import type { StrikeShow } from './choreography';
 
 type Point = { x: number; y: number };
 type Burst = Phaser.Types.GameObjects.Particles.ParticleEmitterConfig;
 type GameObject = Phaser.GameObjects.GameObject;
+/** A pet an event touches: where its middle is, where its feet are, and how big it is drawn. */
+export type EventSpot = { at: Point; feet: Point; size: number };
 type Particle = Phaser.GameObjects.Particles.Particle;
 
 /** The elements, in the order a pet's traits number them. */
@@ -38,19 +42,20 @@ export const elementOf = (traits?: { element: number }): Element | null => (trai
 
 /** Each element's colours, brightest first, from the palettes its pets are painted in
  *  (`rigs/look.ts`): molten orange and ember red, aqua and deep teal, yellow lightning and violet,
- *  verdant green and moss, violet and indigo, and starlit pink, violet and cyan. */
+ *  verdant green and moss, violet and indigo, and a meteor's white-gold fire, violet and deep
+ *  indigo. */
 const COLOURS: Record<Element, readonly [number, number, number, number]> = {
     fire: [0xfff3b0, 0xffb347, 0xff6a2a, 0xff3d2e],
     water: [0xe6fbff, 0x8ff8ff, 0x36b5c8, 0x2f7dff],
     electric: [0xffffff, 0xfff27a, 0xffd23f, 0xb58cff],
     nature: [0xefffb8, 0xc4ef6e, 0x7dff6a, 0x3fbf5a],
     shadow: [0xe2ccff, 0xc39bff, 0x8b5cff, 0x5c3ba8],
-    cosmic: [0xffffff, 0xa6f0ff, 0xff9af0, 0xb58cff],
+    cosmic: [0xfff4d6, 0xffc94a, 0x9b6bff, 0x4b2ca8],
 };
 /** The colour a weapon's mark, a long weapon's sweep, a rune circle and a shockwave glow in. */
-const EDGE: Record<Element, number> = { fire: 0xff8a3c, water: 0x5ad8ff, electric: 0xffe94a, nature: 0x7dff6a, shadow: 0xa66bff, cosmic: 0xff9af0 };
+const EDGE: Record<Element, number> = { fire: 0xff8a3c, water: 0x5ad8ff, electric: 0xffe94a, nature: 0x7dff6a, shadow: 0xa66bff, cosmic: 0x9b6bff };
 /** The cross of light where a blow lands. */
-const FLASH: Record<Element, number> = { fire: 0xffa24a, water: 0x9feeff, electric: 0xfff3a0, nature: 0xc8ff8a, shadow: 0xc9a2ff, cosmic: 0xf0d8ff };
+const FLASH: Record<Element, number> = { fire: 0xffa24a, water: 0x9feeff, electric: 0xfff3a0, nature: 0xc8ff8a, shadow: 0xc9a2ff, cosmic: 0xffe7a8 };
 /** Shadow's ink and smoke, drawn over what is under them, so they darken it. */
 const INK = [0x0b0612, 0x150b22, 0x22133a];
 /** The flowers among nature's leaves. */
@@ -62,8 +67,11 @@ const RIBBONS: Record<Element, readonly number[]> = {
     electric: [0xb58cff, 0xffd23f, 0xfff27a, 0xffffff],
     nature: [0x3fbf5a, 0x7dff6a, 0xc4ef6e, 0xefffb8],
     shadow: [0x150b22, 0x2a1840, 0x5c3ba8, 0xa66bff],
-    cosmic: [0xb58cff, 0xff9af0, 0xa6f0ff, 0xffffff],
+    cosmic: [0x2a1a6e, 0x6a3fd0, 0xffb347, 0xfff4d6],
 };
+
+/** How long a meteor dropped onto a pet struck up close takes to fall. */
+const METEOR_DROP_MS = 150;
 
 /** Lightning is drawn this many times on a new path, this often, then is gone. */
 const FLICKER_MS = 55;
@@ -183,18 +191,53 @@ const drawShadowOrb = () =>
         g.stroke();
     });
 
-/** A bright star in a pink glow: a comet's head. */
-const drawComet = () =>
-    paint(64, 64, (g) => {
-        glowAt(g, 32, 32, 31, '255,154,240', 0.6);
-        g.shadowColor = 'rgba(166,240,255,1)';
-        g.shadowBlur = 8;
-        g.fillStyle = '#ffffff';
-        starPath(g, 32, 32, 28, 5);
+/** A meteor plunging right: a rock white-hot on its leading face and dark behind, cracked with
+ *  gold, wrapped in gold fire that streams back into violet. */
+const METEOR_CORE = 86 / 112;
+const drawMeteor = () =>
+    paint(112, 56, (g) => {
+        glowAt(g, 86, 28, 28, '155,107,255', 0.55);
+        const outer = g.createLinearGradient(0, 0, 106, 0);
+        outer.addColorStop(0, 'rgba(75,44,168,0)');
+        outer.addColorStop(0.45, 'rgba(106,63,208,0.8)');
+        outer.addColorStop(1, 'rgba(155,107,255,1)');
+        g.fillStyle = outer;
+        g.beginPath();
+        g.moveTo(0, 28);
+        g.quadraticCurveTo(46, 8, 86, 8);
+        g.arc(86, 28, 20, -Math.PI / 2, Math.PI / 2);
+        g.quadraticCurveTo(46, 48, 0, 28);
         g.fill();
-        g.fillStyle = 'rgba(255,220,250,0.9)';
-        starPath(g, 32, 32, 14, 3, Math.PI / 4);
+        const inner = g.createLinearGradient(26, 0, 102, 0);
+        inner.addColorStop(0, 'rgba(255,179,71,0)');
+        inner.addColorStop(0.55, 'rgba(255,201,74,0.95)');
+        inner.addColorStop(1, 'rgba(255,244,214,1)');
+        g.fillStyle = inner;
+        g.beginPath();
+        g.moveTo(26, 28);
+        g.quadraticCurveTo(58, 15, 86, 14);
+        g.arc(86, 28, 14, -Math.PI / 2, Math.PI / 2);
+        g.quadraticCurveTo(58, 41, 26, 28);
         g.fill();
+        const rock = g.createRadialGradient(95, 27, 1, 88, 28, 12);
+        rock.addColorStop(0, 'rgba(255,250,232,1)');
+        rock.addColorStop(0.3, 'rgba(255,190,90,1)');
+        rock.addColorStop(0.7, 'rgba(90,46,138,1)');
+        rock.addColorStop(1, 'rgba(36,18,74,1)');
+        g.fillStyle = rock;
+        g.beginPath();
+        for (const [x, y] of [[98, 26], [95, 19], [88, 17], [81, 20], [78, 28], [81, 35], [89, 38], [96, 33]]) g.lineTo(x!, y!);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(255,214,120,0.95)';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.moveTo(84, 21);
+        g.lineTo(88, 27);
+        g.lineTo(84, 33);
+        g.moveTo(88, 27);
+        g.lineTo(93, 29);
+        g.stroke();
     });
 
 /** A small white star, tinted for twinkles. */
@@ -520,7 +563,7 @@ export const paintEffects = (scene: Phaser.Scene) => {
         'cp-fx-fireball': drawFireball,
         'cp-fx-water-orb': drawWaterOrb,
         'cp-fx-shadow-orb': drawShadowOrb,
-        'cp-fx-comet': drawComet,
+        'cp-fx-meteor': drawMeteor,
         'cp-fx-star': drawStar,
         'cp-fx-flame': drawFlame,
         'cp-fx-drop': drawDrop,
@@ -577,6 +620,9 @@ type ShotLook = {
     orbit?: number;
     /** How many turns each head spins in flight; without, it faces the way it flies. */
     spin?: number;
+    /** Drops onto its target out of the sky, gathering speed, rather than flying from the
+     *  attacker: a meteor. */
+    fall?: boolean;
     /** The tapered ribbon it leaves: its colours from tail to head, its width at the head in design
      *  pixels, a paler core down its middle, and `helix` for two strands twisting round the line
      *  that far apart. */
@@ -649,19 +695,31 @@ const shotLook = (element: Element | null, u: number, palette: readonly number[]
                     },
                 ],
             };
-        case 'cosmic':
+        case 'cosmic': {
+            const c = COLOURS.cosmic;
             return {
-                heads: [{ texture: 'cp-fx-comet', scale: 1.1 * u }],
-                spin: 2,
-                ribbon: { stops: RIBBONS.cosmic, width: 14, core: 0xffffff },
+                heads: [{ texture: 'cp-fx-meteor', scale: 1.7 * u, origin: METEOR_CORE }],
+                fall: true,
+                ribbon: { stops: RIBBONS.cosmic, width: 24, core: c[0] },
                 trails: [
+                    {
+                        texture: 'cp-fx-wisp',
+                        life: 720,
+                        config: { frequency: 20, lifespan: { min: 420, max: 720 }, speed: { min: 8 * u, max: 30 * u }, angle: AROUND, scale: { start: 0.45 * u, end: 1.1 * u }, alpha: { start: 0.55, end: 0 }, tint: [c[3], 0x34206e, c[2]], blendMode: NORMAL },
+                    },
+                    {
+                        texture: 'cp-fx-streak',
+                        life: 460,
+                        config: { frequency: 14, lifespan: { min: 260, max: 460 }, speed: { min: 40 * u, max: 140 * u }, angle: AROUND, rotate: ALONG, scale: { start: 0.55 * u, end: 0.1 * u }, alpha: FADE, tint: [c[0], c[1], 0xffb347], blendMode: NORMAL },
+                    },
                     {
                         texture: 'cp-fx-star',
                         life: 620,
-                        config: { frequency: 26, lifespan: { min: 360, max: 620 }, speed: { min: 6 * u, max: 30 * u }, rotate: AROUND, scale: { start: 0.5 * u, end: 0 }, alpha: { values: [0, 1, 0.3, 1, 0] }, tint: [...COLOURS.cosmic], blendMode: ADD },
+                        config: { frequency: 30, lifespan: { min: 360, max: 620 }, speed: { min: 6 * u, max: 30 * u }, rotate: AROUND, scale: { start: 0.45 * u, end: 0 }, alpha: { values: [0, 1, 0.3, 1, 0] }, tint: [c[1], c[2]], blendMode: NORMAL },
                     },
                 ],
             };
+        }
         default:
             // A pet without an element (and lightning, which never flies) shoots a glowing mote in
             // its show's colours.
@@ -935,16 +993,21 @@ export class StrikeEffects {
     }
 
     /**
-     * A shot from `from` that lands on `to` `flightMs` from now: a fireball arcing a little in a
+     * A shot from `launch` that lands on `to` `flightMs` from now: a fireball arcing a little in a
      * ribbon of flame and shedding embers, a water orb lobbed high in a twin spiral, three leaves
      * spiralling round the line in a drift of petals, a shadow orb weaving in a ribbon of ink, a
-     * spinning comet in a ribbon of starlight, or a mote in the show's colours. It is spent as it
-     * lands; its ribbon draws in behind it, and its last particles fade.
+     * meteor plunging out of the sky onto its target in a ribbon of gold fire and violet smoke, or
+     * a mote in the show's colours. It is spent as it lands; its ribbon draws in behind it, and its
+     * last particles fade.
      */
-    shot(element: Element | null, from: Point, to: Point, flightMs: number, size: number, palette: readonly number[]) {
+    shot(element: Element | null, launch: Point, to: Point, flightMs: number, size: number, palette: readonly number[]) {
         const { scene } = this;
         const u = this.unit(size);
         const look = shotLook(element, u, palette);
+        // A meteor appears high over the field, a little back toward the attacker, and plunges
+        // onto its target from there.
+        const across = to.x - launch.x;
+        const from = look.fall ? { x: to.x - across * 0.35, y: to.y - Math.max(Math.abs(across) * 0.9, this.room(size) * 3) } : launch;
         const dx = to.x - from.x;
         const dy = to.y - from.y;
         const dist = Math.hypot(dx, dy) || 1;
@@ -965,7 +1028,10 @@ export class StrikeEffects {
         const middle = { x: from.x, y: from.y };
         const trails = look.trails.map((trail) => this.put(scene.add.particles(0, 0, trail.texture, { ...trail.config, follow: middle })).setDepth(5));
         const { arc = 0, weave = 0, orbit = 0, spin = 0 } = look;
-        const path = (t: number) => {
+        // A fall gathers speed as it comes down.
+        const pace = look.fall ? (t: number) => t * (0.45 + 0.55 * t) : (t: number) => t;
+        const path = (step: number) => {
+            const t = pace(step);
             const side = weave * u * Math.sin(t * Math.PI * 3) * (1 - t);
             const lift = arc * dist * Math.sin(Math.PI * t);
             return { x: from.x + dx * t + nx * side, y: from.y + dy * t + ny * side - lift };
@@ -1162,6 +1228,146 @@ export class StrikeEffects {
     }
 
     /**
+     * A ruleset layout 5 event that is not a blow, drawn on the pet it happened to (`v`), from the
+     * pet it came from (`a`, the same pet for a heal on itself, a cleanse or a lost turn). Each kind
+     * has a look and a name of its own:
+     * - a splash or volley hit (`spill:hit`) bursts in its strike's colours from the striker's side,
+     *   and a guardian's share (`guardian:shield`) breaks on a ring of blue light;
+     * - a burn (`burn:tick`) licks up in flames, decay (`decay:tick`) rises in dark wisps over a
+     *   sickly ring, and a blast (`blast:wave`) runs out over the floor as a shockwave;
+     * - thorns (`thorns:barbs`) fly back at the striker, a spell mirror (`mirror:return`) flashes
+     *   violet on the wearer and the caster, and a whole reflection (`reflect:return`) in gold;
+     * - regeneration (`regen:motes`) rises in green motes, a medic's mending (`medic:mend`) in a
+     *   column of soft light, and lifesteal (`lifesteal:drain`) in crimson;
+     * - a cleanse (`cleanse:wash`) washes over its pet in white, a lost turn (`stun:stars`) circles
+     *   its head with stars, and a fizzle (`fizzle:puff`) puffs grey off the caster.
+     */
+    event(kind: number, a: EventSpot, v: EventSpot, palette: readonly number[]) {
+        const u = this.unit(v.size);
+        const room = this.room(v.size);
+        const head = { x: v.at.x, y: v.at.y - v.size * 0.35 };
+        // From the pet the event came from toward the one it reached, for anything sent across.
+        const dx = v.at.x - a.at.x;
+        const dy = v.at.y - a.at.y;
+        const away = dx === 0 && dy === 0 ? -90 : (Math.atan2(dy, dx) * 180) / Math.PI;
+        const streaks = (at: Point, tint: number[], count: number, angle = AROUND) =>
+            this.burst(at, 'cp-fx-streak', count, { lifespan: { min: 180, max: 420 }, speed: { min: 200 * u, max: 460 * u }, angle, rotate: ALONG, scale: { start: 0.6 * u, end: 0.1 * u }, alpha: FADE, tint, blendMode: ADD }, 420);
+        const rising = (at: Point, texture: string, tint: number[], count: number) =>
+            this.burst(at, texture, count, { x: { min: -0.25 * room, max: 0.25 * room }, lifespan: { min: 600, max: 1000 }, speed: { min: 40 * u, max: 110 * u }, angle: { min: -105, max: -75 }, gravityY: -60 * u, scale: { start: 0.55 * u, end: 0.05 * u }, alpha: FADE, tint, blendMode: ADD }, 1000);
+        switch (kind) {
+            case EVENT_KINDS.area:
+            case EVENT_KINDS.volley:
+                streaks(v.at, [...palette], 10, { min: away - 35, max: away + 35 });
+                this.cross(v.at, palette[0] ?? 0xfff3d6, room * 0.7, 220, 'spill:hit');
+                break;
+            case EVENT_KINDS.guardian:
+                this.ring(v.at, 0x7dd6ff, room * 0.75, 420, false, 'guardian:shield');
+                this.cross(v.at, 0xd6f2ff, room * 0.6, 220, 'guardian:shield');
+                break;
+            case EVENT_KINDS.burn:
+                this.burst(v.feet, 'cp-fx-flame', 9, { x: { min: -0.25 * room, max: 0.25 * room }, lifespan: { min: 320, max: 560 }, speed: { min: 80 * u, max: 180 * u }, angle: { min: -100, max: -80 }, gravityY: -160 * u, rotate: UPRIGHT, scale: { start: 1.1 * u, end: 0.2 * u }, alpha: FADE, tint: [0xffd27a, 0xff8a3c, 0xff5a2a], blendMode: NORMAL }, 560);
+                this.cross(v.at, 0xff8a3c, room * 0.55, 220, 'burn:tick');
+                break;
+            case EVENT_KINDS.decay:
+                rising(v.at, 'cp-fx-wisp', [0x3a2a44, 0x5a7a3a, 0x2a2030], 7);
+                this.ring(v.feet, 0x6a8a3a, room * 0.7, 480, true, 'decay:tick');
+                break;
+            case EVENT_KINDS.blast:
+                this.quake(v.feet, 0xffb347, room * 1.2, 'blast:wave');
+                this.cross(v.at, 0xfff3d6, room * 0.85, 240, 'blast:wave');
+                streaks(v.at, [0xffb347, 0xfff3d6], 12);
+                break;
+            case EVENT_KINDS.thorns:
+                this.fling(a, v, [0x3f8f2a, 0x8fd16a, 0xd8f5b0], 10, 0x8fd16a, 'thorns:barbs');
+                break;
+            case EVENT_KINDS.spellMirror:
+                this.ring(a.at, 0xb58cff, this.room(a.size) * 0.6, 360, false, 'mirror:return');
+                this.fling(a, v, [0xb58cff, 0xe8dcff], 8, 0xb58cff, 'mirror:return');
+                break;
+            case EVENT_KINDS.reflect:
+                this.ring(a.at, 0xffd25a, this.room(a.size) * 0.75, 420, false, 'reflect:return');
+                this.fling(a, v, [0xffd25a, 0xfff3b0], 14, 0xfff3b0, 'reflect:return');
+                break;
+            case EVENT_KINDS.regeneration:
+                rising(v.at, 'cp-spark', [0x74e3ad, 0xc8ff8a], 12);
+                this.ring(v.feet, 0x74e3ad, room * 0.6, 520, true, 'regen:motes');
+                break;
+            case EVENT_KINDS.medic:
+                this.column(v.feet, 0x74e3ad, room * 0.5, room * 1.6, 620, 'medic:mend', 0xffffff);
+                rising(v.at, 'cp-spark', [0x74e3ad, 0xffffff], 8);
+                break;
+            case EVENT_KINDS.lifesteal:
+                rising(v.at, 'cp-spark', [0xff5a6a, 0xffa0a8], 12);
+                this.cross(v.at, 0xff5a6a, room * 0.45, 260, 'lifesteal:drain');
+                break;
+            case EVENT_KINDS.cleanse:
+                this.ring(v.at, 0xffffff, room * 0.9, 520, false, 'cleanse:wash');
+                rising(v.at, 'cp-fx-star', [0xffffff, 0xe8e2ff], 8);
+                break;
+            case EVENT_KINDS.lostTurn:
+                this.stars(head, u);
+                break;
+            case EVENT_KINDS.fizzle:
+                rising(a.at, 'cp-fx-wisp', [0x9a96a8, 0xc8c4d4], 6);
+                this.ring(a.at, 0x9a96a8, this.room(a.size) * 0.4, 360, false, 'fizzle:puff');
+                break;
+        }
+    }
+
+    /**
+     * What an item made of a blow, drawn over the struck pet with the blow itself: a dodge
+     * (`dodge:whiff`), a stun's stars (`stun:stars`), a silence's seal (`silence:seal`), a doubled
+     * block (`block:shield`), armour breaking (`break:shards`), a wound that cuts healing
+     * (`wound:mark`), an ignite (`burn:ignite`), a slow (`slow:frost`), a second life rising
+     * (`life:rise`), a last stand holding (`stand:hold`) and an execute (`execute:slash`).
+     */
+    marks(flags: number, v: EventSpot) {
+        const u = this.unit(v.size);
+        const room = this.room(v.size);
+        const head = { x: v.at.x, y: v.at.y - v.size * 0.35 };
+        const has = (bit: number) => (flags & bit) !== 0;
+        if (has(EVENT_FLAGS.dodged)) {
+            this.burst(v.at, 'cp-fx-streak', 6, { lifespan: { min: 160, max: 300 }, speed: { min: 260 * u, max: 420 * u }, angle: { min: -20, max: 20 }, rotate: ALONG, scale: { start: 0.5 * u, end: 0.1 * u }, alpha: FADE, tint: [0xffffff, 0xd6f2ff], blendMode: ADD }, 300);
+            this.ring(v.at, 0xffffff, room * 0.5, 260, false, 'dodge:whiff');
+        }
+        if (has(EVENT_FLAGS.stun)) this.stars(head, u);
+        if (has(EVENT_FLAGS.silence)) this.ring(head, 0xb58cff, room * 0.4, 420, false, 'silence:seal');
+        if (has(EVENT_FLAGS.blockDoubled)) this.cross(v.at, 0x7dd6ff, room * 0.7, 240, 'block:shield');
+        if (has(EVENT_FLAGS.armourBreak)) {
+            this.burst(v.at, 'cp-fx-streak', 10, { lifespan: { min: 300, max: 600 }, speed: { min: 120 * u, max: 300 * u }, angle: { min: 20, max: 160 }, gravityY: 600 * u, rotate: ALONG, scale: { start: 0.5 * u, end: 0.1 * u }, alpha: FADE, tint: [0xb8b8c8, 0x8a8a9a], blendMode: NORMAL }, 600);
+            this.cross(v.at, 0xb8b8c8, room * 0.55, 220, 'break:shards');
+        }
+        if (has(EVENT_FLAGS.healCut)) this.cross(v.at, 0x8a1a2a, room * 0.5, 320, 'wound:mark');
+        if (has(EVENT_FLAGS.burn)) this.cross(v.at, 0xff8a3c, room * 0.45, 260, 'burn:ignite');
+        if (has(EVENT_FLAGS.slow)) this.ring(v.feet, 0xb8e8ff, room * 0.8, 520, true, 'slow:frost');
+        if (has(EVENT_FLAGS.secondLife)) this.column(v.feet, 0xffd25a, room * 0.6, room * 2, 700, 'life:rise', 0xfff3b0);
+        if (has(EVENT_FLAGS.lastStand)) this.ring(v.at, 0xffd25a, room * 0.6, 520, false, 'stand:hold');
+        if (has(EVENT_FLAGS.execute)) this.cross(v.at, 0xff3a3a, room * 1.1, 300, 'execute:slash');
+    }
+
+    /**
+     * A volley flung from `a` at `v`, arriving as one, then breaking on `v` in a cross of
+     * `flare`'s colour, all named `name`: what is sent back at a striker.
+     */
+    private fling(a: EventSpot, v: EventSpot, tint: number[], count: number, flare: number, name: string) {
+        const u = this.unit(a.size);
+        const dist = Math.hypot(v.at.x - a.at.x, v.at.y - a.at.y);
+        const angle = (Math.atan2(v.at.y - a.at.y, v.at.x - a.at.x) * 180) / Math.PI;
+        const flightMs = 260;
+        // Fast enough to cover the distance in the flight, so the volley lands as one.
+        const speed = (dist / flightMs) * 1000;
+        this.burst(a.at, 'cp-fx-streak', count, { lifespan: { min: flightMs, max: flightMs + 40 }, speed: { min: speed * 0.95, max: speed * 1.05 }, angle: { min: angle - 6, max: angle + 6 }, rotate: ALONG, scale: { start: 0.9 * u, end: 0.5 * u }, alpha: { start: 1, end: 0.6 }, tint, blendMode: ADD }, flightMs + 40);
+        this.flash(a.at, flare, 0.6 * u, 200, name);
+        this.host.later(flightMs - 20, () => this.cross(v.at, flare, this.room(v.size) * 0.7, 240, name));
+    }
+
+    /** Stars circling over a stunned pet's head, `stun:stars`. */
+    private stars(head: Point, u: number) {
+        this.burst(head, 'cp-fx-star', 6, { lifespan: { min: 650, max: 850 }, speed: { min: 30 * u, max: 60 * u }, angle: AROUND, scale: { start: 0.8 * u, end: 0.35 * u }, alpha: FADE, rotate: { min: 0, max: 360 }, tint: [0xffe94a, 0xfff3b0], blendMode: ADD }, 850);
+        this.ring(head, 0xffe94a, 36 * u, 650, false, 'stun:stars');
+    }
+
+    /**
      * Where a blow lands on a pet `size` across standing at `feet`, in the attacker's element and as
      * big as the show's power (an advantage, a critical hit or a knockout makes it bigger): a cross
      * of light, and for a blow that did damage the element's finisher, a shockwave over the floor
@@ -1208,7 +1414,7 @@ export class StrikeEffects {
                 this.rend(at, feet, room, u, p);
                 break;
             case 'cosmic':
-                this.constellation(at, feet, room, u, p);
+                this.meteor(at, feet, room, u, p, show.delivery === 'ranged');
                 break;
         }
         this.quake(feet, EDGE[element], room * 1.1 * grown, `${element}:quake`);
@@ -1420,64 +1626,76 @@ export class StrikeEffects {
         this.spend(g, 600);
     }
 
-    /** Cosmic's finisher: a nova, a constellation drawn star to star round the pet that flashes and
-     *  fades, a soft nebula, and stars streaking down round it. */
-    private constellation(at: Point, feet: Point, room: number, u: number, p: number) {
+    /** Cosmic's finisher, where the meteor lands: a glowing crater under the pet with a gold rim,
+     *  a ring of stardust twinkling round it (its back half under the pet, its front half over),
+     *  rock thrown up that falls back, a cloud of violet dust, and a gold shockwave. A blow that was
+     *  not shot (`fell` false) has had no meteor yet, so a small one drops onto the pet first, as
+     *  lightning's bolt does. */
+    private meteor(at: Point, feet: Point, room: number, u: number, p: number, fell: boolean) {
+        if (!fell) {
+            const sky = { x: at.x - room * 0.8, y: at.y - room * 3.4 };
+            const head = this.put(this.scene.add.image(sky.x, sky.y, 'cp-fx-meteor'))
+                .setOrigin(METEOR_CORE, 0.5)
+                .setScale(1.4 * u)
+                .setRotation(Math.atan2(at.y - sky.y, at.x - sky.x))
+                .setDepth(5.2)
+                .setName('cosmic:meteor');
+            const trail = this.put(
+                this.scene.add.particles(0, 0, 'cp-fx-streak', { follow: head, frequency: 12, lifespan: { min: 180, max: 320 }, speed: { min: 20 * u, max: 80 * u }, angle: AROUND, rotate: ALONG, scale: { start: 0.5 * u, end: 0.1 * u }, alpha: FADE, tint: [COLOURS.cosmic[1], COLOURS.cosmic[2]], blendMode: NORMAL }),
+            )
+                .setDepth(5.1)
+                .setName('cosmic:meteor');
+            this.scene.tweens.add({ targets: head, x: at.x, y: at.y, duration: METEOR_DROP_MS, ease: 'Quad.In' });
+            this.spend(head, METEOR_DROP_MS);
+            this.scene.time.delayedCall(METEOR_DROP_MS, () => trail.stop());
+            this.spend(trail, METEOR_DROP_MS + 340);
+            this.host.later(METEOR_DROP_MS, () => this.meteor(at, feet, room, u, p, true));
+            return;
+        }
         const c = COLOURS.cosmic;
         const grown = Math.sqrt(p);
-        const nebula = this.put(this.scene.add.image(at.x, at.y, 'cp-spark')).setTint(0x7a4cff).setAlpha(0.5).setScale(0.3).setDepth(5).setName('cosmic:nebula');
-        this.scene.tweens.add({ targets: nebula, scale: (room * 1.6 * grown) / 64, alpha: 0, duration: 700, ease: 'Cubic.Out' });
-        this.spend(nebula, 700);
-        // The stars of the constellation, round the pet, joined in turn.
-        const count = 6;
-        const nodes = Array.from({ length: count }, (_, i) => {
-            const a = -Math.PI / 2 + (i / count) * TAU + (Math.random() - 0.5) * 0.5;
-            const r = room * (0.62 + Math.random() * 0.22) * grown;
-            return { x: at.x + Math.cos(a) * r, y: at.y + Math.sin(a) * r * 0.8 };
-        });
-        const g = this.put(this.scene.add.graphics()).setDepth(5.2).setName('cosmic:constellation');
-        this.drive(g, 260, 'Quad.Out', (t) => {
-            g.clear();
-            const drawn = t * count;
-            for (let i = 0; i < count; i++) {
-                const share = Math.min(1, Math.max(0, drawn - i));
-                if (share <= 0) break;
-                const a = nodes[i]!;
-                const b = nodes[(i + 1) % count]!;
-                g.lineStyle(5 * u, c[3], 0.35);
-                g.lineBetween(a.x, a.y, a.x + (b.x - a.x) * share, a.y + (b.y - a.y) * share);
-                g.lineStyle(2 * u, c[1], 1);
-                g.lineBetween(a.x, a.y, a.x + (b.x - a.x) * share, a.y + (b.y - a.y) * share);
-            }
-        });
-        this.scene.tweens.add({ targets: g, alpha: 0, delay: 460, duration: 300 });
-        this.spend(g, 760);
-        nodes.forEach((node, i) => {
-            const star = this.put(this.scene.add.image(node.x, node.y, 'cp-fx-star')).setTint(i % 2 ? c[2] : c[1]).setBlendMode(ADD).setScale(0.1).setDepth(5.25).setName('cosmic:constellation');
-            this.scene.tweens.add({ targets: star, scale: 1.25 * u, delay: (i * 260) / count, duration: 160, ease: 'Back.Out' });
-            this.scene.tweens.add({ targets: star, scale: 1.4 * u, alpha: 0, delay: 460, duration: 300, ease: 'Quad.In' });
-            this.spend(star, 760);
-        });
-        this.cross(at, c[1], room * 1.1 * grown, 520, 'cosmic:nova');
-        const fall = this.put(
-            this.scene.add.particles(feet.x, feet.y - room * 2.4, 'cp-fx-streak', {
-                x: { min: -0.9 * room, max: 0.9 * room },
-                frequency: 40,
-                quantity: 2,
-                lifespan: { min: 260, max: 400 },
-                speed: { min: 520 * u, max: 820 * u },
-                angle: { min: 80, max: 100 },
-                rotate: ALONG,
-                scale: { start: 0.8 * u, end: 0.3 * u },
-                alpha: { start: 1, end: 0.2 },
-                tint: [c[2], c[1], c[0]],
-                blendMode: ADD,
-            }),
-        )
-            .setDepth(5.1)
-            .setName('cosmic:starfall');
-        this.scene.time.delayedCall(320, () => fall.stop());
-        this.spend(fall, 320 + 420);
+        const reach = room * 0.62 * grown;
+        this.flash(feet, c[0], 2.6 * u * p, 280, 'cosmic:flash');
+        const crater = this.put(this.scene.add.image(feet.x, feet.y, 'cp-fx-pool'), true)
+            .setTint(0x1e1240)
+            .setAlpha(0.85)
+            .setScale(0.1, 0.1 * FLAT)
+            .setDepth(0.5)
+            .setName('cosmic:crater');
+        this.scene.tweens.add({ targets: crater, scaleX: reach / POOL, scaleY: (reach * FLAT) / POOL, duration: 160, ease: 'Cubic.Out' });
+        this.scene.tweens.add({ targets: crater, alpha: 0, delay: 620, duration: 480 });
+        this.spend(crater, 1100);
+        const rim = this.put(this.scene.add.image(feet.x, feet.y, 'cp-fx-wave'), true)
+            .setTint(c[1])
+            .setScale(0.1, 0.1 * FLAT)
+            .setDepth(0.6)
+            .setName('cosmic:crater');
+        this.scene.tweens.add({ targets: rim, scaleX: (reach * 0.9) / WAVE, scaleY: (reach * 0.9 * FLAT) / WAVE, duration: 180, ease: 'Cubic.Out' });
+        this.scene.tweens.add({ targets: rim, alpha: 0, delay: 520, duration: 480 });
+        this.spend(rim, 1000);
+        // The stardust round the crater's rim: the stars behind the pet on the floor's layer, under
+        // it, and the ones in front on the air's, over it.
+        const count = 14;
+        for (let i = 0; i < count; i++) {
+            const turn = (i / count) * TAU + (Math.random() - 0.5) * 0.3;
+            const r = reach * (0.92 + Math.random() * 0.2);
+            const x = feet.x + Math.cos(turn) * r;
+            const y = feet.y + Math.sin(turn) * r * FLAT;
+            const star = this.put(this.scene.add.image(x, y, 'cp-fx-star'), Math.sin(turn) < 0)
+                .setTint(i % 3 === 0 ? c[2] : c[1])
+                .setScale(0.1)
+                .setDepth(5.2)
+                .setName('cosmic:stardust');
+            const delay = 60 + Math.random() * 160;
+            this.scene.tweens.add({ targets: star, scale: (0.7 + Math.random() * 0.5) * u, delay, duration: 160, ease: 'Back.Out' });
+            this.scene.tweens.add({ targets: star, y: y - room * 0.18, alpha: 0, angle: 45, delay: delay + 360, duration: 420, ease: 'Quad.In' });
+            this.spend(star, 1000);
+        }
+        this.burst(feet, 'cp-fx-streak', 18 * p, { x: { min: -0.25 * room, max: 0.25 * room }, lifespan: { min: 460, max: 760 }, speed: { min: 220 * u * grown, max: 480 * u * grown }, angle: { min: -160, max: -20 }, gravityY: 1100 * u, rotate: ALONG, scale: { start: 0.7 * u, end: 0.2 * u }, alpha: { start: 1, end: 0.3 }, tint: [c[1], 0xffb347, c[2]], blendMode: NORMAL }, 760);
+        this.host.later(90, () =>
+            this.burst(feet, 'cp-fx-wisp', 8 * p, { x: { min: -0.4 * room, max: 0.4 * room }, lifespan: { min: 700, max: 1000 }, speed: { min: 20 * u, max: 60 * u }, angle: { min: -120, max: -60 }, scale: { start: 0.6 * u, end: 1.7 * u }, alpha: { start: 0.5, end: 0 }, tint: [c[3], 0x34206e, 0x6a4fc0], blendMode: NORMAL }, 1000),
+        );
+        this.ring(feet, c[1], room * 1.5 * grown, 640, true, 'cosmic:shockwave');
     }
 
     /** Small arcs of lightning playing over a struck pet, drawn again thrice, then gone. */

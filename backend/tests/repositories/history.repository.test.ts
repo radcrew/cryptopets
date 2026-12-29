@@ -1,13 +1,20 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
 vi.mock('@config/prisma', () => ({
-    prisma: { battleHistory: { upsert: vi.fn(), findMany: vi.fn() } },
+    prisma: { battleHistory: { upsert: vi.fn(), findMany: vi.fn() }, battleLedger: { findMany: vi.fn() } },
 }));
 
 import { getHeadToHead, getRecentForm, recordBattleFromReceipt } from '../../../src/repositories/history.repository';
 import { prisma } from '@config/prisma';
+import { servedDeploymentId } from '../../../src/features/battle/ledger/domain';
 
-beforeEach(() => { vi.clearAllMocks(); });
+// The served deployment's ledger knows these battles; anything else is another deployment's.
+const SERVED = ['btl_new_1', 'btl_new_2'];
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(prisma.battleLedger.findMany).mockResolvedValue(SERVED.map((battleId) => ({ battleId })) as never);
+});
 
 describe('recordBattleFromReceipt', () => {
     const receipt = {
@@ -98,7 +105,7 @@ describe('getHeadToHead', () => {
         await getHeadToHead('evm', 'p1', 'p2', 'exclude-me');
         expect(prisma.battleHistory.findMany).toHaveBeenCalledWith(
             expect.objectContaining({
-                where: expect.objectContaining({ battleId: { not: 'exclude-me' } }),
+                where: expect.objectContaining({ battleId: { in: SERVED, not: 'exclude-me' } }),
             }),
         );
     });
@@ -121,5 +128,50 @@ describe('getRecentForm', () => {
         vi.mocked(prisma.battleHistory.findMany).mockResolvedValue([]);
         const result = await getRecentForm('evm', 'p1');
         expect(result).toEqual({ total: 0, wins: 0, losses: 0 });
+    });
+});
+
+/**
+ * Two deployments on one chain number their pets independently: the 3.0 contracts started again
+ * from 1, so the old pet 1 and the new pet 1 share an id. battle_history has no deployment column,
+ * so rivalry context is restricted to the battles the served deployment's ledger records.
+ */
+describe('battles from another deployment', () => {
+    it('are not counted in a head-to-head between pets that reuse the same ids', async () => {
+        vi.mocked(prisma.battleHistory.findMany).mockResolvedValue([]);
+        await getHeadToHead('evm', '1', '2');
+
+        expect(prisma.battleLedger.findMany).toHaveBeenCalledWith({
+            where: {
+                deploymentId: servedDeploymentId(),
+                chainId: { startsWith: 'eip155:' },
+                OR: [{ attackerPetId: { in: ['1', '2'] } }, { defenderPetId: { in: ['1', '2'] } }],
+            },
+            select: { battleId: true },
+        });
+        // Only the served deployment's battle ids reach the history query, so an old pet 1's
+        // battle (btl_old_1, unknown to this deployment's ledger) can never be counted.
+        const where = vi.mocked(prisma.battleHistory.findMany).mock.calls[0]![0]!.where as { battleId: { in: string[] } };
+        expect(where.battleId.in).toEqual(SERVED);
+        expect(where.battleId.in).not.toContain('btl_old_1');
+    });
+
+    it("are not part of a pet's recent form", async () => {
+        vi.mocked(prisma.battleHistory.findMany).mockResolvedValue([]);
+        await getRecentForm('solana', '1');
+
+        expect(vi.mocked(prisma.battleLedger.findMany).mock.calls[0]![0]).toMatchObject({
+            where: { deploymentId: servedDeploymentId(), chainId: { startsWith: 'solana:' } },
+        });
+        const where = vi.mocked(prisma.battleHistory.findMany).mock.calls[0]![0]!.where as { battleId: { in: string[] } };
+        expect(where.battleId.in).toEqual(SERVED);
+    });
+
+    it('leave a new pet with no record when its deployment has none', async () => {
+        vi.mocked(prisma.battleLedger.findMany).mockResolvedValue([]);
+        vi.mocked(prisma.battleHistory.findMany).mockResolvedValue([]);
+        expect(await getRecentForm('evm', '1')).toEqual({ total: 0, wins: 0, losses: 0 });
+        const where = vi.mocked(prisma.battleHistory.findMany).mock.calls[0]![0]!.where as { battleId: { in: string[] } };
+        expect(where.battleId.in).toEqual([]);
     });
 });

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    ATTRIBUTES_DUEL_SCHEMA_VERSIONS,
+    ATTRIBUTES_SOURCE_DEFAULT_RULESET,
     bonusFromEquipment,
     computeProgression,
     deriveBattleSeed,
@@ -9,6 +11,7 @@ import {
     hashCombatLog,
     hashRuleset,
     QUICKNET,
+    replayDuelBattle,
     roundTime,
     simulate,
     SNAPSHOT_SCHEMA_VERSION,
@@ -597,5 +600,102 @@ describe('item drops (roadmap §4)', () => {
 
         expect(tx.battleReceipt.create).toHaveBeenCalled();
         expect(recordBattleDrops).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * A layout 4 duel (docs/battle-protocol.md §F, "Attributes 2.0"): snapshot 4 is signed as receipt 3,
+ * each pet's progression carries its new Bond, and that Bond is written with the owner the
+ * snapshot froze in the same transaction as the receipt, so a later sale reads as zero Bond.
+ */
+describe('a layout 4 duel', () => {
+    const LAYOUT4_HASH = hashRuleset(ATTRIBUTES_SOURCE_DEFAULT_RULESET);
+    const trained = { hp: 3, atk: 12, def: 0, int: 6, mdef: 0, spd: 9 };
+    // The spec's worked example as the attacker (Loyal, Bond 430), and a pet with no training as
+    // the defender (Bond 0).
+    const A = { ...ATTACKER, dna: '398173550000187130456207', rarity: 1, level: 21, trained, bond: 430 };
+    const D = { ...DEFENDER, dna: '150104034124040404040000', rarity: 1, level: 21, trained: { hp: 0, atk: 0, def: 0, int: 0, mdef: 0, spd: 0 }, bond: 0 };
+
+    function layout4Battle() {
+        const stored = { domain: DOMAIN, attacker: A, defender: D, takenAt: NOW - 10, schemaVersion: ATTRIBUTES_DUEL_SCHEMA_VERSIONS.snapshot };
+        const pet = (p: typeof A) => ({ ...p, petId: BigInt(p.petId), dna: BigInt(p.dna), lastOpponentId: BigInt(p.lastOpponentId), sourceVersion: BigInt(p.sourceVersion) });
+        const decoded = { domain: DOMAIN as never, attacker: pet(A) as never, defender: pet(D) as never, takenAt: stored.takenAt, schemaVersion: stored.schemaVersion };
+        const seed = deriveBattleSeed({
+            domain: DOMAIN as never,
+            drandRandomness: beaconRandomness,
+            battleId: 'btl_1',
+            snapshotHash: hashBattleSnapshot(decoded),
+            rulesetHash: LAYOUT4_HASH,
+        });
+        const fight = replayDuelBattle(decoded, seed.hex, ATTRIBUTES_SOURCE_DEFAULT_RULESET);
+        const progression = computeProgression(decoded, fight.result.firstWins, {
+            maxLevel: ATTRIBUTES_SOURCE_DEFAULT_RULESET.maxLevel,
+            attributes: ATTRIBUTES_SOURCE_DEFAULT_RULESET.attributes!,
+        });
+        return {
+            ...BATTLE,
+            snapshot: stored,
+            seed: seed.hex,
+            rulesetHash: LAYOUT4_HASH,
+            rulesetVersion: ATTRIBUTES_SOURCE_DEFAULT_RULESET.version,
+            attackerWon: fight.result.firstWins,
+            rounds: fight.result.rounds,
+            winnerHpRemaining: fight.result.winnerHpRemaining,
+            combatLogHash: hashCombatLog(fight),
+            progression: JSON.parse(JSON.stringify(progression, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))),
+        };
+    }
+
+    it('signs receipt 3, carrying each pet’s new Bond', async () => {
+        vi.mocked(prisma.battleLedger.findUnique).mockResolvedValue(layout4Battle() as never);
+        const tx = fakeTx();
+        vi.mocked(applyTransition).mockImplementationOnce((async (req: { onApplied?: (tx: unknown) => Promise<void> }) => {
+            if (req.onApplied) await req.onApplied(tx);
+            return { applied: true, state: 'signed' };
+        }) as never);
+
+        await processSignMessage(MESSAGE, NOW);
+
+        const payload = tx.battleReceipt.create.mock.calls[0]![0].data.payload as {
+            schemaVersion: number;
+            progression: { attacker: { bond: number }; defender: { bond: number } };
+        };
+        expect(payload.schemaVersion).toBe(3);
+        // Loyal (39 % 5 = 4) gains 2; the defender's temperament gene 15 is Brave and gains 1.
+        expect(payload.progression.attacker.bond).toBe(432);
+        expect(payload.progression.defender.bond).toBe(1);
+    });
+
+    it('writes each pet’s Bond and the owner it was earned under in the receipt transaction', async () => {
+        vi.mocked(prisma.battleLedger.findUnique).mockResolvedValue(layout4Battle() as never);
+        const tx = fakeTx();
+        vi.mocked(applyTransition).mockImplementationOnce((async (req: { onApplied?: (tx: unknown) => Promise<void> }) => {
+            if (req.onApplied) await req.onApplied(tx);
+            return { applied: true, state: 'signed' };
+        }) as never);
+
+        await processSignMessage(MESSAGE, NOW);
+
+        expect(tx.battleReceipt.create).toHaveBeenCalledTimes(1);
+        const [attacker, defender] = tx.petBattleProgress.update.mock.calls.map((call) => call[0].data);
+        expect(attacker).toMatchObject({ bond: 432, bondOwner: A.owner.toLowerCase() });
+        expect(defender).toMatchObject({ bond: 1, bondOwner: D.owner.toLowerCase() });
+    });
+
+    it('leaves Bond untouched and signs receipt 1 for a battle under an earlier ruleset', async () => {
+        const tx = fakeTx();
+        vi.mocked(applyTransition).mockImplementationOnce((async (req: { onApplied?: (tx: unknown) => Promise<void> }) => {
+            if (req.onApplied) await req.onApplied(tx);
+            return { applied: true, state: 'signed' };
+        }) as never);
+
+        await processSignMessage(MESSAGE, NOW);
+
+        const payload = tx.battleReceipt.create.mock.calls[0]![0].data.payload as Record<string, unknown>;
+        expect(payload).not.toHaveProperty('schemaVersion');
+        for (const call of tx.petBattleProgress.update.mock.calls) {
+            expect(call[0].data).not.toHaveProperty('bond');
+            expect(call[0].data).not.toHaveProperty('bondOwner');
+        }
     });
 });

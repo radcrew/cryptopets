@@ -1,3 +1,4 @@
+import { type AttributesConfig, bondAfterBattle } from '../combat/attrs';
 import {
     applyDecayShift,
     applyXp,
@@ -7,6 +8,7 @@ import {
     DEFAULT_MAX_LEVEL,
     recordBattleOpponent,
 } from '../combat/xp';
+import { petLayoutOf } from '../domain/schemaVersions';
 import { assertBattleSnapshot, type BattleSnapshot, type PetSnapshot } from '../snapshot/types';
 
 /**
@@ -29,6 +31,11 @@ import { assertBattleSnapshot, type BattleSnapshot, type PetSnapshot } from '../
 export interface ProgressionParams {
     /** Level cap. No XP accrues at or past it. */
     maxLevel: number;
+    /**
+     * The ruleset's Attributes 2.0 values, which say how much Bond a battle adds and where it
+     * stops. Required for a layout 4 snapshot (duel 4, team 5); ignored before it.
+     */
+    attributes?: AttributesConfig;
 }
 
 export const DEFAULT_PROGRESSION_PARAMS: ProgressionParams = { maxLevel: DEFAULT_MAX_LEVEL };
@@ -55,6 +62,12 @@ export interface PetProgression {
     level: number;
     xp: number;
     leveledUp: boolean;
+    /**
+     * Bond after the battle (Attributes 2.0, receipt duel 3 and team 4): the snapshot's Bond
+     * plus `bondStep`, or `bondLoyalStep` for a Loyal pet, capped at `bondMax`. Every fighter
+     * gains it, winner or loser. Absent before layout 4.
+     */
+    bond?: number;
 }
 
 /** What one battle does to both pets. */
@@ -89,9 +102,32 @@ export function computeProgression(
     const xpWin = applyDecayShift(calcXp(BASE_XP_WIN, winner.level, loser.level), winnerShift);
     const xpLoss = applyDecayShift(calcXp(BASE_XP_LOSS, loser.level, winner.level), loserShift);
 
+    const bonding = bondingFor(petLayoutOf(checked.schemaVersion ?? 1), params);
     return {
-        attacker: petProgression(attacker, attackerHistory, attackerWon, attackerWon ? xpWin : xpLoss, params),
-        defender: petProgression(defender, defenderHistory, !attackerWon, attackerWon ? xpLoss : xpWin, params),
+        attacker: bonding(attacker, petProgression(attacker, attackerHistory, attackerWon, attackerWon ? xpWin : xpLoss, params)),
+        defender: bonding(defender, petProgression(defender, defenderHistory, !attackerWon, attackerWon ? xpLoss : xpWin, params)),
+    };
+}
+
+/**
+ * Adds each pet's new Bond to its progression under pet layout 4, and leaves it untouched
+ * before. Shared with team battles. Throws for a layout 4 snapshot without the ruleset's
+ * Attributes 2.0 values, because guessing `bondMax` would produce a progression that is
+ * confidently wrong rather than visibly unchecked.
+ */
+export function bondingFor(petLayout: number, params: ProgressionParams): (pet: PetSnapshot, p: PetProgression) => PetProgression {
+    if (petLayout < 4) {
+        return (_pet, p) => p;
+    }
+    const config = params.attributes;
+    if (!config) {
+        throw new Error('a layout 4 snapshot needs the ruleset\'s Attributes 2.0 values to compute Bond');
+    }
+    return (pet, p) => {
+        if (pet.bond === undefined) {
+            throw new Error(`pet ${pet.petId} carries no Bond; it is not a layout 4 pet`);
+        }
+        return { ...p, bond: bondAfterBattle(pet.bond, pet.dna, config) };
     };
 }
 

@@ -14,8 +14,8 @@ const DefaultWinSamples = 256
 // possible. Deterministic in `samples` so the same matchup always reports the
 // same estimate.
 func EstimateWin(
-	dna1 uint64, rarity1 uint8, level1 uint16, skill1 uint8,
-	dna2 uint64, rarity2 uint8, level2 uint16, skill2 uint8,
+	dna1 DNA, rarity1 uint8, level1 uint16, skill1 uint8,
+	dna2 DNA, rarity2 uint8, level2 uint16, skill2 uint8,
 	samples int, sc SkillConfig,
 ) float64 {
 	if samples <= 0 {

@@ -7,7 +7,7 @@ const LEADERBOARD_QUERY = `
     query Leaderboard($chain: String!, $page: Int, $pageSize: Int, $search: String) {
         leaderboard(chain: $chain, page: $page, pageSize: $pageSize, search: $search) {
             entries {
-                rank id chain owner name dna
+                rank id chain owner name dna speciesId
                 level rarity winCount lossCount asset
             }
             total page pageSize
@@ -24,6 +24,8 @@ export interface LeaderboardEntry {
     owner: string;
     name: string;
     dna: string;
+    /** Species id: on a 3.0 EVM pet, the animal its picture shows (skill + 8 x animal). */
+    speciesId: number;
     level: number;
     rarity: number;
     winCount: number;

@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import React from 'react';
 
 import PetArt from '@components/pet/pet-art';
-import { extract, getPetSkill, type Tactic } from '@shared/core';
+import { battleStats, getPetSkill, type Tactic } from '@shared/core';
 
 import type { ArtPet } from './art';
 import { TACTIC_OPTIONS, tacticShort } from './tactics';
@@ -40,7 +40,7 @@ export interface TeamLineupProps {
 /**
  * One side's three pets as rows beside its zone: who each is, its skill and stats, when it acts
  * and how it picks targets. The zone shows where they stand; this says what they are. Stats are
- * the combat engine's own `extract` at the pet's level, before gear and skill.
+ * the combat engine's own (`battleStats`) at the pet's level, before gear and skill.
  */
 const TeamLineup: React.FC<TeamLineupProps> = ({
     pets,
@@ -53,7 +53,7 @@ const TeamLineup: React.FC<TeamLineupProps> = ({
 }) => (
     <ol className={styles.lineup} aria-label={label}>
         {pets.map((pet) => {
-            const stats = extract(pet.dna, pet.rarity, pet.level);
+            const stats = battleStats({ chain: pet.art.chain, dna: pet.dna, rarity: pet.rarity, level: pet.level });
             const skill = getPetSkill(pet.speciesId);
             const selected = pet.petId === selectedPetId;
             const who = (

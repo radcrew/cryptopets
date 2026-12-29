@@ -1,0 +1,48 @@
+{
+  "version": 3,
+  "engineId": "cryptopets-combat-ts",
+  "engineVersion": 3,
+  "maxRounds": 30,
+  "maxLevel": 100,
+  "skillConfig": {
+    "tankHpMult": 120,
+    "shellDefMult": 125,
+    "swiftCritBonus": 50,
+    "cunningCritCap": 4000,
+    "furyDmgMult": 130,
+    "furyHpThreshold": 3000,
+    "sageMdefMult": 125,
+    "bloodlustBps": 150
+  },
+  "schemaVersion": 4,
+  "itemCatalog": [],
+  "teamConfig": {
+    "turnOrder": "speed",
+    "comboStepPct": 10,
+    "exposePct": 120,
+    "auraPct": 110,
+    "tailwindBps": 200,
+    "longShotPct": 85,
+    "temperamentPct": 105
+  },
+  "attributes": {
+    "tierCuts": [
+      298,
+      347,
+      390,
+      430,
+      459,
+      492
+    ],
+    "genePointsPerLevel": 3,
+    "geneMax": 99,
+    "bondMax": 1000,
+    "bondStep": 1,
+    "bondLoyalStep": 2,
+    "bondMaxPermille": 50,
+    "potentialMin": 90,
+    "potentialSpan": 20,
+    "reachMin": 60,
+    "rangedMin": 90
+  }
+}

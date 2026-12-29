@@ -116,9 +116,7 @@ export default function MarriageScreen() {
                                          * A proposal is only offered while it is live, so without
                                          * this the window is invisible: one that lapses between
                                          * opening the screen and tapping Accept simply vanishes,
-                                         * and reads as never having arrived. `proposalTTL` is 60s
-                                         * on this deployment, which makes that the normal case
-                                         * rather than the rare one.
+                                         * and reads as never having arrived.
                                          */}
                                         <Text style={styles.rowExpiry}>
                                             Expires in {formatExpiry(p.expiry)}

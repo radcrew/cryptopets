@@ -11,7 +11,6 @@ const makeAction = () => ({
 
 const adapter = {
     createPet: makeAction(),
-    levelUpPet: makeAction(),
     renamePet: makeAction(),
     transferPet: makeAction(),
     trainPet: makeAction(),
@@ -37,7 +36,6 @@ vi.mock('../../src/hooks/tx/useTxSuccess', () => ({
 }));
 
 import { useCreatePet } from '../../src/hooks/pets/useCreatePet';
-import { useLevelUpPet } from '../../src/hooks/pets/useLevelUpPet';
 import { useRenamePet } from '../../src/hooks/pets/useRenamePet';
 import { useTransferPet } from '../../src/hooks/pets/useTransferPet';
 import { useTrainPet } from '../../src/hooks/pets/useTrainPet';
@@ -85,21 +83,6 @@ describe('useCreatePet', () => {
         renderHook(() => useCreatePet({ onSuccess }));
         const entry = txSuccessRegistry.find(([lc]) => lc === adapter.createPet.lifecycle);
         expect(entry?.[1]).toBe(onSuccess);
-    });
-});
-
-// ---------- useLevelUpPet ----------
-describe('useLevelUpPet', () => {
-    it('delegates mutate with petId', async () => {
-        const { result } = renderHook(() => useLevelUpPet());
-        await act(async () => { await result.current.mutate({ petId: '7' }); });
-        expect(adapter.levelUpPet.mutateAsync).toHaveBeenCalledWith({ petId: '7' });
-    });
-
-    it('reflects pending state', () => {
-        adapter.levelUpPet.isPending = true;
-        const { result } = renderHook(() => useLevelUpPet());
-        expect(result.current.isPending).toBe(true);
     });
 });
 

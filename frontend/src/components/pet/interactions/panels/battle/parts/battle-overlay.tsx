@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import clsx from 'clsx';
 import {
-    extract,
+    battleStats,
     getPetSkill,
+    getItemRarityColor,
     getRarityColor,
     getRarityName,
+    usePetGrowth,
     type Attrs,
     type BattleOutcome,
     type DialogueTurn,
@@ -29,6 +31,7 @@ import ItemArt from '@components/item/item-art';
 import Icon, { BattleIcon, BrainIcon, ChatIcon, CrystalBallIcon, HomeIcon, MedalIcon, ReplayIcon, ShieldIcon, SparklesIcon, UnknownIcon } from '@components/ui/icon';
 import { SKILL_ICONS } from '@constants/skillIcons';
 import { useBattleSceneFocus } from '@hooks/battle/useBattleSceneFocus';
+import { usePaintedFloor } from '@hooks/battle/usePaintedFloor';
 import BattleArena, { type ArenaStrike } from './battle-arena';
 
 /**
@@ -37,6 +40,13 @@ import BattleArena, { type ArenaStrike } from './battle-arena';
  * stopped (`close`), or skip a replay to its result (`skip`). Escape does the same.
  */
 export type SceneExit = 'back' | 'cancel' | 'close' | 'skip';
+
+/** Where the arena painting's floor lies under the fighters' feet, as a fraction of its height
+ *  (its court's floor runs from about 0.4 at the back to 0.74 at the front): towards its front for
+ *  the fight, a little further back for the result's pedestals, which raise the pets off it.
+ *  The Ledger's replay stands its fighters on the fight's line too. */
+export const FIGHT_FLOOR = 0.65;
+const RESULT_FLOOR = 0.6;
 
 const EXIT_LABELS: Record<SceneExit, string> = {
     back: 'Back',
@@ -202,8 +212,8 @@ export const FighterPlate: React.FC<{
                 {pet ? (
                     <span
                         className={styles.plateGem}
-                        style={{ background: getRarityColor(pet.rarity), color: getRarityColor(pet.rarity) }}
-                        title={getRarityName(pet.rarity)}
+                        style={{ background: getRarityColor(pet.rarity, pet.chain), color: getRarityColor(pet.rarity, pet.chain) }}
+                        title={getRarityName(pet.rarity, pet.chain)}
                         aria-hidden
                     />
                 ) : null}
@@ -221,8 +231,8 @@ export const FighterPlate: React.FC<{
 
             {pet ? (
                 <div className={styles.plateMeta}>
-                    <span className={styles.pill} style={{ color: getRarityColor(pet.rarity) }}>
-                        {getRarityName(pet.rarity)}
+                    <span className={styles.pill} style={{ color: getRarityColor(pet.rarity, pet.chain) }}>
+                        {getRarityName(pet.rarity, pet.chain)}
                     </span>
                     {skill ? (
                         <span className={styles.pill} title={skill.description}>
@@ -315,13 +325,24 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
 
     const isVictory = battleOutcome?.result === 'victory';
 
+    // The arena painting framed so its court floor lies under the pets: the two fighters stand
+    // on it towards its front, and the result's pedestals a little further back.
+    const [fightPanel, setFightPanel] = useState<HTMLDivElement | null>(null);
+    const [resultPanel, setResultPanel] = useState<HTMLDivElement | null>(null);
+    usePaintedFloor(fightPanel, FIGHT_FLOOR);
+    usePaintedFloor(resultPanel, RESULT_FLOOR);
+
     // Every fight starts at full health; the live figures move it from there.
     const fighterHp = liveHp1Percent ?? 100;
     const enemyHp = liveHp2Percent ?? 100;
     const fighterAvatar = fighter ? <PetArt pet={fighter} mirror /> : <Icon as={UnknownIcon} glow="none" noGap />;
     const enemyAvatar = opponent ? <PetArt pet={opponent} /> : <Icon as={UnknownIcon} glow="none" noGap />;
-    const fighterAttrs = fighter ? extract(fighter.dna, fighter.rarity, fighter.level) : null;
-    const enemyAttrs = opponent ? extract(opponent.dna, opponent.rarity, opponent.level) : null;
+    // The stats each pet starts the fight from: a 3.0 pet's by the Attributes 2.0 rules, with
+    // the trained points and Bond the backend holds for it.
+    const fighterGrowth = usePetGrowth(fighter ?? null).growth;
+    const enemyGrowth = usePetGrowth(opponent ?? null).growth;
+    const fighterAttrs = fighter ? battleStats({ ...fighter, trained: fighterGrowth?.trained, bond: fighterGrowth?.bond }) : null;
+    const enemyAttrs = opponent ? battleStats({ ...opponent, trained: enemyGrowth?.trained, bond: enemyGrowth?.bond }) : null;
 
     // ── Fighting scene (taunts / battle underway) ──────────────────────────────
     if (!showResult) {
@@ -329,7 +350,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
             <div ref={dialog.ref} className={styles.scene} role="dialog" aria-modal="true" aria-label="Battle" tabIndex={-1}>
                 <div className={styles.sceneLayout}>
                     <div className={styles.sceneMain}>
-                        <div className={styles.sceneArenaPanel}>
+                        <div ref={setFightPanel} className={styles.sceneArenaPanel}>
                             {/* A plate in each top corner and the fight's title between them, its
                                 key at the plank's end, as its mockup sets them. */}
                             <div className={styles.hud}>
@@ -371,10 +392,16 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
                                 }
                             />
 
-                            {liveFlourish ? <p className={styles.sceneFlourish}>{liveFlourish}</p> : null}
-                            {/* Always mounted, so a status that appears later is still announced. */}
-                            <div role="status" aria-live="polite">
-                                {preResultStatus ? <p className={styles.sceneStatus}>{preResultStatus}</p> : null}
+                            {/* Over the arena's foot rather than under it, so a line coming or going never
+                                resizes the arena and moves the pets. */}
+                            <div className={styles.sceneLines}>
+                                <div className={styles.sceneLinesStack}>
+                                    {liveFlourish ? <p className={styles.sceneFlourish}>{liveFlourish}</p> : null}
+                                    {/* Always mounted, so a status that appears later is still announced. */}
+                                    <div role="status" aria-live="polite">
+                                        {preResultStatus ? <p className={styles.sceneStatus}>{preResultStatus}</p> : null}
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -404,7 +431,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
     if (battleOutcome !== null) {
         if (xpAwarded) rewards.push({ key: 'xp', label: `+${xpAwarded} XP`, art: <Icon as={SparklesIcon} glow="none" noGap /> });
         if (battleOutcome.leveledUp) rewards.push({ key: 'level', label: 'Level up!', gold: true, art: <Icon as={MedalIcon} glow="none" noGap /> });
-        if (drop) rewards.push({ key: 'drop', label: drop.name, art: <ItemArt item={drop} />, colour: getRarityColor(drop.rarity) });
+        if (drop) rewards.push({ key: 'drop', label: drop.name, art: <ItemArt item={drop} />, colour: getItemRarityColor(drop.rarity) });
     }
 
     return (
@@ -418,7 +445,7 @@ const BattleScene: React.FC<BattleOverlayProps> = ({
         >
             <div className={styles.sceneLayout}>
                 <div className={styles.sceneMain}>
-                    <div className={clsx(styles.sceneResultContent, styles.resultStage)}>
+                    <div ref={setResultPanel} className={clsx(styles.sceneResultContent, styles.resultStage)}>
                         {won && <ResultConfetti />}
                         <ResultBanner
                             won={won}

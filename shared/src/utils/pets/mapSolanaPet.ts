@@ -70,6 +70,9 @@ export const mapSolanaPet = (row: SolanaPetAccountRow): Pet => {
         // no `xp` field at all leaves it unknown.
         xp: a.xp != null ? toNumber(a.xp) : undefined,
         generation: toNumber(a.generation),
+        // The program writes 0 for a starter's parents.
+        parent1Id: toNumber(a.parent1Id) ? toNumber(a.parent1Id).toString() : undefined,
+        parent2Id: toNumber(a.parent2Id) ? toNumber(a.parent2Id).toString() : undefined,
         speciesId: toNumber(a.speciesId) || undefined,
         breedCount: toNumber(a.breedCount),
         breedReadyAt: toNumber(a.breedReadyTime) || undefined,

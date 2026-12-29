@@ -201,6 +201,15 @@ progression (`ComputeTeamProgression`).
 `contracts/test-vectors/protocol-team.json`, which the TypeScript side produced, and
 `TestVerifyTeamBattleMatchesProtocolTeamReceiptsOverGRPC` does the same through the wire.
 
+Battles under ruleset layout 5, the Pulse Armory's item effects, duels and team battles alike,
+go through `VerifyEffectsBattle` (`internal/grpcsrv/verify_effects.go`,
+`internal/combat/effects_verify.go`). The backend resolves each pet's item effects from the
+ruleset by item type and sends them with the effect configuration; Go runs `SimulateEffects`
+and the progression and returns combat log version 3's events, which the backend hashes with
+the canonical encoder. A duel's two fighters are placed as the specification places them, so a
+caller cannot move one. `TestVerifyEffectsBattleMatchesTheVectors` sends every
+`effects.json` case through the wire and checks every event.
+
 Regenerating `pb/` needs `buf` and the plugin versions recorded in the generated headers
 (`go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11`,
 `google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2` and
@@ -222,6 +231,6 @@ internal/evm/       subgraph watermark adapter (pets)
 internal/solana/    WS push adapter, Borsh decode, reconnect/backfill
 internal/store/     single version-guarded batch writer (pgx)
 internal/combat/    pure Go combat sim + independent verify (cross-chain parity via golden vectors)
-internal/grpcsrv/   GetPetState + EstimateWin + VerifyBattle + VerifyTeamBattle server
+internal/grpcsrv/   GetPetState + EstimateWin + VerifyBattle + VerifyTeamBattle + VerifyEffectsBattle server
 pb/                 generated stubs (buf generate ../proto)
 ```

@@ -18,6 +18,7 @@ import { HOME_PATH, TRAINER_PATH } from '@constants/routes';
 import { useErrorAlert } from '@hooks/useErrorAlert';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
 import { useSound } from '@contexts/sound';
+import { HUD_MESSAGES_SLOT } from '@components/chat/chat-launcher';
 import styles from './index.module.css';
 
 /**
@@ -169,6 +170,8 @@ const Hud: React.FC = () => {
             </Link>
             {isConnected && <PlayerPlate />}
             <span className={styles.spacer} />
+            {/* On a phone the messages key stands here (`ChatLauncher`), clear of the page. */}
+            <span id={HUD_MESSAGES_SLOT} className={styles.messagesSlot} />
             {isConnected && <Quests />}
             {/* aria-pressed: one control whose state changes, rather than a label that flips. */}
             <button

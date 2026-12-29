@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Abi } from 'viem';
 import { useAccount, useReadContract, useReadContracts } from 'wagmi';
 
@@ -97,7 +97,7 @@ export const usePetsContract = ({
      */
     // Derived once per read rather than on every render: `pets` feeds every `usePetList` caller,
     // and new objects each time defeated every memo downstream of it.
-    const { requestedIds, pets, petIds, unreadableIds } = useMemo(() => {
+    const read = useMemo(() => {
         const readResults = (petsData as { status: string; result?: unknown }[] | undefined) ?? [];
         const requestedIds = (petIdsData as bigint[] | undefined) ?? [];
         const isReadable = (i: number) =>
@@ -145,6 +145,21 @@ export const usePetsContract = ({
         return { requestedIds, pets, petIds, unreadableIds };
     }, [petIdsData, petsData]);
 
+    /**
+     * The last list read in full, shown while a changed one loads. The pet reads are keyed by
+     * the id list, so a new pet (a hatched egg, a summon) starts a read with no data, and the
+     * list went empty until it landed: the action pages swapped themselves for "Loading your
+     * pets", and the breed page lost the egg it was hatching and came back as if reloaded. Held
+     * per wallet, so one wallet's pets are never shown as another's.
+     */
+    const complete = petIdsData !== undefined && (read.requestedIds.length === 0 || petsData !== undefined);
+    const [held, setHeld] = useState<{ owner: string | undefined; read: typeof read } | null>(null);
+    useEffect(() => {
+        if (complete) setHeld({ owner: address, read });
+    }, [complete, read, address]);
+    const holding = !complete && held !== null && held.owner === address;
+    const { requestedIds, pets, petIds, unreadableIds } = holding ? held.read : read;
+
     const partialReadError =
         unreadableIds.length > 0
             ? new Error(
@@ -158,7 +173,8 @@ export const usePetsContract = ({
         isContractConfigured,
         pets,
         petIds,
-        isLoading: canRead && isPetsLoading,
+        // Not loading while the last full list stands in for the one on its way.
+        isLoading: canRead && isPetsLoading && !holding,
         contractError: petIdsError ?? petsError ?? partialReadError,
         refetchPetIds,
         refetchPetsData,

@@ -1,8 +1,19 @@
 import clsx from 'clsx';
 import React from 'react';
 
+import ItemArt from '@components/item/item-art';
 import PetArt from '@components/pet/pet-art';
-import { extract, getPetSkill, getRarityColor, getRarityName, type Tactic } from '@shared/core';
+import {
+    battleStats,
+    describeItemEffect,
+    type EquippedItem,
+    getItemRarityColor,
+    getPetSkill,
+    getRarityColor,
+    getRarityName,
+    SLOT_NAMES,
+    type Tactic,
+} from '@shared/core';
 
 import type { ArtPet } from './art';
 import { TACTIC_OPTIONS } from './tactics';
@@ -36,6 +47,9 @@ export interface TeamPetDetailsProps {
     selection: PetSelection | null;
     /** Omit for a rival's pet: its tactic is part of the plan its owner signed. */
     onTacticChange?: (tactic: Tactic) => void;
+    /** What the pet wears, by slot; omit where its gear is not known (a rival's, before the battle). */
+    gear?: readonly EquippedItem[];
+    className?: string;
 }
 
 const STATS = [
@@ -52,13 +66,13 @@ const STATS = [
  *
  * Exactly as tall as the zone beside it: the body is taken out of the flow, so its content
  * can never make the row taller than the board, and it is kept short enough to fit. Stats
- * come from the combat engine's own `extract`, so they are the numbers a fight starts from,
+ * come from the combat engine's own rules (`battleStats`), so they are the numbers a fight starts from,
  * before gear and the skill's multipliers.
  */
-const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChange }) => {
+const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChange, gear, className }) => {
     if (!selection) {
         return (
-            <aside className={styles.details} aria-label="Pet details">
+            <aside className={clsx(styles.details, className)} aria-label="Pet details">
                 <div className={styles.detailsBody}>
                     <p className={clsx(styles.muted, styles.detailsEmpty)}>Select a pet on the board to see its details and tactic.</p>
                 </div>
@@ -67,7 +81,7 @@ const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChan
     }
 
     const { pet, side, col, row, tactic, facts = [] } = selection;
-    const stats = extract(pet.dna, pet.rarity, pet.level);
+    const stats = battleStats({ chain: pet.art.chain, dna: pet.dna, rarity: pet.rarity, level: pet.level });
     const skill = getPetSkill(pet.speciesId);
     const resting = pet.readyAt > Math.floor(Date.now() / 1000);
     const position = positionLabel(col, row);
@@ -75,7 +89,7 @@ const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChan
     const tacticLabel = TACTIC_OPTIONS.find((t) => t.id === tactic)?.label ?? tactic;
 
     return (
-        <aside className={styles.details} aria-label="Pet details">
+        <aside className={clsx(styles.details, className)} aria-label="Pet details">
             <div className={styles.detailsBody}>
                 <div className={styles.detailsArt} aria-hidden>
                     <PetArt pet={pet.art} fill emojiClassName={styles.detailsEmoji} />
@@ -85,7 +99,7 @@ const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChan
                     <div>
                         <div className={styles.detailsName}>{pet.name}</div>
                         <div className={styles.detailsMeta}>
-                            <span style={{ color: getRarityColor(pet.rarity) }}>{getRarityName(pet.rarity)}</span> · Lv {pet.level} ·{' '}
+                            <span style={{ color: getRarityColor(pet.rarity, pet.art.chain) }}>{getRarityName(pet.rarity, pet.art.chain)}</span> · Lv {pet.level} ·{' '}
                             {side === 0 ? 'Your pet' : 'Rival pet'}
                         </div>
                     </div>
@@ -112,6 +126,32 @@ const TeamPetDetails: React.FC<TeamPetDetailsProps> = ({ selection, onTacticChan
                             </div>
                         ))}
                     </div>
+
+                    {gear && (
+                        // Each slot's item in its tier's colour, so what the pet brings to the fight
+                        // reads at a glance; an empty slot says so.
+                        <ul className={styles.gearList} aria-label="Gear">
+                            {[0, 1, 2].map((slot) => {
+                                const worn = gear.find((g) => g.slot === slot)?.item;
+                                return (
+                                    <li
+                                        key={slot}
+                                        className={clsx(styles.gearRow, !worn && styles.gearEmpty)}
+                                        style={worn ? ({ '--rarity': getItemRarityColor(worn.rarity) } as React.CSSProperties) : undefined}
+                                    >
+                                        <span className={styles.gearArt} aria-hidden>
+                                            {worn && <ItemArt item={worn} />}
+                                        </span>
+                                        <span className={styles.gearText}>
+                                            <span className={styles.gearSlot}>{SLOT_NAMES[slot]}</span>
+                                            <strong>{worn?.name ?? 'Empty'}</strong>
+                                            {worn && describeItemEffect(worn.effect) && <span className={styles.gearEffect}>{describeItemEffect(worn.effect)}</span>}
+                                        </span>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
 
                     {onTacticChange ? (
                         <label className={styles.tacticRow}>

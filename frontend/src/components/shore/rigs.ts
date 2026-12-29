@@ -1,7 +1,8 @@
 // A development-only trial of Spine on the Sky Islands (docs/plan-pet-rigs.md). Every walking pet
 // whose species has a pose sheet with legs is drawn by a Spine rig built here, in code, from that
-// sheet: its idle picture laid over a mesh, with a bone at each pair of hips that the mesh is
-// weighted to, so as it walks its legs swing and the picture bends round them instead of being cut.
+// sheet: its idle picture laid over a mesh, with a bone in each leg found in the picture that the
+// mesh is weighted to, so as it walks its legs swing and the picture bends round them instead of
+// being cut.
 // The pet's own element stays in the page for everything else (its tap, its name, its other moods)
 // with its picture hidden while the rig stands in for it, and the rig follows the element's every
 // move: its place, its gait's step, the way it faces.
@@ -14,7 +15,25 @@ import { SpinePlugin, type SpineGameObject } from '@esotericsoftware/spine-phase
 
 import { poseSheetNamed, type PoseSheet } from '@components/game/pose-sheets';
 import { STRIDE, type Gait } from './parts/gait';
-import { atlasOf, rigOf } from './rig-data';
+import { atlasOf, findLegs, rigOf } from './rig-data';
+
+/** The size of the picture's copy the legs are found in: half a pose sheet's frame, fine enough
+ *  that a thin leg stays whole. */
+const LEG_MAP = 384;
+
+/** A picture's alpha at `size` by `size`, read once per species to find its legs. */
+const alphaOf = (image: CanvasImageSource, size: number): Uint8Array => {
+    const alpha = new Uint8Array(size * size);
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    if (!g) return alpha;
+    g.drawImage(image, 0, 0, size, size);
+    const { data } = g.getImageData(0, 0, size, size);
+    for (let p = 0; p < alpha.length; p++) alpha[p] = data[p * 4 + 3]!;
+    return alpha;
+};
 
 /** How much of the rig's swing (`SWING`, rig-data.ts) each gait takes: long strides for a raptor or a crane, short heavy ones
  *  for a beast. A hopper's legs go with its hop, and a walrus or a snake has none, so those keep
@@ -37,9 +56,11 @@ class IslandRigs extends Phaser.Scene {
     private readonly host: HTMLElement;
     private readonly k: number;
     private readonly rigs = new Map<string, Rig>();
-    /** Species whose picture is loaded, and those still loading. */
+    /** Species whose rig is ready, those whose picture is still loading, and those in whose
+     *  picture no legs could be told apart, which keep their picture. */
     private readonly loaded = new Set<string>();
     private readonly loading = new Set<string>();
+    private readonly legless = new Set<string>();
 
     constructor(host: HTMLElement, k: number) {
         super({ key: 'island-rigs' });
@@ -47,19 +68,25 @@ class IslandRigs extends Phaser.Scene {
         this.k = k;
     }
 
-    /** Readies a species' rig: its skeleton and atlas into the caches at once, its picture loaded. */
+    /** Readies a species' rig: its picture loaded, its legs found in it, then its skeleton and
+     *  atlas into the caches. */
     private ready(species: string, sheet: PoseSheet) {
         if (this.loaded.has(species)) return true;
-        if (this.loading.has(species)) return false;
-        const rig = rigOf(sheet);
-        if (!rig) return false;
+        if (this.loading.has(species) || this.legless.has(species)) return false;
         this.loading.add(species);
         const { data, atlas } = keys(species);
-        this.cache.json.add(data, rig);
-        this.cache.text.add(atlas, atlasOf(sheet));
-        this.load.image(`${atlas}!idle.webp`, sheet.poses.idle);
+        const texture = `${atlas}!idle.webp`;
+        this.load.image(texture, sheet.poses.idle);
         this.load.once(Phaser.Loader.Events.COMPLETE, () => {
             this.loading.delete(species);
+            const picture = this.textures.get(texture).getSourceImage() as CanvasImageSource;
+            const rig = rigOf(sheet, findLegs(alphaOf(picture, LEG_MAP), LEG_MAP, sheet));
+            if (!rig) {
+                this.legless.add(species);
+                return;
+            }
+            this.cache.json.add(data, rig);
+            this.cache.text.add(atlas, atlasOf(sheet));
             this.loaded.add(species);
         });
         this.load.start();

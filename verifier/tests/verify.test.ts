@@ -14,6 +14,7 @@ const SINGLE_RECEIPT_CHECKS = [
     'equipment',
     'progression',
     'chain-continuity',
+    'pet-continuity',
 ];
 
 function checksByName(results: { check: string; ok: boolean; detail?: string }[]) {

@@ -30,9 +30,11 @@ export type PetArtIdentity = Pick<Pet, 'id' | 'chain' | 'assetKey'> & Partial<Pi
  * the model paints under a pet's feet and white ground left between its legs. Version 7 gives every
  * pet a persona and a signature feature, so pets are no longer one cute look in many costumes.
  * Version 8 replaces twenty-one look-alike animals with sea creatures and insects, each in the slot
- * of the one it replaced, so only the pets in those slots are painted anew.
+ * of the one it replaced, so only the pets in those slots are painted anew. Version 9 composes every
+ * EVM (3.0 contracts) pet's picture from its species' pose sheet and its current tier's frame
+ * instead of painting it; Solana pets keep their version 8 paintings.
  */
-export const PET_ART_VERSION = 8;
+export const PET_ART_VERSION = 9;
 
 /**
  * A short digest of a pet's DNA, sent as a second query the service ignores. The service paints

@@ -49,7 +49,6 @@ const REX = { id: 'p1', name: 'Rex', level: 3, winCount: 1, lossCount: 0, chain:
 const YASU = { id: 'p2', name: 'Yasu', level: 4, winCount: 0, lossCount: 0, chain: 'evm', readyAt: 0n, resting: true };
 let pets: { id: string; name: string; resting?: boolean }[] = [REX];
 /** What the win estimate was last asked about. */
-const winEstimate = vi.fn((..._args: unknown[]) => ({ winProbability: null, isLoading: false, samples: null }));
 const BLAZE = { id: 'opp1', name: 'Blaze', owner: '0xopp', level: 2 };
 /** Reassigned, not mutated, when a case refetches it: a refetch hands over a new list. */
 let opponents = [BLAZE];
@@ -63,8 +62,11 @@ vi.mock('@shared/core', async () => {
     // wagmi and the rest of what this factory exists to replace.
     const animation = await import('../../../../shared/src/hooks/battle/useLiveBattleAnimation');
     const { shortHash } = await import('../../../../shared/src/utils/common/address');
+    // How a fight's entries are staged and popped, real for the same reason.
+    const playback = await import('../../../../shared/src/utils/effectsPlayback');
     return {
         ...animation,
+        ...playback,
         shortHash,
         // `src/config.ts` calls both of these at import time, and the hook now imports it
         // for BATTLE_ROOM_WS_URL. Stubs, not behaviour under test.
@@ -103,7 +105,6 @@ vi.mock('@shared/core', async () => {
         // Stable identity, matching react-query's own refetch — and so the consent-failure
         // effect below can be asserted on across renders.
         useOpponents: () => ({ opponents, isLoading: false, isFetching: false, error: null, refetch: refetchOpponents }),
-        useWinEstimate: (...args: unknown[]) => winEstimate(...args),
         usePendingItems: () => ({ pending, refetch: refetchPending }),
     };
 });
@@ -309,8 +310,6 @@ describe('useBattlePanel', () => {
         expect(result.current.setup.battleDisabled).toBe(true);
         // The resting pet stands in the roster, shown but not to be picked.
         expect(result.current.setup.restingPets).toEqual([{ pet: YASU, label: '12m 0s' }]);
-        // Nothing is estimated for a pet that cannot fight.
-        expect(winEstimate).toHaveBeenLastCalledWith('evm', null, 'opp1');
     });
 
     it('will not start against a rival that left the list on a refetch', () => {
@@ -318,7 +317,6 @@ describe('useBattlePanel', () => {
         act(() => { result.current.setup.onSelectFighter('p1'); });
         act(() => { result.current.setup.onSelectOpponent('0xopp:opp1'); });
         expect(result.current.setup.battleDisabled).toBe(false);
-        expect(winEstimate).toHaveBeenLastCalledWith('evm', 'p1', 'opp1');
 
         opponents = [];
         rerender();
@@ -405,11 +403,6 @@ describe('useBattlePanel', () => {
 
         expect(result.current.setup.selectedOpponentKey).toBe('0xopp:opp1');
         expect(refetchOpponents).not.toHaveBeenCalled();
-    });
-
-    it('hashHint is null when provider is not switchboard', () => {
-        const { result } = renderHook(() => useBattlePanel());
-        expect(result.current.hashHint).toBeNull();
     });
 
     it('holds the result card until the live animation finishes, even after the resolved event arrives', () => {

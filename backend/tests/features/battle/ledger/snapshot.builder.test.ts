@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@config/env', () => ({
     env: { battle: { deploymentId: 'base-sepolia-live', chainIds: ['eip155:84532'] } },
@@ -23,12 +23,14 @@ vi.mock('@config/prisma', () => ({
 import { prisma } from '@config/prisma';
 import { buildPetSnapshot } from '@features/battle/ledger';
 import { getPetEquipmentForCombat, ItemCatalogError } from '@features/inventory';
+import { setCreditedChain } from '@features/training-credit/coverage';
 
 const ROSTER_ROW = {
     chain: 'evm',
     petId: '1',
     owner: '0xabcdef0123456789abcdef0123456789abcdef01',
     level: 40,
+    xp: 1_250,
     rarity: 3,
     dna: '1234567890123456',
     winCount: 12,
@@ -174,9 +176,8 @@ describe('paid on-chain upgrades after the first battle', () => {
 
 describe('first backend battle for a pet', () => {
     it('seeds progress from on-chain level, zeroes XP, and starts with no opponent history', async () => {
-        // A level-40 pet's first backend battle starts at level 40, not level 1. XP starts a
-        // fresh cycle rather than inheriting a partial on-chain counter under a different
-        // formula.
+        // A level-40 pet's first backend battle starts at level 40, not level 1. Without the
+        // training credit, XP starts a fresh cycle rather than inheriting the on-chain counter.
         vi.mocked(prisma.petRoster.findUnique).mockResolvedValue(ROSTER_ROW as never);
         vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(null);
         vi.mocked(prisma.petBattleProgress.create).mockResolvedValue({
@@ -196,6 +197,8 @@ describe('first backend battle for a pet', () => {
                 petId: '1',
                 level: 40,
                 xp: 0,
+                seedChainLevel: null,
+                seedChainXp: null,
                 winCount: 12,
                 lossCount: 3,
             },
@@ -295,5 +298,132 @@ describe('freezing equipment (roadmap §4)', () => {
         vi.mocked(getPetEquipmentForCombat).mockResolvedValue([] as never);
 
         expect((await buildPetSnapshot('eip155:84532', '1'))!.equipment).toBeUndefined();
+    });
+});
+
+/**
+ * Under ruleset layout 4 the photo also holds what the owner trained and the Bond the current
+ * owner earned (docs/battle-protocol.md §F, "Attributes 2.0"); every other ruleset's photo must
+ * not, because its layout has nowhere to put them.
+ */
+describe('trained points and Bond', () => {
+    const PROGRESS = {
+        level: 40,
+        xp: 500,
+        lastOpponentId: '7',
+        streak: 2,
+        readyAt: 1000n,
+        trainedHp: 3,
+        trainedAtk: 12,
+        trainedDef: 0,
+        trainedInt: 6,
+        trainedMdef: 0,
+        trainedSpd: 9,
+        bond: 430,
+        bondOwner: ROSTER_ROW.owner,
+    };
+
+    it('freezes them for a layout 4 ruleset', async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue(ROSTER_ROW as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(PROGRESS as never);
+
+        const snapshot = await buildPetSnapshot('eip155:84532', '1', { attributes: true });
+
+        expect(snapshot?.trained).toEqual({ hp: 3, atk: 12, def: 0, int: 6, mdef: 0, spd: 9 });
+        expect(snapshot?.bond).toBe(430);
+    });
+
+    it('resets Bond to zero once the pet belongs to someone else, but keeps its training', async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue({ ...ROSTER_ROW, owner: '0x2222222222222222222222222222222222222222' } as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(PROGRESS as never);
+
+        const snapshot = await buildPetSnapshot('eip155:84532', '1', { attributes: true });
+
+        expect(snapshot?.bond).toBe(0);
+        expect(snapshot?.trained).toEqual({ hp: 3, atk: 12, def: 0, int: 6, mdef: 0, spd: 9 });
+    });
+
+    it('matches the owner whatever its casing', async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue({ ...ROSTER_ROW, owner: ROSTER_ROW.owner.toUpperCase().replace('0X', '0x') } as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(PROGRESS as never);
+
+        expect((await buildPetSnapshot('eip155:84532', '1', { attributes: true }))?.bond).toBe(430);
+    });
+
+    it('starts a pet that has never fought at zero', async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue(ROSTER_ROW as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(null);
+        vi.mocked(prisma.petBattleProgress.create).mockResolvedValue({
+            ...PROGRESS,
+            trainedHp: 0,
+            trainedAtk: 0,
+            trainedInt: 0,
+            trainedSpd: 0,
+            bond: 0,
+            bondOwner: null,
+        } as never);
+
+        const snapshot = await buildPetSnapshot('eip155:84532', '1', { attributes: true });
+
+        expect(snapshot?.trained).toEqual({ hp: 0, atk: 0, def: 0, int: 0, mdef: 0, spd: 0 });
+        expect(snapshot?.bond).toBe(0);
+    });
+
+    it('leaves them out for every earlier ruleset', async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue(ROSTER_ROW as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(PROGRESS as never);
+
+        const snapshot = await buildPetSnapshot('eip155:84532', '1');
+
+        expect(snapshot).not.toHaveProperty('trained');
+        expect(snapshot).not.toHaveProperty('bond');
+    });
+});
+
+/**
+ * While the training credit carries the chain's trainings, it is the one road they take to the
+ * battle level (training-credit/coverage.ts). Raising a row to the level a training reached on
+ * chain, as well as crediting the training's XP, counted it twice.
+ */
+describe('a first battle while the training credit runs', () => {
+    beforeEach(() => {
+        setCreditedChain('eip155:84532');
+    });
+    afterEach(() => {
+        setCreditedChain(null);
+    });
+
+    it("seeds from the chain's level and XP, recording them as the row's mark", async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue(ROSTER_ROW as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue(null);
+        vi.mocked(prisma.petBattleProgress.create).mockResolvedValue({ level: 40, xp: 1_250, lastOpponentId: '0', streak: 0, readyAt: 0n } as never);
+
+        await buildPetSnapshot('eip155:84532', '1');
+
+        expect(prisma.petBattleProgress.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({ level: 40, xp: 1_250, seedChainLevel: 40, seedChainXp: 1_250 }),
+        });
+    });
+
+    it("leaves an existing row's level for the credit to raise", async () => {
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue(ROSTER_ROW as never); // level 40
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue({ level: 5, xp: 80, lastOpponentId: '7', streak: 1, readyAt: 0n } as never);
+
+        const snapshot = await buildPetSnapshot('eip155:84532', '1');
+
+        expect(prisma.petBattleProgress.update).not.toHaveBeenCalled();
+        expect(snapshot!.level).toBe(5);
+        expect(snapshot!.xp).toBe(80);
+    });
+
+    it("still raises a row on a chain the credit does not carry", async () => {
+        setCreditedChain('eip155:1');
+        vi.mocked(prisma.petRoster.findUnique).mockResolvedValue(ROSTER_ROW as never);
+        vi.mocked(prisma.petBattleProgress.findUnique).mockResolvedValue({ level: 5, xp: 80, lastOpponentId: '7', streak: 1, readyAt: 0n } as never);
+        vi.mocked(prisma.petBattleProgress.update).mockResolvedValue({ level: 40, xp: 80, lastOpponentId: '7', streak: 1, readyAt: 0n } as never);
+
+        await buildPetSnapshot('eip155:84532', '1');
+
+        expect(prisma.petBattleProgress.update).toHaveBeenCalled();
     });
 });

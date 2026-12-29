@@ -96,4 +96,18 @@ describe('previewSquadTurnOrder', () => {
         expect(previewSquadTurnOrder([pet(99, 50), pet(2, 50)])).toEqual([1, 0]);
         expect(previewSquadTurnOrder([pet(99, 10), pet(99, 60)])).toEqual([1, 0]);
     });
+
+    it('orders EVM pets by SPD first, as the Attributes 2.0 rules do, Shell or not', () => {
+        // 24-digit DNA: SPD gene is pair 8, INT pair 4; Potential 50 keeps growth at 100 percent.
+        const pet = (skill: number, spdGene: number, intGene: number) => ({
+            chain: 'evm' as const,
+            dna: 50n * 10n ** 20n + BigInt(spdGene) * 10n ** 16n + BigInt(intGene) * 10n ** 8n + 50505n,
+            rarity: 1,
+            level: 10,
+            skill,
+        });
+        expect(previewSquadTurnOrder([pet(99, 10, 90), pet(1, 90, 10)])).toEqual([1, 0]);
+        // On equal SPD, the older keys decide: the Shell goes second.
+        expect(previewSquadTurnOrder([pet(1, 40, 90), pet(99, 40, 10)])).toEqual([1, 0]);
+    });
 });

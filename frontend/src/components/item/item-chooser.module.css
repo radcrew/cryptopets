@@ -1,0 +1,32 @@
+/* CSS Module: class names are local; reference via `import styles from './item-chooser.module.css'`.
+   Two rows of four tiles on a wide window, four rows of two on a phone, a page at a time. */
+/* Wider than the modal's 440px, so four tiles (or the item beside its facts) stand in a row.
+   Specificity bumped to win against `.neon-modal .dialog`, as the network switcher does. */
+:global(.neon-modal .dialog).dialog {
+    width: min(100%, 600px);
+}
+
+.body {
+    display: grid;
+    gap: 10px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.empty {
+    margin: 0;
+    text-align: center;
+}
+
+@media (max-width: 520px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

@@ -75,7 +75,8 @@ describe('usePolledContractEvent', () => {
             (max, [from, to]) => (to - from + 1n > max ? to - from + 1n : max),
             0n,
         );
-        expect(widest).toBeLessThanOrEqual(450n);
+        // Base Sepolia's public endpoint refuses toBlock - fromBlock above 200.
+        expect(widest).toBeLessThanOrEqual(200n);
         // The whole backlog is still covered, contiguously.
         expect(spans()[0]![0]).toBe(1001n);
         expect(spans()[spans().length - 1]![1]).toBe(3000n);
@@ -91,7 +92,7 @@ describe('usePolledContractEvent', () => {
         await flush();
 
         publicClient.getContractEvents
-            .mockResolvedValueOnce([])                        // 1001-1450 reads fine
+            .mockResolvedValueOnce([])                        // 1001-1200 reads fine
             .mockRejectedValueOnce(new Error('rpc blip'));    // next chunk fails
 
         publicClient.getBlockNumber.mockResolvedValue(2000n);
@@ -104,7 +105,7 @@ describe('usePolledContractEvent', () => {
 
         // Resumes at the first unread block, not back at 1001.
         const afterFailure = spans().slice(2);
-        expect(afterFailure[0]![0]).toBe(1451n);
+        expect(afterFailure[0]![0]).toBe(1201n);
     });
 
     it('reads from a given start block, catching an event that already fired', async () => {

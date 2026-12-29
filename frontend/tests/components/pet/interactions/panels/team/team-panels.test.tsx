@@ -4,13 +4,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const save = vi.fn();
 const revoke = vi.fn();
+/** What each pet wears, by pet id: Pet 1 wields a rod. */
+const gear = vi.hoisted(() => ({
+    byPet: new Map([
+        ['1', [{ slot: 0, item: { itemType: '1103', key: 'chainspark_rod', category: 'equipment', slot: 0, rarity: 3, name: 'Chainspark Rod', description: '', effect: null } }]],
+    ]),
+}));
+
 vi.mock('@shared/core', async () => ({
     ...(await vi.importActual<object>('@shared/core')),
+    usePetEquipmentForPets: () => ({ byPet: gear.byPet, isLoading: false, error: null, refetch: () => undefined }),
+    // Species ids come from the backend's roster, which these tests do not run.
+    usePetSpecies: () => new Map(),
     usePetList: () => ({
         pets: ['1', '2', '3', '4', '5', '6'].map((id) => ({ id, name: `Pet ${id}`, level: 10, dna: 1n, rarity: 1, readyAt: 0 })),
     }),
     useDefensePlan: () => ({ plan: null, save, revoke, isPending: false, error: null }),
     useAuth: () => ({ isAuthenticated: true }),
+    useChainCapabilities: () => ({ activeKind: 'evm', isConnected: true }),
 }));
 
 // The Phaser stage needs WebGL, which the test browser does not have.
@@ -61,6 +72,9 @@ describe('TeamPlan', () => {
         expect(details).toHaveTextContent('Pet 1');
         // DNA 1 at rarity 1 and level 10 has every stat gene at 0: HP is 100 + 6 * 10, ATK 10 + 2 * 10.
         expect(within(details).getByRole('list', { name: 'Base stats' })).toHaveTextContent('160HP30ATK');
+        // Its gear, on the board and at its feet on the field.
+        expect(within(within(details).getByRole('list', { name: 'Gear' })).getByText('Chainspark Rod')).toBeInTheDocument();
+        expect(screen.getByLabelText('Wears Chainspark Rod')).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Move here: back column, top row' }));
         expect(screen.getByRole('button', { name: 'Pet 1, back column, top row' })).toBeInTheDocument();
@@ -181,7 +195,7 @@ describe('TeamBattleScene', () => {
         combo: 0, longShot: false, furyTriggered: false, temperament: false, exposed: false, guarded: false, secondChance: false,
         knockedOut: true, heal: 0, healed: null, victimHpAfter: 0 };
     const result = {
-        receipt: { progression: [{ xpAwarded: 40 }, { xpAwarded: 41 }, { xpAwarded: 42 }, { xpAwarded: 5 }, { xpAwarded: 6 }, { xpAwarded: 7 }] },
+        receipt: { domain: { chainId: 'eip155:84532' }, progression: [{ xpAwarded: 40 }, { xpAwarded: 41 }, { xpAwarded: 42 }, { xpAwarded: 5 }, { xpAwarded: 6 }, { xpAwarded: 7 }] },
         playback: {
             fighters: [[fighter(0, 0), fighter(0, 1), fighter(0, 2)], [fighter(1, 0), fighter(1, 1), fighter(1, 2)]],
             frames: [{ strike, hp: [[100, 100, 100], [0, 100, 100]] }],

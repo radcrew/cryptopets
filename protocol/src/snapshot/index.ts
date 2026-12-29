@@ -1,8 +1,11 @@
+export { replayDuelBattle } from './duel';
+export { findEffectConflicts, isEffectsRuleset, itemEffectsOf, replayEffectsBattle } from './effects';
 export { encodeBattleSnapshot, hashBattleSnapshot } from './hash';
 export {
     type AnyBattleSnapshot,
     assertAnyBattleSnapshot,
     assertTeamBattleSnapshot,
+    attributesPetOf,
     hashAnyBattleSnapshot,
     isTeamBattleSnapshot,
     encodeTeamBattleSnapshot,

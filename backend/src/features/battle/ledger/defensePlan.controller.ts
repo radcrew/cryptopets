@@ -44,7 +44,9 @@ export async function postDefensePlan(req: AuthenticatedRequest, res: Response):
         signature: body.signature,
         signatureFormat: body.signatureFormat,
         authenticatedWallet: wallet,
-        servedRulesetHash: await servedTeamRulesetHash(),
+        // The plan's own chain picks the rules; a malformed one is refused inside, before this
+        // hash is compared.
+        servedRulesetHash: await servedTeamRulesetHash(typeof body.plan.chainId === 'string' ? body.plan.chainId : ''),
         nowSeconds: Math.floor(Date.now() / 1000),
     });
     if (!result.ok) {
@@ -85,7 +87,7 @@ export async function getDefensePlan(req: AuthenticatedRequest, res: Response): 
         res.status(422).json({ error: 'chainId is required' });
         return;
     }
-    const rulesetHash = await servedTeamRulesetHash();
+    const rulesetHash = await servedTeamRulesetHash(chainId);
     const plan = await getLiveDefensePlan(chainId, wallet, rulesetHash);
     res.status(200).json({ rulesetHash, plan });
 }

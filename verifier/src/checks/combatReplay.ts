@@ -2,15 +2,17 @@ import {
     type AnyBattleReceipt,
     type BattleReceipt,
     hashCombatLog,
+    hashEffectsCombatLog,
     hashTeamCombatLog,
+    isEffectsRuleset,
     isTeamBattleReceipt,
+    replayDuelBattle,
+    replayEffectsBattle,
     replayTeamBattle,
     type Ruleset,
-    simulate,
     type TeamBattleReceipt,
 } from '@cryptopets/protocol';
 
-import { equipmentBonus } from './equipment';
 import type { CheckResult } from './types';
 
 /**
@@ -32,7 +34,39 @@ import type { CheckResult } from './types';
  * a mismatched bundle is not something this function can be handed.
  */
 export function checkCombatReplay(receipt: AnyBattleReceipt, ruleset: Ruleset): CheckResult {
+    if (isEffectsRuleset(ruleset)) return checkEffectsReplay(receipt, ruleset);
     return isTeamBattleReceipt(receipt) ? checkTeamReplay(receipt, ruleset) : checkDuelReplay(receipt, ruleset);
+}
+
+/**
+ * A ruleset layout 5 battle, duel or team, replayed on the item effects engine with the same
+ * function the backend computes it with, and its combat log (version 3) hashed the same way.
+ * The items' effects come from the ruleset the receipt names, never from the snapshot, so a
+ * receipt cannot fight with an effect its rules do not declare and still replay.
+ */
+function checkEffectsReplay(receipt: AnyBattleReceipt, ruleset: Ruleset): CheckResult {
+    const check = 'combat-replay';
+    let outcome: ReturnType<typeof replayEffectsBattle>;
+    try {
+        outcome = replayEffectsBattle(receipt.snapshot, receipt.seed, ruleset);
+    } catch (error) {
+        return { check, ok: false, detail: `replay could not run: ${(error as Error).message}` };
+    }
+    const mismatches: string[] = [];
+    if (outcome.result.attackerWins !== receipt.result.attackerWon) {
+        mismatches.push(`attackerWon: replay=${outcome.result.attackerWins} receipt=${receipt.result.attackerWon}`);
+    }
+    if (outcome.result.rounds !== receipt.result.rounds) {
+        mismatches.push(`rounds: replay=${outcome.result.rounds} receipt=${receipt.result.rounds}`);
+    }
+    if (outcome.result.winnerHpRemaining !== receipt.result.winnerHpRemaining) {
+        mismatches.push(`winnerHpRemaining: replay=${outcome.result.winnerHpRemaining} receipt=${receipt.result.winnerHpRemaining}`);
+    }
+    const replayedLogHash = hashEffectsCombatLog(outcome);
+    if (replayedLogHash.toLowerCase() !== receipt.combatLogHash.toLowerCase()) {
+        mismatches.push(`combatLogHash: replay=${replayedLogHash} receipt=${receipt.combatLogHash}`);
+    }
+    return mismatches.length === 0 ? { check, ok: true } : { check, ok: false, detail: mismatches.join('; ') };
 }
 
 /**
@@ -66,28 +100,16 @@ function checkTeamReplay(receipt: TeamBattleReceipt, ruleset: Ruleset): CheckRes
 
 function checkDuelReplay(receipt: BattleReceipt, ruleset: Ruleset): CheckResult {
     const check = 'combat-replay';
-    const { attacker, defender } = receipt.snapshot;
 
-    let outcome: ReturnType<typeof simulate>;
+    let outcome: ReturnType<typeof replayDuelBattle>;
     try {
-        outcome = simulate(
-            attacker.dna,
-            attacker.rarity,
-            attacker.level,
-            attacker.skill,
-            defender.dna,
-            defender.rarity,
-            defender.level,
-            defender.skill,
-            BigInt(receipt.seed),
-            ruleset.skillConfig,
-            // The bonuses the snapshot froze, not the catalog's: this reproduces the fight
-            // that happened. Whether those bonuses were the right ones is `checkEquipment`,
-            // reported separately so a mispriced item reads as a mispriced item rather
-            // than as an unexplained replay mismatch.
-            equipmentBonus(attacker.equipment),
-            equipmentBonus(defender.equipment),
-        );
+        // The same function the backend computes the duel with, so the two cannot build the
+        // engine inputs differently. It fights with the bonuses the snapshot froze, not the
+        // catalog's: this reproduces the fight that happened. Whether those bonuses were the
+        // right ones is `checkEquipment`, reported separately so a mispriced item reads as a
+        // mispriced item rather than as an unexplained replay mismatch. Under layout 4 it also
+        // fights with the trained points and Bond the snapshot froze.
+        outcome = replayDuelBattle(receipt.snapshot, receipt.seed, ruleset);
     } catch (error) {
         return { check, ok: false, detail: `replay could not run: ${(error as Error).message}` };
     }

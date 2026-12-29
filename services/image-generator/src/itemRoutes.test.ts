@@ -3,9 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import type { WorkersAiConfig } from './config.js';
 import type { PetReader } from './chain.js';
 import type { ItemMetadata } from './itemMetadata.js';
+import { bundledItemArt } from './itemPipeline.js';
+import { hasBundledArt, ITEM_CATALOG } from './items.js';
 import type { PipelineDeps } from './pipeline.js';
 import { handleRequest, type RouteDeps } from './routes.js';
-import { MemoryImageStore } from './store.js';
+import { itemImageKey, MemoryImageStore } from './store.js';
 import { paintedPet } from './testing/pictures.js';
 
 const CONFIG: WorkersAiConfig = {
@@ -224,5 +226,51 @@ describe('GET /items/:id.png', () => {
         const res = await handleRequest(d, 'GET', '/items/1.png');
         expect(res.status).toBe(302);
         expect(res.headers.location).toContain('https://cdn.example.com/');
+    });
+});
+
+/**
+ * The Pulse Armory's pictures ship with the service (assets/items): each is served as painted,
+ * ahead of the store, and no model is ever asked for one. The route deps here refuse to generate,
+ * so a request that tried would fail.
+ */
+describe('Pulse Armory pictures', () => {
+    const ARMORY = ITEM_CATALOG.filter(hasBundledArt);
+
+    it('ships a WebP picture for every one of the 123 items', async () => {
+        expect(ARMORY).toHaveLength(123);
+        for (const item of ARMORY) {
+            const art = await bundledItemArt(item);
+            expect(art?.contentType, item.key).toBe('image/webp');
+            // RIFF....WEBP: a real WebP file, not a stray or empty one.
+            expect(art!.bytes.subarray(0, 4).toString('ascii') + art!.bytes.subarray(8, 12).toString('ascii'), item.key).toBe('RIFFWEBP');
+        }
+    });
+
+    it('serves one as painted, ready on HEAD, without generating', async () => {
+        const item = ARMORY[0]!;
+        const d = deps();
+        expect((await handleRequest(d, 'HEAD', `/items/${item.itemType}.png`)).status).toBe(200);
+        const res = await handleRequest(d, 'GET', `/items/${item.itemType}.png`);
+        expect(res.status).toBe(200);
+        expect(res.headers['content-type']).toBe('image/webp');
+    });
+
+    it('answers with the bundled picture even when the store has one and a public address', async () => {
+        const item = ARMORY[1]!;
+        const store = new MemoryImageStore();
+        await store.put(itemImageKey(item.itemType), { bytes: Buffer.from('an old painting'), contentType: 'image/png' });
+        const d = deps({ store: Object.assign(store, { publicUrl: () => 'https://bucket.example.com/old.png' }) });
+        const res = await handleRequest(d, 'GET', `/items/${item.itemType}.png`);
+        expect(res.status).toBe(200);
+        expect(res.headers['content-type']).toBe('image/webp');
+    });
+
+    it('names its effect in the metadata', async () => {
+        const item = ITEM_CATALOG.find((i) => i.effect?.kind === 'armory' && i.effect.effect === 'armourBreak')!;
+        const res = await handleRequest(deps(), 'GET', `/items/${item.itemType}.json`);
+        const metadata = JSON.parse(res.body.toString()) as ItemMetadata;
+        expect(metadata.attributes).toContainEqual({ trait_type: 'Effect', value: 'Armour break' });
+        expect(metadata.description).toBe(item.description);
     });
 });

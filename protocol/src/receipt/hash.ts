@@ -1,5 +1,5 @@
 import { writeHeader } from '../domain/deployment';
-import { DUEL_SCHEMA_VERSIONS } from '../domain/schemaVersions';
+import { ATTRIBUTES_DUEL_SCHEMA_VERSIONS, DUEL_SCHEMA_VERSIONS } from '../domain/schemaVersions';
 import type { Hex } from '../encoding/bytes';
 import { DOMAIN_TAGS } from '../encoding/domain';
 import { keccak256Hex } from '../encoding/hash';
@@ -27,8 +27,9 @@ import { assertBattleReceipt, type BattleReceipt } from './types';
  */
 export function encodeBattleReceipt(receipt: BattleReceipt): Uint8Array {
     const checked = assertBattleReceipt(receipt);
+    const version = checked.schemaVersion ?? DUEL_SCHEMA_VERSIONS.receipt;
     const writer = CanonicalWriter.withDomain(DOMAIN_TAGS.RECEIPT);
-    writeHeader(writer, 'receipt', checked.domain, DUEL_SCHEMA_VERSIONS.receipt)
+    writeHeader(writer, 'receipt', checked.domain, version)
         .text(checked.battleId)
         .hash(checked.intentHash)
         .hash(checked.commitmentHash)
@@ -45,7 +46,7 @@ export function encodeBattleReceipt(receipt: BattleReceipt): Uint8Array {
         .u16(checked.result.rounds)
         .u16(checked.result.winnerHpRemaining)
         .hash(checked.combatLogHash);
-    writeProgression(writer, checked.progression);
+    writeProgression(writer, checked.progression, version === ATTRIBUTES_DUEL_SCHEMA_VERSIONS.receipt);
     return writer
         .u64(checked.sequence)
         .optional(checked.previousReceiptHash, (w, v) => w.hash(v))
@@ -64,13 +65,17 @@ export function hashBattleReceipt(receipt: BattleReceipt): Hex {
     return keccak256Hex(encodeBattleReceipt(receipt));
 }
 
-function writeProgression(writer: CanonicalWriter, progression: ProgressionDelta): void {
-    writePetProgression(writer, progression.attacker);
-    writePetProgression(writer, progression.defender);
+function writeProgression(writer: CanonicalWriter, progression: ProgressionDelta, withBond: boolean): void {
+    writePetProgression(writer, progression.attacker, withBond);
+    writePetProgression(writer, progression.defender, withBond);
 }
 
-/** Shared with the team receipt, which writes six of these. */
-export function writePetProgression(writer: CanonicalWriter, pet: PetProgression): void {
+/**
+ * Shared with the team receipt, which writes six of these. An Attributes 2.0 receipt (duel 3,
+ * team 4) appends each pet's new Bond as a u16 after `leveledUp`; every earlier receipt stops
+ * at `leveledUp`, exactly as it was hashed.
+ */
+export function writePetProgression(writer: CanonicalWriter, pet: PetProgression, withBond = false): void {
     writer
         .u256(pet.petId)
         .bool(pet.won)
@@ -81,4 +86,10 @@ export function writePetProgression(writer: CanonicalWriter, pet: PetProgression
         .u16(pet.level)
         .u32(pet.xp)
         .bool(pet.leveledUp);
+    if (withBond) {
+        if (pet.bond === undefined) {
+            throw new Error(`progression for pet ${pet.petId} has no Bond`); // unreachable after the receipt's assert
+        }
+        writer.u16(pet.bond);
+    }
 }

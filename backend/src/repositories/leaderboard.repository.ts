@@ -51,6 +51,8 @@ export interface LeaderboardEntry {
     level: number;
     rarity: number;
     dna: string;
+    /** Species id (skill + 8 x animal on a 3.0 EVM pet), which names the animal its picture shows. */
+    speciesId: number;
     winCount: number;
     lossCount: number;
     /** Metaplex Core asset pubkey (Solana only); "" on EVM. Needed to address pet art. */
@@ -157,7 +159,7 @@ export async function findPetLeaderboard(
      * described an unfiltered page.
      */
     const ranked = Prisma.sql`
-        SELECT r.chain, r.pet_id AS "petId", r.owner, r.name, r.rarity, r.dna, r.asset,
+        SELECT r.chain, r.pet_id AS "petId", r.owner, r.name, r.rarity, r.dna, r.species_id AS "speciesId", r.asset,
                ${LEVEL} AS level, ${WINS} AS "winCount", ${LOSSES} AS "lossCount",
                ROW_NUMBER() OVER (ORDER BY ${petOrder})::int AS rank
         FROM pet_roster r

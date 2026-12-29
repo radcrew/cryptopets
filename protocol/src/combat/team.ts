@@ -53,6 +53,12 @@ export interface TeamFighter {
     temperament: Temperament;
     /** Read only under the `speed` turn order. */
     speed: number;
+    /**
+     * Already-resolved base attributes (ruleset layout 4, `resolveAttributes`). When present
+     * they replace `extract(dna, rarity, level)`; equipment and the skill multipliers still
+     * follow, in the same order. Absent for every layout before 4.
+     */
+    attrs?: Attrs;
 }
 
 export interface TeamConfig {
@@ -316,8 +322,9 @@ export function simulateTeam(
 }
 
 function makeUnit(f: TeamFighter, side: Side, slot: number, sc: SkillConfig): Unit {
-    // Identical to a duel's stats: extract, then gear, then the skill multipliers.
-    const st = extract(f.dna, f.rarity, f.level);
+    // Identical to a duel's stats: extract (or the layout 4 resolution), then gear, then the
+    // skill multipliers.
+    const st = f.attrs ? { ...f.attrs } : extract(f.dna, f.rarity, f.level);
     applyBonus(st, f.bonus);
     if (f.skill === SKILL_TANK) st.hp = toUint16((st.hp * BigInt(sc.tankHpMult)) / 100n);
     if (f.skill === SKILL_SHELL) st.def = toUint16((st.def * BigInt(sc.shellDefMult)) / 100n);
@@ -384,7 +391,8 @@ function bySide(units: Unit[], side: Side, pick: (u: Unit) => bigint): bigint[] 
     return units.filter((u) => u.side === side).map(pick);
 }
 
-function assertTeam(team: readonly TeamFighter[], label: string, tc: TeamConfig): void {
+/** Throws unless a side is well formed. Shared with the layout 5 engine (`effects.ts`). */
+export function assertTeam(team: readonly TeamFighter[], label: string, tc: TeamConfig): void {
     if (team.length < 1 || team.length > MAX_TEAM_SIZE) {
         throw new Error(`${label}: a side has 1 to ${MAX_TEAM_SIZE} fighters, got ${team.length}`);
     }

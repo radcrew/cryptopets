@@ -8,6 +8,8 @@ import { createCachingReader } from './cachingReader.js';
 import { EvmPetReader, parsePetCoreAddress } from './chain.js';
 import { loadServerConfig, loadStoreSelection, loadWorkersAiConfig } from './config.js';
 import { createGenerationGate } from './generationGate.js';
+import { createPoseSource } from './poses.js';
+import { BackendProgressReader } from './progress.js';
 import { createRateLimiter } from './rateLimit.js';
 import { createReaderRouter } from './readerRouter.js';
 import { createLimiter } from './retry.js';
@@ -95,6 +97,19 @@ export const buildDeps = async (): Promise<{
     const reader = createReaderRouter({ evm, ...(solana ? { solana } : {}) });
     const chains = solana ? ['evm', 'solana'] : ['evm'];
 
+    // EVM pets are the 3.0 contracts' and are composed, never painted (compose.ts).
+    const poses = createPoseSource({
+        ...(server.composition.poseSheetsUrl ? { url: server.composition.poseSheetsUrl } : {}),
+        ...(server.composition.poseSheetsDir ? { dir: server.composition.poseSheetsDir } : {}),
+    });
+    const warnings = [...server.warnings];
+    if (!poses) {
+        warnings.push('No pose sheets found (set POSE_SHEETS_URL or POSE_SHEETS_DIR), so EVM pets have no picture.');
+    }
+    if (!server.composition.backendUrl) {
+        warnings.push('BACKEND_URL is not set, so EVM pictures and metadata show each pet\'s birth tier, not its current one.');
+    }
+
     return {
         deps: {
             config,
@@ -109,12 +124,18 @@ export const buildDeps = async (): Promise<{
             publicBaseUrl: server.publicBaseUrl,
             responseTimeoutMs: server.responseTimeoutMs,
             ...(server.externalUrlTemplate ? { externalUrlTemplate: server.externalUrlTemplate } : {}),
+            composition: {
+                ...(poses ? { poses } : {}),
+                ...(server.composition.backendUrl ? { progress: new BackendProgressReader(server.composition.backendUrl) } : {}),
+                // Each composition is a second or two of image work; a few at once is plenty.
+                limiter: createLimiter(2, 200),
+            },
         },
         port: server.port,
         store: describeStore(selection),
         chains,
         listener: server.rateLimit.clientHeader ? { clientHeader: server.rateLimit.clientHeader } : {},
-        warnings: server.warnings,
+        warnings,
     };
 };
 
@@ -129,6 +150,7 @@ export const start = async (): Promise<Server> => {
         + `${deps.config.guidance === undefined ? '' : `, guidance ${deps.config.guidance}`})`);
     console.log(`  base    ${deps.publicBaseUrl}`);
     console.log(`  chains  ${chains.join(', ')}`);
+    console.log(`  poses   ${deps.composition?.poses?.describe() ?? 'none'}`);
     for (const warning of warnings) console.warn(`\n  WARNING  ${warning}\n`);
 
     // Stop accepting connections and let the process end once in-flight requests

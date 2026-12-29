@@ -20,6 +20,11 @@ vi.mock('@repositories/battleProgress.overlay', () => ({
 }));
 // The service's own join rule is covered in features/inventory/inventory.service.test.ts;
 // stubbed here so these tests stay about resolver shaping and the session-owner rule.
+// The growth rules are covered in features/progression/genes.test.ts; stubbed to empty here
+// so these tests stay about resolver shaping.
+vi.mock('@features/progression', () => ({
+    findGrowth: vi.fn(async () => new Map()),
+}));
 vi.mock('@features/inventory', () => ({
     getCatalog: vi.fn(),
     getInventory: vi.fn(),
@@ -87,6 +92,7 @@ describe('leaderboard resolver', () => {
         level: 5,
         rarity: 1,
         dna: '123',
+        speciesId: 48,
         winCount: 3,
         lossCount: 1,
         asset: '',
@@ -99,7 +105,7 @@ describe('leaderboard resolver', () => {
 
         expect(result.total).toBe(1);
         expect(result.page).toBe(1);
-        expect(result.entries[0]).toMatchObject({ id: '42', rank: 1 });
+        expect(result.entries[0]).toMatchObject({ id: '42', rank: 1, speciesId: 48 });
         expect(result.entries[0]).not.toHaveProperty('petId');
     });
 

@@ -2,8 +2,16 @@ import type { Hex } from '../encoding/bytes';
 import { DOMAIN_TAGS } from '../encoding/domain';
 import { keccak256Hex } from '../encoding/hash';
 import { CanonicalWriter } from '../encoding/writer';
+import { EFFECT_CONFIG_FIELDS } from '../combat/effects';
 
-import { assertRuleset, type Ruleset, SKILL_CONFIG_FIELDS, TEAM_CONFIG_FIELDS, TURN_ORDER_CODES } from './types';
+import {
+    assertRuleset,
+    ATTRIBUTES_CONFIG_FIELDS,
+    type Ruleset,
+    SKILL_CONFIG_FIELDS,
+    TEAM_CONFIG_FIELDS,
+    TURN_ORDER_CODES,
+} from './types';
 
 /**
  * Canonical encoding of a ruleset.
@@ -64,6 +72,40 @@ export function encodeRuleset(ruleset: Ruleset): Uint8Array {
     for (const field of TEAM_CONFIG_FIELDS) {
         writer.u32(team[field]);
     }
+    if (version < 4) {
+        return writer.build();
+    }
+
+    // Layout 4 appends the Attributes 2.0 values after the team rules, in the spec's order:
+    // the six tier cuts as u16, then each value at its own width. Layouts 1 to 3 stay prefixes.
+    const attributes = checked.attributes;
+    if (!attributes) {
+        throw new Error('ruleset schema version 4 requires attributes'); // unreachable after assertRuleset
+    }
+    for (const cut of attributes.tierCuts) {
+        writer.u16(cut);
+    }
+    for (const [field, width] of ATTRIBUTES_CONFIG_FIELDS) {
+        if (width === 1) writer.u8(attributes[field]);
+        else writer.u16(attributes[field]);
+    }
+    if (version < 5) {
+        return writer.build();
+    }
+
+    // Layout 5 appends the effect configuration, each value a u16 in the spec's order, and then
+    // the item effect rows. Layouts 1 to 4 stay prefixes, so nothing published before hashes
+    // differently.
+    const effectConfig = checked.effectConfig;
+    if (!effectConfig) {
+        throw new Error('ruleset schema version 5 requires effectConfig'); // unreachable after assertRuleset
+    }
+    for (const field of EFFECT_CONFIG_FIELDS) {
+        writer.u16(effectConfig[field]);
+    }
+    writer.array(checked.itemEffects ?? [], (w, row) => {
+        w.u256(row.itemType).u8(row.kind).u16(row.a).u16(row.b).u16(row.c).u8(row.bonusKind).u16(row.bonus);
+    });
     return writer.build();
 }
 

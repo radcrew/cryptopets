@@ -17,13 +17,16 @@ const pet = (id: string, name: string, level: number, over: Record<string, unkno
     ...over,
 });
 const petList = { pets: [pet('1', 'Yasu', 2), pet('2', 'Sparring', 5)], isLoading: false, error: null, refetch: vi.fn() };
+/** A 3.0 pet's growth, when a case gives the sheet one; null reads as a Solana pet. */
+const growthHolder = vi.hoisted(() => ({ growth: null as null | Record<string, unknown> }));
 const resting = { onCooldown: false, battleOnCooldown: false, breedOnCooldown: false, trainOnCooldown: false, battleLabel: '', breedLabel: '', trainLabel: '', battleReady: true };
 
 vi.mock('@shared/core', () => ({
     SLOT_NAMES: { 0: 'weapon', 1: 'armor', 2: 'trinket' },
     getGeneration: () => 1,
     petKindName: () => 'Nature Beast',
-    getPetProperties: () => ({ attack: 51, intelligence: 54, defense: 67, life: 96 }),
+    // A 3.0 EVM pet has Speed as its sixth stat; a Solana pet has none.
+    battleStats: (p: { chain: string }) => ({ hp: 296n, atk: 51n, def: 67n, int: 54n, mdef: 43n, element: 0n, spd: p.chain === 'evm' ? 77n : null, tier: 3 }),
     getPetSkill: () => ({ name: 'Cunning', description: 'Strikes first' }),
     getRarityColor: () => '#ffd700',
     getRarityName: () => 'Rare',
@@ -32,6 +35,7 @@ vi.mock('@shared/core', () => ({
     useChainCapabilities: () => ({ isConnected: true, activeKind: 'evm' }),
     usePetList: () => petList,
     usePetCooldowns: () => ({ statusFor: () => resting }),
+    usePetGrowth: () => ({ growth: growthHolder.growth, isLoading: false }),
     usePetEquipmentForPets: () => ({
         byPet: new Map([['2', [{ slot: 0, item: { itemType: '3', name: 'Sunder Maul' } }]]]),
     }),
@@ -140,7 +144,7 @@ describe('The party', () => {
 });
 
 describe("A pet's sheet", () => {
-    it('shows the same numbers the collection card did, and the gear it wears', async () => {
+    it('shows its battle stats, Speed among them, and the gear it wears', async () => {
         resting.onCooldown = true;
         resting.battleOnCooldown = true;
         resting.battleLabel = '5m';
@@ -148,8 +152,12 @@ describe("A pet's sheet", () => {
         await userEvent.click(screen.getByRole('button', { name: 'open Sparring' }));
 
         const sheet = screen.getByRole('dialog', { name: "Sparring's sheet" });
-        for (const text of ['Lv 5', 'Rare', 'Cunning', 'Nature Beast · Gen 1', '40 / 200', '4W', '1L', '80% win rate', '67', 'Sunder Maul', 'Battle in 5m']) {
+        for (const text of ['Lv 5', 'Rare', 'Cunning', 'Nature Beast · Gen 1', '40 / 200', '4W', '1L', '80% win rate', 'Sunder Maul', 'Battle in 5m']) {
             expect(sheet).toHaveTextContent(text);
+        }
+        const statList = within(sheet).getByRole('list', { name: 'Stats' });
+        for (const [label, value] of [['HP', '296'], ['ATK', '51'], ['DEF', '67'], ['INT', '54'], ['MDEF', '43'], ['SPD', '77']]) {
+            expect(within(statList).getByText(label).closest('li')).toHaveTextContent(value);
         }
     });
 
@@ -192,5 +200,18 @@ describe("A pet's sheet", () => {
 
         await userEvent.keyboard('{Escape}');
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it("shows a 3.0 pet's Bond, its birth tier when it has risen, and its unspent gene points on the Train key", async () => {
+        growthHolder.growth = { tier: 3, birthTier: 2, bond: 430, bondPercent: 2.1, unspent: 6 };
+        renderParty();
+        await userEvent.click(screen.getByRole('button', { name: 'open Sparring' }));
+
+        expect(screen.getByText('430 / 1000')).toBeInTheDocument();
+        expect(screen.getByText('+2.1% to every stat')).toBeInTheDocument();
+        expect(screen.getByText(/Resets to zero if the pet is sold/)).toBeInTheDocument();
+        expect(screen.getByText(/Born Rare/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Train: 6 gene points to spend' })).toBeInTheDocument();
+        growthHolder.growth = null;
     });
 });

@@ -15,7 +15,7 @@ type BattlePanelProps = {
  * battle is.
  */
 const BattlePanel: React.FC<BattlePanelProps> = ({ onBusyChange }) => {
-    const { overlay, setup, hashHint, inFlight } = useBattlePanel();
+    const { overlay, setup, inFlight } = useBattlePanel();
 
     useEffect(() => {
         onBusyChange?.(inFlight);
@@ -27,8 +27,6 @@ const BattlePanel: React.FC<BattlePanelProps> = ({ onBusyChange }) => {
         <>
             <BattleOverlay {...overlay} />
             <BattleSetup {...setup} />
-
-            {hashHint && <p className="pending-hint">Battle id: {hashHint}</p>}
         </>
     );
 };

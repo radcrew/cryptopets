@@ -245,7 +245,7 @@ func TestOneOnOneTeamBattlesReproduceDuels(t *testing.T) {
 
 func TestSimulateTeamRejectsBadInput(t *testing.T) {
 	one := func(col, row uint8) TeamFighter {
-		return TeamFighter{DNA: 1234567890123456, Rarity: 1, Level: 20, Skill: 99, Col: col, Row: row}
+		return TeamFighter{DNA: DNAFromUint64(1234567890123456), Rarity: 1, Level: 20, Skill: 99, Col: col, Row: row}
 	}
 	var seed [32]byte
 	sc, tc := DefaultSkillConfig(), DefaultTeamConfig()
@@ -254,7 +254,7 @@ func TestSimulateTeamRejectsBadInput(t *testing.T) {
 		"four fighters":  {{one(2, 0), one(2, 1), one(2, 2), one(1, 0)}, {one(2, 1)}},
 		"shared tile":    {{one(2, 1), one(2, 1)}, {one(2, 1)}},
 		"off the zone":   {{one(3, 1)}, {one(2, 1)}},
-		"unknown tactic": {{{DNA: 1, Rarity: 1, Level: 1, Col: 2, Row: 1, Tactic: TacticBodyguard + 1}}, {one(2, 1)}},
+		"unknown tactic": {{{DNA: DNAFromUint64(1), Rarity: 1, Level: 1, Col: 2, Row: 1, Tactic: TacticBodyguard + 1}}, {one(2, 1)}},
 	}
 	for name, sides := range bad {
 		if _, err := SimulateTeam(sides[0], sides[1], seed, sc, tc); err == nil {

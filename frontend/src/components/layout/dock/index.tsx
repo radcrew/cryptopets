@@ -24,6 +24,7 @@ import styles from './index.module.css';
 import RoundKey from '@components/ui/round-key';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import { useIsleNavigate } from '@hooks/useIsleNavigate';
+import { useArenaPath } from '@components/game/arena-modes/entry';
 
 type DockKey = {
     id: 'pets' | 'nest' | 'battle' | 'bag' | 'ranks';
@@ -140,6 +141,8 @@ const Dock: React.FC = () => {
     const { openParty } = useParty();
     const { data: battleConfig } = useBattleConfig();
     const teamBattles = Boolean(battleConfig?.team?.enabled);
+    // The Battle key opens the Arena on the mode the player last chose, or Team 3v3 for a squad.
+    const arenaPath = useArenaPath();
     const [sheetOpen, setSheetOpen] = useState(false);
     const root = useRef<HTMLElement>(null);
 
@@ -179,7 +182,8 @@ const Dock: React.FC = () => {
                             onClick={() => {
                                 setSheetOpen(false);
                                 if (!path) openParty();
-                                else if (pathname !== path) navigate(path);
+                                // Already in the Arena, on either mode: it stays where it is.
+                                else if (!here) navigate(id === 'battle' ? arenaPath : path);
                             }}
                             aria-current={here ? 'page' : undefined}
                             aria-haspopup={path ? undefined : 'dialog'}

@@ -108,6 +108,13 @@ describe('mapSolanaPet', () => {
         expect(pet.trainReadyAt).toBeUndefined();
     });
 
+    it("keeps a bred pet's parents, and none for a starter, whose parents the program writes as 0", () => {
+        expect(mapSolanaPet(row({ generation: 1, parent1Id: 4, parent2Id: 9 }))).toMatchObject({ parent1Id: '4', parent2Id: '9' });
+        const starter = mapSolanaPet(row({ generation: 0, parent1Id: 0, parent2Id: 0 }));
+        expect(starter.parent1Id).toBeUndefined();
+        expect(starter.parent2Id).toBeUndefined();
+    });
+
     it('maps generation=0 (gen-0 starter)', () => {
         const pet = mapSolanaPet(row({ generation: 0 }));
         expect(pet.generation).toBe(0);

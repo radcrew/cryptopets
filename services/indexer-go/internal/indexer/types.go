@@ -10,13 +10,15 @@ import "context"
 // updatedAt) so the writer can discard stale updates regardless of arrival
 // order.
 type RosterUpdate struct {
-	Chain     string
-	PetID     string
-	Owner     string // normalized: lowercase for EVM, base58 as-is for Solana
-	Name      string
-	Level     uint32
-	Rarity    uint32
-	DNA       string // u64 serialized as string, matching pet_roster.dna
+	Chain  string
+	PetID  string
+	Owner  string // normalized: lowercase for EVM, base58 as-is for Solana
+	Name   string
+	Level  uint32
+	Rarity uint32 // birth tier: 1 to 7 on EVM since PetCore 3.0.0, 1 to 5 on Solana
+	// Decimal string, matching pet_roster.dna. Kept as text end to end because EVM DNA is
+	// 24 digits since PetCore 3.0.0, which does not fit a uint64; Solana's is 16 digits.
+	DNA       string
 	WinCount  uint32
 	LossCount uint32
 	ReadyAt   int64 // unix seconds the pet is next BATTLE-ready (separate from breed/train)
@@ -29,7 +31,7 @@ type RosterUpdate struct {
 	Parent1ID    string // breeding lineage; "0" = none
 	Parent2ID    string // breeding lineage; "0" = none
 	BreedCount   uint32 // times used as a breeding parent (cooldown curve, §4.1)
-	SpeciesID    uint32 // resolved at mint from DNA + rarity tier (§3.7); 0 until pools land
+	SpeciesID    uint32 // EVM since 3.0.0: set at birth, skill + 8 x animal (skill = id % 8); stored as given
 	SpouseID     string // marriage spouse pet id (§4.4); "0" = unmarried
 	BreedReadyAt int64  // unix seconds the pet is next breed-ready (§4.1)
 	TrainReadyAt int64  // unix seconds the pet is next train-ready (§3.4)

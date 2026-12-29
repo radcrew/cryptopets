@@ -8,6 +8,7 @@ import {
     usePendingBreed,
     usePendingSolanaBreed,
     usePetList,
+    useStudFeeFor,
     type Pet,
     type PetChain,
 } from '@shared/core';
@@ -130,9 +131,11 @@ export const useBreedPanel = (): UseBreedPanel => {
     const marriageInfo = useMarriageInfo(selectedSpousePet);
     const spouseId = marriageInfo.isMarried ? marriageInfo.spouseId?.toString() : undefined;
 
+    // The spouse pet's stud fee, which its owner sets on EVM.
+    const studFee = useStudFeeFor(spouseId);
     const studFeeLabel = useMemo(
-        () => (fees.studFee == null ? null : fees.formatAmount(fees.studFee)),
-        [fees],
+        () => (studFee == null ? null : fees.formatAmount(studFee)),
+        [fees, studFee],
     );
 
     // Relative/lineage check — EVM-only, inert (never related) on other chains.

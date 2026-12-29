@@ -61,6 +61,13 @@ describe('mapEvmPet', () => {
         expect(pet.trainReadyAt).toBe(1_700_000_900);
     });
 
+    it("keeps a bred pet's parents, and none for a starter, whose parents PetCore writes as 0", () => {
+        expect(mapEvmPet({ ...raw, parent1Id: 183n, parent2Id: 169n }, 248n)).toMatchObject({ parent1Id: '183', parent2Id: '169' });
+        const starter = mapEvmPet({ ...raw, parent1Id: 0n, parent2Id: 0n }, 1n);
+        expect(starter.parent1Id).toBeUndefined();
+        expect(starter.parent2Id).toBeUndefined();
+    });
+
     it('leaves v2 fields undefined for v1 reads', () => {
         const pet = mapEvmPet(raw, 1n);
         expect(pet.xp).toBeUndefined();

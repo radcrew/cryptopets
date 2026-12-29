@@ -141,13 +141,15 @@ type Walker = {
  * walker is making for; it walks each link in short steps, and takes a step only when the whole
  * room it sweeps meets no other walker's, standing or stepping. A blocked step waits; one blocked
  * too long turns the walker back to its last point, to rest and choose again. `still` (reduced
- * motion) keeps everyone where they start.
+ * motion) keeps everyone where they start, and `setPaused` holds everyone while the page is out
+ * of sight.
  */
 export class Crowd {
     private readonly walkers = new Map<string, Walker>();
     private readonly walkway: Walkway;
     private readonly still: boolean;
     private readonly random: () => number;
+    private paused = false;
 
     constructor(walkway: Walkway, still: boolean, random: () => number = Math.random) {
         this.walkway = walkway;
@@ -200,12 +202,34 @@ export class Crowd {
         this.later(walker, 1000 + this.random() * 3000, () => (walker.ahead.length > 0 ? this.step(walker) : this.stroll(walker)));
     }
 
+    /**
+     * Stops every walker at the end of the step it is taking while the page is out of sight, and
+     * sets them going again, one by one, when it is back. A hidden tab's timers are held back (to
+     * once a second, then once a minute) while the steps' transitions run on, so on return the
+     * walkers were out of step with their own walking and slid about the islands.
+     */
+    setPaused(paused: boolean) {
+        if (this.paused === paused) return;
+        this.paused = paused;
+        for (const walker of this.walkers.values()) {
+            clearTimeout(walker.timer);
+            if (paused) {
+                // Unseen, it stands where its step was taking it.
+                walker.from = walker.at;
+                this.show(walker, 0, false);
+            } else if (!walker.asleep) {
+                this.later(walker, 400 + this.random() * 2500, () => (walker.ahead.length > 0 ? this.step(walker) : this.stroll(walker)));
+            }
+        }
+    }
+
     private show(walker: Walker, seconds: number, walking: boolean) {
         walker.emit({ at: walker.at, seconds, facingLeft: walker.facingLeft, walking });
     }
 
     private later(walker: Walker, ms: number, then: () => void) {
-        if (this.still) return;
+        // Paused, nothing is set going; `setPaused(false)` starts every walker again.
+        if (this.still || this.paused) return;
         clearTimeout(walker.timer);
         walker.timer = setTimeout(then, ms);
     }

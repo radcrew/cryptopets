@@ -3,11 +3,14 @@ import { applyXp, normalizeAccount } from '@cryptopets/protocol';
 import { env } from '@config/env';
 import { prisma } from '@config/prisma';
 import { servedChainIdForFamily } from '@repositories/battleProgress.overlay';
-import { findBalance, findDefinitionByType } from '@repositories/inventory.repository';
+import { findBalance, findDefinitionByType, isServedEntitlement } from '@repositories/inventory.repository';
 import { servedDeploymentId } from '@features/battle/ledger';
+import { progressSeed } from '@features/training-credit/coverage';
 
 import { asItemEffect } from './catalog';
 import { getItemCoreClient, UnconfirmedTxError } from './inventory.chain';
+import { getShopTonicDailyLimit } from './tonicLimit';
+import { releaseShopTonic, reserveShopTonic, type TonicDay, utcDay } from './tonicUses';
 
 /**
  * Inventory writes (roadmap §4): spend a consumable, claim an earned item, grant one.
@@ -33,7 +36,9 @@ export type WriteFailure =
     | 'unknown-entitlement'
     | 'already-claimed'
     | 'not-admin'
-    | 'pet-in-battle';
+    | 'pet-in-battle'
+    | 'daily-limit-reached'
+    | 'tonic-limit-unavailable';
 
 export interface UseItemResult {
     burnTxHash: string;
@@ -74,7 +79,7 @@ export async function useItem(
         return 'unknown-item';
     }
     const effect = asItemEffect(definition.effect);
-    if (definition.category !== 'consumable' || !effect || effect.kind === 'stat_bonus') {
+    if (definition.category !== 'consumable' || !effect || effect.kind === 'stat_bonus' || effect.kind === 'armory') {
         return 'not-consumable';
     }
 
@@ -88,7 +93,7 @@ export async function useItem(
 
     const pet = await prisma.petRoster.findUnique({
         where: { chain_petId: { chain, petId } },
-        select: { owner: true, level: true, winCount: true, lossCount: true },
+        select: { owner: true, level: true, xp: true, winCount: true, lossCount: true },
     });
     if (!pet) {
         return 'unknown-pet';
@@ -110,7 +115,34 @@ export async function useItem(
         return 'pet-in-battle';
     }
 
-    const burnTxHash = await client.burnFrom(owner, itemType, 1);
+    // A shop tonic takes one of today's uses before the burn (see tonicUses.ts for why the
+    // order matters). Any other consumable skips this entirely.
+    let tonicDay: TonicDay | null = null;
+    if (definition.shopTonic) {
+        const limit = await getShopTonicDailyLimit();
+        if (limit === null) {
+            return 'tonic-limit-unavailable';
+        }
+        tonicDay = { chainId, deploymentId: servedDeploymentId(), petId, day: utcDay(Date.now()) };
+        if (!(await reserveShopTonic(tonicDay, limit))) {
+            return 'daily-limit-reached';
+        }
+    }
+
+    let burnTxHash: string;
+    try {
+        burnTxHash = await client.burnFrom(owner, itemType, 1);
+    } catch (error) {
+        // A confirmed failure gives the use back. A broadcast whose outcome is unknown keeps
+        // it, because the tonic has very likely been burned, and handing the use back as
+        // well would let a slow RPC buy an extra tonic a day.
+        if (tonicDay && !(error instanceof UnconfirmedTxError)) {
+            await releaseShopTonic(tonicDay).catch((releaseError: unknown) =>
+                console.error(`[inventory] could not give back a shop tonic use for pet ${petId}`, releaseError),
+            );
+        }
+        throw error;
+    }
 
     try {
         const progress = await applyEffect(chainId, petId, effect, pet);
@@ -124,7 +156,7 @@ export async function useItem(
     }
 }
 
-type EffectTarget = { level: number; winCount: number; lossCount: number };
+type EffectTarget = { level: number; xp: number; winCount: number; lossCount: number };
 
 async function applyEffect(
     chainId: string,
@@ -138,18 +170,21 @@ async function applyEffect(
     // Seeded from on-chain level the same way a pet's first battle seeds it, so a
     // level-40 pet that has never fought does not start its progression at level 1.
     const existing = await prisma.petBattleProgress.findUnique({ where: key });
+    const seed = progressSeed(chainId, pet);
     const current = existing ?? {
-        level: pet.level,
-        xp: 0,
+        level: seed.level,
+        xp: seed.xp,
         winCount: pet.winCount,
         lossCount: pet.lossCount,
         readyAt: 0n,
     };
+    // Recorded only on the row this creates; an existing row keeps the mark it was seeded at.
+    const mark = { seedChainLevel: seed.seedChainLevel, seedChainXp: seed.seedChainXp };
 
     if (effect.kind === 'clear_battle_cooldown') {
         const row = await prisma.petBattleProgress.upsert({
             where: key,
-            create: { chainId, deploymentId, petId, ...withoutReadyAt(current), readyAt: 0n },
+            create: { chainId, deploymentId, petId, ...withoutReadyAt(current), ...mark, readyAt: 0n },
             update: { readyAt: 0n },
         });
         return { level: row.level, xp: row.xp, readyAt: Number(row.readyAt), leveledUp: false };
@@ -161,7 +196,7 @@ async function applyEffect(
     const next = applyXp({ level: current.level, xp: current.xp }, effect.amount);
     const row = await prisma.petBattleProgress.upsert({
         where: key,
-        create: { chainId, deploymentId, petId, ...withoutReadyAt(current), level: next.level, xp: next.xp, readyAt: current.readyAt },
+        create: { chainId, deploymentId, petId, ...withoutReadyAt(current), ...mark, level: next.level, xp: next.xp, readyAt: current.readyAt },
         update: { level: next.level, xp: next.xp },
     });
     return { level: row.level, xp: row.xp, readyAt: Number(row.readyAt), leveledUp: next.leveledUp };
@@ -194,8 +229,9 @@ export async function claimEntitlement(caller: string, entitlementId: string): P
     const owner = normalizeAccount(caller);
     const entitlement = await prisma.itemEntitlement.findUnique({ where: { id: entitlementId } });
     // A row belonging to someone else reads as absent, so an id cannot be probed for
-    // existence by whether the error changes.
-    if (!entitlement || normalizeAccount(entitlement.owner) !== owner) {
+    // existence by whether the error changes. So does a drop from another deployment, which
+    // the bag never lists: its item belongs to that deployment's ItemCore, not this one.
+    if (!entitlement || normalizeAccount(entitlement.owner) !== owner || !(await isServedEntitlement(entitlement))) {
         return 'unknown-entitlement';
     }
     if (entitlement.claimedAt) {

@@ -189,8 +189,9 @@ look in a browser at 390 by 740, 1366 by 657 and 1920 by 945.
     but a forked bolt that leaps 30 ms before the impact and is drawn three times on new paths,
     with sparks crackling round the attacker as it rears and arcs over the victim. Nature: three
     leaves spiralling round the line, and leaves and spores. Shadow: a dark orb weaving in violet
-    smoke, and black smoke with tendrils lashing out. Cosmic: a spinning comet trailing stars, and
-    a turning starburst with twinkles. A pet without traits strikes in its show's colours, as
+    smoke, and black smoke with tendrils lashing out. Cosmic: a meteor falling out of the sky onto
+    the victim in gold fire and violet smoke, and a crater ringed with stardust, with rock thrown up
+    and a gold shockwave (it replaced a comet and a constellation, which players disliked). A pet without traits strikes in its show's colours, as
     before. The burst grows with `StrikeShow.power` (an advantage, a critical hit and a knockout
     bigger, a disadvantage smaller, a miss fizzles), and every effect is sized by the pet it
     leaves or lands on, so a team map's small tiles get smaller ones. Effects still in flight are

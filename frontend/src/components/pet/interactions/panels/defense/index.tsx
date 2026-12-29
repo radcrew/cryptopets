@@ -14,11 +14,12 @@ import {
 import { AuthActionButton } from '@components/common';
 import { useDragScroll } from '@hooks/useDragScroll';
 import { useErrorAlert } from '@hooks/useErrorAlert';
+import { useSuccessAlert } from '@hooks/useNoticeAlert';
 import { useNotifyError } from '@hooks/useNotifyError';
 import SealedScroll, { type SealState } from '@components/game/sealed-scroll';
 import PetTray, { TrayList } from '@components/layout/pet-tray';
-import Icon, { CheckIcon, KeyIcon, ShieldIcon } from '@components/ui/icon';
-import { Tones } from '@constants/tones';
+import Icon, { KeyIcon, ShieldIcon } from '@components/ui/icon';
+import { rememberSealed } from '@components/game/battle-ready/sealed';
 import GateLever from './gate-lever';
 import styles from './index.module.css';
 
@@ -51,7 +52,7 @@ const dateOf = (unixSeconds: number) =>
  * Team 3v3, which is signed on its own.
  */
 const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) => {
-    const { isConnected } = useChainCapabilities();
+    const { isConnected, walletAddress } = useChainCapabilities();
     // Both the status read and the grant are for a signed-in wallet only: signed out, the
     // status is never asked for, and a grant would be signed and then refused.
     const { isAuthenticated } = useAuth();
@@ -73,6 +74,8 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
     const guardsRef = useDragScroll<HTMLUListElement>();
     const [selected, setSelected] = useState<string[]>([]);
     const [success, setSuccess] = useState<string | null>(null);
+    // Told in an alert over the gate rather than a ribbon under it, which moved the page.
+    useSuccessAlert(success);
     // The scroll's seal. It drips while the wallet asks, and stays pressed only for the terms
     // that were signed: change which pets, and the scroll is a new, unsealed document.
     const [granting, setGranting] = useState(false);
@@ -122,6 +125,8 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
         setGranting(true);
         const hash = await grant(allPets ? { allPets: true } : { petIds: selected }).finally(() => setGranting(false));
         if (hash) {
+            // Opened by the player: the step after signing in may offer it again later.
+            if (walletAddress) rememberSealed(walletAddress, false);
             setSealedFor(termsKey);
             // Both writes re-read: the status banner is the only thing that says whether the
             // grant took, so leaving it on a cached answer would contradict the success line
@@ -138,6 +143,8 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
     const handleRevoke = async () => {
         setSuccess(null);
         if (await revoke()) {
+            // Sealed on purpose: the step after signing in stops offering challenges.
+            if (walletAddress) rememberSealed(walletAddress, true);
             setSealedFor(null);
             refresh();
             setSuccess('Consent withdrawn. Your pets can no longer be challenged.');
@@ -253,7 +260,7 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                                     <button
                                         type="button"
                                         className={clsx(styles.guard, on && styles.guardOn)}
-                                        style={{ '--rc': getRarityColor(pet.rarity) } as React.CSSProperties}
+                                        style={{ '--rc': getRarityColor(pet.rarity, pet.chain) } as React.CSSProperties}
                                         aria-pressed={on}
                                         onClick={() => toggle(pet.id)}
                                     >
@@ -362,13 +369,6 @@ const DefensePanel: React.FC<DefensePanelProps> = ({ isStandaloneView = true }) 
                     </div>
                 )}
             </div>
-
-            {success && (
-                <div className="success-message">
-                    <Icon as={CheckIcon} tone={Tones.Emerald} />
-                    {success}
-                </div>
-            )}
         </>
     );
 };

@@ -1,31 +1,33 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import {
+    battleStats,
     describeMechanicalLogEntry,
     extract,
     useAuth,
     useLiveBattleAnimation,
     usePetNames,
+    usePetSpecies,
     useSpousePet,
     useTeamBattleResult,
     useVerifiedBattleReceipt,
     type LedgerStoneSummary,
-    type StrikeLogEntry,
+    type DuelPlaybackEntry,
 } from '@shared/core';
 
 import FieldCrystal from '@components/game/field-crystal';
 import ResultStamp from '@components/game/result-stamp';
-import { strikeLabel } from '@components/game/strike-pop/label';
 import PetArt from '@components/pet/pet-art';
 import { duelTiming } from '@components/pet/interactions/panels/battle/battle-timing';
 import duel from '@components/pet/interactions/panels/battle/index.module.css';
-import BattleArena, { type ArenaStrike } from '@components/pet/interactions/panels/battle/parts/battle-arena';
-import { FighterPlate, MechanicalLog } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
+import BattleArena, { type ArenaStrike, arenaStrike } from '@components/pet/interactions/panels/battle/parts/battle-arena';
+import { FIGHT_FLOOR, FighterPlate, MechanicalLog } from '@components/pet/interactions/panels/battle/parts/battle-overlay';
 import TeamBattleScene from '@components/pet/interactions/panels/team/team-battle-scene';
 import Icon, { BattleIcon, ReplayIcon, ScrollIcon } from '@components/ui/icon';
 import NeonButton from '@components/ui/neon-button';
 import RoundKey from '@components/ui/round-key';
+import { usePaintedFloor } from '@hooks/battle/usePaintedFloor';
 import { useDialogFocus } from '@hooks/useDialogFocus';
 import styles from './index.module.css';
 
@@ -39,12 +41,14 @@ type ReplayProps = {
 /** A pet's name when nothing better is known: the one fallback the Ledger uses everywhere. */
 const unnamed = (petId: string | undefined) => `Pet #${petId ?? ''}`;
 
-/** A duel's strike told from the other side: the log's pet 1 becomes pet 2 and the reverse. */
-const turnAround = (entry: StrikeLogEntry): StrikeLogEntry => ({
+/** A duel's strike told from the other side: the log's pet 1 becomes pet 2 and the reverse, and
+ *  under layout 5 so does the side its event reached. */
+const turnAround = (entry: DuelPlaybackEntry): DuelPlaybackEntry => ({
     ...entry,
     attacker: entry.attacker === 1 ? 2 : 1,
     hp1After: entry.hp2After,
     hp2After: entry.hp1After,
+    ...(entry.effect && { effect: { ...entry.effect, victimSide: entry.effect.victimSide === 0 ? 1 : 0 } }),
 });
 
 /**
@@ -83,6 +87,10 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     const mine = stone.mine[0];
     const theirs = stone.theirs[0];
     const attacked = !receipt || String(receipt.snapshot.attacker.petId) === mine?.petId;
+    // The receipt freezes each pet's skill but not its species, and a 3.0 pet's animal is its
+    // species id, so both are read from the roster rather than guessed from the skill.
+    const ids = useMemo(() => [mine?.petId ?? '', theirs?.petId ?? ''], [mine?.petId, theirs?.petId]);
+    const species = usePetSpecies(stone.chain, ids);
 
     const log = useMemo(
         () => (outcome ? (attacked ? outcome.log : outcome.log.map(turnAround)) : null),
@@ -106,21 +114,7 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     const theirName = rivalLookup ?? unnamed(theirs?.petId);
     const last = animation.strike ?? undefined;
     const count = animation.strikeCount;
-    const strike = useMemo<ArenaStrike | null>(
-        () =>
-            last
-                ? {
-                      id: count,
-                      victim: last.attacker === 1 ? 'enemy' : 'fighter',
-                      damage: last.damage.toString(),
-                      crit: last.crit,
-                      magic: last.isMagic,
-                      label: strikeLabel(last),
-                      entry: last,
-                  }
-                : null,
-        [last, count],
-    );
+    const strike = useMemo<ArenaStrike | null>(() => (last ? arenaStrike(last, count) : null), [last, count]);
 
     const dialog = useRef<HTMLDivElement>(null);
     useDialogFocus(dialog);
@@ -134,6 +128,11 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
         return () => window.removeEventListener('keydown', onKey);
     }, []);
 
+    // The arena painting framed as the live fight frames it, its court's floor under the pets.
+    // Left covering the panel from its foot, a wide window stood them on the court's front wall.
+    const [panel, setPanel] = useState<HTMLDivElement | null>(null);
+    usePaintedFloor(panel, FIGHT_FLOOR);
+
     if (verified.isLoading) return <Waiting text="Replaying the fight from its stone…" onClose={onClose} />;
     if (notLoaded(verified.error)) return <Waiting text={NOT_LOADED} onClose={onClose} />;
     if (!outcome || !receipt || !mine || !theirs) {
@@ -143,19 +142,24 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
     // Whether the player's pet won, from the fight just verified: the receipt's own verdict,
     // which the replay reproduces, turned to the player's side.
     const won = attacked === outcome.result.firstWins;
-    // Each pet's skill is its species' archetype (speciesId % 8), which is the body its rig is
-    // dressed as, so the rig matches the painting. The stone's own list carries no species.
-    const skillOf = (p: typeof mine) =>
-        String(receipt.snapshot.attacker.petId) === p.petId ? receipt.snapshot.attacker.skill : receipt.snapshot.defender.skill;
+    // Its species from the roster: until it arrives (or signed out) the pet is drawn from its own
+    // picture, never as the first animal of its skill's body, which the skill alone would name.
     const pet = (p: typeof mine) => ({
         id: p.petId,
         chain: stone.chain,
         dna: BigInt(p.dna),
         rarity: p.rarity,
-        speciesId: skillOf(p),
+        speciesId: species.get(p.petId),
     });
     const art = (p: typeof mine, name: string, mirror = false) => <PetArt pet={{ ...pet(p), name }} mirror={mirror} />;
-    const attrs = (pet: typeof mine) => extract(BigInt(pet.dna), pet.rarity, pet.level);
+    // The stats the fight started from. A layout 4 snapshot (a 3.0 pet) carries its trained
+    // points and Bond, and its stats follow the Attributes 2.0 rules; an older one used extract.
+    const attrs = (p: typeof mine) => {
+        const frozen = String(receipt.snapshot.attacker.petId) === p.petId ? receipt.snapshot.attacker : receipt.snapshot.defender;
+        return frozen.trained
+            ? battleStats({ chain: 'evm', dna: p.dna, rarity: p.rarity, level: p.level, trained: frozen.trained, bond: frozen.bond })
+            : extract(BigInt(p.dna), p.rarity, p.level);
+    };
     const lines = animation.history.map((entry) => ({
         text: describeMechanicalLogEntry(entry, mineName, theirName),
         isFighter: entry.attacker === 1,
@@ -165,7 +169,7 @@ const DuelReplay: React.FC<ReplayProps> = ({ stone, names, onClose }) => {
         <div ref={dialog} className={duel.scene} role="dialog" aria-modal="true" aria-label="Battle replay">
             <div className={duel.sceneLayout}>
                 <div className={duel.sceneMain}>
-                    <div className={duel.sceneArenaPanel}>
+                    <div ref={setPanel} className={duel.sceneArenaPanel}>
                         <div className={duel.hud}>
                             <FighterPlate side="isFighter" name={mineName} hp={animation.hp1Percent} attrs={attrs(mine)} />
                             <div className={duel.duelTitle}>

@@ -4,7 +4,7 @@ import type { PetChain } from '../../types/pet';
 
 const PET_NAME_QUERY = `
     query PetName($chain: String!, $id: String!) {
-        pet(chain: $chain, id: $id) { id name level dna rarity }
+        pet(chain: $chain, id: $id) { id name level dna rarity speciesId }
     }
 `;
 
@@ -16,6 +16,7 @@ interface PetNameDto {
     level: number;
     dna: string;
     rarity: number;
+    speciesId: number;
 }
 
 interface GraphQLResponse {

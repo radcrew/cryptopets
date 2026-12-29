@@ -39,14 +39,24 @@ export interface BattleConfig {
     deploymentId: string;
     /** Chain ids this process serves battles for. */
     chainIds: string[];
-    /** The ruleset a defence authorization must be bound to for a battle to be accepted. */
+    /**
+     * The ruleset a defence authorization must be bound to for a duel to be accepted, on the
+     * chain asked about (`?chainId=`), or on the first served chain when none was named.
+     */
     ruleset: { hash: string; version: number };
     /**
      * Team battles: whether they are accepted, and the ruleset a defence plan and a team
-     * intent must be bound to. A different ruleset from the duel one until rollout, so a
-     * client must not sign a plan against `ruleset.hash`.
+     * intent must be bound to, on the same chain as `ruleset`. On Solana it differs from the
+     * duel one, so a client must not sign a plan against `ruleset.hash` there.
      */
     team: { enabled: boolean; ruleset: { hash: string; version: number } };
+    /**
+     * Both rulesets for every served chain, keyed by chain id. The rules depend on the chain:
+     * EVM pets fight under the Attributes 2.0 ruleset (layout 4) for duels and team battles
+     * alike, while Solana keeps its earlier ones. A client signing for one chain reads that
+     * chain's hashes from here.
+     */
+    rulesets: Record<string, { duel: { hash: string; version: number }; team: { hash: string; version: number } }>;
 }
 
 /**
@@ -63,19 +73,30 @@ export interface BattleConfig {
  * is secret, and needing a login to find out which rules are in force would make
  * a third-party client harder to write than it has any reason to be.
  */
-export async function getBattleConfig(): Promise<BattleConfig> {
-    // The same ruleset accept would use, item catalog included, so a client signing
+export async function getBattleConfig(chainId?: string): Promise<BattleConfig> {
+    // The same rulesets accept would use, item catalog included, so a client signing
     // defence consent binds to the hash its battles will actually name (roadmap §4).
-    const ruleset = await servedRuleset();
+    const chainIds = servedChainIds();
+    const rulesetsOf = async (id: string) => ({
+        duel: { hash: await servedRulesetHash(id), version: (await servedRuleset(id)).version },
+        team: { hash: await servedTeamRulesetHash(id), version: (await servedTeamRuleset(id)).version },
+    });
+    const rulesets: BattleConfig['rulesets'] = {};
+    for (const id of chainIds) {
+        rulesets[id] = await rulesetsOf(id);
+    }
+    // The chain the top-level fields describe: the one asked about, or the first served. A
+    // client that predates per-chain rules reads these, which are right on a deployment that
+    // serves one chain.
+    const chain = chainId && (chainIds as string[]).includes(chainId) ? chainId : (chainIds[0] ?? '');
+    const own = rulesets[chain] ?? (await rulesetsOf(chain));
     return {
         enabled: backendBattleModeEnabled(),
         deploymentId: servedDeploymentId(),
-        chainIds: servedChainIds(),
-        ruleset: { hash: await servedRulesetHash(), version: ruleset.version },
-        team: {
-            enabled: teamBattlesEnabled(),
-            ruleset: { hash: await servedTeamRulesetHash(), version: (await servedTeamRuleset()).version },
-        },
+        chainIds,
+        ruleset: own.duel,
+        team: { enabled: teamBattlesEnabled(), ruleset: own.team },
+        rulesets,
     };
 }
 

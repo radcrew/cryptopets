@@ -11,7 +11,6 @@ const TowerPage = lazy(() => import('@pages/tower'));
 const BreedPage = lazy(() => import('@pages/breed'));
 const BattlePage = lazy(() => import('@pages/battle'));
 const TeamBattlePage = lazy(() => import('@pages/team-battle'));
-const LevelUpPage = lazy(() => import('@pages/level-up'));
 const TrainPage = lazy(() => import('@pages/train'));
 const MarriagePage = lazy(() => import('@pages/marriage'));
 const RenamePage = lazy(() => import('@pages/rename'));
@@ -44,7 +43,9 @@ const AppRoutes: React.FC = () => {
                         (see useBattlePanel's handleBattle), same page either way. */}
                     <Route path="/battle/:roomId?" element={<BattlePage />} />
                     <Route path="/team-battle" element={<TeamBattlePage />} />
-                    <Route path="/levelup" element={<LevelUpPage />} />
+                    {/* The paid level-up left the game with contracts 3.0; a pet now grows by
+                        battling and training, so an old link lands on the Training Ground. */}
+                    <Route path="/levelup" element={<Navigate to="/train" replace />} />
                     <Route path="/train" element={<TrainPage />} />
                     <Route path="/marriage" element={<MarriagePage />} />
                     <Route path="/rename" element={<RenamePage />} />

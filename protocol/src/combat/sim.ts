@@ -1,6 +1,6 @@
 import { addHeal, strike } from './strike';
 import { applyBonus, type AttrBonus, NO_BONUS } from './equipment';
-import { elementMod, extract, toUint16 } from './dna';
+import { type Attrs, elementMod, extract, toUint16 } from './dna';
 import { roundSeed } from './rng';
 import { DEFAULT_SKILL_CONFIG, SKILL_REBIRTH, SKILL_SAGE, SKILL_SHELL, SKILL_SWIFT, SKILL_TANK, type SkillConfig } from './skills';
 
@@ -76,8 +76,39 @@ export function simulate(
     /** Pet 2's equipment total. */
     bonus2: AttrBonus = NO_BONUS,
 ): SimOutcome {
-    const a = extract(dna1, rarity1, level1);
-    const b = extract(dna2, rarity2, level2);
+    return simulateAttrs(extract(dna1, rarity1, level1), skill1, extract(dna2, rarity2, level2), skill2, seed, sc, bonus1, bonus2);
+}
+
+/**
+ * Both pets' SPD, for the Attributes 2.0 turn order (ruleset layout 4). Absent, the duel uses
+ * today's initiative and nothing else.
+ */
+export interface DuelSpeeds {
+    spd1: bigint;
+    spd2: bigint;
+}
+
+/**
+ * The duel on already-resolved base attributes: what `simulate` runs after `extract`, and what
+ * a layout 4 duel runs after `resolveAttributes` (docs/battle-protocol.md §F, "Attributes 2.0").
+ *
+ * The attributes are copied, never mutated. With `speeds`, the pet with the higher SPD strikes
+ * first each round, and equal SPD falls through to today's initiative unchanged; that is the
+ * only difference, so a layout 4 duel with equal SPD is today's duel strike for strike.
+ */
+export function simulateAttrs(
+    base1: Attrs,
+    skill1: number,
+    base2: Attrs,
+    skill2: number,
+    seed: bigint,
+    sc: SkillConfig = DEFAULT_SKILL_CONFIG,
+    bonus1: AttrBonus = NO_BONUS,
+    bonus2: AttrBonus = NO_BONUS,
+    speeds?: DuelSpeeds,
+): SimOutcome {
+    const a = { ...base1 };
+    const b = { ...base2 };
 
     // Equipment lands between extraction and the skill modifiers, and the order is a
     // real decision. Applying it first means Tank's +20% HP multiplies the geared total
@@ -116,9 +147,12 @@ export function simulate(
     for (; r < MAX_ROUNDS && hpA > 0n && hpB > 0n; r++) {
         const rs = roundSeed(seed, r);
 
-        // Initiative (plan §3.3, §3.7).
+        // Initiative (plan §3.3, §3.7). Under layout 4 the higher SPD goes first, and equal SPD
+        // falls through to today's keys.
         let aFirst: boolean;
-        if (skill1 === SKILL_SHELL && skill2 !== SKILL_SHELL) {
+        if (speeds && speeds.spd1 !== speeds.spd2) {
+            aFirst = speeds.spd1 > speeds.spd2;
+        } else if (skill1 === SKILL_SHELL && skill2 !== SKILL_SHELL) {
             aFirst = false; // Shell A: A always second
         } else if (skill2 === SKILL_SHELL && skill1 !== SKILL_SHELL) {
             aFirst = true; // Shell B: B always second = A goes first

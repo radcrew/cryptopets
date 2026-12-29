@@ -1,0 +1,66 @@
+/* CSS Module — class names are local; reference via `import styles from './starter-pack.module.css'`.
+   The starter pack in the summoning dialog: three name fields on parchment, the price's coins
+   and the gold key, or, once sent, where the pack stands and its keys. */
+.pack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.lead {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: rgb(255 241 208 / 85%);
+}
+
+.names {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    @media (max-width: 520px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: #f6e7c8;
+
+    & input {
+        min-width: 0;
+        border: 0;
+        border-radius: 10px;
+        padding: 8px 10px;
+        background: var(--cp-field-bg);
+        box-shadow: var(--cp-soft-rim);
+        color: var(--cp-field-text);
+        font: inherit;
+        font-size: 14px;
+    }
+}
+
+.problem {
+    font-size: 12px;
+    color: #ffb3a0;
+}
+
+.fee {
+    align-self: center;
+}
+
+.note {
+    margin: 0;
+    font-size: 12px;
+    color: rgb(255 241 208 / 70%);
+}
+
+.keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}

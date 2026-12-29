@@ -15,7 +15,7 @@ export interface PetPicker {
 }
 
 /**
- * Pet selection for the single-mutation screens (Level Up, Train, Rename).
+ * Pet selection for the single-mutation screens (Train, Rename).
  *
  * Frontend repeats this block verbatim in each of the three panels; three exact
  * copies is what makes it worth one hook here rather than a speculative one. The

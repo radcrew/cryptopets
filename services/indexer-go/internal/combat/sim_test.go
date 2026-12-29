@@ -6,7 +6,7 @@ import "testing"
 // of the JSON golden vectors.
 
 func TestDigitPairReadsLSBFirst(t *testing.T) {
-	const dna = 807060504030201
+	dna := DNAFromUint64(807060504030201)
 	for pair, want := range map[uint32]uint64{0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8} {
 		if got := digitPair(dna, pair); got != want {
 			t.Errorf("digitPair(dna, %d) = %d, want %d", pair, got, want)
@@ -15,7 +15,7 @@ func TestDigitPairReadsLSBFirst(t *testing.T) {
 }
 
 func TestExtractBaseAndScaled(t *testing.T) {
-	const dna = 807060504030201
+	dna := DNAFromUint64(807060504030201)
 
 	base := Extract(dna, 1, 0)
 	if base != (Attrs{HP: 108, ATK: 13, DEF: 14, INT: 15, MDEF: 16, Element: 1}) {
@@ -43,7 +43,7 @@ func TestElementWheel(t *testing.T) {
 }
 
 func TestResolveSpecies(t *testing.T) {
-	const dna = 807060504030201 // digitPair(dna,6) == 7
+	dna := DNAFromUint64(807060504030201) // digitPair(dna,6) == 7
 	if got := resolveSpecies(dna, 1, [5]uint8{8, 8, 8, 8, 8}); got != 7 {
 		t.Errorf("species = %d, want 7", got)
 	}
@@ -76,8 +76,8 @@ func TestEstimateWinIsDeterministicAndBounded(t *testing.T) {
 	sc := DefaultSkillConfig()
 	// A vastly stronger pet should win nearly always; a deterministic estimate
 	// returns the same value on every call.
-	p1 := EstimateWin(1234567890123456, 5, 100, NoSkill, 9876543210987654, 1, 1, NoSkill, 128, sc)
-	p2 := EstimateWin(1234567890123456, 5, 100, NoSkill, 9876543210987654, 1, 1, NoSkill, 128, sc)
+	p1 := EstimateWin(DNAFromUint64(1234567890123456), 5, 100, NoSkill, DNAFromUint64(9876543210987654), 1, 1, NoSkill, 128, sc)
+	p2 := EstimateWin(DNAFromUint64(1234567890123456), 5, 100, NoSkill, DNAFromUint64(9876543210987654), 1, 1, NoSkill, 128, sc)
 	if p1 != p2 {
 		t.Errorf("EstimateWin not deterministic: %v != %v", p1, p2)
 	}

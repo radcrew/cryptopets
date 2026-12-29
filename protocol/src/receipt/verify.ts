@@ -113,6 +113,9 @@ const PROGRESSION_FIELDS = [
     'level',
     'xp',
     'leveledUp',
+    // Absent on both sides before Attributes 2.0, where it compares as equal; under it, Bond
+    // is recomputed exactly as XP is.
+    'bond',
 ] as const satisfies readonly (keyof PetProgression)[];
 
 function compareProgression(side: string, expected: PetProgression, actual: PetProgression | undefined): string[] {

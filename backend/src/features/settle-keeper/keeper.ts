@@ -12,7 +12,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { ENTROPY_ABI, GAME_LOGIC_ABI } from './abi';
 import {
     buildPendingMap,
-    isSettledEvent,
+    isEndedEvent,
     requestTypeForEvent,
     settleFunctionFor,
     type DecodedGameLogicLog,
@@ -27,7 +27,7 @@ export interface SettleKeeperConfig {
     gameLogicAddress: Address;
     backfillBlocks: bigint;
     /** Local-dev only: also act as the Entropy provider, auto-revealing every
-     *  tracked request against MockEntropy so breeds/mints actually progress
+     *  tracked request against MockEntropy so breeds, mints and packs actually progress
      *  without a human calling mockReveal by hand. */
     mockReveal: boolean;
 }
@@ -43,7 +43,7 @@ const MAX_LOG_RANGE_BLOCKS = 199n;
 
 const POLL_INTERVAL_MS = 4_000;
 
-/** Below this, settle txs (~800k gas, see SETTLE_GAS_LIMIT) risk failing outright on an
+/** Below this, settle txs (up to 1.2M gas for a starter pack, see SETTLE_GAS_LIMIT) risk failing on an
  *  unfunded keeper wallet — nothing tops the wallet up automatically, so this is just a
  *  loud, periodic reminder to do it manually from `withdraw()` proceeds. */
 const MIN_BALANCE_WEI = 20_000_000_000_000_000n; // 0.02 ETH
@@ -56,6 +56,9 @@ const BALANCE_CHECK_INTERVAL_MS = 10 * 60_000;
  *  simulates first, so retrying something not yet ready or already settled is a cheap,
  *  harmless no-op. */
 const RETRY_INTERVAL_MS = 30_000;
+
+/** At most this many reveals are remembered for requests not yet seen (see `revealedEarly`). */
+const MAX_EARLY_REVEALS = 1_000;
 
 /**
  * Drop-in replacement for viem's `publicClient.watchContractEvent` that never touches
@@ -137,12 +140,32 @@ export async function startKeeper(config: SettleKeeperConfig): Promise<SettleKee
 
     const submitter = createSubmitter(publicClient, walletClient, config.gameLogicAddress);
     const pending = new Map<bigint, TrackedRequestType>();
+    /**
+     * Reveals that arrived before their request was tracked. Requests and reveals are read by
+     * two separate polls, and Pyth now reveals within a couple of seconds of the request, so
+     * the reveal's poll often ran first. Such a reveal was dropped, and the request waited for
+     * the 30-second retry, by which time the player's own browser had given up on the keeper
+     * after its 15-second wait and asked their wallet to settle.
+     */
+    const revealedEarly = new Set<bigint>();
 
     function track(requestId: bigint, type: TrackedRequestType): void {
         pending.set(requestId, type);
+        if (revealedEarly.delete(requestId)) trySettle(requestId);
     }
     function untrack(requestId: bigint): void {
         pending.delete(requestId);
+        revealedEarly.delete(requestId);
+    }
+    function revealed(requestId: bigint): void {
+        if (pending.has(requestId)) {
+            trySettle(requestId);
+            return;
+        }
+        revealedEarly.add(requestId);
+        // Oldest first, as a Set keeps insertion order. A reveal for a request this keeper never
+        // tracks (one older than its backfill) would otherwise be kept for good.
+        if (revealedEarly.size > MAX_EARLY_REVEALS) revealedEarly.delete(revealedEarly.values().next().value as bigint);
     }
     function trySettle(requestId: bigint): void {
         const type = pending.get(requestId);
@@ -169,8 +192,8 @@ export async function startKeeper(config: SettleKeeperConfig): Promise<SettleKee
         );
     }
     const requestLogs = allLogs.filter((log) => requestTypeForEvent(log.eventName) !== undefined);
-    const settledLogs = allLogs.filter((log) => isSettledEvent(log.eventName));
-    const backfilled = buildPendingMap(requestLogs, settledLogs);
+    const endedLogs = allLogs.filter((log) => isEndedEvent(log.eventName));
+    const backfilled = buildPendingMap(requestLogs, endedLogs);
     for (const [requestId, type] of backfilled) track(requestId, type);
     console.log(
         `[settle-keeper] backfill (last ${config.backfillBlocks} blocks): ` +
@@ -204,7 +227,8 @@ export async function startKeeper(config: SettleKeeperConfig): Promise<SettleKee
         }
     }
 
-    // Live watch: new requests get tracked, settlements (by us or anyone else) get untracked.
+    // Live watch: new requests get tracked; settlements (by us or anyone else), cancels and
+    // abandoned breeds get untracked.
     // Starts from the same latestBlock the backfill scan just covered up to, so nothing
     // requested in between is missed by either pass.
     const unwatchGameLogic = pollContractEvents(
@@ -214,7 +238,7 @@ export async function startKeeper(config: SettleKeeperConfig): Promise<SettleKee
             for (const log of logs) {
                 const requestId = log.args.requestId as bigint | undefined;
                 if (requestId == null) continue;
-                if (isSettledEvent(log.eventName)) {
+                if (isEndedEvent(log.eventName)) {
                     untrack(requestId);
                     continue;
                 }
@@ -251,7 +275,7 @@ export async function startKeeper(config: SettleKeeperConfig): Promise<SettleKee
                     );
                     continue;
                 }
-                trySettle(sequenceNumber);
+                revealed(sequenceNumber);
             }
         },
         latestBlock + 1n,

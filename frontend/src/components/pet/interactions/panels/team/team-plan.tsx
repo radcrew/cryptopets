@@ -12,8 +12,10 @@ import {
     SQUAD_SIZE,
     type Tactic,
     useAuth,
+    useChainCapabilities,
     useDefensePlan,
     usePetCooldowns,
+    usePetEquipmentForPets,
     usePetList,
 } from '@shared/core';
 
@@ -62,6 +64,7 @@ const SIDE_VIEWS = [
  */
 const TeamPlan: React.FC = () => {
     const { pets, isLoading } = usePetList();
+    const { activeKind } = useChainCapabilities();
     // Ticks once a second while any pet rests, so the "Resting" labels clear on their own.
     usePetCooldowns(pets);
     const { isAuthenticated } = useAuth();
@@ -100,8 +103,14 @@ const TeamPlan: React.FC = () => {
 
     const name = (petId: string) => pets.find((p) => p.id === petId)?.name ?? `Pet #${petId}`;
     const art = (petId: string): ArtPet =>
-        pets.find((p) => p.id === petId) ?? teamPetArt(petId, 0n, name(petId));
+        pets.find((p) => p.id === petId) ?? teamPetArt(activeKind === 'solana' ? 'solana' : 'evm', petId, 0n, name(petId));
     const rosterIds = roster.map((d) => d.petId);
+    // What each defending pet wears, for its tile and its details board.
+    const { byPet: gearByPet } = usePetEquipmentForPets({
+        chain: activeKind === 'evm' || activeKind === 'solana' ? activeKind : null,
+        petIds: rosterIds,
+    });
+    const gearOf = (petId: string) => gearByPet.get(petId) ?? [];
 
     const add = (petId: string) =>
         setRoster((current) => {
@@ -188,12 +197,6 @@ const TeamPlan: React.FC = () => {
 
     return (
         <div className={clsx('interface', duel.battleSetup, styles.teamSetup, styles.planSetup)}>
-            {plan?.isStale && (
-                <p className={styles.stale} role="status">
-                    The battle rules changed since you saved this team, so it cannot be challenged.
-                    Save it again.
-                </p>
-            )}
             {/* A phone shows your team, the battlefield, the rules and the formation check one at a
                 time. */}
             <SideSwitch name="team-plan-view" label="Defence team" options={PLAN_VIEWS} />
@@ -216,6 +219,7 @@ const TeamPlan: React.FC = () => {
                         <div className={styles.planDetails}>
                             <TeamPetDetails
                                 selection={selection}
+                                gear={gearOf(selection.petId)}
                                 onTacticChange={(tactic) => setTactic(selection.petId, tactic)}
                             />
                         </div>
@@ -238,6 +242,7 @@ const TeamPlan: React.FC = () => {
                                     art: art(d.petId),
                                     label: name(d.petId),
                                     sub: tacticShort(d.tactic),
+                                    gear: gearOf(d.petId).map((worn) => worn.item),
                                 }))}
                                 selectedPetId={selection ? selected : null}
                                 onPetClick={toggleSelected}
@@ -267,7 +272,7 @@ const TeamPlan: React.FC = () => {
                     {tooFewPets && (
                         <>
                             <p className={clsx(styles.startHint, styles.startHintBlocked)}>A team needs three pets.</p>
-                            <NeonButton tone="amber" size="sm" onClick={openSummon}>
+                            <NeonButton tone="amber" size="sm" onClick={() => openSummon()}>
                                 Summon a pet
                             </NeonButton>
                         </>
@@ -278,6 +283,13 @@ const TeamPlan: React.FC = () => {
                     {message && (
                         <p className={styles.startHint} role="status">
                             {message}
+                        </p>
+                    )}
+                    {/* A saved team the rules have since left behind, said under the key that fixes
+                        it rather than on a plank above the arena, which pushed the arena down. */}
+                    {plan?.isStale && !tooFewPets && !saveBlocked && !message && (
+                        <p className={clsx(styles.startHint, styles.startHintBlocked)} role="status">
+                            The battle rules changed since you saved this team, so it cannot be challenged. Save it again.
                         </p>
                     )}
                 </div>

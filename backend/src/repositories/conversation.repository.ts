@@ -1,5 +1,6 @@
 import { prisma } from '@config/prisma';
 import type { Chain } from '@typings/chain';
+import { servedBattleIds } from '@repositories/history.repository';
 import type { DialoguePhase, DialogueSpeaker, DialogueTurn } from '@features/dialogue';
 
 /**
@@ -54,9 +55,18 @@ export async function getRecentBanter(
     const rows = await prisma.battleConversation.findMany({
         where: {
             chain,
-            OR: [
-                { attacker, defender },
-                { attacker: defender, defender: attacker },
+            AND: [
+                {
+                    OR: [
+                        { attacker, defender },
+                        { attacker: defender, defender: attacker },
+                    ],
+                },
+                // Settled banter from the served deployment's battles only, as for the
+                // head-to-head record (`servedBattleIds`): the previous deployment's belongs to
+                // other pets with the same ids. Pre-fight taunts have no battle yet, so they
+                // carry no deployment to check and are kept.
+                { OR: [{ battleId: null }, { battleId: { in: await servedBattleIds(chain, [attacker, defender]) } }] },
             ],
             ...(excludeBattleId ? { battleId: { not: excludeBattleId } } : {}),
         },

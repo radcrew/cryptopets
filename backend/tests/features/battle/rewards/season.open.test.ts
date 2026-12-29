@@ -48,11 +48,14 @@ function season(overrides: Record<string, unknown> = {}) {
     };
 }
 
-/** Answers the two reads: the distributor's token balance, and what it has reserved. */
-function chainHolds(balance: bigint, reserved = 0n) {
-    readContract.mockImplementation(async ({ functionName }: { functionName: string }) =>
-        functionName === 'reserved' ? reserved : balance,
-    );
+/** Answers the three reads: the distributor's token balance, what it has reserved, and
+ *  whether it allows the season's token. */
+function chainHolds(balance: bigint, reserved = 0n, tokenAllowed = true) {
+    readContract.mockImplementation(async ({ functionName }: { functionName: string }) => {
+        if (functionName === 'reserved') return reserved;
+        if (functionName === 'rewardTokenAllowed') return tokenAllowed;
+        return balance;
+    });
 }
 
 beforeEach(() => {
@@ -129,11 +132,28 @@ describe('refusing a season that could not be honoured', () => {
         expect(writeContract).not.toHaveBeenCalled();
     });
 
+    it('refuses a token the distributor does not allow, naming the fix', async () => {
+        // openSeason would revert with TokenNotAllowed; the operator should read why instead.
+        chainHolds(10_000n, 0n, false);
+
+        const outcome = await openSeasonOnChain(context(), REQUEST);
+
+        expect(outcome).toMatchObject({ status: 'refused' });
+        const reasons = (outcome as { reasons: string[] }).reasons;
+        expect(reasons).toHaveLength(1);
+        expect(reasons[0]).toContain('setRewardToken');
+        expect(writeContract).not.toHaveBeenCalled();
+        const call = readContract.mock.calls[2]![0] as { address: string; functionName: string; args: string[] };
+        expect(call.functionName).toBe('rewardTokenAllowed');
+        expect(call.address).toBe('0x1111111111111111111111111111111111111111');
+        expect(call.args[0]).toBe(TOKEN);
+    });
+
     it('reports every reason at once rather than one transaction at a time', async () => {
-        chainHolds(0n);
+        chainHolds(0n, 0n, false);
         const outcome = await openSeasonOnChain(context(), { ...REQUEST, perWalletCap: 100n, seasonCap: 100n });
 
-        expect((outcome as { reasons: string[] }).reasons).toHaveLength(3);
+        expect((outcome as { reasons: string[] }).reasons).toHaveLength(4);
     });
 
     it('reports a reverted open without marking the season opened', async () => {
